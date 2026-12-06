@@ -27,7 +27,8 @@ scope = "user"
 pin = "1.0.0"
 mise = "npm:sibling"
 
-# Target CLI. Docs: https://example.test/target
+# Target CLI.
+# Docs: https://example.test/target
 [[tool]]
 name = "target"
 kind = "cli"
@@ -53,13 +54,14 @@ EOF
 EOF
 
   run bash "$EDIT_SH" add-local \
-    --name example-cli --kind cli --scope project --pin 1.0.0 \
+    --name example-cli --kind cli --pin 1.0.0 \
     --mise ubi:owner/example-cli \
     --docs 'Example CLI. Docs: https://example.com' \
     --dry-run
   [ "$status" -eq 0 ]
   [[ $output == *dry-run* ]]
   [[ $output == *'name = "example-cli"'* ]]
+  [[ $output == *'scope = "project"'* ]]
   [[ $output == *'# Example CLI. Docs: https://example.com'* ]]
   [ ! -f "$FIXTURE/modules/non-nix/catalog.local.toml" ]
 }
@@ -107,7 +109,8 @@ EOF
   run bash "$EDIT_SH" remove --name target --dry-run
   [ "$status" -eq 0 ]
   [[ $output == *dry-run* ]]
-  [[ $output == *'# Target CLI. Docs: https://example.test/target'* ]]
+  [[ $output == *'# Target CLI.'* ]]
+  [[ $output == *'# Docs: https://example.test/target'* ]]
   [[ $output == *'name = "target"'* ]]
   [[ $output != *'name = "sibling"'* ]]
   [[ $output != *'Trailing CLI'* ]]
@@ -125,6 +128,7 @@ EOF
   [ "$status" -eq 0 ]
   run ! grep -q 'name = "target"' "$FIXTURE/modules/non-nix/catalog.toml"
   run ! grep -q 'Target CLI' "$FIXTURE/modules/non-nix/catalog.toml"
+  run ! grep -q 'https://example.test/target' "$FIXTURE/modules/non-nix/catalog.toml"
   grep -q 'Header comment - leave intact' "$FIXTURE/modules/non-nix/catalog.toml"
   grep -q '# Sibling CLI. Docs: https://example.test/sibling' "$FIXTURE/modules/non-nix/catalog.toml"
   grep -q 'name = "sibling"' "$FIXTURE/modules/non-nix/catalog.toml"

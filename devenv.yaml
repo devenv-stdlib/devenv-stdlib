@@ -30,11 +30,3 @@ imports:
 
 # CLI must match modules (devenv.latestVersion). CI/setup install the locked rev.
 require_version: true
-
-# Optional secrets (Brave, Firecrawl). Never in Nix or
-# required = false so eval / tests work when unset.
-# Default provider is dotenv (CI-safe). Override with SECRETSPEC_PROVIDER
-# or devenv.local.yaml (keyring, env, onepassword, …).
-secretspec:
-  enable: true
-  provider: dotenv

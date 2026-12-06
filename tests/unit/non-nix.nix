@@ -16,28 +16,35 @@ let
 
   pkgsMissing = { };
 
-  pkgsOldWrong = {
-    navi = fakePkg {
-      version = "0.1.0";
-      homepage = "https://example.com/wrong-navi";
-      pname = "navi";
+  pkgsWrongHomepage = {
+    exampleCli = fakePkg {
+      version = "9.99.0";
+      homepage = "https://example.com/other";
     };
   };
 
   pkgsPromotable = {
-    navi = fakePkg {
+    exampleCli = fakePkg {
       version = "9.99.0";
-      homepage = "https://github.com/denisidoro/navi";
-      pname = "navi";
+      homepage = "https://github.com/example/example-cli";
     };
   };
 
-  naviEntry = lib.findFirst (e: e.name == "navi") null nonNix.catalog;
-  # Synthetic docker-image entry — catalog no longer ships docker-mcp.
+  sampleCli = {
+    name = "example-cli";
+    kind = "cli";
+    scope = "project";
+    pin = "1.0.0";
+    mise = "ubi:example/example-cli";
+    nixAttr = [ "exampleCli" ];
+    homepageContains = "example/example-cli";
+    bin = null;
+  };
+
   sampleDockerImage = {
     name = "sample-docker-image";
     kind = "docker-image";
-    scope = "user";
+    scope = "project";
     pin = "1.0.0";
     image = "example/sample";
     mise = null;
@@ -48,17 +55,17 @@ let
 in
 {
   testNonNixMissingAttrStaysMise = {
-    expr = (nonNix.resolveOne pkgsMissing naviEntry).via;
+    expr = (nonNix.resolveOne pkgsMissing sampleCli).via;
     expected = "cli";
   };
 
   testNonNixWrongHomepageStaysMise = {
-    expr = (nonNix.resolveOne pkgsOldWrong naviEntry).via;
+    expr = (nonNix.resolveOne pkgsWrongHomepage sampleCli).via;
     expected = "cli";
   };
 
   testNonNixVersionAndHomepagePromote = {
-    expr = (nonNix.resolveOne pkgsPromotable naviEntry).via;
+    expr = (nonNix.resolveOne pkgsPromotable sampleCli).via;
     expected = "nix";
   };
 
@@ -74,18 +81,10 @@ in
   testNonNixUbiKeyQuotedInToml = {
     expr =
       let
-        toml = nonNix.toMiseToml [
-          (
-            naviEntry
-            // {
-              via = "cli";
-              package = null;
-            }
-          )
-        ];
+        toml = nonNix.toMiseToml [ (nonNix.resolveOne pkgsMissing sampleCli) ];
       in
-      lib.hasInfix ''"ubi:denisidoro/navi" = "'' toml;
-    expected = true;
+      (fromTOML toml).tools."ubi:example/example-cli";
+    expected = "1.0.0";
   };
 
   testNonNixMiseTomlEnablesPipxUvx = {
@@ -93,34 +92,42 @@ in
     expected = true;
   };
 
-  testNonNixUvCatalogEntry = {
+  testNonNixDevenvExtensionIsTheOnlyShippedUserEntry = {
+    expr = map (e: e.name) (nonNix.filterScope "user" nonNix.shipped);
+    expected = [ "devenv-vscode" ];
+  };
+
+  testNonNixProjectMiseIncludesAletheore = {
     expr =
       let
-        uv = lib.findFirst (e: e.name == "uv") null nonNix.catalog;
+        project = nonNix.filterScope "project" (nonNix.resolve pkgsMissing);
       in
-      uv != null && uv.mise == "ubi:astral-sh/uv";
+      (fromTOML (nonNix.toMiseToml project)).tools ? "pipx:aletheore";
     expected = true;
   };
 
   testNonNixTrustPolicyExcludesInToml = {
     expr =
       let
-        e = lib.findFirst (x: x.name == "git-conflict-mcp") null nonNix.catalog;
         toml = nonNix.toMiseToml [
           (
-            e
+            sampleCli
             // {
               via = "cli";
-              package = null;
+              trustPolicyExcludes = [ "example-cli@1.0.0" ];
+              allowBuilds = true;
+              allowLowDownloads = true;
             }
           )
         ];
       in
-      lib.hasInfix "trust_policy_excludes" toml
-      && lib.hasInfix "git-conflict-mcp@1.12.5" toml
-      && lib.hasInfix "allow_builds = true" toml
-      && lib.hasInfix "allow_low_downloads = true" toml;
-    expected = true;
+      (fromTOML toml).tools."ubi:example/example-cli";
+    expected = {
+      version = "1.0.0";
+      trust_policy_excludes = [ "example-cli@1.0.0" ];
+      allow_builds = true;
+      allow_low_downloads = true;
+    };
   };
 
   testNonNixImageRefMissingIsNull = {
@@ -139,19 +146,14 @@ in
   };
 
   testNonNixBinNameFallsBackWhenBinNull = {
-    expr = nonNix.binName (
-      naviEntry
-      // {
-        bin = null;
-      }
-    );
-    expected = "navi";
+    expr = nonNix.binName sampleCli;
+    expected = "example-cli";
   };
 
-  testNonNixCoderabbitIsOpenVsx = {
+  testNonNixDevenvExtensionUsesMarketplace = {
     expr =
       let
-        e = lib.findFirst (x: x.name == "coderabbit-vscode") null nonNix.catalog;
+        e = nonNix.entryByName "devenv-vscode";
       in
       {
         inherit (e)
@@ -160,14 +162,12 @@ in
           extension
           registry
           ;
-        hasSha256 = e.sha256 != null && e.sha256 != "";
       };
     expected = {
       kind = "vscode-extension";
-      publisher = "coderabbit";
-      extension = "coderabbit-vscode";
-      registry = "open-vsx";
-      hasSha256 = true;
+      publisher = "datakurre";
+      extension = "devenv";
+      registry = "marketplace";
     };
   };
 }

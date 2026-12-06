@@ -9,14 +9,13 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../update/pin-lib.sh"
 usage_add() {
   local cmd=$1 catalog=$2
   cat <<EOF
-Usage: ${cmd} --name NAME --kind KIND --scope SCOPE --pin PIN --docs TEXT [options]
+Usage: ${cmd} --name NAME --kind KIND --pin PIN --docs TEXT [options]
 
 Add a [[tool]] entry to ${catalog}.
 
 Required:
   --name NAME              Tool name (unique)
   --kind KIND              cli | docker-image | vscode-extension
-  --scope SCOPE            user | project
   --pin PIN                Version / tag pin
   --docs TEXT              One-line comment text (without leading #)
 
@@ -27,6 +26,7 @@ Kind-specific (required for that kind):
   --extension NAME         vscode-extension
 
 Optional:
+  --scope SCOPE            project (default) | user (not in the project shell)
   --bin NAME               Binary name override (cli)
   --nix-attr ATTR          Nix attr path segment(s); repeat or comma-separate
   --homepage-contains STR  Homepage identity substring for Nix promotion
@@ -36,18 +36,14 @@ Optional:
   -h, --help               Show this help
 
 Examples:
-  ${cmd} --name example-cli --kind cli --scope project --pin 1.0.0 \\
+  ${cmd} --name example-cli --kind cli --pin 1.0.0 \\
     --mise ubi:owner/example-cli \\
     --docs 'Example CLI. Docs: https://example.com'
-  ${cmd} --name my-image --kind docker-image --scope user --pin 0.1.0 \\
+  ${cmd} --name my-image --kind docker-image --pin 0.1.0 \\
     --image owner/my-image --docs 'My image. Docs: https://example.com/img'
   ${cmd} --name my-ext --kind vscode-extension --scope user --pin 1.2.3 \\
     --publisher acme --extension my-ext \\
     --docs 'Acme extension. Docs: https://marketplace.visualstudio.com/items?itemName=acme.my-ext'
-  ${cmd} --name navi --kind cli --scope user --pin 2.24.0 \\
-    --mise ubi:denisidoro/navi --nix-attr navi \\
-    --homepage-contains denisidoro/navi --dry-run \\
-    --docs 'Interactive cheatsheets. Docs: https://github.com/denisidoro/navi'
 EOF
 }
 
@@ -56,7 +52,7 @@ usage_remove() {
   cat <<EOF
 Usage: ${cmd} --name NAME [--dry-run]
 
-Remove a [[tool]] block (and its preceding docs # comment) from ${catalog}.
+Remove a [[tool]] block (and its preceding docs comments) from ${catalog}.
 
 Required:
   --name NAME     Tool name to remove
@@ -237,9 +233,9 @@ for match in blocks:
     end = match.start() + len(body)
     start = match.start()
     prefix = text[:start]
-    docs = re.search(r"(#[^\n]*\n)\Z", prefix)
+    docs = re.search(r"(?m)(?:^[ \t]*#[^\n]*\n)+\Z", prefix)
     if docs:
-        start = docs.start(1)
+        start = docs.start()
     removed = text[start:end]
     new_text = text[:start] + text[end:]
     new_text = re.sub(r"\n{3,}", "\n\n", new_text)
@@ -270,7 +266,7 @@ cmd_add() {
   local task=$1 catalog_kind=$2
   shift 2 || true
 
-  NAME='' KIND='' SCOPE='' PIN='' DOCS=''
+  NAME='' KIND='' SCOPE='project' PIN='' DOCS=''
   MISE='' IMAGE='' PUBLISHER='' EXTENSION='' BIN='' HOMEPAGE_CONTAINS=''
   REGISTRY='' SHA256=''
   NIX_ATTRS=()
@@ -381,9 +377,8 @@ Run: ${task} --help"
   fi
 
   [[ -n $NAME ]] || die "Error: --name is required.
-  ${task} --name <name> --kind cli --scope project --pin 1.0.0 --mise ubi:owner/repo --docs '…'"
+  ${task} --name <name> --kind cli --pin 1.0.0 --mise ubi:owner/repo --docs '…'"
   [[ -n $KIND ]] || die "Error: --kind is required (cli|docker-image|vscode-extension)."
-  [[ -n $SCOPE ]] || die "Error: --scope is required (user|project)."
   [[ -n $PIN ]] || die "Error: --pin is required."
   [[ -n $DOCS ]] || die "Error: --docs is required (one-line text without leading #)."
 

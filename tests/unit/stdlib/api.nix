@@ -677,7 +677,7 @@ in
   };
 
   testStdlibShimCatalog = {
-    expr = (oldCatalog.entryByName "navi").name;
-    expected = (stdlib.catalog.entryByName "navi").name;
+    expr = (oldCatalog.entryByName "debtmap").name;
+    expected = (stdlib.catalog.entryByName "debtmap").name;
   };
 }

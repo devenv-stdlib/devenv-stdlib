@@ -38,7 +38,7 @@ EOF
 [[tool]]
 name = "shipped"
 kind = "cli"
-scope = "user"
+scope = "project"
 pin = "0.0.0"
 mise = "npm:shipped"
 EOF
@@ -119,7 +119,7 @@ EOF
   export PATH="$BIN:$PATH"
   # shellcheck disable=SC1091
   source "$REPO_DIR/includes/update/lib.sh"
-  run npm_latest @brave/brave-search-mcp-server
+  run npm_latest @example/test-cli
   [ "$status" -eq 0 ]
   [ "$output" = "8.8.8" ]
   grep -q '%2f' "$STUB_LOG"
@@ -170,31 +170,31 @@ EOF
   command -v python3 >/dev/null || skip "python3 not installed"
   mkdir -p "$FIXTURE/modules/non-nix"
   cat >"$FIXTURE/modules/non-nix/catalog.toml" <<'EOF'
-# Brave Search MCP. Docs: https://example.test/brave
+# Project scanner. Docs: https://example.test/aletheore
 [[tool]]
-name = "brave-search-mcp"
+name = "aletheore"
 kind = "cli"
-scope = "user"
+scope = "project"
 pin = "0.0.0"
-mise = "npm:@brave/brave-search-mcp-server"
+mise = "pipx:aletheore"
 
-# Firecrawl MCP. Docs: https://example.test/firecrawl
+# Project CLI. Docs: https://example.test/skills
 [[tool]]
-name = "firecrawl-mcp"
+name = "skills"
 kind = "cli"
-scope = "user"
+scope = "project"
 pin = "0.0.0"
-mise = "npm:firecrawl-mcp"
+mise = "npm:skills"
 EOF
 
   cat >"$BIN/curl" <<'EOF'
 #!/usr/bin/env bash
 for arg in "$@"; do
-  if [[ $arg == *brave-search-mcp-server* ]]; then
-    printf '%s\n' '{"version":"8.8.8"}'
+  if [[ $arg == https://pypi.org/pypi/aletheore/json ]]; then
+    printf '%s\n' '{"info":{"version":"8.8.8"}}'
     exit 0
   fi
-  if [[ $arg == *firecrawl-mcp* ]]; then
+  if [[ $arg == https://registry.npmjs.org/skills/latest ]]; then
     printf '%s\n' '{"version":"9.9.9"}'
     exit 0
   fi
@@ -205,10 +205,12 @@ EOF
 
   UPDATE_ROOT=$FIXTURE PATH="$BIN:$PATH" run bash "$REPO_DIR/includes/update/non-nix.sh"
   [ "$status" -eq 0 ]
-  grep -q 'pin = "8.8.8"' "$FIXTURE/modules/non-nix/catalog.toml"
-  grep -q 'pin = "9.9.9"' "$FIXTURE/modules/non-nix/catalog.toml"
-  grep -q 'Docs: https://example.test/brave' "$FIXTURE/modules/non-nix/catalog.toml"
-  grep -q 'Docs: https://example.test/firecrawl' "$FIXTURE/modules/non-nix/catalog.toml"
+  # shellcheck disable=SC1091
+  source "$REPO_DIR/modules/update/pin-lib.sh"
+  [ "$(catalog_read_pin aletheore)" = "8.8.8" ]
+  [ "$(catalog_read_pin skills)" = "9.9.9" ]
+  grep -q 'Docs: https://example.test/aletheore' "$FIXTURE/modules/non-nix/catalog.toml"
+  grep -q 'Docs: https://example.test/skills' "$FIXTURE/modules/non-nix/catalog.toml"
 }
 
 @test "non-nix refresher bumps Open VSX pin and sha256 without hitting the live registry" {
@@ -216,14 +218,14 @@ EOF
   command -v jq >/dev/null || skip "jq not installed"
   mkdir -p "$FIXTURE/modules/non-nix"
   cat >"$FIXTURE/modules/non-nix/catalog.toml" <<'EOF'
-# CodeRabbit AI review (Open VSX). Docs: https://example.test/coderabbit
+# Example Open VSX extension. Docs: https://example.test/demo
 [[tool]]
-name = "coderabbit-vscode"
+name = "demo-ext"
 kind = "vscode-extension"
-scope = "user"
+scope = "project"
 pin = "0.0.0"
-publisher = "coderabbit"
-extension = "coderabbit-vscode"
+publisher = "demo"
+extension = "demo-ext"
 registry = "open-vsx"
 sha256 = "oldhash0000000000000000000000000000000000000000000000"
 EOF
@@ -234,7 +236,7 @@ EOF
 # would request a marketplace-shaped URL or the wrong Open VSX path).
 printf '%s\n' "$*" >>"$STUB_LOG"
 for arg in "$@"; do
-  if [[ $arg == https://open-vsx.org/api/coderabbit/coderabbit-vscode/latest ]]; then
+  if [[ $arg == https://open-vsx.org/api/demo/demo-ext/latest ]]; then
     printf '%s\n' '{"version":"1.2.3"}'
     exit 0
   fi
@@ -247,7 +249,7 @@ EOF
   cat >"$BIN/nix-prefetch-url" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$STUB_LOG"
-expected='https://open-vsx.org/api/coderabbit/coderabbit-vscode/1.2.3/file/coderabbit.coderabbit-vscode-1.2.3.vsix'
+expected='https://open-vsx.org/api/demo/demo-ext/1.2.3/file/demo.demo-ext-1.2.3.vsix'
 for arg in "$@"; do
   if [[ $arg == "$expected" ]]; then
     printf '%s\n' 'newhash1111111111111111111111111111111111111111111111'
@@ -262,9 +264,9 @@ EOF
   [ "$status" -eq 0 ]
   grep -q 'pin = "1.2.3"' "$FIXTURE/modules/non-nix/catalog.toml"
   grep -q 'sha256 = "newhash1111111111111111111111111111111111111111111111"' "$FIXTURE/modules/non-nix/catalog.toml"
-  grep -q 'Docs: https://example.test/coderabbit' "$FIXTURE/modules/non-nix/catalog.toml"
-  grep -q 'https://open-vsx.org/api/coderabbit/coderabbit-vscode/latest' "$STUB_LOG"
-  grep -q 'coderabbit.coderabbit-vscode-1.2.3.vsix' "$STUB_LOG"
+  grep -q 'Docs: https://example.test/demo' "$FIXTURE/modules/non-nix/catalog.toml"
+  grep -q 'https://open-vsx.org/api/demo/demo-ext/latest' "$STUB_LOG"
+  grep -q 'demo.demo-ext-1.2.3.vsix' "$STUB_LOG"
 }
 
 @test "skills refresher runs the CLI update in the repo root" {
@@ -304,13 +306,13 @@ EOF
   command -v python3 >/dev/null || skip "python3 not installed"
   mkdir -p "$FIXTURE/modules/non-nix"
   cat >"$FIXTURE/modules/non-nix/catalog.toml" <<'EOF'
-# Brave Search MCP. Docs: https://example.test/brave
+# Project CLI. Docs: https://example.test/skills
 [[tool]]
-name = "brave-search-mcp"
+name = "skills"
 kind = "cli"
-scope = "user"
+scope = "project"
 pin = "0.0.0"
-mise = "npm:@brave/brave-search-mcp-server"
+mise = "npm:skills"
 EOF
   before=$(sha256sum "$FIXTURE/modules/non-nix/catalog.toml" | awk '{print $1}')
 

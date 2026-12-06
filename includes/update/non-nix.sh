@@ -17,7 +17,7 @@ forge_owner_repo() {
 
 pipx_pkg() {
   local p=${1#pipx:}
-  # Drop optional extras: headroom-ai[mcp] → headroom-ai
+  # Drop optional extras: pkg[extra] → pkg
   printf '%s\n' "${p%%\[*}"
 }
 
@@ -119,15 +119,13 @@ bump_vscode() {
   catalog_set_pin "$name" "$version"
   case $registry in
     open-vsx | openvsx)
-      # Open VSX pins keep sha256 on the catalog row (read by stdlib/ide-ext.nix).
+      # Open VSX pins keep sha256 on the catalog row.
       catalog_set_string_field "$name" sha256 "$hash"
       ;;
     marketplace | "")
       # devenv-vscode keeps sha256 in the stdlib fallback assign.
-      if [[ $name == devenv-vscode ]]; then
-        if [[ -f $root/stdlib/ide-ext.nix ]]; then
-          replace_nix_string_assign "$root/stdlib/ide-ext.nix" defaultDevenvExtensionSha256 "$hash"
-        fi
+      if [[ $name == devenv-vscode && -f $root/stdlib/ide-ext.nix ]]; then
+        replace_nix_string_assign "$root/stdlib/ide-ext.nix" defaultDevenvExtensionSha256 "$hash"
       fi
       ;;
   esac
