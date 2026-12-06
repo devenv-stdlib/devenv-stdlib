@@ -3,7 +3,7 @@ _: {
     set -euo pipefail
     cd "$DEVENV_ROOT"
     # shellcheck disable=SC1091
-    . "$DEVENV_ROOT/home/nix-path.sh"
+    . "$DEVENV_ROOT/includes/shell/nix-path.sh"
     ensure_nixpkgs_on_nix_path
 
     # devenv tasks and act have no TTY; tput/pretty-bats SIGPIPE without TERM.
@@ -93,7 +93,7 @@ _: {
     set -euo pipefail
     cd "$DEVENV_ROOT"
     # shellcheck disable=SC1091
-    . "$DEVENV_ROOT/home/nix-path.sh"
+    . "$DEVENV_ROOT/includes/shell/nix-path.sh"
     ensure_nixpkgs_on_nix_path
 
     export TERM="''${TERM:-dumb}"
