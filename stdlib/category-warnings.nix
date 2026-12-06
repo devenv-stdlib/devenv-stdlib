@@ -150,8 +150,8 @@ let
           default = [ ];
           description = ''
             Optional tool inventory used when deciding if a category is in use.
-            Each entry is { name, category, enable }. Den/HM loaders may fill
-            this from discovered mkTool specs; devenv leaves it empty by default.
+            Each entry is { name, category, enable }. Empty by default; a
+            caller may fill it from discovered mkTool specs.
           '';
         };
       };

@@ -1,6 +1,6 @@
 # Coding-harness foundations (issue #32). Shared option shapes, config
-# placement, and the project vs Home Manager split. OpenCode, Claude Code,
-# and Codex product wiring is issues #33–#35, not this file.
+# placement, and the project payload. OpenCode, Claude Code, and Codex
+# product wiring is issues #33–#35, not this file.
 { lib, categories }:
 let
   node = categories.resolve "harness";
@@ -62,25 +62,15 @@ in
     };
   };
 
-  # `project` is the devenv payload (no secrets). `homeManager` may name env
-  # vars. A value that is not an env var name is rejected.
+  # `project` is the devenv payload (no secrets). `secretEnv` lists env var
+  # names; a value that is not an env var name is rejected.
   payloads =
     {
       name,
       secretEnv ? [ ],
       project ? { },
-      homeManager ? { },
     }:
-    let
-      home = {
-        inherit name secretEnv;
-        configDir = ".config/${name}";
-      }
-      // homeManager;
-      names = home.secretEnv or [ ];
-      namesOk = builtins.isList names && lib.all envName names;
-    in
-    if !namesOk then
+    if !(builtins.isList secretEnv && lib.all envName secretEnv) then
       throw "harness: secretEnv must be env var names"
     else
       {
@@ -88,6 +78,5 @@ in
           inherit name;
         }
         // project;
-        homeManager = home;
       };
 }

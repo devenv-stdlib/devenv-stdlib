@@ -205,7 +205,7 @@ let
       inherit (req) message;
     }) (requiresOf policy);
 
-  # devenv / HM option: explicit availability override per category id.
+  # devenv option: explicit availability override per category id.
   optionsModule =
     { lib, ... }:
     {

@@ -9,7 +9,6 @@ in
   versions = import ../../modules/languages/versions-lib.nix { inherit lib; };
   project = import ../../modules/lib/project.nix { inherit lib; };
   debtmap = import ../../modules/debtmap/lib.nix { inherit lib; };
-  term = stdlib.terminal;
 
   policy =
     {

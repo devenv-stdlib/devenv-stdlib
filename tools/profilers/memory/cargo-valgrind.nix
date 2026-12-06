@@ -7,7 +7,7 @@ args@{
   config,
   ...
 }:
-# pkgs and config stay in the signature so Den does not call this without pkgs.
+# pkgs stays in the signature so the module system passes it to the leaf.
 # The false branch is never evaluated; it only marks those names as used.
 if false then
   { inherit pkgs config; }

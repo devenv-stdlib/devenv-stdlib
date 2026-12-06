@@ -22,12 +22,4 @@ else
       defaultEnable = true;
     };
   in
-  if args.__stdlibMeta or false then
-    tool.meta spec
-  else
-    tool.apply args (
-      spec
-      // {
-        homeManager = _: { };
-      }
-    )
+  if args.__stdlibMeta or false then tool.meta spec else tool.applyLocal args spec

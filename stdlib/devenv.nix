@@ -1,25 +1,24 @@
-# Plain devenv loader. Do not import Den here: devenv evaluation must not
-# fetch Den. Condition checks go through realize in stdlib/preset.nix.
-# mkPreset's Den aspect module is not imported into this evaluator.
+# Plain devenv loader. Condition checks go through realize in
+# stdlib/preset.nix.
 #
 # Preset identity is a nested attrpath mirroring tool categories
 # (python.lint.ruff), not a flat string name.
 #
 # Tool inclusion uses the same attrpath style (python.lint.pyright), via
 # tool-ref values from refsOfTools / mkTool.refsFromSpecs. Enable options
-# stay at tools.<leaf>.enable; global vs local is an internal payload split.
+# stay at tools.<leaf>.enable.
 #
-# Tools may declare devenv task leaves (`tasks` on mkTool). Local tools lower
-# them on enable. Thin presets may `exportTasks` (tool refs) and `workflows`
+# Tools may declare devenv task leaves (`tasks` on mkTool) and lower them on
+# enable. Thin presets may `exportTasks` (tool refs) and `workflows`
 # (compose before/after around an anchor) — see stdlib/tasks.nix.
 #
 # Logging goes through stdlib.log (nix-log is private). End-of-eval report
 # uses module warnings + enterShell — no wrapper scripts. Tracked generated
 # files are tasks + enterShell dry-run, not enterShell writers.
 #
-# Local mkTool leaves (project payload) live under tools/** and are lowered
-# here via applyLocal. Thin presets list tool attrpath refs; when applied
-# they set tools.<leaf>.enable = true.
+# mkTool leaves live under tools/** and are lowered here via applyLocal.
+# Thin presets list tool attrpath refs; when applied they set
+# tools.<leaf>.enable = true.
 #
 # Call sites import this file directly; stdlib/default.nix and
 # stdlib/load.nix remain the public stdlib entrypoints.
@@ -427,7 +426,7 @@ let
       ];
     };
 
-  # After applyPreset writes presets.<path>.result, enable the local tools that
+  # After applyPreset writes presets.<path>.result, enable the tools that
   # result.includeTools lists. Reading result.applied (not re-running realize)
   # keeps this out of the tools↔presets fixed-point cycle.
   enablePresetTools =
@@ -454,7 +453,8 @@ let
           "includeTools"
         ]
       ) [ ] presets;
-      # Presets may list HM-only / aspect names; only wire declared local tools.
+      # A preset may list a tool whose root was not loaded; only wire
+      # declared tools.
       names = lib.filter (name: options ? tools && options.tools ? ${name}) includeTools;
     in
     {
@@ -464,15 +464,6 @@ let
         });
       };
     };
-
-  # Local mkTool modules (isLocal / project payload). File is the module.
-  localToolModules =
-    toolRoots:
-    let
-      discovered = toolLib.specs (loadLib.discover toolRoots);
-      local = lib.filter (d: d.spec.isLocal) discovered;
-    in
-    map (d: d.file) local;
 
   # List-form load [ presets/<lang> … ] still needs tool refs for thin presets
   # (`tools = [ tools.rust.lint.clippy ]`). Infer …/tools beside …/presets.
@@ -645,8 +636,8 @@ in
 
   # rootsOrAttrs: list of preset category roots (legacy) or
   # { presets = [...]; tools = [...]; }. `_*.nix` helpers skip.
-  # Returns devenv modules (local tool leaves, preset options/when/requires,
-  # and the project-payload lowerer). Never imports Den.
+  # Returns devenv modules (tool leaves, preset options/when/requires, and
+  # the project-payload lowerer).
   load =
     rootsOrAttrs:
     let
@@ -654,7 +645,8 @@ in
       toolRefs = refsOfTools args.tools;
       decls = declsOf args.presets toolRefs;
       discoveredTools = toolLib.specs (loadLib.discover args.tools);
-      toolModules = localToolModules args.tools;
+      # Every discovered tool file is a devenv module.
+      toolModules = map (d: d.file) discoveredTools;
     in
     if decls == [ ] && toolModules == [ ] then
       [

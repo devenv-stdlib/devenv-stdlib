@@ -1,6 +1,6 @@
 # Additive coverage for category-wide policies (python, rust, …).
-# Exercise bindPreset/realize and mkTool.apply assertions directly (no full
-# devenv.load tools+presets eval).
+# Exercise bindPreset/realize and mkTool.applyLocal assertions directly (no
+# full devenv.load tools+presets eval).
 { lib, ... }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
@@ -42,7 +42,7 @@ let
       globalStrict = cfg.presets.strict or true;
     };
 
-  # Minimal apply module eval for one global tool under lang.python.linters.
+  # Minimal applyLocal module eval for one tool under lang.python.linters.
   evalRuffTool =
     extra:
     (lib.evalModules {
@@ -65,10 +65,6 @@ let
               type = lib.types.listOf lib.types.anything;
               default = [ ];
             };
-            home.packages = lib.mkOption {
-              type = lib.types.listOf lib.types.anything;
-              default = [ ];
-            };
           };
           config = extra;
         }
@@ -79,7 +75,7 @@ let
             config,
             ...
           }:
-          toolLib.apply { inherit pkgs lib config; } {
+          toolLib.applyLocal { inherit pkgs lib config; } {
             name = "ruff";
             category = "lang.python.linters";
             install = {
@@ -87,7 +83,6 @@ let
               attr = "hello";
             };
             upgrade = "flake";
-            homeManager = _: { };
           }
         )
       ];
@@ -636,9 +631,8 @@ in
     };
   };
 
-  # Interactive tools under tools/shell use category = "shell" without an
-  # explicit categoryPolicy. That bare category must not bind to the devenv
-  # languages.shell policy (Den enables bash by default).
+  # A tool with category = "shell" and no explicit categoryPolicy must not
+  # bind to the devenv languages.shell policy.
   testToolPolicyArgSkipsBareShellCategory = {
     expr =
       let

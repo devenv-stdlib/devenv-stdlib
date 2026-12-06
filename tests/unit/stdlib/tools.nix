@@ -1,8 +1,9 @@
-# mkTool / discover / shell API coverage against mock-framework tools only.
+# mkTool / discover API coverage against mock-framework tools only.
 # Real tool inventories live in per-owner suites under tools/**/tests/unit.
 { lib, ... }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
+  devenvLoad = import ../../../stdlib/devenv.nix { inherit lib; };
   mock = import ../../lib/mock-framework.nix { inherit lib; };
   discovered = stdlib.mkTool.specs (stdlib.discover [ mock.tools ]);
   byName = lib.listToAttrs (map (d: lib.nameValuePair d.spec.name d) discovered);
@@ -11,6 +12,110 @@ let
   byCategory =
     cat:
     lib.sort (a: b: a < b) (map (d: d.spec.name) (lib.filter (d: d.spec.category == cat) discovered));
+
+  freeform = lib.types.submodule {
+    freeformType = lib.types.lazyAttrsOf lib.types.anything;
+  };
+
+  # devenv options the loader and the mock tools write.
+  hostOptions = {
+    name = lib.mkOption {
+      type = lib.types.str;
+      default = "fixture";
+    };
+    packages = lib.mkOption {
+      type = lib.types.listOf lib.types.anything;
+      default = [ ];
+    };
+    tasks = lib.mkOption {
+      type = freeform;
+      default = { };
+    };
+    assertions = lib.mkOption {
+      type = lib.types.listOf lib.types.anything;
+      default = [ ];
+    };
+    warnings = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+    };
+    enterShell = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+    };
+    git-hooks.hooks = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+    };
+    files = lib.mkOption {
+      type = lib.types.attrsOf freeform;
+      default = { };
+    };
+  };
+
+  evalWith =
+    modules: extra:
+    (lib.evalModules {
+      modules = [
+        {
+          _module.args.pkgs = {
+            hello = "hello-fixture";
+            demo-bin = "demo-bin-fixture";
+          };
+        }
+        {
+          options = hostOptions;
+          config = extra;
+        }
+      ]
+      ++ modules;
+    }).config;
+
+  # The mock tools tree alone, lowered the way devenv.load lowers tools/.
+  evalTools = evalWith (
+    devenvLoad.load {
+      presets = [ ];
+      tools = [ mock.tools ];
+    }
+  );
+
+  # One inline leaf, for constructor behaviour the mock tree does not carry.
+  evalLeaf = leaf: evalWith [ leaf ];
+
+  # An inline tool file. `pkgs` is named so the module system passes it; the
+  # false branch only marks it as used.
+  leafModule = build: args@{ pkgs, ... }: if false then pkgs else build args;
+
+  demoNixLeaf =
+    extra:
+    leafModule (
+      args:
+      stdlib.mkTool.nixLeaf args (
+        {
+          name = "demo";
+          category = "profilers.cpu";
+          attr = "hello";
+        }
+        // extra
+      )
+    );
+
+  demoBinaryLeaf =
+    extra:
+    leafModule (
+      args:
+      stdlib.mkTool.binaryLeaf args (
+        {
+          name = "demo";
+          category = "cache";
+          package = pkgs': pkgs'.demo-bin;
+        }
+        // extra
+      )
+    );
+
+  enabledTools =
+    cfg: lib.sort (a: b: a < b) (lib.attrNames (lib.filterAttrs (_: t: t.enable) cfg.tools));
 in
 {
   testStdlibTerminalCategoryExactlyOne = {
@@ -111,7 +216,8 @@ in
       hist = (spec "mock-hist").category;
       ide = {
         inherit ((spec "mock-ide")) category upgrade;
-        inherit ((spec "mock-ide").install) kind program;
+        inherit ((spec "mock-ide").install) kind;
+        packageIsFn = builtins.isFunction (spec "mock-ide").install.package;
       };
       ext = {
         inherit ((spec "mock-ext")) upgrade;
@@ -131,8 +237,8 @@ in
       ide = {
         category = "ide";
         upgrade = "self";
-        kind = "hm-program";
-        program = "mock-ide";
+        kind = "binary";
+        packageIsFn = true;
       };
       ext = {
         upgrade = "catalog";
@@ -141,96 +247,6 @@ in
         extension = "mock-ext";
         registry = "open-vsx";
       };
-    };
-  };
-
-  testStdlibShellResolveSingleDefault = {
-    expr =
-      let
-        inherit (stdlib) shell;
-        config = {
-          tools = {
-            bash.enable = true;
-            zsh.enable = false;
-            elvish.enable = false;
-          };
-        };
-      in
-      {
-        resolved = shell.resolve config null;
-        optional = shell.soleEnabled config == "bash";
-        blesh = shell.shouldInstallBlesh (shell.resolve config null);
-      };
-    expected = {
-      resolved = "bash";
-      optional = true;
-      blesh = true;
-    };
-  };
-
-  testStdlibShellMultiBleShOnlyBash = {
-    expr =
-      let
-        inherit (stdlib) shell;
-        config = {
-          tools = {
-            bash.enable = true;
-            zsh.enable = true;
-            elvish.enable = false;
-          };
-        };
-        resolvedBash = shell.resolve config "bash";
-        resolvedZsh = shell.resolve config "zsh";
-        policy = shell.policyShells config resolvedBash;
-      in
-      {
-        policy = lib.sort (a: b: a < b) policy;
-        bleshOnBash = shell.shouldInstallBlesh resolvedBash;
-        bleshOnZsh = shell.shouldInstallBlesh resolvedZsh;
-        integrations = shell.enableIntegrations policy;
-      };
-    expected = {
-      policy = [
-        "bash"
-        "zsh"
-      ];
-      bleshOnBash = true;
-      bleshOnZsh = false;
-      integrations = {
-        enableBashIntegration = true;
-        enableZshIntegration = true;
-      };
-    };
-  };
-
-  testStdlibShellNoBashSkipsBlesh = {
-    expr =
-      let
-        inherit (stdlib) shell;
-        config = {
-          tools = {
-            bash.enable = false;
-            zsh.enable = true;
-            elvish.enable = false;
-          };
-        };
-        resolved = shell.resolve config null;
-      in
-      {
-        inherit resolved;
-        blesh = shell.shouldInstallBlesh resolved;
-        mandatoryWithoutOption = shell.resolve {
-          tools = {
-            bash.enable = false;
-            zsh.enable = true;
-            elvish.enable = true;
-          };
-        } null;
-      };
-    expected = {
-      resolved = "zsh";
-      blesh = false;
-      mandatoryWithoutOption = null;
     };
   };
 
@@ -245,71 +261,130 @@ in
     };
   };
 
-  testMockLocalLangTools = {
+  testMockLangTools = {
     expr =
       let
         ruff = spec "mock-ruff";
-        prettier = spec "mock-prettier";
-        rustfmt = spec "mock-rustfmt";
-        check = spec "mock-check";
       in
       {
         ruff = {
-          inherit (ruff)
-            category
-            scopes
-            isLocal
-            isGlobal
-            ;
+          inherit (ruff) category upgrade;
           inherit (ruff.install) kind;
-          inherit (ruff) upgrade;
         };
-        prettier.category = prettier.category;
-        rustfmt.category = rustfmt.category;
-        check = {
-          inherit (check) category isLocal;
-        };
-        denIgnoresLocal =
-          let
-            denMods = stdlib.den.load [ mock.tools ];
-            localNames = map (d: d.spec.name) (lib.filter (d: d.spec.isLocal) discovered);
-          in
-          {
-            hasLocalFiles = localNames != [ ];
-            denNonEmpty = denMods != [ ];
-          };
+        prettier = (spec "mock-prettier").category;
+        rustfmt = (spec "mock-rustfmt").category;
+        check = (spec "mock-check").category;
       };
     expected = {
       ruff = {
         category = "lang.python.linters";
-        scopes = [ "local" ];
-        isLocal = true;
-        isGlobal = false;
         kind = "project";
         upgrade = "none";
       };
-      prettier.category = "lang.javascript.linters";
-      rustfmt.category = "lang.rust.linters";
-      check = {
-        category = "lang.python";
-        isLocal = true;
-      };
-      denIgnoresLocal = {
-        hasLocalFiles = true;
-        denNonEmpty = true;
-      };
+      prettier = "lang.javascript.linters";
+      rustfmt = "lang.rust.linters";
+      check = "lang.python";
     };
   };
 
-  testMockLocalToolNames = {
-    expr = lib.sort (a: b: a < b) (map (d: d.spec.name) (lib.filter (d: d.spec.isLocal) discovered));
+  testStdlibInstallKinds = {
+    expr = stdlib.mkTool.installKinds;
     expected = [
-      "mock-check"
-      "mock-prettier"
-      "mock-pyright"
-      "mock-ruff"
-      "mock-rustfmt"
+      "nix"
+      "catalog"
+      "vscode-extension"
+      "docker-image"
+      "binary"
+      "project"
     ];
+  };
+
+  # devenv.load imports every discovered tool file, whatever its install kind.
+  testMockEveryToolIsDevenvModule = {
+    expr =
+      let
+        cfg = evalTools { };
+      in
+      {
+        declared = lib.sort (a: b: a < b) (lib.attrNames cfg.tools);
+        enabled = enabledTools cfg;
+        inherit (cfg) packages;
+      };
+    expected = {
+      declared = names;
+      enabled = [
+        "mock-bash"
+        "mock-ext"
+        "mock-hist"
+        "mock-ide"
+        "mock-term"
+      ];
+      packages = [ ];
+    };
+  };
+
+  # A nixLeaf's package lands in the devenv shell, and dependsOn enables the
+  # dependency in the same module set.
+  testMockNixLeafInstallsIntoShell = {
+    expr =
+      let
+        cfg = evalTools { tools.mock-mem-dep.enable = true; };
+      in
+      {
+        mem = cfg.tools.mock-mem.enable;
+        inherit (cfg) packages;
+        failed = lib.filter (a: !a.assertion) cfg.assertions;
+      };
+    expected = {
+      mem = true;
+      packages = [
+        "hello-fixture"
+        "hello-fixture"
+      ];
+      failed = [ ];
+    };
+  };
+
+  testStdlibNixLeafProjectReplacesDefaultPackage = {
+    expr =
+      let
+        leaf = demoNixLeaf { project.enterShell = "echo demo"; };
+        off = evalLeaf leaf { };
+        on = evalLeaf leaf { tools.demo.enable = true; };
+      in
+      {
+        offEnterShell = off.enterShell;
+        onEnterShell = on.enterShell;
+        onPackages = on.packages;
+      };
+    expected = {
+      offEnterShell = "";
+      onEnterShell = "echo demo";
+      onPackages = [ ];
+    };
+  };
+
+  testStdlibBinaryLeafInstallsIntoShell = {
+    expr =
+      let
+        leaf = demoBinaryLeaf { };
+      in
+      {
+        off = (evalLeaf leaf { }).packages;
+        on = (evalLeaf leaf { tools.demo.enable = true; }).packages;
+      };
+    expected = {
+      off = [ ];
+      on = [ "demo-bin-fixture" ];
+    };
+  };
+
+  testStdlibBinaryLeafProjectReplacesDefaultPackage = {
+    expr =
+      (evalLeaf (demoBinaryLeaf { project.enterShell = "echo demo"; }) {
+        tools.demo.enable = true;
+      }).packages;
+    expected = [ ];
   };
 
   testMockToolAttrpathsMirrorCategories = {
@@ -385,7 +460,6 @@ in
               kind = "binary";
             };
             upgrade = "self";
-            homeManager = _: { };
           }
         );
       in

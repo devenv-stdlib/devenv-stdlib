@@ -13,22 +13,16 @@ let
     lib.sort (a: b: a < b) (builtins.attrNames resolved);
 in
 {
-  testStdlibMrBoxingtonIsLocalBinary = {
+  testStdlibMrBoxingtonIsBinary = {
     expr = {
       inherit (mbx)
         category
         upgrade
         defaultEnable
-        scopes
-        isLocal
-        isGlobal
         path
         ;
       inherit (mbx.install) kind;
       packageIsFn = builtins.isFunction mbx.install.package;
-      devenvLoads = lib.any (d: d.spec.name == "mr-boxington") (
-        lib.filter (d: d.spec.isLocal) discovered
-      );
       inherit taskLeaves;
     };
     expected = {
@@ -37,14 +31,10 @@ in
       defaultEnable = false;
       kind = "binary";
       packageIsFn = true;
-      scopes = [ "local" ];
-      isLocal = true;
-      isGlobal = false;
       path = [
         "cache"
         "mr-boxington"
       ];
-      devenvLoads = true;
       taskLeaves = [
         "doctor"
         "gc"
