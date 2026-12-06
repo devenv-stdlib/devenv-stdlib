@@ -204,7 +204,7 @@ GNOME extension that drops the terminal from the top of the screen.
 
 ### Cursor
 
-[Cursor](https://cursor.com/) is installed from nixpkgs (`code-cursor`) via Home Manager (`home/ides/cursor.nix`) — no website AppImage. The launcher always passes `--no-sandbox` (Chromium only; the store `chrome-sandbox` cannot be root-owned 4755). Agent terminal sandbox is separate: on Ubuntu, `./setup.sh` installs AppArmor profiles under `includes/cursor-agent-sandbox/`. Common extensions (devenv, navi cheatsheet language, Nix IDE, EditorConfig, …) are user-global under `~/.cursor/extensions`. Language packs follow `languages.*` and are installed when you `devenv shell` (`presets/<lang>/<category>/*.nix`, `cursor-sync-extensions`). Users may add their own extensions; sync only adds missing links.
+[Cursor](https://cursor.com/) is installed from nixpkgs (`code-cursor`) via Home Manager (`home/ides/cursor.nix`) — no website AppImage. The launcher always passes `--no-sandbox` (Chromium only; the store `chrome-sandbox` cannot be root-owned 4755). Agent terminal sandbox is separate: on Ubuntu, `./setup.sh` installs AppArmor profiles under `includes/cursor-agent-sandbox/`. Common extensions (devenv, navi cheatsheet language, Nix IDE, EditorConfig, …) are user-global under `~/.cursor/extensions`. `devenv shell` does not install language extension packs; add the ones you want yourself.
 
 ```bash
 # skip the editor
@@ -217,7 +217,7 @@ GNOME extension that drops the terminal from the top of the screen.
 
 ### VS Code
 
-Opt-in only (`vscode.enable = true` in `home.local.nix`; default **false**). Installs `pkgs.vscode` and common extensions under `~/.vscode/extensions`. Does not turn on with Cursor. Language packs use `vscode-sync-extensions` when you want them under `~/.vscode/extensions`.
+Opt-in only (`vscode.enable = true` in `home.local.nix`; default **false**). Installs `pkgs.vscode` and common extensions under `~/.vscode/extensions`. Does not turn on with Cursor.
 
 ### Non-Nix catalog and mise
 
