@@ -9,25 +9,25 @@ One **project / issue / feature** → one **git worktree** + one **GitHub branch
 That keeps the main checkout clean so subagents can implement unrelated work in
 parallel without fighting the same index.
 
-**Integration branch (until first release):** `initial-development`.
-Create worktrees and open PRs against that branch, not `main`.
+**Trunk:** `main`.
+Create worktrees and open PRs against `main`.
 
 ## Starting work
 
 Before editing for a new topic:
 
 1. Create a worktree under `.worktrees/<short-slug>/` (already gitignored) from
-   latest `origin/initial-development`.
+   latest `origin/main`.
 2. Create a focused branch (`feat/…`, `fix/…`, `chore/…`) in that worktree.
 3. Do all implementation, commits, and verification **in that worktree**.
 4. Launch parallel subagents on **different** worktrees/branches when tasks are
    independent. Do not share one dirty tree across concurrent agents.
 
 ```
-# ❌ BAD — two agents editing the integration branch at once
+# ❌ BAD — two agents editing the trunk branch at once
 # ✅ GOOD
 git fetch origin
-git worktree add .worktrees/mise-catalog -b feat/mise-catalog origin/initial-development
+git worktree add .worktrees/mise-catalog -b feat/mise-catalog origin/main
 # agent A works there; agent B gets another worktree/branch
 ```
 
@@ -48,16 +48,15 @@ When the user asks to push / open PRs for related work:
 2. **Do not** manually retarget PR bases or rely on a checklist of “stacks on
    #N” alone. Use **`gh stack`** so GitHub tracks the stack and rebases upper
    PRs when a lower layer changes.
-3. Trunk for stacks is **`initial-development`** until a release cut says
-   otherwise (`--base initial-development`). Do not target `main` yet.
+3. Trunk for stacks is **`main`** (`--base main`).
 4. One PR per branch. Keep PR bodies accurate, but the stack of record is
    what `gh stack` created on GitHub—not a prose checklist.
 
 ### New stack (local tracking)
 
 ```
-# bottom → top; trunk = initial-development
-gh stack init --base initial-development chore/schema feat/wiring feat/ux
+# bottom → top; trunk = main
+gh stack init --base main chore/schema feat/wiring feat/ux
 # …commits on each layer…
 gh stack submit --auto --open
 ```
@@ -66,7 +65,7 @@ gh stack submit --auto --open
 
 ```
 # bottom → top by PR number or branch name
-gh stack link --base initial-development 5 3 2 6 7
+gh stack link --base main 5 3 2 6 7
 ```
 
 ### Keep the stack healthy
@@ -97,7 +96,7 @@ Put **infrastructure first**, **concrete product detail last**:
 # ❌ BAD — feature PR first, shared catalog helper stacked on top
 # ❌ BAD — only a PR-body checklist (“stacks on #5”) without gh stack
 # ✅ GOOD — gh stack link/submit, base → tip
-#   initial-development
+#   main
 #   ← chore/non-nix-catalog-schema
 #     ← feat/mise-wiring
 #       ← feat/llm-context-shims
