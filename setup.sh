@@ -246,6 +246,22 @@ ensure_profile_pkg() {
   command -v "$name" >/dev/null 2>&1 || fail "$name is not on PATH after install"
 }
 
+# The locked devenv CLI is in devenv.cachix.org, not cache.nixos.org, so this
+# has to run before ensure_devenv or the CLI is built from source.
+configure_devenv_cache() {
+  local cachix_bin
+  ensure_profile_pkg cachix
+  cachix_bin="$(command -v cachix)"
+  [[ -n $cachix_bin ]] || fail "cachix binary not found"
+  step "configure the devenv Cachix binary cache as root" \
+    sudo_with_nix "$cachix_bin" use devenv
+  # The daemon reads nix.conf only when it starts.
+  if systemd_available; then
+    step "restart nix-daemon to load the devenv cache" \
+      "${SUDO[@]}" systemctl restart nix-daemon
+  fi
+}
+
 # Install devenv from the locked modules rev so the CLI matches require_version.
 ensure_devenv() {
   local lock=$REPO_ROOT/devenv.lock
@@ -384,8 +400,6 @@ print_next_steps() {
 }
 
 main() {
-  local cachix_bin
-
   [[ $(uname -s) == Linux ]] || fail "This setup script supports Linux only"
 
   if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
@@ -405,14 +419,8 @@ main() {
   ensure_flakes
   load_nix
 
+  configure_devenv_cache
   ensure_devenv
-  ensure_profile_pkg cachix
-
-  cachix_bin="$(command -v cachix)"
-  [[ -n $cachix_bin ]] || fail "cachix binary not found"
-
-  step "configure the devenv Cachix binary cache as root" \
-    sudo_with_nix "$cachix_bin" use devenv
 
   if [[ -x $REPO_ROOT/includes/cursor-agent-sandbox/install.sh ]]; then
     step "install Cursor Agent terminal sandbox AppArmor profiles" \

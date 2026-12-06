@@ -409,6 +409,33 @@ make_nix_root() {
   [[ $output == *"profile upgrade cachix"* ]]
 }
 
+@test "configure_devenv_cache runs cachix use devenv as root" {
+  export SETUP_SYSTEMD_DIR="$BATS_TEST_TMPDIR/no-systemd"
+  stub cachix "exit 0"
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); ensure_profile_pkg() { :; }; configure_devenv_cache'
+  [ "$status" -eq 0 ]
+  run cat "$SUDO_ARGS"
+  [[ $output == *"$STUB_DIR/cachix use devenv"* ]]
+  [[ $output != *"systemctl"* ]]
+}
+
+@test "configure_devenv_cache restarts the daemon under systemd" {
+  export SETUP_SYSTEMD_DIR="$BATS_TEST_TMPDIR/systemd"
+  mkdir -p "$SETUP_SYSTEMD_DIR"
+  stub systemctl "exit 0"
+  stub cachix "exit 0"
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); ensure_profile_pkg() { :; }; configure_devenv_cache'
+  [ "$status" -eq 0 ]
+  run cat "$SUDO_ARGS"
+  [ "${lines[1]}" = "systemctl restart nix-daemon" ]
+}
+
 @test "ensure_devenv installs from the locked devenv rev" {
   link_real bash jq
   stub nix 'printf "%s\n" "$*" >"$NIX_ARGS"
@@ -453,6 +480,21 @@ make_nix_root() {
   run env PATH="$STUB_DIR" bash "$SETUP_SH" </dev/null
   [[ $output != *"Unsupported architecture"* ]]
   [[ $output == *"curl is required"* ]]
+}
+
+@test "main configures the devenv cache before installing devenv" {
+  stub uname "echo Linux"
+  stub curl "exit 0"
+  stub git "exit 0"
+  stub devenv "exit 0"
+  in_setup 'ensure_sudo() { :; }; ensure_nix() { :; }; ensure_nix_store_writable() { :; }
+            load_nix() { :; }; ensure_flakes() { :; }
+            configure_devenv_cache() { echo CACHE; }; ensure_devenv() { echo DEVENV; }
+            step() { echo "STEP $1"; }; print_next_steps() { :; }
+            main'
+  [ "$status" -eq 0 ]
+  run grep -E '^(CACHE|DEVENV)$' <<<"$output"
+  [ "$output" = $'CACHE\nDEVENV' ]
 }
 
 @test "main requires curl before touching the network" {
