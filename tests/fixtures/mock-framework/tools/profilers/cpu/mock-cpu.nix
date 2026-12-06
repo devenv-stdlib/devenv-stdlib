@@ -18,7 +18,8 @@ else
       };
       upgrade = "flake";
       defaultEnable = false;
-      # Global tool: tasks are available for preset export/compose (not applyLocal).
+      # Off by default: demo.task-workflow exports these tasks without
+      # enabling the tool.
       tasks = {
         sample = {
           exec = "echo mock-cpu-sample";
@@ -29,12 +30,4 @@ else
       };
     };
   in
-  if args.__stdlibMeta or false then
-    tool.meta spec
-  else
-    tool.apply args (
-      spec
-      // {
-        homeManager = _: { };
-      }
-    )
+  if args.__stdlibMeta or false then tool.meta spec else tool.applyLocal args spec

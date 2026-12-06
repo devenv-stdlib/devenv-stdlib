@@ -6,15 +6,12 @@ let
   aletheore = byName.aletheore.spec;
 in
 {
-  testStdlibAletheoreIsLocalCatalog = {
+  testStdlibAletheoreIsCatalog = {
     expr = {
       inherit (aletheore)
         category
         upgrade
         defaultEnable
-        scopes
-        isLocal
-        isGlobal
         path
         ;
       inherit (aletheore.install) kind name;
@@ -25,9 +22,6 @@ in
       defaultEnable = false;
       kind = "catalog";
       name = "aletheore";
-      scopes = [ "local" ];
-      isLocal = true;
-      isGlobal = false;
       path = [
         "scanners"
         "aletheore"

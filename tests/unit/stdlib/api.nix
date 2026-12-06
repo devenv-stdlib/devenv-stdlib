@@ -19,21 +19,19 @@ let
   apiPaths = sort (
     names "" stdlib
     ++ names "project" stdlib.project
-    ++ names "terminal" stdlib.terminal
     ++ names "debtmap" stdlib.debtmap
     ++ names "catalog" stdlib.catalog
     ++ names "categories" stdlib.categories
     ++ names "categoryPolicy" stdlib.categoryPolicy
     ++ names "categoryWarnings" stdlib.categoryWarnings
     ++ names "harness" stdlib.harness
-    ++ names "shell" stdlib.shell
     ++ names "linters" stdlib.linters
     ++ names "log" stdlib.log
     ++ names "report" stdlib.report
     ++ names "generate" stdlib.generate
     ++ names "tasks" stdlib.tasks
     ++ names "nixUnit" stdlib.nixUnit
-    ++ names "den" stdlib.den
+    ++ names "mkTool" stdlib.mkTool
     ++ names "devenv" stdlib.devenv
     ++ names "ci" stdlib.ci
     ++ names "ci.matrix" stdlib.ci.matrix
@@ -285,8 +283,6 @@ in
       "debtmap.official"
       "debtmap.sample"
       "debtmap.toToml"
-      "den"
-      "den.load"
       "devenv"
       "devenv.load"
       "devenvSupported"
@@ -327,6 +323,21 @@ in
       "log.warn'"
       "log.warnIf"
       "mkTool"
+      "mkTool.applyLocal"
+      "mkTool.binaryLeaf"
+      "mkTool.installKinds"
+      "mkTool.meta"
+      "mkTool.mkRef"
+      "mkTool.nixLeaf"
+      "mkTool.normalizePath"
+      "mkTool.pathFromCategory"
+      "mkTool.pathString"
+      "mkTool.policyArgOf"
+      "mkTool.refsFromPaths"
+      "mkTool.refsFromSpecs"
+      "mkTool.specs"
+      "mkTool.tasks"
+      "mkTool.upgradeKinds"
       "nixUnit"
       "nixUnit.module"
       "nixUnit.taskId"
@@ -363,21 +374,6 @@ in
       "report.mkEnterShellSnippet"
       "report.mkEvalWarning"
       "report.toolsNaviHint"
-      "shell"
-      "shell.category"
-      "shell.enableIntegrations"
-      "shell.enabledShells"
-      "shell.hmModule"
-      "shell.knownShells"
-      "shell.mkShellOption"
-      "shell.policyShells"
-      "shell.preferredOption"
-      "shell.requireResolved"
-      "shell.resolve"
-      "shell.shellType"
-      "shell.shouldInstallBlesh"
-      "shell.soleEnabled"
-      "shell.toolPath"
       "tasks"
       "tasks.compose"
       "tasks.export"
@@ -394,15 +390,6 @@ in
       "tasks.specByName"
       "tasks.taskId"
       "tasks.workflows"
-      "terminal"
-      "terminal.desktopIds"
-      "terminal.mkDesktopEntry"
-      "terminal.quakeExtensionUuid"
-      "terminal.toGnomeBinding"
-      "terminal.warpPackage"
-      "terminal.warpSettingsToml"
-      "terminal.warpShortcutId"
-      "terminal.warpShortcutPath"
       "version"
       "versions"
       "versions.boundProblems"
@@ -518,6 +505,11 @@ in
     };
   };
 
+  testStdlibShellNodeRegistersNoTools = {
+    expr = (stdlib.categories.resolve "shell").tools;
+    expected = [ ];
+  };
+
   testStdlibUnknownCategoryThrows = {
     expr = (builtins.tryEval (stdlib.categories.resolve "profilers.disk")).success;
     expected = false;
@@ -564,21 +556,10 @@ in
       tool = stdlib.harness.toolPath "opencode";
       preset = stdlib.harness.presetPath "opencode";
       secretDefault = (stdlib.harness.options "demo").secretEnv.default;
-      inherit
-        (stdlib.harness.payloads {
-          name = "demo";
-          secretEnv = [ "OPENAI_API_KEY" ];
-        })
-        project
-        ;
-      inherit
-        ((stdlib.harness.payloads {
-          name = "demo";
-          secretEnv = [ "OPENAI_API_KEY" ];
-        }).homeManager
-        )
-        secretEnv
-        ;
+      payloads = stdlib.harness.payloads {
+        name = "demo";
+        secretEnv = [ "OPENAI_API_KEY" ];
+      };
     };
     expected = {
       cardinality = "exactly-one";
@@ -597,10 +578,9 @@ in
       tool = "tools/harness/opencode.nix";
       preset = "presets/harness/opencode.nix";
       secretDefault = [ ];
-      project = {
+      payloads.project = {
         name = "demo";
       };
-      secretEnv = [ "OPENAI_API_KEY" ];
     };
   };
 
@@ -615,38 +595,11 @@ in
     expected = false;
   };
 
-  testStdlibHarnessRejectsOverriddenSecretEnv = {
-    expr =
-      (builtins.tryEval (
-        stdlib.harness.payloads {
-          name = "demo";
-          homeManager.secretEnv = [ "not-an-env" ];
-        }
-      )).success;
-    expected = false;
-  };
-
-  testStdlibHarnessKeepsValidSecretOverride = {
-    expr =
-      (stdlib.harness.payloads {
-        name = "demo";
-        secretEnv = [ "OPENAI_API_KEY" ];
-        homeManager.secretEnv = [ "ANTHROPIC_API_KEY" ];
-      }).homeManager.secretEnv;
-    expected = [ "ANTHROPIC_API_KEY" ];
-  };
-
-  testStdlibLoadersEmpty = {
-    expr = {
-      den = stdlib.den.load [ ./missing-tools ];
-      # Empty preset/tool roots still inject always-on category-policy
-      # (and later category-warnings) modules — not a fully empty list.
-      devenvNonEmpty = (builtins.length (stdlib.devenv.load [ ])) >= 1;
-    };
-    expected = {
-      den = [ ];
-      devenvNonEmpty = true;
-    };
+  # Empty preset/tool roots still inject always-on category-policy
+  # (and later category-warnings) modules — not a fully empty list.
+  testStdlibDevenvLoadEmptyRoots = {
+    expr = (builtins.length (stdlib.devenv.load [ ])) >= 1;
+    expected = true;
   };
 
   testStdlibDiscoverSkipsUnderscore = {

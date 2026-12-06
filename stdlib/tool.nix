@@ -1,12 +1,11 @@
 # mkTool — public tool constructor.
 #
-# One API for every tool. Internally a tool is global (Home Manager / user
-# profile), local (project / devenv), or both — inferred from which payloads
-# are present. Enable options stay at tools.<leaf>.enable; inclusion uses
-# nested attrpath refs (tools.python.lint.pyright), same idea as presets.
+# One API for every tool. A tool file is a devenv module: its `project`
+# payload is devenv config applied when tools.<leaf>.enable is set. Inclusion
+# uses nested attrpath refs (tools.python.lint.pyright), same idea as presets.
 #
-# A tool file is a module. Call it with `__stdlibMeta = true` to read the
-# declaration without evaluating the module body.
+# Call a tool file with `__stdlibMeta = true` to read the declaration without
+# evaluating the module body.
 #
 # Categories and the loader live on stdlib/default.nix; this file is the
 # tool schema.
@@ -19,12 +18,11 @@ let
   installKinds = [
     "nix"
     "catalog"
-    "hm-program"
     "vscode-extension"
     "docker-image"
-    # In-repo binary (fetchzip / non-nixpkgs); homeManager installs the package.
+    # In-repo binary (fetchzip / non-nixpkgs); install.package builds it.
     "binary"
-    # Local-only wiring (git-hooks / project config) with no discrete package pin.
+    # Hook or project config only, with no discrete package pin.
     "project"
   ];
 
@@ -32,35 +30,11 @@ let
     "flake"
     "catalog"
     "self"
-    # No pin to bump; project-scoped hook/config only.
+    # No pin to bump; hook or project config only.
     "none"
   ];
 
   require = cond: message: if cond then true else throw message;
-
-  hasPayload =
-    spec: attr:
-    let
-      value = spec.${attr} or null;
-    in
-    value != null && value != { };
-
-  # Global = HM profile; local = devenv/project. Same constructor either way.
-  # When payloads are only attached in apply()/applyLocal (common for migrated
-  # HM leaves), infer from install.kind so __stdlibMeta still works.
-  scopesOf =
-    spec:
-    let
-      global = hasPayload spec "homeManager";
-      local = hasPayload spec "project";
-      kind = (spec.install or { }).kind or null;
-    in
-    if global || local then
-      lib.optional global "global" ++ lib.optional local "local"
-    else if kind == "project" then
-      [ "local" ]
-    else
-      [ "global" ];
 
   # Attrpath segments for a tool. Accept a list, or a single undotted leaf.
   normalizePath =
@@ -82,8 +56,8 @@ let
 
   # Public inclusion path from category + leaf name:
   # lang.python.linters + pyright → python.lint.pyright
-  # shell + bash → shell.bash
-  # shell.history + atuin → shell.history.atuin
+  # cache + mr-boxington → cache.mr-boxington
+  # profilers.cpu + samply → profilers.cpu.samply
   pathFromCategory =
     category: name:
     let
@@ -141,7 +115,6 @@ let
       upgrade = spec.upgrade or (throw "mkTool ${name}: upgrade is required");
       # categories.resolve throws on an unknown path.
       node = categories.resolve category;
-      scopes = scopesOf spec;
       path = if spec ? path then normalizePath spec.path else pathFromCategory category name;
     in
     assert require (builtins.elem kind installKinds)
@@ -150,15 +123,8 @@ let
       "mkTool ${name}: upgrade ${upgrade} is not one of ${toString upgradeKinds}";
     assert require (node ? cardinality) "mkTool ${name}: unknown category ${category}";
     assert require (
-      scopes != [ ]
-    ) "mkTool ${name}: set homeManager (global) and/or project (local) payload";
-    assert require (
       kind != "nix" || (install ? attr && builtins.isString install.attr && install.attr != "")
     ) "mkTool ${name}: install.kind = nix requires install.attr (a nixpkgs attribute name)";
-    assert require (
-      kind != "hm-program"
-      || (install ? program && builtins.isString install.program && install.program != "")
-    ) "mkTool ${name}: install.kind = hm-program requires install.program";
     assert require (
       kind != "catalog" || (install ? name && builtins.isString install.name && install.name != "")
     ) "mkTool ${name}: install.kind = catalog requires install.name";
@@ -181,9 +147,6 @@ let
       kind != "binary" || (install ? package && builtins.isFunction install.package)
     ) "mkTool ${name}: install.kind = binary requires install.package (a pkgs → derivation function)";
     assert require (
-      kind != "project" || builtins.elem "local" scopes
-    ) "mkTool ${name}: install.kind = project requires a project (local) payload";
-    assert require (
       lib.last path == name
     ) "mkTool ${name}: path ${pathString path} must end with the tool leaf name";
     spec
@@ -191,7 +154,6 @@ let
       inherit
         name
         category
-        scopes
         path
         ;
       categoryNode = node;
@@ -199,8 +161,6 @@ let
       # Declared devenv task leaves (unqualified). Empty means none.
       # Attrset or moduleArgs → attrset; lowered as "<name>:<leaf>".
       tasks = spec.tasks or { };
-      isGlobal = builtins.elem "global" scopes;
-      isLocal = builtins.elem "local" scopes;
     };
 
   enableOption =
@@ -208,7 +168,7 @@ let
     lib.mkOption {
       type = lib.types.bool;
       default = checked.defaultEnable or false;
-      description = "Enable the ${checked.name} tool (${checked.category}; ${lib.concatStringsSep "+" checked.scopes}).";
+      description = "Enable the ${checked.name} tool (${checked.category}).";
     };
 
   # Argument for categoryPolicy.toolAssertions from a tool spec/meta.
@@ -226,45 +186,7 @@ let
         null
     );
 
-  # Home Manager / Den leaf (global scope).
-  apply =
-    moduleArgs: spec:
-    let
-      checked = meta spec;
-      cfgEnable = moduleArgs.config.tools.${checked.name}.enable;
-      rendered = (spec.homeManager or (_: { })) moduleArgs;
-      deps = checked.dependsOn;
-      policyAssertions = categoryPolicy.toolAssertions moduleArgs.config (policyArgOf checked);
-    in
-    assert require checked.isGlobal
-      "mkTool ${checked.name}: apply is for global (homeManager) tools; use applyLocal for project payloads";
-    {
-      imports = spec.imports or [ ];
-      options = {
-        tools.${checked.name}.enable = enableOption checked;
-      }
-      // (spec.options or { });
-      config = lib.mkIf cfgEnable (
-        lib.mkMerge [
-          (lib.optionalAttrs (deps != [ ]) {
-            tools = lib.genAttrs deps (_: {
-              enable = true;
-            });
-          })
-          {
-            assertions =
-              (map (dep: {
-                assertion = moduleArgs.config.tools.${dep}.enable;
-                message = "tools.${checked.name}.enable requires tools.${dep}.enable";
-              }) deps)
-              ++ policyAssertions;
-          }
-          rendered
-        ]
-      );
-    };
-
-  # devenv / project leaf (local scope). Never imports Den.
+  # devenv module for one tool: tools.<name>.enable gates the `project` payload.
   # When the tool declares `tasks` and the host has options.tasks, those leaves
   # are lowered automatically on enable (presets may also export/compose).
   applyLocal =
@@ -289,7 +211,6 @@ let
         else
           { };
     in
-    assert require checked.isLocal "mkTool ${checked.name}: applyLocal is for local (project) tools";
     {
       imports = spec.imports or [ ];
       options = {
@@ -318,6 +239,8 @@ let
     };
 
   # Nix package leaf: install.kind = nix, package is pkgs.<attr>.
+  # Enabling the tool adds the package to the devenv shell. A `project`
+  # payload from the caller replaces that default.
   nixLeaf =
     args: spec:
     let
@@ -330,32 +253,24 @@ let
         upgrade = spec.upgrade or "flake";
         defaultEnable = spec.defaultEnable or false;
         dependsOn = spec.dependsOn or [ ];
+        project =
+          spec.project or (
+            { pkgs, ... }:
+            {
+              packages = [ pkgs.${spec.attr} ];
+            }
+          );
       }
       // lib.optionalAttrs (spec ? path) { inherit (spec) path; }
       // lib.optionalAttrs (spec ? categoryPolicy) { inherit (spec) categoryPolicy; }
-      // lib.optionalAttrs (spec ? tasks) { inherit (spec) tasks; }
-      // lib.optionalAttrs (spec ? project) { inherit (spec) project; }
-      // lib.optionalAttrs (!(spec ? project && !(spec ? homeManager))) {
-        # Default global install unless the caller only passed project.
-        homeManager =
-          spec.homeManager or (
-            { pkgs, ... }:
-            {
-              home.packages = [ pkgs.${spec.attr} ];
-            }
-          );
-      };
+      // lib.optionalAttrs (spec ? tasks) { inherit (spec) tasks; };
     in
-    if args.__stdlibMeta or false then
-      meta base
-    else if (meta base).isGlobal then
-      apply args base
-    else
-      applyLocal args base;
+    if args.__stdlibMeta or false then meta base else applyLocal args base;
 
   # Non-nixpkgs binary leaf: install.kind = binary, install.package = pkgs → drv.
   # Builders live in stdlib/binary.nix; the tool file supplies pins/hashes.
-  # Always puts the package on home.packages; merges optional homeManager extras.
+  # Enabling the tool adds the package to the devenv shell. A `project`
+  # payload from the caller replaces that default.
   binaryLeaf =
     args: spec:
     let
@@ -369,35 +284,22 @@ let
         upgrade = spec.upgrade or "self";
         defaultEnable = spec.defaultEnable or false;
         dependsOn = spec.dependsOn or [ ];
+        project =
+          spec.project or (
+            { pkgs, ... }:
+            {
+              packages = [ (package pkgs) ];
+            }
+          );
       }
       // lib.optionalAttrs (spec ? path) { inherit (spec) path; }
       // lib.optionalAttrs (spec ? categoryPolicy) { inherit (spec) categoryPolicy; }
       // lib.optionalAttrs (spec ? tasks) { inherit (spec) tasks; }
-      // lib.optionalAttrs (spec ? project) { inherit (spec) project; }
-      // lib.optionalAttrs (spec ? imports) { inherit (spec) imports; }
-      // lib.optionalAttrs (!(spec ? project && !(spec ? homeManager))) {
-        # Default global install unless the caller only passed project.
-        # Always add install.package; merge caller homeManager extras.
-        homeManager =
-          moduleArgs:
-          let
-            inherit (moduleArgs) pkgs;
-            extras = (spec.homeManager or (_: { })) moduleArgs;
-          in
-          lib.mkMerge [
-            { home.packages = [ (package pkgs) ]; }
-            extras
-          ];
-      };
+      // lib.optionalAttrs (spec ? imports) { inherit (spec) imports; };
     in
-    if args.__stdlibMeta or false then
-      meta base
-    else if (meta base).isGlobal then
-      apply args base
-    else
-      applyLocal args base;
+    if args.__stdlibMeta or false then meta base else applyLocal args base;
 
-  # Read tool declarations without evaluating Home Manager / devenv bodies.
+  # Read tool declarations without evaluating the devenv module bodies.
   specs =
     files:
     let
@@ -405,8 +307,8 @@ let
         inherit file;
         spec = import file {
           inherit lib;
-          # Required so the module is an HM function (needs pkgs), not a Den
-          # submodule fn. The meta probe never reads these.
+          # Tool files name pkgs and config in their signature. The meta
+          # probe never reads these.
           pkgs = { };
           config = { };
           __stdlibMeta = true;
@@ -420,12 +322,10 @@ in
 {
   inherit
     meta
-    apply
     applyLocal
     nixLeaf
     binaryLeaf
     specs
-    scopesOf
     installKinds
     upgradeKinds
     policyArgOf

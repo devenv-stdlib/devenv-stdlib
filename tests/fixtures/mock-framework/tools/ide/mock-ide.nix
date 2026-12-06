@@ -13,19 +13,11 @@ else
       name = "mock-ide";
       category = "ide";
       install = {
-        kind = "hm-program";
-        program = "mock-ide";
+        kind = "binary";
+        package = pkgs': pkgs'.mock-ide;
       };
       upgrade = "self";
       defaultEnable = true;
     };
   in
-  if args.__stdlibMeta or false then
-    tool.meta spec
-  else
-    tool.apply args (
-      spec
-      // {
-        homeManager = _: { };
-      }
-    )
+  if args.__stdlibMeta or false then tool.meta spec else tool.applyLocal args spec

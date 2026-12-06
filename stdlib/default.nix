@@ -26,7 +26,6 @@ in
       catalog ? { },
     }:
     import ./versions.nix { inherit lib catalog; };
-  terminal = import ./terminal.nix { inherit lib; };
   debtmap = import ./debtmap.nix { inherit lib; };
   catalog = import ./catalog.nix { inherit lib; };
   ideExt =
@@ -42,7 +41,6 @@ in
   # Flat lists of devenv languages.* / services.* ids (category scaffold source).
   devenvSupported = import ./devenv-supported.nix;
   harness = import ./harness.nix { inherit lib categories; };
-  shell = import ./shell.nix { inherit lib; };
 
   # First-class linter catalog (treefmt vs prek backends). Options live at
   # linters.* via modules/linters — parallel to languages.*.
@@ -59,7 +57,6 @@ in
   nixUnit = import ./nix-unit.nix { inherit lib; };
 
   inherit (load) discover;
-  den.load = load.den;
-  # Project/local tools + presets: stdlib/devenv.nix (never Den).
+  # Tools + presets as devenv modules: stdlib/devenv.nix.
   devenv.load = (import ./devenv.nix { inherit lib; }).load;
 }

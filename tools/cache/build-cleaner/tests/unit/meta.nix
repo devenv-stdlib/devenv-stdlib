@@ -12,22 +12,16 @@ let
     lib.sort (a: b: a < b) (builtins.attrNames resolved);
 in
 {
-  testStdlibBuildCleanerIsLocalBinary = {
+  testStdlibBuildCleanerIsBinary = {
     expr = {
       inherit (bc)
         category
         upgrade
         defaultEnable
-        scopes
-        isLocal
-        isGlobal
         path
         ;
       inherit (bc.install) kind;
       packageIsFn = builtins.isFunction bc.install.package;
-      devenvLoads = lib.any (d: d.spec.name == "build-cleaner") (
-        lib.filter (d: d.spec.isLocal) discovered
-      );
       inherit taskLeaves;
     };
     expected = {
@@ -36,14 +30,10 @@ in
       defaultEnable = false;
       kind = "binary";
       packageIsFn = true;
-      scopes = [ "local" ];
-      isLocal = true;
-      isGlobal = false;
       path = [
         "cache"
         "build-cleaner"
       ];
-      devenvLoads = true;
       taskLeaves = [ "dry-run" ];
     };
   };

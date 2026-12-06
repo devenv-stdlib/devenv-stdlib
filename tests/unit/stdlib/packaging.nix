@@ -7,7 +7,6 @@ let
   flake = builtins.getFlake (toString root);
   required = [
     "apiVersion"
-    "den"
     "devenv"
     "mkTool"
     "version"
@@ -17,7 +16,6 @@ in
   testStdlibPublishesLoaders = {
     expr = map (name: builtins.hasAttr name stdlib) required;
     expected = [
-      true
       true
       true
       true
