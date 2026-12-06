@@ -433,7 +433,63 @@ make_nix_root() {
   in_setup 'SUDO=(sudo); ensure_profile_pkg() { :; }; configure_devenv_cache'
   [ "$status" -eq 0 ]
   run cat "$SUDO_ARGS"
-  [ "${lines[1]}" = "systemctl restart nix-daemon" ]
+  [ "${lines[1]}" = "systemctl restart nix-daemon.service" ]
+}
+
+# systemd is running, but Nix is a single-user install with no daemon unit.
+stub_systemd_without_nix_daemon() {
+  export SETUP_SYSTEMD_DIR="$BATS_TEST_TMPDIR/systemd"
+  mkdir -p "$SETUP_SYSTEMD_DIR"
+  stub systemctl 'case "${1:-}" in
+                    cat) echo "No files found for nix-daemon.service." >&2; exit 1 ;;
+                    restart) echo "Unit nix-daemon.service not found." >&2; exit 5 ;;
+                  esac'
+}
+
+@test "nix_daemon_unit_available is false on systemd without nix-daemon.service" {
+  stub_systemd_without_nix_daemon
+  in_setup 'nix_daemon_unit_available'
+  [ "$status" -ne 0 ]
+}
+
+@test "configure_devenv_cache skips the restart on systemd without nix-daemon.service" {
+  stub_systemd_without_nix_daemon
+  stub cachix "exit 0"
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"; [[ ${1:-} == systemctl ]] && exec "$@"; exit 0'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); ensure_profile_pkg() { :; }; configure_devenv_cache; echo REACHED'
+  [ "$status" -eq 0 ]
+  [[ $output == *REACHED* ]]
+  [[ $output != *"restart nix-daemon"* ]]
+  run cat "$SUDO_ARGS"
+  [[ $output != *systemctl* ]]
+}
+
+@test "ensure_flakes skips the restart on systemd without nix-daemon.service" {
+  stub_systemd_without_nix_daemon
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"; cat >/dev/null; exit 0'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); have_flakes() { return 1; }; ensure_flakes'
+  [ "$status" -eq 0 ]
+  [[ $output == *"enabled Nix flakes"* ]]
+  run cat "$SUDO_ARGS"
+  [[ $output == *"tee -a /etc/nix/nix.custom.conf"* ]]
+  [[ $output != *systemctl* ]]
+}
+
+@test "ensure_flakes restarts nix-daemon.service when the unit exists" {
+  export SETUP_SYSTEMD_DIR="$BATS_TEST_TMPDIR/systemd"
+  mkdir -p "$SETUP_SYSTEMD_DIR"
+  stub systemctl "exit 0"
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"; cat >/dev/null; exit 0'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); have_flakes() { return 1; }; ensure_flakes'
+  [ "$status" -eq 0 ]
+  run cat "$SUDO_ARGS"
+  [ "${lines[1]}" = "systemctl restart nix-daemon.service" ]
 }
 
 @test "ensure_devenv installs from the locked devenv rev" {

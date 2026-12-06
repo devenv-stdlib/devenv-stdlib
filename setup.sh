@@ -75,6 +75,11 @@ systemd_available() {
   [[ -d $SETUP_SYSTEMD_DIR ]] && command -v systemctl >/dev/null 2>&1
 }
 
+# A systemd host can still have a single-user Nix without nix-daemon.service.
+nix_daemon_unit_available() {
+  systemd_available && systemctl cat nix-daemon.service >/dev/null 2>&1
+}
+
 nix_daemon_socket() {
   [[ -S $NIX_DAEMON_SOCKET ]]
 }
@@ -224,8 +229,8 @@ ensure_flakes() {
 extra-experimental-features = flakes
 EOF
   then
-    if systemd_available; then
-      "${SUDO[@]}" systemctl restart nix-daemon
+    if nix_daemon_unit_available; then
+      "${SUDO[@]}" systemctl restart nix-daemon.service
     fi
     ok "enabled Nix flakes"
   else
@@ -256,9 +261,9 @@ configure_devenv_cache() {
   step "configure the devenv Cachix binary cache as root" \
     sudo_with_nix "$cachix_bin" use devenv
   # The daemon reads nix.conf only when it starts.
-  if systemd_available; then
+  if nix_daemon_unit_available; then
     step "restart nix-daemon to load the devenv cache" \
-      "${SUDO[@]}" systemctl restart nix-daemon
+      "${SUDO[@]}" systemctl restart nix-daemon.service
   fi
 }
 
