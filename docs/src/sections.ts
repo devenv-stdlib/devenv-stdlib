@@ -9,7 +9,6 @@ import languages from "../content/languages.md?raw";
 import overview from "../content/overview.md?raw";
 import reference from "../content/reference.md?raw";
 import skills from "../content/skills.md?raw";
-import terminal from "../content/terminal.md?raw";
 import tools from "../content/tools.md?raw";
 import { slug } from "./slug";
 
@@ -46,7 +45,6 @@ export const sections: DocSection[] = [
   section("skills", "Agent skills", skills),
   section("languages", "Languages and versions", languages),
   section("hooks", "Hooks and commits", hooks),
-  section("terminal", "Terminal and Cursor", terminal),
   section("ci", "CI and tests", ci),
   section("reference", "Layout reference", reference),
   section("contributing", "Contribution guide", contributing),
