@@ -36,7 +36,6 @@ let
   projectLib = import ../modules/lib/project.nix { inherit lib; };
   log = import ./log.nix { inherit lib nix-log; };
   report = import ./report.nix { inherit lib log; };
-  generate = import ./generate.nix { inherit lib; };
   categoryWarnings = import ./category-warnings.nix { inherit lib; };
 
   generatedFileType = lib.types.submodule {
@@ -72,9 +71,8 @@ let
     };
   };
 
-  # Selected-pack order matches former modules/ides (rust, go, python, then the
-  # shared JS/TS pack). javascript is visited before typescript so lib.unique
-  # keeps a single typescript server / extension pack.
+  # Order: rust, go, python, then the shared JS/TS surface. javascript is
+  # visited before typescript so lib.unique keeps a single typescript server.
   surfaceOrder = [
     "rust"
     "go"
@@ -91,19 +89,6 @@ let
     "typescript"
     "go"
   ];
-
-  nixSettings = {
-    "nix.enableLanguageServer" = true;
-    "nix.serverPath" = [
-      "devenv"
-      "lsp"
-    ];
-    "[nix]" = {
-      "editor.defaultFormatter" = "jnoortheen.nix-ide";
-      "editor.insertSpaces" = true;
-      "editor.tabSize" = 2;
-    };
-  };
 
   # Collect .nix files with path segments relative to `root`, prefixed by the
   # root directory basename (presets/python/lint/ruff.nix → python.lint.ruff).
@@ -227,21 +212,6 @@ let
         default = [ ];
         description = "debtmap languages.enabled ids this preset adds.";
       };
-      vscodeIds = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Editor extension ids recommended when this preset is active.";
-      };
-      extensionSet = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "home/ides/ext-lib.nix pack name to symlink, or null.";
-      };
-      settings = lib.mkOption {
-        type = lib.types.attrsOf lib.types.anything;
-        default = { };
-        description = "VS Code / Cursor settings merged into the sync script.";
-      };
       ciMatrix = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -303,8 +273,7 @@ let
             default = { };
             description = ''
               Per-tool language-scoped preset contributions. stdlib.devenv.load
-              lowers these into Serena, editor recommendations, debtmap, and CI
-              matrix flags.
+              lowers these into Serena, debtmap, and CI matrix flags.
             '';
           };
 
@@ -535,129 +504,32 @@ let
       };
 
   lower =
+    { config, ... }:
     {
-      config,
-      lib,
-      pkgs ? { },
-      options,
-      ...
-    }:
-    let
-      langs = config.stdlib.lang;
-      extraNames = lib.filter (name: !(lib.elem name surfaceOrder)) (builtins.attrNames langs);
-      order = surfaceOrder ++ lib.sort (a: b: a < b) extraNames;
-      wantedIds = lib.unique (lib.concatMap (name: (langs.${name} or { }).vscodeIds or [ ]) order);
-      allIds =
-        projectLib.vscodeLanguageIds.rust
-        ++ projectLib.vscodeLanguageIds.go
-        ++ projectLib.vscodeLanguageIds.python
-        ++ projectLib.vscodeLanguageIds.typescript;
-      recommendations = projectLib.vscodeAlwaysRecommend ++ wantedIds;
-      unwantedRecommendations = lib.subtractLists wantedIds allIds;
-      settings = lib.foldl' (
-        acc: name: acc // ((langs.${name} or { }).settings or { })
-      ) nixSettings order;
-      extensionSets = lib.unique (
-        lib.filter (name: name != null) (map (name: (langs.${name} or { }).extensionSet or null) order)
-      );
-      idesLib = import ../modules/ides/lib.nix { inherit pkgs lib; };
-      selected = lib.concatMap (name: idesLib.ext.${name}) extensionSets;
-      extensionsJson = builtins.toFile "extensions.json" (
-        generate.ensureTrailingNewline (
-          builtins.toJSON {
-            inherit recommendations unwantedRecommendations;
-          }
-        )
-      );
-      settingsJson = builtins.toFile "settings.json" (
-        generate.ensureTrailingNewline (builtins.toJSON settings)
-      );
-    in
-    {
-      config = lib.mkMerge [
-        {
-          files.".serena/project.yml".yaml = {
-            project_name = config.name or "devenv-shell";
-            language_servers = serenaLanguageServers langs;
-            encoding = "utf-8";
-            activation_command = null;
-            activation_command_timeout = 180.0;
-            line_ending = null;
-            language_backend = null;
-            ignore_all_files_in_gitignore = true;
-            ls_specific_settings = { };
-            ls_workspace_folders = [ "." ];
-            ls_additional_workspace_folders = [ ];
-            ignored_paths = [ ];
-            read_only = false;
-            excluded_tools = [ ];
-            included_optional_tools = [ ];
-            fixed_tools = [ ];
-            default_modes = null;
-            added_modes = null;
-            initial_prompt = "";
-            symbol_info_budget = null;
-            read_only_memory_patterns = [ ];
-            ignored_memory_patterns = [ ];
-          };
-
-          # Internal: lets fixture tests see merged editor settings without
-          # evaluating the extension symlink script (that needs nixpkgs).
-          stdlib.markers.ideSettings = settings;
-
-          stdlib.generated = [
-            {
-              path = ".vscode/extensions.json";
-              task = "ides:update-extensions-json";
-              script = "sync-vscode-extensions-json";
-              source = extensionsJson;
-            }
-            {
-              path = ".vscode/settings.json";
-              task = "ides:update-settings-json";
-              script = "sync-vscode-settings-json";
-              source = settingsJson;
-            }
-          ];
-
-          scripts.sync-vscode-extensions-json.exec = generate.mkSyncFileExec {
-            storePath = extensionsJson;
-            relPath = ".vscode/extensions.json";
-          };
-          scripts.sync-vscode-settings-json.exec = generate.mkSyncFileExec {
-            storePath = settingsJson;
-            relPath = ".vscode/settings.json";
-          };
-
-          # Package symlinks stay lazy so unit tests can read files without nixpkgs.
-          # Home-dir links only; tracked .vscode JSON is the generate tasks above.
-          scripts.cursor-sync-extensions.exec = idesLib.mkSyncScript {
-            extensionsDir = "$HOME/.cursor/extensions";
-            logPrefix = "cursor";
-            inherit selected;
-          };
-          scripts.vscode-sync-extensions.exec = idesLib.mkSyncScript {
-            extensionsDir = "$HOME/.vscode/extensions";
-            logPrefix = "ides";
-            inherit selected;
-          };
-
-          enterShell = ''
-            cursor-sync-extensions
-          '';
-        }
-        # mkIf false still defines `tasks` and breaks fixtures without that option.
-        (lib.optionalAttrs (options ? tasks) {
-          tasks."ides:update-extensions-json".exec = generate.mkSyncFileExec {
-            storePath = extensionsJson;
-            relPath = ".vscode/extensions.json";
-          };
-          tasks."ides:update-settings-json".exec = generate.mkSyncFileExec {
-            storePath = settingsJson;
-            relPath = ".vscode/settings.json";
-          };
-        })
-      ];
+      config.files.".serena/project.yml".yaml = {
+        project_name = config.name or "devenv-shell";
+        language_servers = serenaLanguageServers config.stdlib.lang;
+        encoding = "utf-8";
+        activation_command = null;
+        activation_command_timeout = 180.0;
+        line_ending = null;
+        language_backend = null;
+        ignore_all_files_in_gitignore = true;
+        ls_specific_settings = { };
+        ls_workspace_folders = [ "." ];
+        ls_additional_workspace_folders = [ ];
+        ignored_paths = [ ];
+        read_only = false;
+        excluded_tools = [ ];
+        included_optional_tools = [ ];
+        fixed_tools = [ ];
+        default_modes = null;
+        added_modes = null;
+        initial_prompt = "";
+        symbol_info_budget = null;
+        read_only_memory_patterns = [ ];
+        ignored_memory_patterns = [ ];
+      };
     };
 
   # Sequential writer for every stdlib.generated entry (PATH scripts, in order).

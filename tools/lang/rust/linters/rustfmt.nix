@@ -1,4 +1,4 @@
-# Local rustfmt via treefmt, edition-aware editor args.
+# Local rustfmt via treefmt, edition-aware.
 args@{
   pkgs,
   lib,
@@ -52,13 +52,6 @@ else
                   "skip_children=true"
                 ];
               };
-
-          stdlib.lang.rust.settings = lib.optionalAttrs (edition != null) {
-            "rust-analyzer.rustfmt.extraArgs" = [
-              "--edition"
-              edition
-            ];
-          };
         };
     };
   in

@@ -1,4 +1,4 @@
-# Fixture exemplar: services.postgres.enable → packages + marker.
+# Fixture exemplar: services.postgres.enable → packages.
 { lib, ... }:
 let
   toolLib = (import ../../lib.nix { inherit lib; }).tool;
@@ -22,6 +22,5 @@ in
     { pkgs, ... }:
     {
       packages = [ pkgs.usql ];
-      stdlib.markers.postgresIdeExtension = "mtxr.sqltools";
     };
 }
