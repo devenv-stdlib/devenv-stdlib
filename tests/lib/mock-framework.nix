@@ -11,8 +11,8 @@ in
   tools = toolsRoot;
   presets = presetsRoot;
 
-  # Explicit preset category roots passed to devenv.load. demo/ is not a
-  # defaultRoots category, so it has to be named. ide/, host/, and terminal/ are.
+  # Explicit preset category roots passed to devenv.load. demo/, ide/ and
+  # terminal/ are not defaultRoots categories, so they have to be named.
   presetRoots = [
     (presetsRoot + "/python")
     (presetsRoot + "/terminal")

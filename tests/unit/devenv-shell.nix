@@ -82,18 +82,23 @@ in
 {
   testDevenvShellLoadsDefaultPresets = {
     expr = {
-      provider = cfg.presets.terminal.quake.provider;
-      quakeApplied = cfg.presets.terminal.quake.result.applied;
-      atuinApplied = cfg.presets.terminal.alacritty-atuin.result.applied;
-      hostApplied = cfg.presets.host.hm-only-guard.result.applied;
-      ideLeaves = cfg.presets.ide ? neovim && cfg.presets.ide ? coderabbit;
+      mbxApplied = cfg.presets.cache.mr-boxington.result.applied;
+      cleanerApplied = cfg.presets.cache.build-cleaner.result.applied;
+      antiSlopApplied = cfg.presets.ci.github_actions.anti-slop.result.applied;
     };
     expected = {
-      provider = "alacritty";
-      quakeApplied = true;
-      atuinApplied = false;
-      hostApplied = false;
-      ideLeaves = true;
+      mbxApplied = false;
+      cleanerApplied = false;
+      antiSlopApplied = false;
     };
+  };
+
+  testDevenvShellDoesNotLoadRemovedPresetRoots = {
+    expr = lib.filter (name: cfg.presets ? ${name}) [
+      "ide"
+      "host"
+      "terminal"
+    ];
+    expected = [ ];
   };
 }
