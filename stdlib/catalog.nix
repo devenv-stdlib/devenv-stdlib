@@ -101,6 +101,7 @@ let
 
   resolve = pkgs: map (resolveOne pkgs) catalog;
 
+  # The devenv shell installs project entries; other consumers may look up pins by name.
   filterScope = scope: entries: builtins.filter (e: e.scope == scope) entries;
 
   nixPackages = entries: map (e: e.package) (builtins.filter (e: e.via == "nix") entries);

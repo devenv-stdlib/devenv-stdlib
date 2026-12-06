@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Consumer: bump modules/non-nix/catalog.local.toml and install tools.
 # Nix when promotable (after devenv update); otherwise mise install @pin.
-# Docker images: docker pull. VS Code extensions: pin only (Marketplace via HM).
+# Docker images: docker pull. This script does not install VS Code extensions.
 set -euo pipefail
 
 root=${DEVENV_ROOT:-${UPDATE_ROOT:-}}
@@ -86,7 +86,7 @@ install_cli() {
     return 0
   fi
   if ! command -v mise >/dev/null 2>&1; then
-    echo "local-catalog: mise not on PATH; enter devenv shell or home-switch" >&2
+    echo "local-catalog: mise not on PATH; run update from the devenv shell" >&2
     return 1
   fi
   echo "local-catalog: mise install ${mise}@${pin}"

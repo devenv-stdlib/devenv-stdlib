@@ -36,7 +36,7 @@ github_latest_version() {
   printf '%s\n' "${tag#v}"
 }
 
-# Default-branch tip SHA when a repo has no GitHub Releases (e.g. git-rebase-mcp).
+# Default-branch tip SHA when a repo has no GitHub Releases.
 github_default_branch_sha() {
   local owner=$1 repo=$2 branch
   branch=$(http_get "https://api.github.com/repos/${owner}/${repo}" | jq -er '.default_branch')
