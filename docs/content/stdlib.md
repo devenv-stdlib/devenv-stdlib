@@ -80,7 +80,7 @@ Profilers are not one flat node. `profilers.cpu` and `profilers.memory` are sepa
 
 Empty directory scaffolds live under `tools/lang/<id>/`, `presets/<id>/`, and `presets/services/<id>/` (README markers only; loaders skip `_*.nix` and non-`.nix` files). Framework tool leaves exist only for languages that already ship presets (python, rust, go, javascript, typescript, …).
 
-Shared JS/TS presets under `javascript.*` (`javascript.lint.prettier`, `javascript.ide`, `javascript.serena`) set `categoryPolicy = "javascript-or-typescript"` so they inherit when either language is available. JavaScript-only leaves (`javascript.debtmap`, `javascript.supported`) keep the plain `javascript` policy.
+Shared JS/TS presets under `javascript.*` (`javascript.lint.prettier`, `javascript.serena`) set `categoryPolicy = "javascript-or-typescript"` so they inherit when either language is available. JavaScript-only leaves (`javascript.debtmap`, `javascript.supported`) keep the plain `javascript` policy.
 
 | Surface | Enforcement |
 | --- | --- |
@@ -132,9 +132,8 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 There is no released public API yet, so empty re-export shims for old
 `modules/hooks/*.nix`, `modules/ides/{cursor,vscode}`, and
 `modules/languages/serena.nix` paths are **not** kept. Callers use
-`presets/<lang>/<category>/*.nix` via `stdlib.devenv.load` (and `modules/ides/lib.nix`
-for shared IDE helpers). Do not reintroduce dead shim files for paths that
-never shipped.
+`presets/<lang>/<category>/*.nix` via `stdlib.devenv.load`. Do not reintroduce
+dead shim files for paths that never shipped.
 
 ## What consumers pin
 

@@ -201,13 +201,11 @@ in
         tool = cfg.tools.mock-ruff.enable;
         hook = hookOn cfg "mock-ruff";
         format = hookOn cfg "mock-ruff-format";
-        formatter = cfg.stdlib.lang.python.settings."[python]"."editor.defaultFormatter";
       };
     expected = {
       tool = true;
       hook = true;
       format = true;
-      formatter = "mock.ruff";
     };
   };
 
@@ -320,15 +318,11 @@ in
       in
       {
         offPackages = off.packages;
-        offExt = off.stdlib.markers.postgresIdeExtension or null;
         onPackages = on.packages;
-        onExt = on.stdlib.markers.postgresIdeExtension;
       };
     expected = {
       offPackages = [ ];
-      offExt = null;
       onPackages = [ "usql-fixture" ];
-      onExt = "mtxr.sqltools";
     };
   };
 

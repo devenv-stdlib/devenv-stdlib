@@ -1,4 +1,4 @@
-# Local project tool: hooks + lang settings when enabled via thin preset.
+# Local project tool: hooks when enabled via thin preset.
 args@{
   pkgs,
   lib,
@@ -21,9 +21,6 @@ else
         git-hooks.hooks = {
           mock-ruff.enable = true;
           mock-ruff-format.enable = true;
-        };
-        stdlib.lang.python.settings = {
-          "[python]"."editor.defaultFormatter" = "mock.ruff";
         };
       };
     };

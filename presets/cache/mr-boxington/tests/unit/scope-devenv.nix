@@ -38,7 +38,7 @@ let
       type = freeform;
       default = { };
     };
-    # devenv.load always imports `lower` (serena / vscode files + sync scripts).
+    # devenv.load always imports `lower` (writes the Serena project file).
     files = lib.mkOption {
       type = lib.types.attrsOf freeform;
       default = { };
