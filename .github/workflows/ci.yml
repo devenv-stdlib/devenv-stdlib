@@ -486,7 +486,7 @@ jobs:
     name: Semantic release
     needs: [changes, integration-tests]
     if: >-
-      github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && needs.integration-tests.result == 'success'
+      github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && needs.integration-tests.result == 'success' && vars.RELEASE_HOLD != 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
