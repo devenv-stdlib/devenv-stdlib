@@ -12,6 +12,9 @@ bats tests/setup
 # Home Manager tests (terminal-lib, bashrc.d, Cursor LLM)
 bats tests/home
 
+# Shared shell helpers (docker-rootless, ensure-git-rerere)
+bats tests/shell
+
 # update dispatcher (publisher vs consumer)
 bats tests/update.bats
 

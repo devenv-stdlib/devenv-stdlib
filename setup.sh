@@ -250,7 +250,7 @@ ensure_devenv() {
 
 # ensure_nixpkgs_on_nix_path: shared with home-switch and test-devenv.
 # shellcheck disable=SC1091
-. "$REPO_ROOT/home/nix-path.sh"
+. "$REPO_ROOT/includes/shell/nix-path.sh"
 
 apply_home_manager() {
   command -v home-manager >/dev/null 2>&1 || fail "home-manager is not on PATH"
@@ -423,7 +423,7 @@ main() {
   cd "$REPO_ROOT" || fail "cannot enter $REPO_ROOT"
 
   # shellcheck disable=SC1091
-  . "$REPO_ROOT/home/ensure-git-rerere.sh"
+  . "$REPO_ROOT/includes/shell/ensure-git-rerere.sh"
   ensure_git_rerere
 
   printf '→ trust this directory for devenv auto-activation\n'

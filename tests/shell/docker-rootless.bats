@@ -9,7 +9,7 @@ bats_require_minimum_version 1.5.0
 setup() {
   REPO_DIR="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   # shellcheck disable=SC1091
-  source "$REPO_DIR/home/docker-rootless.sh"
+  source "$REPO_DIR/includes/shell/docker-rootless.sh"
   unset DOCKER_HOST CI GITHUB_ACTIONS
   export XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR/run"
 }

@@ -46,12 +46,12 @@ _: {
 
     # Rootless Docker is the default for act. CI keeps the runner daemon.
     # shellcheck disable=SC1091
-    . "$DEVENV_ROOT/home/docker-rootless.sh"
+    . "$DEVENV_ROOT/includes/shell/docker-rootless.sh"
     docker_rootless_env
 
     # Remember merge resolutions and auto-stage them on later conflicts.
     # shellcheck disable=SC1091
-    . "$DEVENV_ROOT/home/ensure-git-rerere.sh"
+    . "$DEVENV_ROOT/includes/shell/ensure-git-rerere.sh"
     ensure_git_rerere
 
     # Git has no pre-tag hook, so the tag guard lives in reference-transaction,
@@ -129,7 +129,7 @@ _: {
       exit 1
     fi
     # shellcheck disable=SC1091
-    . "$DEVENV_ROOT/home/nix-path.sh"
+    . "$DEVENV_ROOT/includes/shell/nix-path.sh"
     ensure_nixpkgs_on_nix_path
     # SecretSpec first (dotenv, keyring, …). .env only if export is unavailable.
     # shellcheck disable=SC1091

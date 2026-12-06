@@ -17,7 +17,7 @@ in
   config = lib.mkIf cfg.enable {
     home.file.".bashrc.d/20-docker-rootless.sh".text = ''
       # shellcheck disable=SC1091
-      . ${./docker-rootless.sh}
+      . ${../includes/shell/docker-rootless.sh}
       docker_rootless_env
     '';
   };

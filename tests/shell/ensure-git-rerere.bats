@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Exercises home/ensure-git-rerere.sh against a throwaway git repo.
+# Exercises includes/shell/ensure-git-rerere.sh against a throwaway git repo.
 
 setup() {
   REPO_DIR="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -9,7 +9,7 @@ setup() {
   git config user.email "test@example.com"
   git config user.name "test"
   # shellcheck disable=SC1091
-  source "$REPO_DIR/home/ensure-git-rerere.sh"
+  source "$REPO_DIR/includes/shell/ensure-git-rerere.sh"
 }
 
 teardown() {
