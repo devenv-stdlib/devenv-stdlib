@@ -29,17 +29,6 @@ _: {
     # the relative "nix": stray ./nix tree, `not an absolute path: "nix"` on the
     # first real tarball fetch.
     export XDG_CACHE_HOME="''${XDG_CACHE_HOME:-$HOME/.cache}"
-    # Warm the Nix fetchers before bats: the first import of a tarball on a
-    # machine logs `unpacking '…' into the Git cache` on stderr, and bats `run`
-    # folds stderr into $output, which the Den home tests compare verbatim.
-    # Pre-run the pure eval files once so that noise lands here, not in a test.
-    nix --extra-experimental-features 'nix-command flakes' flake prefetch-inputs "$DEVENV_ROOT" \
-      >/dev/null 2>&1 || echo "warn: nix flake prefetch-inputs failed; continuing"
-    for eval_file in "$DEVENV_ROOT"/tests/home/*-eval.nix; do
-      env NIX_CONFIG="experimental-features = nix-command flakes" \
-        nix-instantiate --eval --strict --impure "$eval_file" >/dev/null 2>&1 \
-        || echo "warn: warm-up eval of ''${eval_file##*/} failed; continuing"
-    done
     # git >= 2.55 runs geometric auto-maintenance detached after `git commit`
     # (maintenance.geometric-repack.auto = 100: two loose objects under
     # objects/17 are enough). Dense git commits in throwaway test trees can
@@ -48,13 +37,7 @@ _: {
     git_cfg_n="''${GIT_CONFIG_COUNT:-0}"
     export "GIT_CONFIG_KEY_$git_cfg_n=maintenance.auto" \
       "GIT_CONFIG_VALUE_$git_cfg_n=false" GIT_CONFIG_COUNT=$((git_cfg_n + 1))
-    # Serial on purpose: `builtins.getFlake (toString ../..)` is a path: input
-    # (Nix never upgrades a string flakeref to git+file without a baseDir), so
-    # every Den eval copies the checkout into the store under the fetcher lock
-    # and a concurrent loser prints `waiting for another Nix process to finish
-    # fetching input …` at error level, into the `$output` those tests compare
-    # verbatim. --jobs 1 costs ~30 s on 4 cores; the warm-up above keeps the
-    # rest of the first-fetch noise out of the tests.
+    # Serial: the suite is not verified under bats --jobs >1.
     bats_log="$junit_dir/bats.log"
     # tap + report-formatter: pretty writes to a pipe and bats-format-junit
     # exits 141 (SIGPIPE) when stdout is not a TTY (CI, act, devenv tasks).
@@ -108,13 +91,6 @@ _: {
     mkdir -p "''${HOME}/.parallel"
     touch "''${HOME}/.parallel/will-cite"
 
-    nix --extra-experimental-features 'nix-command flakes' flake prefetch-inputs "$DEVENV_ROOT" \
-      >/dev/null 2>&1 || echo "warn: nix flake prefetch-inputs failed; continuing"
-    for eval_file in "$DEVENV_ROOT"/tests/home/*-eval.nix; do
-      env NIX_CONFIG="experimental-features = nix-command flakes" \
-        nix-instantiate --eval --strict --impure "$eval_file" >/dev/null 2>&1 \
-        || echo "warn: warm-up eval of ''${eval_file##*/} failed; continuing"
-    done
     git_cfg_n="''${GIT_CONFIG_COUNT:-0}"
     export "GIT_CONFIG_KEY_$git_cfg_n=maintenance.auto" \
       "GIT_CONFIG_VALUE_$git_cfg_n=false" GIT_CONFIG_COUNT=$((git_cfg_n + 1))

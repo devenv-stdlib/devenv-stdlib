@@ -8,7 +8,6 @@
 # commit their own devenv.local.nix.
 devenv.local.nix
 devenv.local.yaml
-home.local.nix
 # Consumer extras live in catalog.local.toml (committed in monorepos).
 modules/non-nix/catalog.local.toml
 

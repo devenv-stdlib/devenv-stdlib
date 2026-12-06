@@ -3,9 +3,7 @@
 # stdlib/project.nix re-exports this file.
 { lib }:
 # Pure language enable → hooks / serena / vscode / debtmap helpers.
-# Cascade fan-out ("what does python enable?") lives in
-# modules/den/_cascades/language-cascade.nix and den.aspects.* includes — not
-# in this file. Enable flags still come from languages.*.enable.
+# Enable flags come from languages.*.enable.
 rec {
   langOn = languages: name: (languages.${name} or { }).enable or false;
 

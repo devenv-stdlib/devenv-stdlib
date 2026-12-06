@@ -5,7 +5,6 @@
 | Location | What it covers |
 | --- | --- |
 | `tests/unit/stdlib/` | stdlib API via **mock** tools/presets (`tests/fixtures/mock-framework/`) |
-| `tests/unit/aspects/` | Den aspect cascades / goldens |
 | `tests/unit/*.nix` | Other cross-cutting helpers, including `devenv-shell.nix` (production `defaultRoots` load used by `devenv shell`) |
 | `tools/<…>/<name>/tests/{unit,integration}/` | That **real** tool only |
 | `presets/<…>/<name>/tests/{unit,integration}/` | That **real** preset only |

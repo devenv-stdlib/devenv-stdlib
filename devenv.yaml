@@ -24,8 +24,7 @@ inputs:
   nix-log:
     url: github:rvolosatovs/nix-log
 
-# Explicit barrel — Den lives under modules/{aspects,den} via flake import-tree;
-# do not import the whole modules/ directory into devenv (avoids double-import).
+# Explicit barrel: modules/devenv.nix lists every module the shell imports.
 imports:
   - ./modules/devenv.nix
 
@@ -40,8 +39,7 @@ require_version: true
 # Optional secrets (Brave, Firecrawl). Never in Nix or
 # required = false so eval / tests work when unset.
 # Default provider is dotenv (CI-safe). Override with SECRETSPEC_PROVIDER
-# or devenv.local.yaml (keyring, env, onepassword, …). home-switch runs
-# `secretspec export` then falls back to sourcing .env.
+# or devenv.local.yaml (keyring, env, onepassword, …).
 secretspec:
   enable: true
   provider: dotenv

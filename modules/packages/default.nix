@@ -16,7 +16,6 @@
     pkgs.bats
     pkgs.parallel # bats --jobs
     pkgs.shellcheck
-    pkgs.home-manager
     pkgs.commitlint
     pkgs.copier
     pkgs.nodejs
