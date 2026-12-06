@@ -136,6 +136,19 @@ EOF
   grep -q 'name = "trailing"' "$FIXTURE/modules/non-nix/catalog.toml"
 }
 
+@test "remove first tool preserves a header with no separating blank line" {
+  write_shipped
+  mkdir -p "$FIXTURE/includes/update"
+  local catalog="$FIXTURE/modules/non-nix/catalog.toml"
+
+  run bash "$EDIT_SH" remove --name sibling
+  [ "$status" -eq 0 ]
+  grep -q 'Header comment - leave intact' "$catalog"
+  run ! grep -q 'https://example.test/sibling' "$catalog"
+  run ! grep -q 'name = "sibling"' "$catalog"
+  grep -q '# Target CLI.' "$catalog"
+}
+
 @test "add/remove refuse without includes/update (monorepo guard)" {
   command -v python3 >/dev/null || skip "python3 not installed"
   write_shipped

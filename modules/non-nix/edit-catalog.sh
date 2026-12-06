@@ -236,6 +236,10 @@ for match in blocks:
     docs = re.search(r"(?m)(?:^[ \t]*#[^\n]*\n)+\Z", prefix)
     if docs:
         start = docs.start()
+        # Without a blank line after the catalog header, only the last
+        # comment is unambiguously the first tool's one-line docs.
+        if not prefix[:start].strip():
+            start = prefix.rfind("\n", 0, -1) + 1
     removed = text[start:end]
     new_text = text[:start] + text[end:]
     new_text = re.sub(r"\n{3,}", "\n\n", new_text)
