@@ -6,9 +6,6 @@
 # Enter the project toolchain (git, gh, nixfmt, bats, …)
 devenv shell
 
-# Re-apply Home Manager after editing Den aspects or home.local.nix
-home-switch
-
 # Build the env, verify toolchain binaries, and run BATS
 devenv test
 
@@ -45,9 +42,6 @@ devenv update git-hooks
 
 # Bump the devenv-stdlib framework pin (consumers)
 nix flake update devenv-stdlib
-
-# After pin or lock change: re-apply Home Manager when home/ changed
-home-switch
 
 # After pin or lock change: enter shell to pick up modules/
 devenv shell

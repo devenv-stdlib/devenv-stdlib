@@ -39,4 +39,20 @@ in
     expr = flake.lib.version;
     expected = flake.stdlib.version;
   };
+
+  testFlakeOutputNames = {
+    expr = builtins.attrNames flake.outputs;
+    expected = [
+      "lib"
+      "stdlib"
+    ];
+  };
+
+  testFlakeInputNames = {
+    expr = builtins.attrNames flake.inputs;
+    expected = [
+      "nix-log"
+      "nixpkgs"
+    ];
+  };
 }
