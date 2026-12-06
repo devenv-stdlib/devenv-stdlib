@@ -57,7 +57,6 @@ in_setup() {
   stub curl "touch '$BATS_TEST_TMPDIR/curl-ran'"
   stub sudo "touch '$BATS_TEST_TMPDIR/sudo-ran'"
   stub devenv "touch '$BATS_TEST_TMPDIR/devenv-ran'"
-  stub home-manager "touch '$BATS_TEST_TMPDIR/hm-ran'"
 
   in_setup "true"
   [ "$status" -eq 0 ]
@@ -65,7 +64,6 @@ in_setup() {
   [ ! -e "$BATS_TEST_TMPDIR/curl-ran" ]
   [ ! -e "$BATS_TEST_TMPDIR/sudo-ran" ]
   [ ! -e "$BATS_TEST_TMPDIR/devenv-ran" ]
-  [ ! -e "$BATS_TEST_TMPDIR/hm-ran" ]
 }
 
 # --- reporting helpers -------------------------------------------------------
@@ -265,25 +263,83 @@ in_setup() {
 
 # --- store ownership ---------------------------------------------------------
 
-@test "ensure_nix_store_writable leaves a writable store alone" {
+# Pretend to be another user, so every file the test created looks foreign.
+stub_other_uid() {
+  stub id 'case "${1:-}" in -u|-g) echo 4242 ;; *) exec /usr/bin/id "$@" ;; esac'
+}
+
+make_nix_root() {
   export SETUP_NIX_ROOT="$BATS_TEST_TMPDIR/nix"
-  mkdir -p "$SETUP_NIX_ROOT/var/nix/db"
+  mkdir -p "$SETUP_NIX_ROOT/store/abc-nix-2.35.6" "$SETUP_NIX_ROOT/var/nix/db"
+  touch "$SETUP_NIX_ROOT/store/abc-nix-2.35.6.lock"
+}
+
+@test "nix_path_not_owned_by_user is empty for a store the user owns" {
+  make_nix_root
+  in_setup 'nix_path_not_owned_by_user'
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "nix_path_not_owned_by_user reports a foreign path" {
+  make_nix_root
+  stub_other_uid
+  in_setup 'nix_path_not_owned_by_user'
+  [ "$status" -eq 0 ]
+  [[ $output == "$SETUP_NIX_ROOT"* ]]
+  [ "$(printf '%s\n' "$output" | wc -l)" -eq 1 ]
+}
+
+@test "nix_path_not_owned_by_user checks store locks and var, not store path contents" {
+  make_nix_root
+  mkdir -p "$SETUP_NIX_ROOT/store/abc-nix-2.35.6/bin"
+  in_setup 'find() { printf "%s\n" "$*" >>"'"$BATS_TEST_TMPDIR"'/find-args"; }; nix_path_not_owned_by_user'
+  [ "$status" -eq 0 ]
+  run cat "$BATS_TEST_TMPDIR/find-args"
+  [[ $output == *"$SETUP_NIX_ROOT/store -maxdepth 1 "* ]]
+  [[ $output == *"$SETUP_NIX_ROOT/var ! -user"* ]]
+}
+
+@test "ensure_nix_store_writable leaves a user-owned store alone" {
+  [ "$(id -u)" -ne 0 ] || skip "running as root, which short-circuits this path"
+  make_nix_root
   stub sudo "touch '$BATS_TEST_TMPDIR/sudo-ran'; exit 0"
   in_setup 'SUDO=(sudo); ensure_nix_store_writable'
   [ "$status" -eq 0 ]
+  [[ $output == *"Nix store is owned by"* ]]
   [ ! -e "$BATS_TEST_TMPDIR/sudo-ran" ]
 }
 
-@test "ensure_nix_store_writable chowns a root-owned single-user store" {
+@test "ensure_nix_store_writable chowns a store with root-owned paths" {
   [ "$(id -u)" -ne 0 ] || skip "running as root, which short-circuits this path"
-  export SETUP_NIX_ROOT="$BATS_TEST_TMPDIR/nix"
-  mkdir -p "$SETUP_NIX_ROOT/var/nix/db"
-  chmod 500 "$SETUP_NIX_ROOT/var/nix/db"
+  make_nix_root
+  stub_other_uid
   stub sudo "printf '%s\n' \"\$*\" >'$BATS_TEST_TMPDIR/sudo-args'; exit 0"
   in_setup 'SUDO=(sudo); ensure_nix_store_writable'
   [ "$status" -eq 0 ]
   run cat "$BATS_TEST_TMPDIR/sudo-args"
-  [[ $output == "chown -R $(id -u):$(id -g) $SETUP_NIX_ROOT" ]]
+  [[ $output == "chown -R 4242:4242 $SETUP_NIX_ROOT" ]]
+}
+
+@test "ensure_nix_store_writable never chowns a daemon install" {
+  make_nix_root
+  stub_other_uid
+  stub sudo "touch '$BATS_TEST_TMPDIR/sudo-ran'; exit 0"
+  in_setup 'SUDO=(sudo); nix_daemon_socket() { return 0; }; ensure_nix_store_writable'
+  [ "$status" -eq 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/sudo-ran" ]
+}
+
+@test "ensure_nix re-owns the store after upgrading Nix as root" {
+  in_setup 'have_nix() { return 0; }
+            current_nix_semver() { echo 2.35.4; }
+            nixpkgs_nix_semver() { echo 2.35.6; }
+            ensure_nix_store_writable() { echo CHECK_OWNER; }
+            sudo_with_nix() { echo UPGRADE; }
+            ensure_nix'
+  [ "$status" -eq 0 ]
+  run grep -E '^(CHECK_OWNER|UPGRADE)$' <<<"$output"
+  [ "$output" = $'CHECK_OWNER\nUPGRADE\nCHECK_OWNER' ]
 }
 
 # --- sudo handling -----------------------------------------------------------
@@ -324,33 +380,116 @@ in_setup() {
   [[ $output == /nix/var/nix/profiles/default/bin:* ]]
 }
 
-# --- Home Manager ------------------------------------------------------------
+# --- profile packages --------------------------------------------------------
 
-@test "ensure_profile_pkg installs home-manager when it is missing" {
+@test "ensure_profile_pkg installs cachix when it is missing" {
   link_real bash
   stub nix 'printf "%s\n" "$*" >"$NIX_ARGS"
-            printf "#!/usr/bin/env bash\nexit 0\n" >"$STUB_DIR/home-manager"
-            chmod +x "$STUB_DIR/home-manager"'
+            printf "#!/usr/bin/env bash\nexit 0\n" >"$STUB_DIR/cachix"
+            chmod +x "$STUB_DIR/cachix"'
   NIX_ARGS="$BATS_TEST_TMPDIR/nix-args"
   export NIX_ARGS STUB_DIR
-  # Keep coreutils, but drop the devenv profile so its home-manager is hidden.
-  run env PATH="$STUB_DIR:/usr/bin:/bin" bash -c "source '$SETUP_SH' >/dev/null; load_nix() { :; }; profile_has() { return 1; }; ensure_profile_pkg home-manager" </dev/null
+  # Keep coreutils, but drop the devenv profile so its cachix is hidden.
+  run env PATH="$STUB_DIR:/usr/bin:/bin" bash -c "source '$SETUP_SH' >/dev/null; load_nix() { :; }; profile_has() { return 1; }; ensure_profile_pkg cachix" </dev/null
   [ "$status" -eq 0 ]
-  [[ $output == *"install home-manager into the user Nix profile"* ]]
+  [[ $output == *"install cachix into the user Nix profile"* ]]
   run cat "$NIX_ARGS"
-  [[ $output == *"profile add nixpkgs#home-manager"* ]]
+  [[ $output == *"profile add nixpkgs#cachix"* ]]
 }
 
-@test "ensure_profile_pkg upgrades home-manager when it is already present" {
-  stub home-manager "exit 0"
+@test "ensure_profile_pkg upgrades cachix when it is already present" {
+  stub cachix "exit 0"
   stub nix 'printf "%s\n" "$*" >"$NIX_ARGS"'
   NIX_ARGS="$BATS_TEST_TMPDIR/nix-args"
   export NIX_ARGS
-  in_setup 'load_nix() { :; }; ensure_profile_pkg home-manager'
+  in_setup 'load_nix() { :; }; ensure_profile_pkg cachix'
   [ "$status" -eq 0 ]
-  [[ $output == *"upgrade home-manager to the latest nixpkgs version"* ]]
+  [[ $output == *"upgrade cachix to the latest nixpkgs version"* ]]
   run cat "$NIX_ARGS"
-  [[ $output == *"profile upgrade home-manager"* ]]
+  [[ $output == *"profile upgrade cachix"* ]]
+}
+
+@test "configure_devenv_cache runs cachix use devenv as root" {
+  export SETUP_SYSTEMD_DIR="$BATS_TEST_TMPDIR/no-systemd"
+  stub cachix "exit 0"
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); ensure_profile_pkg() { :; }; configure_devenv_cache'
+  [ "$status" -eq 0 ]
+  run cat "$SUDO_ARGS"
+  [[ $output == *"$STUB_DIR/cachix use devenv"* ]]
+  [[ $output != *"systemctl"* ]]
+}
+
+@test "configure_devenv_cache restarts the daemon under systemd" {
+  export SETUP_SYSTEMD_DIR="$BATS_TEST_TMPDIR/systemd"
+  mkdir -p "$SETUP_SYSTEMD_DIR"
+  stub systemctl "exit 0"
+  stub cachix "exit 0"
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); ensure_profile_pkg() { :; }; configure_devenv_cache'
+  [ "$status" -eq 0 ]
+  run cat "$SUDO_ARGS"
+  [ "${lines[1]}" = "systemctl restart nix-daemon.service" ]
+}
+
+# systemd is running, but Nix is a single-user install with no daemon unit.
+stub_systemd_without_nix_daemon() {
+  export SETUP_SYSTEMD_DIR="$BATS_TEST_TMPDIR/systemd"
+  mkdir -p "$SETUP_SYSTEMD_DIR"
+  stub systemctl 'case "${1:-}" in
+                    cat) echo "No files found for nix-daemon.service." >&2; exit 1 ;;
+                    restart) echo "Unit nix-daemon.service not found." >&2; exit 5 ;;
+                  esac'
+}
+
+@test "nix_daemon_unit_available is false on systemd without nix-daemon.service" {
+  stub_systemd_without_nix_daemon
+  in_setup 'nix_daemon_unit_available'
+  [ "$status" -ne 0 ]
+}
+
+@test "configure_devenv_cache skips the restart on systemd without nix-daemon.service" {
+  stub_systemd_without_nix_daemon
+  stub cachix "exit 0"
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"; [[ ${1:-} == systemctl ]] && exec "$@"; exit 0'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); ensure_profile_pkg() { :; }; configure_devenv_cache; echo REACHED'
+  [ "$status" -eq 0 ]
+  [[ $output == *REACHED* ]]
+  [[ $output != *"restart nix-daemon"* ]]
+  run cat "$SUDO_ARGS"
+  [[ $output != *systemctl* ]]
+}
+
+@test "ensure_flakes skips the restart on systemd without nix-daemon.service" {
+  stub_systemd_without_nix_daemon
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"; cat >/dev/null; exit 0'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); have_flakes() { return 1; }; ensure_flakes'
+  [ "$status" -eq 0 ]
+  [[ $output == *"enabled Nix flakes"* ]]
+  run cat "$SUDO_ARGS"
+  [[ $output == *"tee -a /etc/nix/nix.custom.conf"* ]]
+  [[ $output != *systemctl* ]]
+}
+
+@test "ensure_flakes restarts nix-daemon.service when the unit exists" {
+  export SETUP_SYSTEMD_DIR="$BATS_TEST_TMPDIR/systemd"
+  mkdir -p "$SETUP_SYSTEMD_DIR"
+  stub systemctl "exit 0"
+  stub sudo 'printf "%s\n" "$*" >>"$SUDO_ARGS"; cat >/dev/null; exit 0'
+  SUDO_ARGS="$BATS_TEST_TMPDIR/sudo-args"
+  export SUDO_ARGS
+  in_setup 'SUDO=(sudo); have_flakes() { return 1; }; ensure_flakes'
+  [ "$status" -eq 0 ]
+  run cat "$SUDO_ARGS"
+  [ "${lines[1]}" = "systemctl restart nix-daemon.service" ]
 }
 
 @test "ensure_devenv installs from the locked devenv rev" {
@@ -368,104 +507,10 @@ in_setup() {
   [[ $output == *"profile add github:cachix/devenv/${rev}"* ]]
 }
 
-@test "apply_home_manager switches with backup against Den flake" {
-  stub home-manager 'printf "%s\n" "$*" >"$HM_ARGS"'
-  HM_ARGS="$BATS_TEST_TMPDIR/hm-args"
-  FLAKE_DIR="$BATS_TEST_TMPDIR/flake-root"
-  mkdir -p "$FLAKE_DIR"
-  : >"$FLAKE_DIR/flake.nix"
-  export HM_ARGS
-  in_setup "SETUP_HOME_FLAKE='$FLAKE_DIR#developer'; apply_home_manager"
-  [ "$status" -eq 0 ]
-  [[ $output == *"apply Home Manager configuration via Den flake"* ]]
-  run cat "$HM_ARGS"
-  [ "$output" = "switch -b backup --flake $FLAKE_DIR#developer --impure" ]
-}
-
-@test "apply_home_manager fails when home-manager is missing" {
-  link_real bash
-  run env PATH="$STUB_DIR" bash -c "source '$SETUP_SH'; apply_home_manager" </dev/null
-  [ "$status" -eq 1 ]
-  [[ $output == *"home-manager is not on PATH"* ]]
-}
-
-@test "apply_home_manager fails when switch fails" {
-  stub home-manager "exit 1"
-  FLAKE_DIR="$BATS_TEST_TMPDIR/flake-root"
-  mkdir -p "$FLAKE_DIR"
-  : >"$FLAKE_DIR/flake.nix"
-  in_setup "SETUP_HOME_FLAKE='$FLAKE_DIR#developer'; apply_home_manager"
-  [ "$status" -eq 1 ]
-  [[ $output == *"apply Home Manager configuration via Den flake"* ]]
-}
-
-@test "apply_home_manager fails when flake.nix is missing" {
-  stub home-manager "touch '$BATS_TEST_TMPDIR/hm-ran'; exit 0"
-  FLAKE_DIR="$BATS_TEST_TMPDIR/missing-flake"
-  mkdir -p "$FLAKE_DIR"
-  in_setup "SETUP_HOME_FLAKE='$FLAKE_DIR#developer'; apply_home_manager"
-  [ "$status" -eq 1 ]
-  [[ $output == *"flake.nix not found"* ]]
-  [ ! -e "$BATS_TEST_TMPDIR/hm-ran" ]
-}
-
-@test "apply_home_manager sets nixpkgs on NIX_PATH when it is empty" {
-  stub home-manager 'printf "%s\n" "$NIX_PATH" >"$HM_NIX_PATH"'
-  HM_NIX_PATH="$BATS_TEST_TMPDIR/hm-nix-path"
-  FLAKE_DIR="$BATS_TEST_TMPDIR/flake-root"
-  mkdir -p "$FLAKE_DIR"
-  : >"$FLAKE_DIR/flake.nix"
-  export HM_NIX_PATH
-  in_setup "unset NIX_PATH; SETUP_HOME_FLAKE='$FLAKE_DIR#developer'; apply_home_manager"
-  [ "$status" -eq 0 ]
-  run cat "$HM_NIX_PATH"
-  [ "$output" = "nixpkgs=flake:nixpkgs" ]
-}
-
-@test "apply_home_manager prepends nixpkgs when NIX_PATH lacks it" {
-  stub home-manager 'printf "%s\n" "$NIX_PATH" >"$HM_NIX_PATH"'
-  HM_NIX_PATH="$BATS_TEST_TMPDIR/hm-nix-path"
-  FLAKE_DIR="$BATS_TEST_TMPDIR/flake-root"
-  mkdir -p "$FLAKE_DIR"
-  : >"$FLAKE_DIR/flake.nix"
-  export HM_NIX_PATH
-  in_setup "NIX_PATH='nixos-config=/etc/nixos'; SETUP_HOME_FLAKE='$FLAKE_DIR#developer'; apply_home_manager"
-  [ "$status" -eq 0 ]
-  run cat "$HM_NIX_PATH"
-  [ "$output" = "nixpkgs=flake:nixpkgs:nixos-config=/etc/nixos" ]
-}
-
-@test "apply_home_manager does not overwrite an existing nixpkgs NIX_PATH entry" {
-  stub home-manager 'printf "%s\n" "$NIX_PATH" >"$HM_NIX_PATH"'
-  HM_NIX_PATH="$BATS_TEST_TMPDIR/hm-nix-path"
-  FLAKE_DIR="$BATS_TEST_TMPDIR/flake-root"
-  mkdir -p "$FLAKE_DIR"
-  : >"$FLAKE_DIR/flake.nix"
-  export HM_NIX_PATH
-  in_setup "NIX_PATH='nixpkgs=/custom/nixpkgs:foo=bar'; SETUP_HOME_FLAKE='$FLAKE_DIR#developer'; apply_home_manager"
-  [ "$status" -eq 0 ]
-  run cat "$HM_NIX_PATH"
-  [ "$output" = "nixpkgs=/custom/nixpkgs:foo=bar" ]
-}
-
-@test "apply_home_manager drops NIX_PATH directories that do not exist" {
-  stub home-manager 'printf "%s\n" "$NIX_PATH" >"$HM_NIX_PATH"'
-  HM_NIX_PATH="$BATS_TEST_TMPDIR/hm-nix-path"
-  FLAKE_DIR="$BATS_TEST_TMPDIR/flake-root"
-  mkdir -p "$FLAKE_DIR"
-  : >"$FLAKE_DIR/flake.nix"
-  export HM_NIX_PATH
-  mkdir -p "$BATS_TEST_TMPDIR/channels"
-  in_setup "NIX_PATH='$BATS_TEST_TMPDIR/missing:$BATS_TEST_TMPDIR/channels:foo=/missing'; SETUP_HOME_FLAKE='$FLAKE_DIR#developer'; apply_home_manager"
-  [ "$status" -eq 0 ]
-  run cat "$HM_NIX_PATH"
-  [ "$output" = "nixpkgs=flake:nixpkgs:$BATS_TEST_TMPDIR/channels:foo=/missing" ]
-}
-
-@test "print_notice mentions Home Manager" {
+@test "print_notice does not promise Home Manager" {
   in_setup 'print_notice'
   [ "$status" -eq 0 ]
-  [[ $output == *"Home Manager"* ]]
+  [[ $output != *"Home Manager"* ]]
   [[ $output == *"will not be added to Nix trusted-users"* ]]
 }
 
@@ -478,21 +523,38 @@ in_setup() {
 # --- entrypoint --------------------------------------------------------------
 
 @test "main refuses to run on a non-Linux host" {
-  stub uname 'case "${1:-}" in -m) echo x86_64 ;; *) echo Darwin ;; esac'
+  stub uname "echo Darwin"
   run env PATH="$STUB_DIR:$PATH" bash "$SETUP_SH" </dev/null
   [ "$status" -eq 1 ]
   [[ $output == *"supports Linux only"* ]]
 }
 
-@test "main refuses to run on a non-x86_64 architecture" {
+@test "main accepts a non-x86_64 Linux host" {
   stub uname 'case "${1:-}" in -m) echo aarch64 ;; *) echo Linux ;; esac'
-  run env PATH="$STUB_DIR:$PATH" bash "$SETUP_SH" </dev/null
-  [ "$status" -eq 1 ]
-  [[ $output == *"Unsupported architecture"* ]]
+  stub sudo "exit 0"
+  link_real bash cat
+  run env PATH="$STUB_DIR" bash "$SETUP_SH" </dev/null
+  [[ $output != *"Unsupported architecture"* ]]
+  [[ $output == *"curl is required"* ]]
+}
+
+@test "main configures the devenv cache before installing devenv" {
+  stub uname "echo Linux"
+  stub curl "exit 0"
+  stub git "exit 0"
+  stub devenv "exit 0"
+  in_setup 'ensure_sudo() { :; }; ensure_nix() { :; }; ensure_nix_store_writable() { :; }
+            load_nix() { :; }; ensure_flakes() { :; }
+            configure_devenv_cache() { echo CACHE; }; ensure_devenv() { echo DEVENV; }
+            step() { echo "STEP $1"; }; print_next_steps() { :; }
+            main'
+  [ "$status" -eq 0 ]
+  run grep -E '^(CACHE|DEVENV)$' <<<"$output"
+  [ "$output" = $'CACHE\nDEVENV' ]
 }
 
 @test "main requires curl before touching the network" {
-  stub uname 'case "${1:-}" in -m) echo x86_64 ;; *) echo Linux ;; esac'
+  stub uname "echo Linux"
   stub sudo "exit 0"
   link_real bash cat
   run env PATH="$STUB_DIR" bash "$SETUP_SH" </dev/null
