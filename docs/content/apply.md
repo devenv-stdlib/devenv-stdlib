@@ -5,30 +5,28 @@ This repository publishes **devenv-stdlib** as a Nix flake. Consumers pin it; th
 ```nix
 # flake.nix (see consumer-flake.nix.example)
 inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
-# follows (nixpkgs, den, …) reuse the pin's locked inputs — not a binary cache
+# follows (nixpkgs) reuse the pin's locked input — not a binary cache
 # then: inputs.devenv-stdlib.stdlib / .lib
-# packaging: import "${inputs.devenv-stdlib}/packaging/den-outputs.nix" { …; root = ./.; }
-# presets:   "${inputs.devenv-stdlib}/presets" plus local ./presets
+# modules: stdlib.devenv.load { presets = [ "${inputs.devenv-stdlib}/presets/<category>" … ]; tools = [ "${inputs.devenv-stdlib}/tools" ]; }
 ```
 
 `<tag-or-sha>` should be a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer’s `flake.lock`.
 
-`outputs.stdlib` and `outputs.lib` are one attrset (`mkTool`, `den.load`, `devenv.load`, `version`, `apiVersion`). `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
+`outputs.stdlib` and `outputs.lib` are one attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`). `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
 
 ## Minimal consumer layout
 
 | Piece | Where it comes from |
 | --- | --- |
 | Framework API | `inputs.devenv-stdlib.stdlib` |
-| Packaging / Den flake body | `${inputs.devenv-stdlib}/packaging/den-outputs.nix` |
-| Framework modules / home / tools / cache presets | Resolved from the pin inside `den-outputs.nix` (`frameworkRoot`) — do not copy them |
-| Framework presets (composition) | `${inputs.devenv-stdlib}/presets` via `stdlib.*.load` |
+| Flake body | Your `flake.nix`; `devenvModules = stdlib.devenv.load { presets = [ … ]; tools = [ … ]; }` (see `consumer-flake.nix.example`) |
+| Framework presets and tools | `"${inputs.devenv-stdlib}/presets/<category>"` and `"${inputs.devenv-stdlib}/tools"` passed to `stdlib.devenv.load` — do not copy them |
 | Your composition | Local `presets/` (e.g. attrpath includes like `presets/omer.nix`) and optional local `tools/` |
-| Language / host options | Local `devenv.local.nix` / `home.local.nix` (start from the `.example` files in this repo) |
+| Language options | Local `devenv.local.nix` (start from `devenv.local.nix.example`) |
 
-`root = ./.` is only the consumer overlay. Evaluating `homeConfigurations.developer` does **not** require a copied `modules/` or `presets/cache/` tree.
+The consumer flake has one input to follow: `nixpkgs`. No copied `modules/` or `presets/cache/` tree is needed.
 
-Enable languages and version bounds in **your** `devenv.local.nix` — there is no questionnaire. Copy patterns from `devenv.local.nix.example` and `home.local.nix.example`.
+Enable languages and version bounds in **your** `devenv.local.nix` — there is no questionnaire. Copy patterns from `devenv.local.nix.example`.
 
 Optional Brave / Firecrawl keys stay in SecretSpec / gitignored `.env` (see `secretspec.toml`). This dogfood checkout defaults to the dotenv provider.
 
@@ -42,8 +40,26 @@ Optional Brave / Firecrawl keys stay in SecretSpec / gitignored `.env` (see `sec
 
 Bump the `devenv-stdlib` input when you want newer Serena/Headroom/MCP/debtmap pins or framework presets. Do not vendor those pins from this repo into your tree and edit them by hand.
 
-After a pin or lock change, re-enter `devenv shell` (or `direnv reload`). If Home Manager modules on the pin changed, `home-switch`.
+After a pin or lock change, re-enter `devenv shell` (or `direnv reload`).
+
+## Migrating from 1.x
+
+The package is devenv-only. It no longer installs or updates anything outside the project shell.
+
+| 1.x | Now |
+| --- | --- |
+| `homeConfigurations.developer` and the `den*` flake outputs | Removed. Flake outputs are `stdlib` and `lib`. |
+| `import "${inputs.devenv-stdlib}/packaging/den-outputs.nix"` | Removed. Call `inputs.devenv-stdlib.stdlib.devenv.load` with preset category directories and `tools`. |
+| Flake inputs `home-manager`, `den`, `import-tree`, `nixvim` to follow | Drop them. Only `nixpkgs` is left to follow. |
+| `home-switch` and `home.local.nix` | Removed. `devenv.local.nix` is unchanged. |
+| `stdlib.den.load`, `mkTool.apply`, `homeManager` tool payloads | Removed. `mkTool.applyLocal`, `project` payloads, thin presets and `stdlib.devenv.load` are unchanged. |
+| `presets.ide.*`, `presets.terminal.*`, `presets.host.*`, `presets.cache.<name>.scope` | Removed. Setting them fails evaluation. |
+| Global tools: Cursor, VS Code, Neovim, nano, Bash, Zsh, Atuin, Starship, Alacritty, Warp, Zellij, and the Cursor MCP stack | Removed. Install them with your own tooling. |
+| `setup.sh` applied the Home Manager profile | `setup.sh` only bootstraps Nix, devenv and Cachix. |
+
+Files Home Manager already wrote to your machine stay until you remove them. To keep the 1.x profile, add a second flake input pinned to `v1.0.1` and use its `homeConfigurations` from there.
+
 
 ## Copier CLI
 
-`copier` remains an installable tool (Home Manager + devenv packages) for a future projects feature. It is **not** how you consume devenv-stdlib today.
+`copier` remains in the devenv shell for a future projects feature. It is **not** how you consume devenv-stdlib today.
