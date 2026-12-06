@@ -1,54 +1,31 @@
-# Example composition only — not loaded by modules/devenv.nix.
-# Shows how a consumer assembles Python tool presets via attrpath includes.
+# Example composition only — not loaded by modules/devenv.nix defaultRoots.
+# Opt-in: load presets/examples and set presets.examples.python.enable = true
+# (or copy the declaration into a consumer preset root).
 #
-# Building-block presets and their tools use category attrpaths, not string
-# literals:
+# Framework presets are tool-sized (presets.python.lint.ruff,
+# presets.python.type.pyright, …) and each one is gated by the python category
+# policy. A consumer stack is a thin declaration that lists the tools it wants
+# by attrpath ref; the loader enables each listed tool when the preset applies.
 #
-#   mkPreset {
-#     path = [ "my" "python" ];
-#     includes = with presets; [
-#       python.lint.ruff
-#       python.hooks.check-python
-#       python.hooks.debug-statements
-#       python.hooks.sort-requirements-txt
-#       python.type.pyright # or python.type.ty
-#       python.serena
-#       python.debtmap
-#       python.supported
-#     ];
-#     # Thin tool presets declare tools via attrpath refs, e.g.:
-#     # tools = [ tools.python.lint.pyright ];
-#   }
+# To drop one framework building block instead, disable its preset in
+# devenv.nix / devenv.local.nix:
 #
-# With the devenv loader, the same building blocks are separate presets
-# gated by the python category policy (languages.python.enable or
-# stdlib.categoryPolicies.python.available). Disable one with
-# `presets.python.lint.ruff.enable = false` without dropping the rest.
-{ lib, ... }:
-let
-  inherit (import ../../stdlib/preset.nix { inherit lib; }) mkPreset;
-  devenvLoad = import ../../stdlib/devenv.nix { inherit lib; };
-  presets = devenvLoad.refsOf (devenvLoad.defaultRoots ../.);
-in
+#   presets.python.lint.ruff.enable = false;
+{ tools, ... }:
 {
-  imports = [
-    (mkPreset {
-      path = [
-        "examples"
-        "python"
-      ];
-      description = "Example user composition of Python tool presets (not a framework default).";
-      when = cfg: (cfg.languages.python or { }).enable or false;
-      includes = with presets; [
-        python.lint.ruff
-        python.hooks.check-python
-        python.hooks.debug-statements
-        python.hooks.sort-requirements-txt
-        python.type.pyright
-        python.serena
-        python.debtmap
-        python.supported
-      ];
-    })
+  path = [
+    "examples"
+    "python"
+  ];
+  description = "Example user composition of Python tools (not a framework default).";
+  defaultEnable = false;
+  # Inherit the python category policy (languages.python.enable or override).
+  categoryPolicy = "python";
+  tools = [
+    tools.python.lint.ruff
+    tools.python.lint.pyright
+    tools.python.check-python
+    tools.python.debug-statements
+    tools.python.sort-requirements-txt
   ];
 }

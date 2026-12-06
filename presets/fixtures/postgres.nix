@@ -18,7 +18,7 @@ in
   ];
   description = "Exemplar: postgres enables the usql tool.";
   when = cfg: ((cfg.services or { }).postgres or { }).enable or false;
-  # Declared for Den tool include when mkPreset lowers `tools`.
+  # No local usql tool is declared, so the loader enables nothing for this ref.
   tools = [ tools.data.usql ];
   project =
     { pkgs, ... }:

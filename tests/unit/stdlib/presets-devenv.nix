@@ -85,9 +85,18 @@ let
   failedAssertions = cfg: lib.filter (a: !a.assertion) cfg.assertions;
 in
 {
-  testPresetSchemaComesFromP2 = {
-    expr = builtins.isFunction (presetLib.mkPreset { path = [ "example" ]; });
-    expected = true;
+  testPresetLibExportsOnlyThinHelpers = {
+    expr = builtins.attrNames presetLib;
+    expected = [
+      "getPresetAttr"
+      "mkRef"
+      "normalizePath"
+      "normalizeTool"
+      "normalizeTools"
+      "pathString"
+      "realize"
+      "refsFromPaths"
+    ];
   };
 
   testMockPythonLintRuffAttrpath = {

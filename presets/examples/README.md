@@ -2,13 +2,17 @@
 
 Framework presets are **tool-sized** and namespaced by category (`presets/python/lint/ruff.nix` → `python.lint.ruff`). Larger stacks — “give me a full Python setup” — belong in the consumer repo or community compositions.
 
-This directory documents compositions. Files here are **not** loaded by `modules/devenv.nix`. Copy the pattern into your own repository with `mkPreset` `includes` via attrpath refs:
+This directory documents compositions. Files here are **not** loaded by `modules/devenv.nix`. Copy the pattern into your own preset root as a thin declaration that lists tool attrpath refs:
 
 ```nix
-includes = with presets; [
-  python.lint.ruff
-  python.type.pyright
-];
+{ tools, ... }:
+{
+  path = [ "my" "python" ];
+  tools = [
+    tools.python.lint.ruff
+    tools.python.lint.pyright
+  ];
+}
 ```
 
 See `python.nix` for a worked language example.
