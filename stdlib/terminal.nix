@@ -93,7 +93,7 @@ in
       extra,
     }:
     ''
-      # Managed by Home Manager (home/warp.nix). Extra tables: warp.extraSettings.
+      # Managed by Home Manager. Extra tables: warp.extraSettings.
 
       [system]
       force_x11 = false

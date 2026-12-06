@@ -7,7 +7,6 @@ let
   stdlib = import ../../../stdlib { inherit lib; };
   oldProject = import ../../../modules/lib/project.nix { inherit lib; };
   oldVersions = import ../../../modules/languages/versions-lib.nix { inherit lib; };
-  oldTerminal = import ../../../home/terminal-lib.nix { inherit lib; };
   oldDebtmap = import ../../../modules/debtmap/lib.nix { inherit lib; };
   oldCatalog = import ../../../modules/non-nix/lib.nix { inherit lib; };
 
@@ -43,19 +42,6 @@ let
     ++ names "ci.backends.github_actions" stdlib.ci.backends.github_actions
     ++ names "versions" (stdlib.versions { })
   );
-
-  firstQuoted =
-    file: name:
-    let
-      lines = lib.splitString "\n" (builtins.readFile file);
-      matches = builtins.filter (
-        line: builtins.match "[[:space:]]*${name} = \"([^\"]+)\";.*" line != null
-      ) lines;
-    in
-    if matches == [ ] then
-      null
-    else
-      builtins.head (builtins.match "[[:space:]]*${name} = \"([^\"]+)\";.*" (builtins.head matches));
 
   cardinalityOf = path: (stdlib.categories.resolve path).cardinality;
 
@@ -685,11 +671,6 @@ in
     expected = (stdlib.versions { }).ubuntuLts;
   };
 
-  testStdlibShimTerminal = {
-    expr = oldTerminal.toGnomeBinding "ctrl-shift-f12";
-    expected = stdlib.terminal.toGnomeBinding "ctrl-shift-f12";
-  };
-
   testStdlibShimDebtmap = {
     expr = oldDebtmap.godObjectKey "typescript";
     expected = stdlib.debtmap.godObjectKey "typescript";
@@ -698,10 +679,5 @@ in
   testStdlibShimCatalog = {
     expr = (oldCatalog.entryByName "navi").name;
     expected = (stdlib.catalog.entryByName "navi").name;
-  };
-
-  testStdlibDevenvExtensionHashSynced = {
-    expr = firstQuoted ../../../home/ides/ext-lib.nix "sha256";
-    expected = firstQuoted ../../../stdlib/ide-ext.nix "defaultDevenvExtensionSha256";
   };
 }
