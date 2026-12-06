@@ -1,4 +1,4 @@
-# devenv loader coverage for cache.build-cleaner local/global scope.
+# devenv loader coverage for cache.build-cleaner (project-only).
 { lib, ... }:
 let
   devenvLoad = import <devenv4monorepo/stdlib/devenv.nix> { inherit lib; };
@@ -32,12 +32,6 @@ let
       type = freeform;
       default = { };
     };
-    # Present so assertions can read tools.<leaf>.enable without loading
-    # every local tool module into this fixture.
-    tools = lib.mkOption {
-      type = freeform;
-      default = { };
-    };
     # devenv.load always imports `lower` (writes the Serena project file).
     files = lib.mkOption {
       type = lib.types.attrsOf freeform;
@@ -65,60 +59,31 @@ let
       ]
       ++ devenvLoad.load {
         presets = [ <devenv4monorepo/presets/cache> ];
-        tools = [ ];
+        tools = [ <devenv4monorepo/tools/cache> ];
       };
     }).config;
 in
 {
-  testCacheBuildCleanerLocalEnablesPackage = {
+  testCacheBuildCleanerEnablesLocalTool = {
     expr =
       let
-        cfg = eval {
-          presets.cache.build-cleaner.enable = true;
-          presets.cache.build-cleaner.scope = "local";
-        };
+        cfg = eval { presets.cache.build-cleaner.enable = true; };
         result = cfg.presets.cache.build-cleaner.result;
       in
       {
-        inherit (cfg.presets.cache.build-cleaner) enable scope;
+        inherit (cfg.presets.cache.build-cleaner) enable;
         inherit (result) applied includeTools;
-        tool = (cfg.tools.build-cleaner or { }).enable or false;
+        tool = cfg.tools.build-cleaner.enable;
         hasPackage = builtins.elem "build-cleaner-fixture" cfg.packages;
         hasDryRunTask = cfg.tasks ? "build-cleaner:dry-run";
       };
     expected = {
       enable = true;
-      scope = "local";
       applied = true;
-      includeTools = [ ];
-      tool = false;
+      includeTools = [ "build-cleaner" ];
+      tool = true;
       hasPackage = true;
       hasDryRunTask = true;
-    };
-  };
-
-  testCacheBuildCleanerGlobalSkipsLocalPackage = {
-    expr =
-      let
-        cfg = eval {
-          presets.cache.build-cleaner.enable = true;
-          presets.cache.build-cleaner.scope = "global";
-        };
-        result = cfg.presets.cache.build-cleaner.result;
-      in
-      {
-        inherit (cfg.presets.cache.build-cleaner) enable scope;
-        inherit (result) applied includeTools;
-        tool = (cfg.tools.build-cleaner or { }).enable or false;
-        hasPackage = builtins.elem "build-cleaner-fixture" cfg.packages;
-      };
-    expected = {
-      enable = true;
-      scope = "global";
-      applied = true;
-      includeTools = [ ];
-      tool = false;
-      hasPackage = false;
     };
   };
 
@@ -129,17 +94,30 @@ in
       in
       {
         enable = cfg.presets.cache.build-cleaner.enable;
-        scope = cfg.presets.cache.build-cleaner.scope;
-        tool = (cfg.tools.build-cleaner or { }).enable or false;
+        tool = cfg.tools.build-cleaner.enable;
         applied = cfg.presets.cache.build-cleaner.result.applied;
         hasPackage = builtins.elem "build-cleaner-fixture" cfg.packages;
+        hasDryRunTask = cfg.tasks ? "build-cleaner:dry-run";
       };
     expected = {
       enable = false;
-      scope = "local";
       tool = false;
       applied = false;
       hasPackage = false;
+      hasDryRunTask = false;
     };
+  };
+
+  testCacheBuildCleanerHasNoScopeOption = {
+    expr =
+      (builtins.tryEval (
+        builtins.deepSeq
+          (eval {
+            presets.cache.build-cleaner.enable = true;
+            presets.cache.build-cleaner.scope = "local";
+          }).packages
+          true
+      )).success;
+    expected = false;
   };
 }

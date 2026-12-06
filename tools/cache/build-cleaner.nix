@@ -1,6 +1,6 @@
-# build-cleaner: multi-ecosystem build artifact / cache cleaner — Home Manager
-# / global leaf. Repository-local enable is the thin preset's project payload
-# (presets/cache/build-cleaner.nix scope = "local"), not a dual mkTool payload.
+# build-cleaner: multi-ecosystem build artifact / cache cleaner — local
+# (devenv) leaf. Enabled by presets.cache.build-cleaner; the project payload
+# puts the CLI on PATH and dry-run is a declared task, lowered by applyLocal.
 # Release pin lives here (install.kind = binary); stdlib/binary.nix builds it.
 # Upstream: https://github.com/moinsen-dev/build_cleaner
 args@{
@@ -56,7 +56,6 @@ else
     category = "cache";
     defaultEnable = false;
     inherit package;
-    # Declared devenv tasks (presets export when local scope is on).
     # Interactive `build-cleaner` (prompts) is not a task; use dry-run / script.
     tasks =
       { pkgs, ... }:
@@ -71,5 +70,10 @@ else
             ${bin} --dry-run
           '';
         };
+      };
+    project =
+      { pkgs, ... }:
+      {
+        packages = [ (package pkgs) ];
       };
   }

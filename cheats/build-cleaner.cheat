@@ -18,12 +18,6 @@ build-cleaner --script cleanup.sh
 # Open the web dashboard
 build-cleaner --serve
 
-# Enable for this repository only (devenv.local.nix), then re-enter the shell:
+# Enable for this repository (devenv.local.nix), then re-enter the shell:
 #   presets.cache.build-cleaner.enable = true;
-#   # scope defaults to "local"
 devenv shell
-
-# Enable user-global via home-switch (home.local.nix):
-#   presets.cache.build-cleaner.enable = true;
-#   presets.cache.build-cleaner.scope = "global";
-home-switch

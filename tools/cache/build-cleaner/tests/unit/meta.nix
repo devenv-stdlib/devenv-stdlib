@@ -12,7 +12,7 @@ let
     lib.sort (a: b: a < b) (builtins.attrNames resolved);
 in
 {
-  testStdlibBuildCleanerIsGlobalBinary = {
+  testStdlibBuildCleanerIsLocalBinary = {
     expr = {
       inherit (bc)
         category
@@ -25,7 +25,6 @@ in
         ;
       inherit (bc.install) kind;
       packageIsFn = builtins.isFunction bc.install.package;
-      denLoads = lib.any (d: d.spec.name == "build-cleaner") (lib.filter (d: d.spec.isGlobal) discovered);
       devenvLoads = lib.any (d: d.spec.name == "build-cleaner") (
         lib.filter (d: d.spec.isLocal) discovered
       );
@@ -37,16 +36,14 @@ in
       defaultEnable = false;
       kind = "binary";
       packageIsFn = true;
-      # Global HM leaf; local install is the thin preset project payload.
-      scopes = [ "global" ];
-      isLocal = false;
-      isGlobal = true;
+      scopes = [ "local" ];
+      isLocal = true;
+      isGlobal = false;
       path = [
         "cache"
         "build-cleaner"
       ];
-      denLoads = true;
-      devenvLoads = false;
+      devenvLoads = true;
       taskLeaves = [ "dry-run" ];
     };
   };
