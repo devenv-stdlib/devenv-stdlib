@@ -13,7 +13,7 @@ let
     lib.sort (a: b: a < b) (builtins.attrNames resolved);
 in
 {
-  testStdlibMrBoxingtonIsGlobalBinary = {
+  testStdlibMrBoxingtonIsLocalBinary = {
     expr = {
       inherit (mbx)
         category
@@ -26,7 +26,6 @@ in
         ;
       inherit (mbx.install) kind;
       packageIsFn = builtins.isFunction mbx.install.package;
-      denLoads = lib.any (d: d.spec.name == "mr-boxington") (lib.filter (d: d.spec.isGlobal) discovered);
       devenvLoads = lib.any (d: d.spec.name == "mr-boxington") (
         lib.filter (d: d.spec.isLocal) discovered
       );
@@ -38,16 +37,14 @@ in
       defaultEnable = false;
       kind = "binary";
       packageIsFn = true;
-      # Global HM leaf; local install is the thin preset project payload.
-      scopes = [ "global" ];
-      isLocal = false;
-      isGlobal = true;
+      scopes = [ "local" ];
+      isLocal = true;
+      isGlobal = false;
       path = [
         "cache"
         "mr-boxington"
       ];
-      denLoads = true;
-      devenvLoads = false;
+      devenvLoads = true;
       taskLeaves = [
         "doctor"
         "gc"

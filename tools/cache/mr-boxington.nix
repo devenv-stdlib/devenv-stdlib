@@ -1,8 +1,10 @@
-# mr-boxington (mbx): Cargo compile cache — Home Manager / global leaf.
-# Repository-local enable is the thin preset's project payload
-# (presets/cache/mr-boxington.nix scope = "local"), not a dual mkTool payload:
-# applyLocal + mkIf still typechecks `tasks`/`packages` in fixtures that lack
-# them. Release pin lives here (install.kind = binary); stdlib/binary.nix builds it.
+# mr-boxington (mbx): Cargo compile cache — local (devenv) leaf.
+# Enabled by presets.cache.mr-boxington. The project payload puts mbx and its
+# Cargo shim directory on PATH and runs `mbx setup --local` before shell entry;
+# doctor/gc/stats are declared tasks, lowered by applyLocal on enable.
+# Release pin lives here (install.kind = binary); stdlib/binary.nix builds it.
+# Note: `mbx setup --local` scopes the mise Cargo wrapper to the project, but
+# may still write a user-level rust-analyzer check.overrideCommand (upstream).
 args@{
   pkgs,
   lib,
@@ -60,59 +62,73 @@ else
 
     # Tests may stub pkgs.mr-boxington; real evals use the GitHub release.
     package = pkgs': pkgs'.mr-boxington or (release pkgs');
+
+    # Store path when real package; plain name for unit-test stubs.
+    binOf =
+      pkgs':
+      let
+        mbx = package pkgs';
+      in
+      if builtins.isAttrs mbx && mbx ? outPath then "${mbx}/bin/mbx" else "mbx";
   in
   tool.binaryLeaf args {
     name = "mr-boxington";
     category = "cache";
     defaultEnable = false;
     inherit package;
-    # Declared devenv tasks (presets export when local scope is on).
-    # setup stays on the preset: --local vs --global depends on scope.
     tasks =
       { pkgs, ... }:
-      let
-        mbx = package pkgs;
-        bin = if builtins.isAttrs mbx && mbx ? outPath then "${mbx}/bin/mbx" else "mbx";
-      in
       {
         doctor = {
           exec = ''
             set -euo pipefail
-            ${bin} doctor
+            ${binOf pkgs} doctor
           '';
         };
         gc = {
           exec = ''
             set -euo pipefail
-            ${bin} gc
+            ${binOf pkgs} gc
           '';
         };
         stats = {
           exec = ''
             set -euo pipefail
-            ${bin} stats
+            ${binOf pkgs} stats
           '';
         };
       };
-    homeManager =
-      { pkgs, lib, ... }:
-      let
-        mbx = package pkgs;
-      in
+    # Only emit `tasks` when the host declares that option: mkIf does not
+    # suppress "option does not exist" in fixtures that omit it.
+    project =
       {
-        home = {
-          file.".bashrc.d/25-mr-boxington.sh".text = ''
-            # Cargo shim from `mbx setup --global` (see tools.mr-boxington).
-            ${shimPathSnippet}
-          '';
-          activation.mrBoxingtonSetup = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            # Use the store package (not PATH): activation PATH may lack mbx.
-            # Scope flag selects the mise config; do not pass --yes (rejected).
-            # Best-effort: warn on stderr, do not fail home-switch.
-            if ! ${lib.getExe mbx} setup --global; then
-              echo "mr-boxington: mbx setup --global failed (continuing)" >&2
-            fi
-          '';
-        };
-      };
+        pkgs,
+        lib,
+        options,
+        ...
+      }:
+      lib.mkMerge (
+        [
+          {
+            packages = [ (package pkgs) ];
+            enterShell = shimPathSnippet;
+          }
+        ]
+        ++ lib.optionals (options ? tasks) [
+          {
+            tasks = {
+              "mr-boxington:setup" = {
+                exec = ''
+                  set -euo pipefail
+                  if ! ${binOf pkgs} setup --local; then
+                    echo "mr-boxington: mbx setup --local failed (continuing)" >&2
+                  fi
+                '';
+                after = [ "mise:install" ];
+              };
+              "devenv:enterShell".after = [ "mr-boxington:setup" ];
+            };
+          }
+        ]
+      );
   }

@@ -1,4 +1,4 @@
-# devenv loader coverage for cache.mr-boxington local/global scope.
+# devenv loader coverage for cache.mr-boxington (project-only).
 { lib, ... }:
 let
   devenvLoad = import <devenv4monorepo/stdlib/devenv.nix> { inherit lib; };
@@ -32,12 +32,6 @@ let
       type = freeform;
       default = { };
     };
-    # Present so assertions can read tools.<leaf>.enable without loading
-    # every local tool module into this fixture.
-    tools = lib.mkOption {
-      type = freeform;
-      default = { };
-    };
     # devenv.load always imports `lower` (writes the Serena project file).
     files = lib.mkOption {
       type = lib.types.attrsOf freeform;
@@ -66,71 +60,43 @@ let
       ]
       ++ devenvLoad.load {
         presets = [ <devenv4monorepo/presets/cache> ];
-        tools = [ ];
+        tools = [ <devenv4monorepo/tools/cache> ];
       };
     }).config;
 in
 {
-  # cache.mr-boxington: local scope installs via preset project payload (not a local tool leaf).
-  testCacheMrBoxingtonLocalEnablesTool = {
+  testCacheMrBoxingtonEnablesLocalTool = {
     expr =
       let
-        cfg = eval {
-          presets.cache.mr-boxington.enable = true;
-          presets.cache.mr-boxington.scope = "local";
-        };
+        cfg = eval { presets.cache.mr-boxington.enable = true; };
         result = cfg.presets.cache.mr-boxington.result;
       in
       {
-        inherit (cfg.presets.cache.mr-boxington) enable scope;
+        inherit (cfg.presets.cache.mr-boxington) enable;
         inherit (result) applied includeTools;
-        # Global mkTool leaf is not loaded into devenv (HM-only).
-        tool = (cfg.tools.mr-boxington or { }).enable or false;
+        tool = cfg.tools.mr-boxington.enable;
         hasSetupTask = cfg.tasks ? "mr-boxington:setup";
+        setupAfter = cfg.tasks."mr-boxington:setup".after;
+        enterShellAfter = cfg.tasks."devenv:enterShell".after;
         hasDoctorTask = cfg.tasks ? "mr-boxington:doctor";
         hasGcTask = cfg.tasks ? "mr-boxington:gc";
         hasStatsTask = cfg.tasks ? "mr-boxington:stats";
         hasPackage = builtins.elem "mbx-fixture" cfg.packages;
+        hasShim = lib.hasInfix "_mbx_shim" cfg.enterShell;
       };
     expected = {
       enable = true;
-      scope = "local";
       applied = true;
-      includeTools = [ ];
-      tool = false;
+      includeTools = [ "mr-boxington" ];
+      tool = true;
       hasSetupTask = true;
+      setupAfter = [ "mise:install" ];
+      enterShellAfter = [ "mr-boxington:setup" ];
       hasDoctorTask = true;
       hasGcTask = true;
       hasStatsTask = true;
       hasPackage = true;
-    };
-  };
-
-  # cache.mr-boxington: global scope is a no-op in devenv (HM/home-switch owns it).
-  testCacheMrBoxingtonGlobalSkipsLocalTool = {
-    expr =
-      let
-        cfg = eval {
-          presets.cache.mr-boxington.enable = true;
-          presets.cache.mr-boxington.scope = "global";
-        };
-        result = cfg.presets.cache.mr-boxington.result;
-      in
-      {
-        inherit (cfg.presets.cache.mr-boxington) enable scope;
-        inherit (result) applied includeTools;
-        tool = (cfg.tools.mr-boxington or { }).enable or false;
-        hasSetupTask = cfg.tasks ? "mr-boxington:setup";
-        hasPackage = builtins.elem "mbx-fixture" cfg.packages;
-      };
-    expected = {
-      enable = true;
-      scope = "global";
-      applied = true;
-      includeTools = [ ];
-      tool = false;
-      hasSetupTask = false;
-      hasPackage = false;
+      hasShim = true;
     };
   };
 
@@ -141,17 +107,34 @@ in
       in
       {
         enable = cfg.presets.cache.mr-boxington.enable;
-        scope = cfg.presets.cache.mr-boxington.scope;
-        tool = (cfg.tools.mr-boxington or { }).enable or false;
+        tool = cfg.tools.mr-boxington.enable;
         applied = cfg.presets.cache.mr-boxington.result.applied;
         hasSetupTask = cfg.tasks ? "mr-boxington:setup";
+        hasDoctorTask = cfg.tasks ? "mr-boxington:doctor";
+        hasPackage = builtins.elem "mbx-fixture" cfg.packages;
+        hasShim = lib.hasInfix "_mbx_shim" cfg.enterShell;
       };
     expected = {
       enable = false;
-      scope = "local";
       tool = false;
       applied = false;
       hasSetupTask = false;
+      hasDoctorTask = false;
+      hasPackage = false;
+      hasShim = false;
     };
+  };
+
+  testCacheMrBoxingtonHasNoScopeOption = {
+    expr =
+      (builtins.tryEval (
+        builtins.deepSeq
+          (eval {
+            presets.cache.mr-boxington.enable = true;
+            presets.cache.mr-boxington.scope = "local";
+          }).packages
+          true
+      )).success;
+    expected = false;
   };
 }
