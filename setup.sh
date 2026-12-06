@@ -24,7 +24,6 @@ NIX_DAEMON_PROFILE="${NIX_PROFILE_DIR}/etc/profile.d/nix-daemon.sh"
 NIX_PROFILE_SCRIPT="${NIX_PROFILE_DIR}/etc/profile.d/nix.sh"
 NIX_PROFILE_BIN="${NIX_PROFILE_DIR}/bin"
 NIX_DAEMON_SOCKET="${SETUP_NIX_ROOT}/var/nix/daemon-socket/socket"
-NIX_STORE_DB_DIR="${SETUP_NIX_ROOT}/var/nix/db"
 NIX_FEATURES=(--extra-experimental-features 'nix-command flakes')
 GREEN=$'\033[0;32m'
 RED=$'\033[0;31m'
@@ -104,22 +103,39 @@ install_nix() {
   curl -fL "$SETUP_NIX_INSTALLER_URL" | sh -s -- "${installer_args[@]}"
 }
 
-# --init none installs a root-only store. Non-root profile commands then fail
-# with "opening lock file ... Permission denied". Own the store as the user in
-# that case only; never chown a multi-user daemon install.
+# Prints the first path under the Nix root that the invoking user does not own.
+# Root-run Nix commands write store paths, their .lock files, profiles and
+# database files; checking the top level of the store and all of var/ finds
+# them without walking every store path.
+nix_path_not_owned_by_user() {
+  local uid
+  uid=$(id -u)
+  {
+    find "$SETUP_NIX_ROOT" -maxdepth 0 ! -user "$uid" -print
+    find "$SETUP_NIX_ROOT/store" -maxdepth 1 ! -user "$uid" -print
+    find "$SETUP_NIX_ROOT/var" ! -user "$uid" -print
+  } 2>/dev/null | head -n1
+}
+
+# --init none installs a root-only store, and `sudo nix upgrade-nix` adds
+# root-owned paths to a store the user already owns. Non-root Nix commands then
+# fail with "opening lock file ... Permission denied". Own the store as the
+# user in that case only; never chown a multi-user daemon install.
 ensure_nix_store_writable() {
+  local foreign
   if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
     return 0
   fi
   if nix_daemon_socket; then
     return 0
   fi
-  if [[ -w $NIX_STORE_DB_DIR ]]; then
-    ok "Nix store is writable for ${USER:-this user}"
+  [[ -d $SETUP_NIX_ROOT ]] || fail "Nix is installed but $SETUP_NIX_ROOT is missing"
+  foreign=$(nix_path_not_owned_by_user)
+  if [[ -z $foreign ]]; then
+    ok "Nix store is owned by ${USER:-this user}"
     return 0
   fi
-  [[ -d $SETUP_NIX_ROOT ]] || fail "Nix is installed but $SETUP_NIX_ROOT is missing"
-  step "make the Nix store writable for ${USER:-this user} (single-user install, no daemon)" \
+  step "make the Nix store writable for ${USER:-this user} ($foreign is owned by another user; single-user install, no daemon)" \
     "${SUDO[@]}" chown -R "$(id -u):$(id -g)" "$SETUP_NIX_ROOT"
 }
 
@@ -176,6 +192,7 @@ ensure_nix() {
     have_nix || fail "Nix was installed but is not on PATH; open a new shell and re-run this script"
     return
   fi
+  ensure_nix_store_writable
 
   current=$(current_nix_semver)
   [[ -n $current ]] || fail "could not determine the installed Nix version"
@@ -189,6 +206,7 @@ ensure_nix() {
   if semver_gt "$candidate" "$current"; then
     step "upgrade Nix from $current to $candidate" \
       sudo_with_nix nix "${NIX_FEATURES[@]}" upgrade-nix
+    ensure_nix_store_writable
   else
     ok "Nix $current is already newer than or equal to nixpkgs ($candidate); skipping upgrade"
   fi

@@ -263,25 +263,83 @@ in_setup() {
 
 # --- store ownership ---------------------------------------------------------
 
-@test "ensure_nix_store_writable leaves a writable store alone" {
+# Pretend to be another user, so every file the test created looks foreign.
+stub_other_uid() {
+  stub id 'case "${1:-}" in -u|-g) echo 4242 ;; *) exec /usr/bin/id "$@" ;; esac'
+}
+
+make_nix_root() {
   export SETUP_NIX_ROOT="$BATS_TEST_TMPDIR/nix"
-  mkdir -p "$SETUP_NIX_ROOT/var/nix/db"
+  mkdir -p "$SETUP_NIX_ROOT/store/abc-nix-2.35.6" "$SETUP_NIX_ROOT/var/nix/db"
+  touch "$SETUP_NIX_ROOT/store/abc-nix-2.35.6.lock"
+}
+
+@test "nix_path_not_owned_by_user is empty for a store the user owns" {
+  make_nix_root
+  in_setup 'nix_path_not_owned_by_user'
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "nix_path_not_owned_by_user reports a foreign path" {
+  make_nix_root
+  stub_other_uid
+  in_setup 'nix_path_not_owned_by_user'
+  [ "$status" -eq 0 ]
+  [[ $output == "$SETUP_NIX_ROOT"* ]]
+  [ "$(printf '%s\n' "$output" | wc -l)" -eq 1 ]
+}
+
+@test "nix_path_not_owned_by_user checks store locks and var, not store path contents" {
+  make_nix_root
+  mkdir -p "$SETUP_NIX_ROOT/store/abc-nix-2.35.6/bin"
+  in_setup 'find() { printf "%s\n" "$*" >>"'"$BATS_TEST_TMPDIR"'/find-args"; }; nix_path_not_owned_by_user'
+  [ "$status" -eq 0 ]
+  run cat "$BATS_TEST_TMPDIR/find-args"
+  [[ $output == *"$SETUP_NIX_ROOT/store -maxdepth 1 "* ]]
+  [[ $output == *"$SETUP_NIX_ROOT/var ! -user"* ]]
+}
+
+@test "ensure_nix_store_writable leaves a user-owned store alone" {
+  [ "$(id -u)" -ne 0 ] || skip "running as root, which short-circuits this path"
+  make_nix_root
   stub sudo "touch '$BATS_TEST_TMPDIR/sudo-ran'; exit 0"
   in_setup 'SUDO=(sudo); ensure_nix_store_writable'
   [ "$status" -eq 0 ]
+  [[ $output == *"Nix store is owned by"* ]]
   [ ! -e "$BATS_TEST_TMPDIR/sudo-ran" ]
 }
 
-@test "ensure_nix_store_writable chowns a root-owned single-user store" {
+@test "ensure_nix_store_writable chowns a store with root-owned paths" {
   [ "$(id -u)" -ne 0 ] || skip "running as root, which short-circuits this path"
-  export SETUP_NIX_ROOT="$BATS_TEST_TMPDIR/nix"
-  mkdir -p "$SETUP_NIX_ROOT/var/nix/db"
-  chmod 500 "$SETUP_NIX_ROOT/var/nix/db"
+  make_nix_root
+  stub_other_uid
   stub sudo "printf '%s\n' \"\$*\" >'$BATS_TEST_TMPDIR/sudo-args'; exit 0"
   in_setup 'SUDO=(sudo); ensure_nix_store_writable'
   [ "$status" -eq 0 ]
   run cat "$BATS_TEST_TMPDIR/sudo-args"
-  [[ $output == "chown -R $(id -u):$(id -g) $SETUP_NIX_ROOT" ]]
+  [[ $output == "chown -R 4242:4242 $SETUP_NIX_ROOT" ]]
+}
+
+@test "ensure_nix_store_writable never chowns a daemon install" {
+  make_nix_root
+  stub_other_uid
+  stub sudo "touch '$BATS_TEST_TMPDIR/sudo-ran'; exit 0"
+  in_setup 'SUDO=(sudo); nix_daemon_socket() { return 0; }; ensure_nix_store_writable'
+  [ "$status" -eq 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/sudo-ran" ]
+}
+
+@test "ensure_nix re-owns the store after upgrading Nix as root" {
+  in_setup 'have_nix() { return 0; }
+            current_nix_semver() { echo 2.35.4; }
+            nixpkgs_nix_semver() { echo 2.35.6; }
+            ensure_nix_store_writable() { echo CHECK_OWNER; }
+            sudo_with_nix() { echo UPGRADE; }
+            ensure_nix'
+  [ "$status" -eq 0 ]
+  run grep -E '^(CHECK_OWNER|UPGRADE)$' <<<"$output"
+  [ "$output" = $'CHECK_OWNER\nUPGRADE\nCHECK_OWNER' ]
 }
 
 # --- sudo handling -----------------------------------------------------------
