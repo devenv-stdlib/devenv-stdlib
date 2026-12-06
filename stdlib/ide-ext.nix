@@ -1,7 +1,6 @@
 {
   pkgs,
-  # Null selects defaultDevenvExtensionSha256. The monorepo shim passes the
-  # hash that includes/update/non-nix.sh refreshes in home/ides/ext-lib.nix.
+  # Null selects defaultDevenvExtensionSha256, which includes/update/non-nix.sh refreshes.
   devenvExtensionSha256 ? null,
 }:
 let

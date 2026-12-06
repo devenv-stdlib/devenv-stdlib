@@ -19,6 +19,7 @@
     pkgs.commitlint
     pkgs.copier
     pkgs.nodejs
+    pkgs.navi
   ]
   ++ lib.optional config.services.redis.enable pkgs.iredis;
 }

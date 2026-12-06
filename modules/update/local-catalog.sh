@@ -130,7 +130,7 @@ refresh_local_catalog() {
         install_docker "$image" "$pin"
         ;;
       vscode-extension)
-        echo "local-catalog: $name vscode pin left for home-switch / ${registry:-marketplace} ($publisher.$extension)"
+        echo "local-catalog: $name vscode pin left to the catalog refresher / ${registry:-marketplace} ($publisher.$extension)"
         ;;
       *)
         echo "local-catalog: unknown kind $kind for $name" >&2

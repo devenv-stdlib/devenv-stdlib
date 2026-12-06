@@ -40,6 +40,3 @@ nix flake update devenv-stdlib
 
 # Show generated project mise.toml (gitignored)
 cat mise.toml
-
-# User-scope mise conf written by home-switch
-cat ~/.config/mise/conf.d/devenv4monorepo.toml
