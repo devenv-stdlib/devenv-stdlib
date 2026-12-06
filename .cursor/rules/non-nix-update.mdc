@@ -1,6 +1,6 @@
 ---
 description: Pin non-Nix tools in catalog.toml with docs comments; refresh via non-nix.sh
-globs: modules/non-nix/**,modules/mise/**,modules/update/**,includes/update/**,home/**
+globs: modules/non-nix/**,modules/mise/**,modules/update/**,includes/update/**
 alwaysApply: false
 ---
 
@@ -24,17 +24,17 @@ not strip those comments (`catalog_set_pin` is line-local on purpose).
 ```
 # ❌ BAD — bare table, no purpose or docs pointer
 [[tool]]
-name = "serena"
-pin = "1.7.0"
+name = "debtmap"
+pin = "0.23.0"
 
 # ✅ GOOD
-# Code-memory MCP (symbol graph) for Cursor. Docs: https://oraios.github.io/serena/
+# Technical-debt analyzer for enabled languages. Docs: https://github.com/iepathos/debtmap
 [[tool]]
-name = "serena"
+name = "debtmap"
 kind = "cli"
-scope = "user"
-pin = "1.7.0"
-mise = "pipx:serena-agent"  # installs via uv when uv is on PATH
+scope = "project"
+pin = "0.23.0"
+mise = "github:iepathos/debtmap"
 ```
 
 ## Add / remove entries

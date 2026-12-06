@@ -1,12 +1,12 @@
 ---
 description: Keep Nix modules short; split by concern and DRY shared patterns
-globs: modules/**/*.nix,home/**/*.nix
+globs: modules/**/*.nix
 alwaysApply: true
 ---
 
 # Nix module size and DRY
 
-When adding or editing Nix under `modules/` or `home/`, treat module
+When adding or editing Nix under `modules/`, treat module
 complexity as a first-class constraint. Prefer a small barrel that
 `imports` focused files over one growing attrset.
 
@@ -44,8 +44,7 @@ Split (or refuse to grow) a module when any of:
 
 ## Do
 
-- Wire new modules through the existing barrel (`modules/devenv.nix` or
-  `home.nix` imports).
+- Wire new modules through the existing barrel (`modules/devenv.nix` imports).
 - Update docs/tests that hard-code old paths in the same session.
 - Keep `mkIf` / `enable = …` close to the feature they gate.
 

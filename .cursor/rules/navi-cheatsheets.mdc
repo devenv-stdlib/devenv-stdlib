@@ -7,8 +7,8 @@ alwaysApply: false
 # Navi cheatsheets
 
 Repo-local sheets live in `cheats/` (on `NAVI_PATH` via devenv `enterShell`).
-Global community sheets are [denisidoro/cheats](https://github.com/denisidoro/cheats)
-(Home Manager `NAVI_PATH`). Do not copy community sheets into this repo.
+Community sheets live in [denisidoro/cheats](https://github.com/denisidoro/cheats).
+Do not copy them into this repo; extend `cheats/` for package-specific commands.
 
 ## Prefer extend over new files
 
@@ -20,7 +20,7 @@ the topic is clearly separate (e.g. `tests` vs `terminal`).
 
 Every `tools/<…>.nix` leaf (`mkTool` `name`) has `cheats/<name>.cheat`. The
 first `%` tag is that leaf name so `navi <tool name>` matches the status
-report hint. Keep commands package-specific (enable leaf, hooks, home-switch);
+report hint. Keep commands package-specific (enable leaf, hooks, `update`);
 do not copy community [denisidoro/cheats](https://github.com/denisidoro/cheats).
 
 ## Syntax
@@ -38,13 +38,13 @@ $ var: command that lists suggestions
 
 - `%` starts a tag group; `#` description; `$` variable suggestions; `;` comments
 - `@` extends another tag group’s variables/context
-- Commands must match real scripts/options in this package (`home-switch`,
-  `update`, `copier`, devenv tasks, hooks, …) — no invented flags
+- Commands must match real scripts/options in this package (`update`, devenv
+  tasks, hooks, …) — no invented flags
 
 ## Do / do not
 
 ```
-# ❌ BAD — new file that duplicates home-switch tips already in devenv.cheat
+# ❌ BAD — new file that duplicates bootstrap tips already in devenv.cheat
 # ✅ GOOD — add another # block under % devenv, bootstrap in cheats/devenv.cheat
 
 # ❌ BAD — generic git tips (use denisidoro/cheats)
