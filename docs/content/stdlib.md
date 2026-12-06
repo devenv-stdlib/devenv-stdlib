@@ -4,21 +4,20 @@
 
 ## Import path
 
-Nix in this repo imports `stdlib/default.nix`, or a shim that re-exports it. `flake.nix` evaluates `packaging/den-outputs.nix` and publishes that attrset as both `stdlib` and `lib`:
+Nix in this repo imports `stdlib/default.nix`, or a shim that re-exports it. `flake.nix` builds the attrset from `stdlib/default.nix` and publishes it as both `stdlib` and `lib`:
 
 ```nix
 inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<commit>";
 # inputs.devenv-stdlib.stdlib.version
 # inputs.devenv-stdlib.stdlib.apiVersion
 # inputs.devenv-stdlib.stdlib.mkTool
-# inputs.devenv-stdlib.stdlib.den.load
 # inputs.devenv-stdlib.stdlib.devenv.load
 # inputs.devenv-stdlib.lib  — same attrset as stdlib
 ```
 
-`mkPreset` stays in `stdlib/preset.nix`. It is not an attribute of this attrset.
+Preset helpers (`realize`, `mkRef`, `refsFromPaths`, …) live in `stdlib/preset.nix`. They are not attributes of the flake `stdlib` attrset.
 
-Consumers pin that GitHub input and import `stdlib` / `packaging` from the pin (they do not vendor those trees by copying this repo).
+Consumers pin that GitHub input and import `stdlib` from the pin (they do not vendor the tree by copying this repo).
 
 ## Version and stability
 
@@ -28,7 +27,7 @@ On a release, semantic-release runs `includes/update/stdlib-version.sh` and comm
 
 A breaking change to exported attribute paths needs a `BREAKING CHANGE:` footer. semantic-release uses the angular preset, which reads that footer and bumps the major, so `apiVersion` follows. New attributes that keep the old paths use `feat(stdlib):`.
 
-`tests/unit/stdlib-api.nix` snapshots every exported path. An API edit that does not update that list fails nix-unit.
+`tests/unit/stdlib/api.nix` snapshots every exported path. An API edit that does not update that list fails nix-unit.
 
 ## Helpers
 
@@ -40,27 +39,24 @@ The other pure helpers live under `stdlib/`. The old paths re-export them:
 | --- | --- |
 | `modules/lib/project.nix` | `stdlib/project.nix` |
 | `modules/languages/versions-lib.nix` | `stdlib/versions.nix` |
-| `stdlib/terminal.nix` | `home/terminal-lib.nix` |
-| `stdlib/ide-ext.nix` | `home/ides/ext-lib.nix` |
 | `stdlib/catalog.nix` | `modules/non-nix/lib.nix` |
 | `stdlib/debtmap.nix` | `modules/debtmap/lib.nix` |
 
-`mkTool` is `stdlib/tool.nix`, exported as `stdlib.mkTool`. `mkPreset` is not part of this export.
+`mkTool` is `stdlib/tool.nix`, exported as `stdlib.mkTool`.
 
 ## Preset attrpaths
 
-Building-block presets keep the hierarchy of their tools. Identity is a nested attrpath (`path = [ "python" "lint" "ruff" ]` → `presets.python.lint.ruff` and Den aspect `python.lint.ruff`), not a flat string name. Compose with attrpath refs:
+Building-block presets keep the hierarchy of their tools. Identity is a nested attrpath (`path = [ "python" "lint" "ruff" ]` → `presets.python.lint.ruff`), not a flat string name. Compose with attrpath refs:
 
 ```nix
 includes = with presets; [
   python.lint.ruff
-  terminal.quake
 ];
 
 tools = [ tools.python.lint.pyright ];
 ```
 
-`mkPreset includes` and `tools` reject string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a binding would shadow the registry. `stdlib/preset.nix` exports `mkRef` / `refsFromPaths` for the `with presets; …` registry.
+`realize` and preset `includes` reject string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a binding would shadow the registry. `stdlib/preset.nix` exports `mkRef` / `refsFromPaths` for the `with presets; …` registry.
 
 ## Categories
 
@@ -105,7 +101,7 @@ Warnings go through module `warnings`, `stdlib.log.warn'` during the status inve
 
 ## Coding harnesses
 
-`stdlib/harness.nix` is the shared foundation from [issue #32](https://github.com/devenv-stdlib/devenv-stdlib/issues/32): option shapes, a config path under `$HOME`, install kinds (`nix`, `catalog`, `self`), and a split between a devenv `project` payload and a Home Manager payload.
+`stdlib/harness.nix` is the shared foundation from [issue #32](https://github.com/devenv-stdlib/devenv-stdlib/issues/32): option shapes, a config path under `$HOME`, install kinds (`nix`, `catalog`, `self`), and the devenv `project` payload tools use via `mkTool`.
 
 `secretEnv` entries are environment variable names. A literal is rejected. Values are not written into the Nix store.
 
@@ -125,7 +121,7 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
 
-`stdlib.den.load` lowers **global** `tools/**/*.nix` (Home Manager payloads) into Den aspect modules. A missing directory still yields an empty list, so callers can concatenate the result. `stdlib.devenv.load` lowers **local** tools (`project` payloads via `applyLocal`) plus thin presets under `presets/` — never imports Den. Prefer `{ presets = [...]; tools = [...]; }`. A bare list of `presets/<lang>` roots still works. If a sibling `tools/` directory exists, the loader infers it so thin presets can resolve `tools.<attrpath>` refs.
+`stdlib.devenv.load` lowers **project** tools (`project` payloads via `applyLocal`) plus thin presets under `presets/`. Prefer `{ presets = [...]; tools = [...]; }`. A bare list of `presets/<lang>` roots still works. If a sibling `tools/` directory exists, the loader infers it so thin presets can resolve `tools.<attrpath>` refs.
 
 ## No compat shims (pre-release)
 
@@ -145,22 +141,14 @@ devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
 nixpkgs.follows = "devenv-stdlib/nixpkgs";
 ```
 
-Bump the input (and `flake.lock`) when you want a newer framework revision. Den outputs still build from the consumer tree (`root = ./.`). `mkTool` and `mkPreset` come from the pin.
-
-## Presets this dogfood checkout enables
-
-`presets/omer.nix` is the selection. It calls `mkPreset` from `stdlib/preset.nix`. Its HM `includes` are cohesive bundles via attrpaths:
-
-`terminal.quake`, `terminal.alacritty-atuin`, `ide`, `ide.coderabbit`, `host.hm-only-guard`.
-
-`host.hm-only-guard` acts only under Den / Home Manager. A devenv shell declares `presets.host.hm-only-guard` but keeps it disabled and inert.
-
-Language support is **not** a megapreset named Python/Rust/…. Local language leaves are first-class `mkTool` modules under `tools/lang/<lang>/…` (same public API as global tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (serena, debtmap, ide, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
+Bump the input (and `flake.lock`) when you want a newer framework revision. `mkTool` and preset helpers come from the pin; wire them with `stdlib.devenv.load`.
 
 ## Community tools and presets
 
-Tool files under `tools/` are Home Manager modules. They call `stdlib/tool.nix` with `install.kind` (`nix`, `catalog`, `hm-program`, `vscode-extension`, `docker-image`, or `binary`) and `upgrade` (`flake`, `catalog`, `self`, or `none`). `stdlib.den.load` reads that tree.
+Tool files under `tools/` are devenv modules. They call `stdlib/tool.nix` with `install.kind` (`nix`, `catalog`, `vscode-extension`, `docker-image`, `binary`, or `project`) and `upgrade` (`flake`, `catalog`, `self`, or `none`). Enabling `tools.<attrpath>.enable` applies the tool’s `project` payload into the shell.
 
 For binaries not in nixpkgs, use `install.kind = binary` with `install.package` as a `pkgs → derivation` function (prefer `mkTool.binaryLeaf`). Shared fetch helpers live in `stdlib/binary.nix` (`fromGithubRelease`, `fromZipRelease`); the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
 
-Preset files under `presets/` call `mkPreset` from `stdlib/preset.nix` (`path`, `when`, `requires`, `tools`, `includes`). Default is one preset per tool; bundle only when tools must ship together. `includes` takes attrpath refs (`with presets; [ python.lint.ruff ]`); `tools` takes tool attrpath refs (`tools = [ tools.python.lint.pyright ]`), not string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a `python` (or other) binding would shadow the registry. `mkPreset` is not on the flake `stdlib` attrset.
+Preset files under `presets/` are thin declarations (`path`, `when`, `requires`, `tools`, `includes`). Default is one preset per tool; bundle only when tools must ship together. `includes` takes attrpath refs (`with presets; [ python.lint.ruff ]`); `tools` takes tool attrpath refs (`tools = [ tools.python.lint.pyright ]`), not string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a `python` (or other) binding would shadow the registry.
+
+Language support is **not** a megapreset named Python/Rust/…. Local language leaves are first-class `mkTool` modules under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (serena, debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).

@@ -5,12 +5,12 @@
 ```bash
 bats -r --jobs 1 tests   # full suite (serial; git 2.55 + Nix fetcher races)
 bats tests/setup                  # setup.sh only
-bats tests/home                   # terminal-lib, bashrc.d, Cursor LLM merge, Serena config
+bats tests/shell                  # nix-path, docker-rootless, ensure-git-rerere
 ```
 
 `test-devenv-unit` runs `nix-unit:test` (all tools/** + presets/** unit suites, plus `tests/unit` when present) then BATS. CI invokes those as separate steps: `nix-unit:test` then `devenv:test-devenv-bats`. BATS TAP goes to `junit/bats.log`; the CI log gets a pass count, or the full log on failure.
 
-nix-unit is **not** one megasuite: the main suite covers stdlib, Den aspects, and other cross-cutting topics under `tests/unit/`, then the runner discovers each `tools/**/tests/unit/default.nix` and `presets/**/tests/unit/default.nix` and runs them as separate suites (JUnit files `nix-unit.xml` plus `nix-unit-<slug>.xml`). See [contributing](contributing.md#test-layout). The JUnit XML reporter for nix-unit is a **private** stdlib detail (`stdlib/private/nix-unit-junit.py`); projects run the `nix-unit:test` task, not the script.
+nix-unit is **not** one megasuite: the main suite covers stdlib and other cross-cutting topics under `tests/unit/`, then the runner discovers each `tools/**/tests/unit/default.nix` and `presets/**/tests/unit/default.nix` and runs them as separate suites (JUnit files `nix-unit.xml` plus `nix-unit-<slug>.xml`). See [contributing](contributing.md#test-layout). The JUnit XML reporter for nix-unit is a **private** stdlib detail (`stdlib/private/nix-unit-junit.py`); projects run the `nix-unit:test` task, not the script.
 
 `test-devenv-integration` runs the main nixosTest and actionlint, then builds any discovered `tools|presets/**/tests/integration/default.nix`. On GitHub-hosted runners (`GITHUB_ACTIONS`), nested act is skipped — the language matrix already runs via reusable `test.yml`. Locally, integration still runs nested act (matrix cells pinned one-at-a-time). Integration `nix-build` uses `-j "$(nproc)"`. Act step output is captured per job and printed only on failure.
 Local `test-devenv` runs the unit suite, then the integration suite (skips integration if unit failed).
@@ -68,8 +68,6 @@ Setup steps:
 2. After merge, require the **`Security review (Aletheore)`** check on the branch ruleset so a failing gate blocks merge.
 
 The same preset enables the local Aletheore CLI (`tools.scanners.aletheore` → non-Nix catalog `pipx:aletheore`), so `aletheore scan` is on PATH in the devenv shell. The pin defaults to the v0.9.22 release commit (`Aletheore/Aletheore@24f816e9297f87853b09fe514081863dc6604d30`, tag in `actionComment`), and `fail-on-new-secrets` defaults to true. Tune `failOnNewVulnerabilities`, `failOnNewLayerViolations`, `postPrComment`, or `action`, or pass further Action inputs via `extraWith`. Turning the preset back off drops `tools.aletheore`; remove the committed workflow file yourself. For hosted PR review, AIRview, and other paid features, see [aletheore.com](https://www.aletheore.com).
-
-For Cursor agents, enable the Aletheore MCP (same evidence layer) with `cursor.llmContext.aletheore.enable = true` (dogfood default on via the `cursor-llm` aspect). That upserts an `aletheore` server into `~/.cursor/mcp.json` from `home/ides/mcp` after `home-switch` (wrapper resolves the monorepo root via `devenv-root` / `DEVENV_ROOT`, failing closed without a `$PWD` fallback). Opt out with `cursor.llmContext.aletheore.enable = false`.
 
 ## JUnit
 
