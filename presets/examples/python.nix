@@ -14,7 +14,6 @@
 #       python.type.pyright # or python.type.ty
 #       python.serena
 #       python.debtmap
-#       python.ide
 #       python.supported
 #     ];
 #     # Thin tool presets declare tools via attrpath refs, e.g.:
@@ -48,7 +47,6 @@ in
         python.type.pyright
         python.serena
         python.debtmap
-        python.ide
         python.supported
       ];
     })

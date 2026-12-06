@@ -238,10 +238,10 @@ in
               source = "/nix/store/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-test.yml";
             }
             {
-              path = ".vscode/extensions.json";
-              task = "ides:update-extensions-json";
-              script = "sync-vscode-extensions-json";
-              source = "/nix/store/ffffffffffffffffffffffffffffffff-extensions.json";
+              path = ".github/workflows/pr-metrics.yml";
+              task = "ci:update-pr-metrics";
+              script = "sync-pr-metrics-workflow";
+              source = "/nix/store/ffffffffffffffffffffffffffffffff-pr-metrics.yml";
             }
           ];
         };
@@ -251,7 +251,7 @@ in
       {
         paths = map (g: g.path) inv.generated;
         formatListsMatrix = contains ".github/workflows/test.yml ← ci:update-language-matrix" text;
-        formatListsExtensions = contains ".vscode/extensions.json ← ides:update-extensions-json" text;
+        formatListsPrMetrics = contains ".github/workflows/pr-metrics.yml ← ci:update-pr-metrics" text;
         formatListsComposite = contains "stdlib:update-generated" text;
         enterHasCmp = contains "cmp -s" enter;
         enterHasStaleHint = contains "is stale — run: devenv tasks run ci:update-language-matrix" enter;
@@ -261,10 +261,10 @@ in
     expected = {
       paths = [
         ".github/workflows/test.yml"
-        ".vscode/extensions.json"
+        ".github/workflows/pr-metrics.yml"
       ];
       formatListsMatrix = true;
-      formatListsExtensions = true;
+      formatListsPrMetrics = true;
       formatListsComposite = true;
       enterHasCmp = true;
       enterHasStaleHint = true;

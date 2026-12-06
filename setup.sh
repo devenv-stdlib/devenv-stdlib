@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Bootstrap or update Nix, devenv, Cachix, and Home Manager, then materialize
-# this repo's development environment and user-global terminal/Cursor/Starship config.
+# Bootstrap or update Nix, devenv, and Cachix, then build this repo's
+# development environment. It installs no user-global configuration.
 # Cache configuration is done as root; this script does not add your user to
 # Nix trusted-users.
 #
@@ -18,15 +18,12 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 : "${SETUP_DOCKERENV:=/.dockerenv}"
 : "${SETUP_CONTAINERENV:=/run/.containerenv}"
 : "${SETUP_PROC_CGROUP:=/proc/1/cgroup}"
-# Phase 4: Den flake entry (homeConfigurations.developer). Override for tests.
-: "${SETUP_HOME_FLAKE:=$REPO_ROOT#developer}"
 
 NIX_PROFILE_DIR="${SETUP_NIX_ROOT}/var/nix/profiles/default"
 NIX_DAEMON_PROFILE="${NIX_PROFILE_DIR}/etc/profile.d/nix-daemon.sh"
 NIX_PROFILE_SCRIPT="${NIX_PROFILE_DIR}/etc/profile.d/nix.sh"
 NIX_PROFILE_BIN="${NIX_PROFILE_DIR}/bin"
 NIX_DAEMON_SOCKET="${SETUP_NIX_ROOT}/var/nix/daemon-socket/socket"
-NIX_STORE_DB_DIR="${SETUP_NIX_ROOT}/var/nix/db"
 NIX_FEATURES=(--extra-experimental-features 'nix-command flakes')
 GREEN=$'\033[0;32m'
 RED=$'\033[0;31m'
@@ -78,6 +75,11 @@ systemd_available() {
   [[ -d $SETUP_SYSTEMD_DIR ]] && command -v systemctl >/dev/null 2>&1
 }
 
+# A systemd host can still have a single-user Nix without nix-daemon.service.
+nix_daemon_unit_available() {
+  systemd_available && systemctl cat nix-daemon.service >/dev/null 2>&1
+}
+
 nix_daemon_socket() {
   [[ -S $NIX_DAEMON_SOCKET ]]
 }
@@ -106,22 +108,39 @@ install_nix() {
   curl -fL "$SETUP_NIX_INSTALLER_URL" | sh -s -- "${installer_args[@]}"
 }
 
-# --init none installs a root-only store. Non-root profile commands then fail
-# with "opening lock file ... Permission denied". Own the store as the user in
-# that case only; never chown a multi-user daemon install.
+# Prints the first path under the Nix root that the invoking user does not own.
+# Root-run Nix commands write store paths, their .lock files, profiles and
+# database files; checking the top level of the store and all of var/ finds
+# them without walking every store path.
+nix_path_not_owned_by_user() {
+  local uid
+  uid=$(id -u)
+  {
+    find "$SETUP_NIX_ROOT" -maxdepth 0 ! -user "$uid" -print
+    find "$SETUP_NIX_ROOT/store" -maxdepth 1 ! -user "$uid" -print
+    find "$SETUP_NIX_ROOT/var" ! -user "$uid" -print
+  } 2>/dev/null | head -n1
+}
+
+# --init none installs a root-only store, and `sudo nix upgrade-nix` adds
+# root-owned paths to a store the user already owns. Non-root Nix commands then
+# fail with "opening lock file ... Permission denied". Own the store as the
+# user in that case only; never chown a multi-user daemon install.
 ensure_nix_store_writable() {
+  local foreign
   if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
     return 0
   fi
   if nix_daemon_socket; then
     return 0
   fi
-  if [[ -w $NIX_STORE_DB_DIR ]]; then
-    ok "Nix store is writable for ${USER:-this user}"
+  [[ -d $SETUP_NIX_ROOT ]] || fail "Nix is installed but $SETUP_NIX_ROOT is missing"
+  foreign=$(nix_path_not_owned_by_user)
+  if [[ -z $foreign ]]; then
+    ok "Nix store is owned by ${USER:-this user}"
     return 0
   fi
-  [[ -d $SETUP_NIX_ROOT ]] || fail "Nix is installed but $SETUP_NIX_ROOT is missing"
-  step "make the Nix store writable for ${USER:-this user} (single-user install, no daemon)" \
+  step "make the Nix store writable for ${USER:-this user} ($foreign is owned by another user; single-user install, no daemon)" \
     "${SUDO[@]}" chown -R "$(id -u):$(id -g)" "$SETUP_NIX_ROOT"
 }
 
@@ -178,6 +197,7 @@ ensure_nix() {
     have_nix || fail "Nix was installed but is not on PATH; open a new shell and re-run this script"
     return
   fi
+  ensure_nix_store_writable
 
   current=$(current_nix_semver)
   [[ -n $current ]] || fail "could not determine the installed Nix version"
@@ -191,6 +211,7 @@ ensure_nix() {
   if semver_gt "$candidate" "$current"; then
     step "upgrade Nix from $current to $candidate" \
       sudo_with_nix nix "${NIX_FEATURES[@]}" upgrade-nix
+    ensure_nix_store_writable
   else
     ok "Nix $current is already newer than or equal to nixpkgs ($candidate); skipping upgrade"
   fi
@@ -208,8 +229,8 @@ ensure_flakes() {
 extra-experimental-features = flakes
 EOF
   then
-    if systemd_available; then
-      "${SUDO[@]}" systemctl restart nix-daemon
+    if nix_daemon_unit_available; then
+      "${SUDO[@]}" systemctl restart nix-daemon.service
     fi
     ok "enabled Nix flakes"
   else
@@ -230,6 +251,22 @@ ensure_profile_pkg() {
   command -v "$name" >/dev/null 2>&1 || fail "$name is not on PATH after install"
 }
 
+# The locked devenv CLI is in devenv.cachix.org, not cache.nixos.org, so this
+# has to run before ensure_devenv or the CLI is built from source.
+configure_devenv_cache() {
+  local cachix_bin
+  ensure_profile_pkg cachix
+  cachix_bin="$(command -v cachix)"
+  [[ -n $cachix_bin ]] || fail "cachix binary not found"
+  step "configure the devenv Cachix binary cache as root" \
+    sudo_with_nix "$cachix_bin" use devenv
+  # The daemon reads nix.conf only when it starts.
+  if nix_daemon_unit_available; then
+    step "restart nix-daemon to load the devenv cache" \
+      "${SUDO[@]}" systemctl restart nix-daemon.service
+  fi
+}
+
 # Install devenv from the locked modules rev so the CLI matches require_version.
 ensure_devenv() {
   local lock=$REPO_ROOT/devenv.lock
@@ -246,21 +283,6 @@ ensure_devenv() {
     nix_cmd profile add "$flakeref"
   load_nix
   command -v devenv >/dev/null 2>&1 || fail "devenv is not on PATH after install"
-}
-
-# ensure_nixpkgs_on_nix_path: shared with home-switch and test-devenv.
-# shellcheck disable=SC1091
-. "$REPO_ROOT/includes/shell/nix-path.sh"
-
-apply_home_manager() {
-  command -v home-manager >/dev/null 2>&1 || fail "home-manager is not on PATH"
-  local flake_uri=$SETUP_HOME_FLAKE
-  local flake_dir=${flake_uri%%#*}
-  [[ -d $flake_dir ]] || fail "Home Manager flake directory not found: $flake_dir"
-  [[ -f $flake_dir/flake.nix ]] || fail "Home Manager flake.nix not found under: $flake_dir"
-  ensure_nixpkgs_on_nix_path
-  step "apply Home Manager configuration via Den flake (terminal, Cursor, Starship)" \
-    home-manager switch -b backup --flake "$flake_uri" --impure
 }
 
 ensure_sudo() {
@@ -287,9 +309,9 @@ ensure_sudo() {
 
 print_notice() {
   cat <<'EOF'
-This script installs or updates Nix, devenv, Cachix, and Home Manager,
-configures the devenv binary cache, applies this repository's Home Manager
-configuration (terminal, Cursor, Starship), and builds the devenv shell.
+This script installs or updates Nix, devenv, and Cachix, configures the
+devenv binary cache, and builds the devenv shell. It does not install
+user-global configuration such as a shell, terminal, or editor setup.
 
 This stack expects rootless Docker on the host (local act).
 It does not install Docker. See
@@ -383,10 +405,7 @@ print_next_steps() {
 }
 
 main() {
-  local cachix_bin
-
   [[ $(uname -s) == Linux ]] || fail "This setup script supports Linux only"
-  [[ $(uname -m) == x86_64 ]] || fail "Unsupported architecture $(uname -m): only x86_64 Linux is supported (Den declares homes.x86_64-linux.developer)"
 
   if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
     SUDO=()
@@ -405,15 +424,8 @@ main() {
   ensure_flakes
   load_nix
 
+  configure_devenv_cache
   ensure_devenv
-  ensure_profile_pkg cachix
-  ensure_profile_pkg home-manager
-
-  cachix_bin="$(command -v cachix)"
-  [[ -n $cachix_bin ]] || fail "cachix binary not found"
-
-  step "configure the devenv Cachix binary cache as root" \
-    sudo_with_nix "$cachix_bin" use devenv
 
   if [[ -x $REPO_ROOT/includes/cursor-agent-sandbox/install.sh ]]; then
     step "install Cursor Agent terminal sandbox AppArmor profiles" \
@@ -432,8 +444,6 @@ main() {
   else
     printf '%s✗ trust this directory for devenv auto-activation (continuing)%s\n' "$RED" "$RESET" >&2
   fi
-
-  apply_home_manager
 
   step "build this repository's development environment" \
     devenv shell -- true

@@ -90,7 +90,7 @@ rec {
   ];
 
   # Ids used as unwantedRecommendations when a pack is off. Keep in sync with
-  # modules/ides (golang.Go matches the existing Cursor/VS Code id).
+  # stdlib/ide-ext.nix (golang.Go matches the existing Cursor/VS Code id).
   vscodeLanguageIds = {
     rust = [
       "rust-lang.rust-analyzer"

@@ -1,4 +1,4 @@
-# Local Prettier git-hook and JS/TS editor formatter wiring.
+# Local Prettier formatter for JS/TS via treefmt.
 args@{
   pkgs,
   lib,
@@ -39,26 +39,6 @@ else
             "*.yml"
             "*.yaml"
           ];
-        };
-
-        # Surface under javascript so merge order stays stable; settings are identical for TS.
-        stdlib.lang.javascript.settings = {
-          "[typescript]" = {
-            "editor.defaultFormatter" = "esbenp.prettier-vscode";
-            "editor.formatOnSave" = true;
-          };
-          "[typescriptreact]" = {
-            "editor.defaultFormatter" = "esbenp.prettier-vscode";
-            "editor.formatOnSave" = true;
-          };
-          "[javascript]" = {
-            "editor.defaultFormatter" = "esbenp.prettier-vscode";
-            "editor.formatOnSave" = true;
-          };
-          "[javascriptreact]" = {
-            "editor.defaultFormatter" = "esbenp.prettier-vscode";
-            "editor.formatOnSave" = true;
-          };
         };
       };
     };

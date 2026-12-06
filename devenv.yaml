@@ -28,11 +28,6 @@ inputs:
 imports:
   - ./modules/devenv.nix
 
-# Pylance (and other Cursor language packs) are unfree; enabling Python
-# evaluates those packs for .vscode / cursor-sync.
-nixpkgs:
-  allow_unfree: true
-
 # CLI must match modules (devenv.latestVersion). CI/setup install the locked rev.
 require_version: true
 

@@ -51,8 +51,6 @@ That is `home-manager switch -b backup --flake .#developer --impure`. `home-swit
 | `ci:update-language-matrix` | Write `.github/workflows/test.yml` (`devenv tasks run ci:update-language-matrix`; `--dry-run` compares only). |
 | `ci:update-anti-slop` | Write `.github/workflows/pr-quality.yml` when `ci.github_actions.anti-slop` is enabled. |
 | `ci:update-pr-metrics` | Write `.github/workflows/pr-metrics.yml` when `ci.github_actions.pr-metrics` is enabled. |
-| `ides:update-extensions-json` | Write `.vscode/extensions.json`. |
-| `ides:update-settings-json` | Write `.vscode/settings.json`. |
 | `stdlib:update-generated` | Run the generation tasks above in order. |
 | `home-switch` | Re-apply Den Home Manager after editing aspects / `home.local.nix` |
 | `navi` | Browse repo `cheats/` plus community [denisidoro/cheats](https://github.com/denisidoro/cheats) |
