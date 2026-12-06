@@ -45,7 +45,7 @@ let
                 };
             }
           ]
-          # Hub presets (e.g. presets.ide) also carry child leaves.
+          # Hub presets (a default.nix hub beside its leaves) also carry child leaves.
           ++ children
         else
           children;

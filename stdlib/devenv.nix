@@ -105,8 +105,8 @@ let
         name: entries.${name} == "directory" && !(lib.hasPrefix "_" name) && name != "tests"
       ) names;
     in
-    # default.nix is the directory attrpath (presets/ide/default.nix → ide).
-    # Any other file adds its stem (presets/ide/neovim.nix → ide.neovim).
+    # default.nix is the directory attrpath (presets/<dir>/default.nix → <dir>).
+    # Any other file adds its stem (presets/<dir>/<name>.nix → <dir>.<name>).
     map (
       name:
       let
@@ -249,7 +249,7 @@ let
       };
     }
     # Declarations may add options beside enable/strict/result
-    # (presets.terminal.quake.provider). Tool selection reads them during realize.
+    # (presets.<name>.provider). Tool selection reads them during realize.
     // (decl.extraOptions or { });
 
   presetOptions =
@@ -617,9 +617,8 @@ let
     };
 
   # One root per devenv language dir under presets/, plus services/, ci/,
-  # fixtures/, cache/ (compile-cache / cleaner presets such as mr-boxington),
-  # and ide/, host/, and terminal/ (not devenv language names). Missing dirs are skipped so
-  # scaffolds can land before leaves exist.
+  # fixtures/, and cache/ (compile-cache / cleaner presets such as mr-boxington).
+  # Missing dirs are skipped so scaffolds can land before leaves exist.
   defaultRoots =
     root:
     let
@@ -630,10 +629,7 @@ let
     ++ existing (root + "/services")
     ++ existing (root + "/ci")
     ++ existing (root + "/fixtures")
-    ++ existing (root + "/cache")
-    ++ existing (root + "/ide")
-    ++ existing (root + "/host")
-    ++ existing (root + "/terminal");
+    ++ existing (root + "/cache");
 in
 {
   inherit
