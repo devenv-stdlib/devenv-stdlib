@@ -1,33 +1,11 @@
-# Additive P2 coverage: strict throw, strict=false inert warning, node-scoped exclude.
-# Preset identity is nested attrpaths (presets.terminal.quake), not flat strings.
+# realize coverage: strict throw, strict=false inert warning, when=false quiet.
+# Preset identity is nested attrpaths (presets.cache.mr-boxington), not flat strings.
 { lib, ... }:
 let
-  pe = import ../../lib/preset-eval.nix { inherit lib; };
-  inherit (pe) presetLib eval sort;
+  presetLib = import ../../../stdlib/preset.nix { inherit lib; };
 
-  nestedTree = {
-    alpha = {
-      cardinality = "exactly-one";
-      tools = [
-        "left"
-        "right"
-      ];
-      children.nested = {
-        cardinality = "exactly-one";
-        tools = [
-          "nested-a"
-          "nested-b"
-        ];
-      };
-    };
-    beta = {
-      cardinality = "exactly-one";
-      tools = [ "cousin" ];
-    };
-  };
-
-  strictPreset = presetLib.mkPreset {
-    path = [ "demo" ];
+  unmet = {
+    name = "demo";
     requires = [
       {
         assertion = false;
@@ -36,7 +14,6 @@ let
     ];
   };
 
-  # Example registry for attrpath includes.
   presets = presetLib.refsFromPaths [
     [
       "python"
@@ -44,34 +21,37 @@ let
       "ruff"
     ]
     [
-      "terminal"
-      "quake"
+      "cache"
+      "mr-boxington"
     ]
   ];
 
 in
 {
-  testPresetStrictEvalThrows = {
-    expr =
-      let
-        warned = (eval strictPreset { presets.demo.strict = false; }).config.presets.demo.result.inert;
-        threw = !(builtins.tryEval (eval strictPreset { }).config.presets.demo.result).success;
-      in
-      warned && threw;
-    expected = true;
+  testPresetStrictThrows = {
+    expr = {
+      lenient = (presetLib.realize (unmet // { strict = false; })).inert;
+      globalLenient = (presetLib.realize (unmet // { globalStrict = false; })).inert;
+      threw = !(builtins.tryEval (presetLib.realize unmet).applied).success;
+    };
+    expected = {
+      lenient = true;
+      globalLenient = true;
+      threw = true;
+    };
   };
 
   testPresetStrictFalseWarnsAndInert = {
     expr =
       let
-        inherit ((eval strictPreset { presets.demo.strict = false; }).config.presets.demo) result;
+        result = presetLib.realize (unmet // { strict = false; });
       in
       {
         inherit (result)
           inert
           applied
           includeTools
-          excludeTools
+          assertions
           ;
         warned = lib.any (text: lib.hasInfix "demo requirement unmet" text) result.warnings;
       };
@@ -79,51 +59,16 @@ in
       inert = true;
       applied = false;
       includeTools = [ ];
-      excludeTools = [ ];
+      assertions = [ ];
       warned = true;
-    };
-  };
-
-  testNestedCategoryExcludeDoesNotCrossBranches = {
-    expr =
-      let
-        nested = presetLib.categoryExcludes nestedTree [ "nested-a" ];
-        parent = presetLib.categoryExcludes nestedTree [ "left" ];
-      in
-      {
-        nested = sort nested;
-        parent = sort parent;
-        nestedCrosses = sort (
-          lib.intersectLists nested [
-            "left"
-            "right"
-            "cousin"
-          ]
-        );
-        parentCrosses = sort (
-          lib.intersectLists parent [
-            "nested-a"
-            "nested-b"
-            "cousin"
-          ]
-        );
-      };
-    expected = {
-      nested = [ "nested-b" ];
-      parent = [ "right" ];
-      nestedCrosses = [ ];
-      parentCrosses = [ ];
     };
   };
 
   testPresetWhenFalseIsInertWithoutWarning = {
     expr =
       let
-        quiet = presetLib.mkPreset {
-          path = [
-            "demo"
-            "when"
-          ];
+        result = presetLib.realize {
+          name = "demo.when";
           when = cfg: cfg.languages.python.enable or false;
           requires = [
             {
@@ -132,7 +77,6 @@ in
             }
           ];
         };
-        inherit ((eval quiet { }).config.presets.demo.when) result;
       in
       {
         inherit (result)
@@ -150,19 +94,28 @@ in
     };
   };
 
-  testIncludesRejectStringLiterals = {
+  testPresetAppliedIncludesTools = {
     expr =
       let
-        bad = builtins.tryEval (presetLib.normalizeInclude "ruff");
-        good = presetLib.normalizeInclude presets.python.lint.ruff;
+        toolLib = import ../../../stdlib/tool.nix { inherit lib; };
+        tools = toolLib.refsFromPaths [
+          [
+            "python"
+            "lint"
+            "pyright"
+          ]
+        ];
+        result = presetLib.realize {
+          name = "python.type.pyright";
+          tools = [ tools.python.lint.pyright ];
+        };
       in
       {
-        rejectsString = !bad.success;
-        attrpath = good;
+        inherit (result) applied includeTools;
       };
     expected = {
-      rejectsString = true;
-      attrpath = "python.lint.ruff";
+      applied = true;
+      includeTools = [ "pyright" ];
     };
   };
 
@@ -198,7 +151,7 @@ in
   testRefsFromPathsAreAttrpaths = {
     expr = {
       ruff = presets.python.lint.ruff.path;
-      quake = presets.terminal.quake.path;
+      mbx = presets.cache.mr-boxington.path;
     };
     expected = {
       ruff = [
@@ -206,9 +159,9 @@ in
         "lint"
         "ruff"
       ];
-      quake = [
-        "terminal"
-        "quake"
+      mbx = [
+        "cache"
+        "mr-boxington"
       ];
     };
   };

@@ -1,5 +1,6 @@
-# mkPreset — when vs requires, strict flag, hub aspect + den.policies.
-# Category excludes stay on the selected tool's node (not cousins).
+# Preset helpers for the devenv loader (stdlib/devenv.nix): attrpath refs,
+# tool-ref normalization, and realize (when vs requires, strict flag, category
+# cardinality). Presets are thin declarations; there is no preset constructor.
 # Preset identity is a nested attrpath (python.lint.ruff), not a flat string.
 # Composability: one preset per tool by default; bundle only when tools must
 # ship together (e.g. a compile cache and its cleaner). Multi-tool language stacks
@@ -8,31 +9,27 @@
   lib,
   categories ? import ./categories.nix { inherit lib; },
   toolLib ? import ./tool.nix { inherit lib; },
-  categoryPolicy ? import ./category-policy.nix { inherit lib; },
 }:
 let
-  # stdlib/categories.nix is `{ tree, resolve, ... }`. A raw node tree
-  # (the nested-exclude test) is handled by categoryExcludes directly.
   categoriesTree = categories.tree or categories;
 
   load = import ./load.nix { inherit lib; };
 
-  # Attrpath segments for a building-block preset. Accept a list, or a single
-  # undotted leaf name (tests / one-segment hubs like `ide`).
+  # Attrpath segments for a preset. Accept a list, or a single undotted leaf name.
   normalizePath =
     value:
     if builtins.isList value then
       assert lib.assertMsg (
         value != [ ] && lib.all builtins.isString value
-      ) "mkPreset path: expected a non-empty list of attrpath segments";
+      ) "preset path: expected a non-empty list of attrpath segments";
       value
     else if builtins.isString value then
       assert lib.assertMsg (
         value != "" && !(lib.hasInfix "." value)
-      ) "mkPreset path: use a segment list (e.g. [ \"python\" \"lint\" \"ruff\" ]), not a dotted string";
+      ) "preset path: use a segment list (e.g. [ \"python\" \"lint\" \"ruff\" ]), not a dotted string";
       [ value ]
     else
-      throw "mkPreset path: expected attrpath segments (list of strings) or one leaf name";
+      throw "preset path: expected attrpath segments (list of strings) or one leaf name";
 
   pathString = path: lib.concatStringsSep "." path;
 
@@ -41,28 +38,12 @@ let
     path = normalizePath path;
   };
 
-  # Nested attrset of refs so callers write `with presets; [ python.lint.ruff ]`.
+  # Nested attrset of refs so callers write `presets.python.lint.ruff`.
   refsFromPaths =
     paths:
     lib.foldl' (
       tree: path: lib.recursiveUpdate tree (lib.setAttrByPath (normalizePath path) (mkRef path))
     ) { } paths;
-
-  # includes take preset refs (attrpaths), never bare string literals.
-  normalizeInclude =
-    item:
-    if builtins.isAttrs item && item._type or null == "preset-ref" then
-      pathString item.path
-    else if builtins.isAttrs item && item ? path then
-      pathString (normalizePath item.path)
-    else if builtins.isList item then
-      pathString (normalizePath item)
-    else if builtins.isString item then
-      throw "mkPreset includes: use attrpath refs (e.g. with presets; [ python.lint.ruff ]), not string literals"
-    else
-      throw "mkPreset includes: expected a preset attrpath ref";
-
-  normalizeIncludes = items: map normalizeInclude items;
 
   getPresetAttr =
     cfg: path: attr:
@@ -78,7 +59,6 @@ let
         let
           here = {
             inherit path;
-            cardinality = node.cardinality or "any-of";
             tools = node.tools or [ ];
           };
           children = node.children or { };
@@ -87,24 +67,6 @@ let
         [ here ] ++ below;
     in
     lib.concatLists (lib.mapAttrsToList (name: node: walk [ name ] node) tree);
-
-  # Tool names selected under an exactly-one / zero-or-one node exclude the
-  # other tools registered on that same node. Cousins on other branches, and
-  # tools on ancestor or child nodes, are left alone.
-  categoryExcludes =
-    tree: selectedNames:
-    let
-      atNode =
-        node:
-        let
-          chosen = lib.filter (name: builtins.elem name selectedNames) node.tools;
-        in
-        if isExclusive node.cardinality && chosen != [ ] then
-          lib.filter (name: !(builtins.elem name chosen)) node.tools
-        else
-          [ ];
-    in
-    lib.unique (lib.concatLists (map atNode (indexTree tree)));
 
   # Tool names live on mkTool specs. A few nodes also list `tools` in
   # categories.nix. Siblings are names that share one category path.
@@ -127,26 +89,8 @@ let
 
   resolveCategory = dotted: if categories ? resolve then categories.resolve dotted else null;
 
-  siblingExcludes =
-    selectedNames:
-    lib.unique (
-      lib.concatLists (
-        map (
-          name:
-          let
-            hit = lib.findFirst (entry: entry.name == name) null registry;
-            category = if hit == null then null else hit.category;
-            node = if category == null then null else resolveCategory category;
-            names = lib.unique (map (entry: entry.name) (grouped.${category} or [ ]));
-          in
-          if node == null || !(isExclusive node.cardinality) then
-            [ ]
-          else
-            lib.filter (other: other != name) names
-        ) selectedNames
-      )
-    );
-
+  # A preset that selects more than one tool on an exactly-one / zero-or-one
+  # node fails its requirements.
   registryFailures =
     presetName: selectedNames:
     lib.concatLists (
@@ -171,29 +115,26 @@ let
     if builtins.isAttrs item && item._type or null == "tool-ref" then
       let
         path = toolLib.normalizePath item.path;
-        name = lib.last path;
       in
       {
-        inherit name path;
-        aspect = name;
+        inherit path;
+        name = lib.last path;
       }
     else if builtins.isAttrs item && item ? path && !(item ? name && item ? category) then
       let
         path = toolLib.normalizePath item.path;
-        name = lib.last path;
       in
       {
-        inherit name path;
-        aspect = item.aspect or name;
+        inherit path;
+        name = lib.last path;
       }
     else if builtins.isList item then
       let
         path = toolLib.normalizePath item;
-        name = lib.last path;
       in
       {
-        inherit name path;
-        aspect = name;
+        inherit path;
+        name = lib.last path;
       }
     else if builtins.isAttrs item && item ? name then
       let
@@ -213,12 +154,11 @@ let
       {
         inherit (built) name;
         inherit path;
-        aspect = item.aspect or built.name;
       }
     else if builtins.isString item then
-      throw "mkPreset tools: use attrpath refs (e.g. tools = [ tools.python.lint.pyright ]), not string literals"
+      throw "preset tools: use attrpath refs (e.g. tools = [ tools.python.lint.pyright ]), not string literals"
     else
-      throw "mkPreset tools: expected a tool attrpath ref or mkTool attrset";
+      throw "preset tools: expected a tool attrpath ref or mkTool attrset";
 
   normalizeTools =
     cfg: raw:
@@ -228,22 +168,6 @@ let
     map normalizeTool items;
 
   predicate = cfg: value: if builtins.isFunction value then value cfg else value;
-
-  hostClass =
-    ctx:
-    let
-      host = ctx.host or { };
-      explicit = host.class or null;
-      system = toString (host.system or "");
-    in
-    if explicit != null then
-      explicit
-    else if lib.hasSuffix "-darwin" system then
-      "darwin"
-    else if system != "" then
-      "nixos"
-    else
-      ctx.class or null;
 
   checkRequires =
     cfg: reqs:
@@ -268,8 +192,6 @@ let
       when ? (_: true),
       requires ? [ ],
       tools ? [ ],
-      exclude ? [ ],
-      aspectAlias ? { },
     }:
     let
       triggered = enable && predicate cfg when;
@@ -287,20 +209,6 @@ let
           map (req: "preset ${name} is inert: ${req.message}") failed
         else
           [ ];
-      alias = toolName: aspectAlias.${toolName} or toolName;
-      excludeTools = if applied then siblingExcludes selectedNames else [ ];
-      excludeAspects =
-        ctx:
-        let
-          extra =
-            if !applied then
-              [ ]
-            else if builtins.isFunction exclude then
-              exclude ctx
-            else
-              exclude;
-        in
-        lib.unique ((map alias excludeTools) ++ extra);
       decision = {
         inherit
           name
@@ -311,8 +219,6 @@ let
           ;
         assertions = if triggered && useStrict then checked else [ ];
         includeTools = if applied then selectedNames else [ ];
-        includeAspects = if applied then map (tool: alias tool.name) normalized else [ ];
-        inherit excludeTools excludeAspects;
       };
     in
     if strictFail then
@@ -322,179 +228,16 @@ let
       ''
     else
       decision;
-
-  mergePayload =
-    config: result: configure: payload:
-    let
-      configured = if builtins.isFunction configure then configure config else configure;
-      extra = {
-        inherit (result) assertions warnings;
-      };
-    in
-    if builtins.isFunction payload then
-      args:
-      lib.mkMerge [
-        (payload args)
-        configured
-        extra
-      ]
-    else
-      lib.mkMerge [
-        payload
-        configured
-        extra
-      ];
-
-  # Skip aspect names that are not in this Den fixpoint.
-  aspectRefs =
-    den: names:
-    lib.filter (aspect: aspect != null) (map (aspectName: den.aspects.${aspectName} or null) names);
 in
 {
   inherit
     realize
-    categoryExcludes
-    hostClass
-    categoriesTree
     normalizePath
     pathString
     mkRef
     refsFromPaths
-    normalizeInclude
-    normalizeIncludes
     normalizeTool
     normalizeTools
     getPresetAttr
     ;
-
-  mkPreset =
-    {
-      # Nested attrpath identity: [ "python" "lint" "ruff" ] → presets.python.lint.ruff
-      # and Den aspect/policy key "python.lint.ruff". `name` is a one-segment alias.
-      path ? null,
-      name ? null,
-      description ? "",
-      # null = inherit category-policy when (or always-true when no policy).
-      when ? null,
-      requires ? [ ],
-      # null = derive from path; string = policies.<id>; false = unbound.
-      # Named policyId so it does not shadow the categoryPolicy import.
-      policyId ? null,
-      tools ? [ ],
-      configure ? { },
-      homeManager ? { },
-      project ? { },
-      includes ? [ ],
-      exclude ? [ ],
-      aspectAlias ? { },
-      extraOptions ? { },
-      # Opt-in presets (e.g. cache.mr-boxington) set false; default stays true.
-      defaultEnable ? true,
-    }:
-    let
-      presetPath =
-        if path != null then
-          normalizePath path
-        else if name != null then
-          normalizePath name
-        else
-          throw "mkPreset: path (attrpath segments) is required";
-      presetId = pathString presetPath;
-      includeIds = normalizeIncludes includes;
-      bound = categoryPolicy.bindPreset {
-        path = presetPath;
-        inherit when requires;
-        policy = policyId;
-      };
-    in
-    {
-      den,
-      config,
-      lib,
-      ...
-    }:
-    let
-      globalStrict = config.presets.strict or true;
-      enable = getPresetAttr config presetPath "enable";
-      enable' = if enable == null then defaultEnable else enable;
-      strict = getPresetAttr config presetPath "strict";
-      strict' = if strict == null then true else strict;
-      result = realize {
-        name = presetId;
-        inherit (bound) when;
-        inherit (bound) requires;
-        inherit
-          tools
-          exclude
-          aspectAlias
-          ;
-        enable = enable';
-        strict = strict';
-        inherit globalStrict;
-        cfg = config;
-      };
-      aspectBody = {
-        includes = [
-          den.policies.${presetId}
-        ]
-        ++ aspectRefs den result.includeAspects
-        ++ aspectRefs den includeIds;
-        homeManager = mergePayload config result configure homeManager;
-      }
-      // lib.optionalAttrs (builtins.isFunction project || project != { }) {
-        project = mergePayload config result configure project;
-      };
-      presetOptions = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = defaultEnable;
-          description = if description == "" then "Enable the ${presetId} preset." else description;
-        };
-        strict = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Throw when this preset's requirements fail. false warns and leaves it inert.";
-        };
-        result = lib.mkOption {
-          type = lib.types.raw;
-          internal = true;
-          description = "Lowered preset decision for tests and evaluators.";
-        };
-      }
-      // extraOptions;
-    in
-    {
-      options = lib.recursiveUpdate {
-        presets.strict = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "When false, failed preset requirements warn and the preset stays inert.";
-        };
-      } (lib.setAttrByPath ([ "presets" ] ++ presetPath) presetOptions);
-
-      config = lib.recursiveUpdate {
-        # Always define the aspect/policy. `mkIf false` still creates a
-        # lazyAttrsOf key with no value; Den walks aspect names and throws
-        # "accessed but has no value" (see cache.mr-boxington defaultEnable=false).
-        den.aspects.${presetId} =
-          if result.applied then
-            aspectBody
-          else
-            {
-              includes = [ ];
-            };
-        den.policies.${presetId} =
-          if result.applied then
-            (
-              ctx:
-              let
-                inherit (den.lib) policy;
-              in
-              map (aspect: policy.include aspect) (aspectRefs den result.includeAspects)
-              ++ map (aspect: policy.exclude aspect) (aspectRefs den (result.excludeAspects ctx))
-            )
-          else
-            (_ctx: [ ]);
-      } (lib.setAttrByPath ([ "presets" ] ++ presetPath ++ [ "result" ]) result);
-    };
 }

@@ -18,4 +18,4 @@ Owner suites are discovered additively: any `tools/**/tests/unit/default.nix` or
 
 `stdlib.discover` and devenv preset collection skip `tests/` directories so colocated suites are not loaded as tools or presets.
 
-Shared loaders live in `tests/lib/` (`suite.nix`, `discover-suites.nix`, `harness.nix`, `preset-eval.nix`, `mock-framework.nix`).
+Shared loaders live in `tests/lib/` (`suite.nix`, `discover-suites.nix`, `harness.nix`, `mock-framework.nix`).
