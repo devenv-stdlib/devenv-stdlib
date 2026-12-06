@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Bootstrap or update Nix, devenv, Cachix, and Home Manager, then materialize
-# this repo's development environment and user-global terminal/Cursor/Starship config.
+# Bootstrap or update Nix, devenv, and Cachix, then build this repo's
+# development environment. It installs no user-global configuration.
 # Cache configuration is done as root; this script does not add your user to
 # Nix trusted-users.
 #
@@ -18,8 +18,6 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 : "${SETUP_DOCKERENV:=/.dockerenv}"
 : "${SETUP_CONTAINERENV:=/run/.containerenv}"
 : "${SETUP_PROC_CGROUP:=/proc/1/cgroup}"
-# Phase 4: Den flake entry (homeConfigurations.developer). Override for tests.
-: "${SETUP_HOME_FLAKE:=$REPO_ROOT#developer}"
 
 NIX_PROFILE_DIR="${SETUP_NIX_ROOT}/var/nix/profiles/default"
 NIX_DAEMON_PROFILE="${NIX_PROFILE_DIR}/etc/profile.d/nix-daemon.sh"
@@ -248,21 +246,6 @@ ensure_devenv() {
   command -v devenv >/dev/null 2>&1 || fail "devenv is not on PATH after install"
 }
 
-# ensure_nixpkgs_on_nix_path: shared with home-switch and test-devenv.
-# shellcheck disable=SC1091
-. "$REPO_ROOT/includes/shell/nix-path.sh"
-
-apply_home_manager() {
-  command -v home-manager >/dev/null 2>&1 || fail "home-manager is not on PATH"
-  local flake_uri=$SETUP_HOME_FLAKE
-  local flake_dir=${flake_uri%%#*}
-  [[ -d $flake_dir ]] || fail "Home Manager flake directory not found: $flake_dir"
-  [[ -f $flake_dir/flake.nix ]] || fail "Home Manager flake.nix not found under: $flake_dir"
-  ensure_nixpkgs_on_nix_path
-  step "apply Home Manager configuration via Den flake (terminal, Cursor, Starship)" \
-    home-manager switch -b backup --flake "$flake_uri" --impure
-}
-
 ensure_sudo() {
   if [[ ${#SUDO[@]} -eq 0 ]]; then
     return 0
@@ -287,9 +270,9 @@ ensure_sudo() {
 
 print_notice() {
   cat <<'EOF'
-This script installs or updates Nix, devenv, Cachix, and Home Manager,
-configures the devenv binary cache, applies this repository's Home Manager
-configuration (terminal, Cursor, Starship), and builds the devenv shell.
+This script installs or updates Nix, devenv, and Cachix, configures the
+devenv binary cache, and builds the devenv shell. It does not install
+user-global configuration such as a shell, terminal, or editor setup.
 
 This stack expects rootless Docker on the host (local act).
 It does not install Docker. See
@@ -386,7 +369,6 @@ main() {
   local cachix_bin
 
   [[ $(uname -s) == Linux ]] || fail "This setup script supports Linux only"
-  [[ $(uname -m) == x86_64 ]] || fail "Unsupported architecture $(uname -m): only x86_64 Linux is supported (Den declares homes.x86_64-linux.developer)"
 
   if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
     SUDO=()
@@ -407,7 +389,6 @@ main() {
 
   ensure_devenv
   ensure_profile_pkg cachix
-  ensure_profile_pkg home-manager
 
   cachix_bin="$(command -v cachix)"
   [[ -n $cachix_bin ]] || fail "cachix binary not found"
@@ -432,8 +413,6 @@ main() {
   else
     printf '%s✗ trust this directory for devenv auto-activation (continuing)%s\n' "$RED" "$RESET" >&2
   fi
-
-  apply_home_manager
 
   step "build this repository's development environment" \
     devenv shell -- true

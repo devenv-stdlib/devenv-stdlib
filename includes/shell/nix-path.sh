@@ -3,7 +3,8 @@
 # needs it. Keep a user-supplied nixpkgs= entry; otherwise prepend
 # nixpkgs=flake:nixpkgs. Drop absolute entries that do not exist (for
 # example ~/.nix-defexpr/channels without channels): Nix warns about each
-# one on every evaluation. Sourced by setup.sh, home-switch, test-devenv.
+# one on every evaluation. Sourced by home-switch, test-devenv and the
+# nix-unit and integration tasks.
 
 ensure_nixpkgs_on_nix_path() {
   local rest entry kept="" has_nixpkgs=0

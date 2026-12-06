@@ -1,6 +1,6 @@
 % devenv, bootstrap
 
-# Install or update Nix, devenv, Cachix, and Home Manager
+# Install or update Nix, devenv, and Cachix, then build the devenv shell
 ./setup.sh
 
 # Enter the project toolchain (git, gh, nixfmt, bats, …)
