@@ -14,10 +14,9 @@ User-facing behavior changes are unfinished until **`docs/content/`** matches. U
 | Change | Update |
 | --- | --- |
 | Flake pin, consumer layout, `devenv.local.nix` | `docs/content/apply.md` |
-| `setup.sh`, `home-switch`, everyday commands | `docs/content/bootstrap.md` |
+| `setup.sh`, everyday commands | `docs/content/bootstrap.md` |
 | `languages.*`, `supported.*`, catalog, Rust edition | `docs/content/languages.md` |
 | Git hooks, commitlint, tag guard (user-facing) | `docs/content/hooks.md` |
-| Terminal, Quake, Cursor, Home Manager | `docs/content/terminal.md` |
 | Workflows, BATS, JUnit, Pages URL | `docs/content/ci.md` |
 | Package / consumer layout reference | `docs/content/reference.md` |
 | Architecture / motivation | `docs/content/architecture.md`, `overview.md` |

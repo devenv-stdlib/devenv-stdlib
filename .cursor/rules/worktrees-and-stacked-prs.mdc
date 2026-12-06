@@ -89,7 +89,7 @@ removing conflicting worktrees if git refuses the checkout.
 Put **infrastructure first**, **concrete product detail last**:
 
 1. Tooling / repo layout / shared libs / CI / rules / catalog schema
-2. Wiring (modules, tasks, Home Manager, generated config)
+2. Wiring (modules, tasks, generated config)
 3. Call-site behavior, UX, docs that describe the finished feature
 
 ```
