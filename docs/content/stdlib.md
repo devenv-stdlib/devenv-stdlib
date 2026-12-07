@@ -36,7 +36,7 @@ The snapshot has two tiers. A path in `stablePaths` is kept through the major ve
 
 The pure helpers live under `stdlib/`, including `stdlib/project.nix` and `stdlib/versions.nix`. `tests/integration/default.nix` copies the repository into the Nix store and evaluates those two files from the copy. No path under `modules/` re-exports a helper.
 
-`mkTool` is `stdlib/tool.nix`, exported as `stdlib.mkTool`.
+`stdlib.mkTool` is the tool schema from `stdlib/tool.nix`: `meta` checks one declaration and `specs` reads tool files.
 
 `stdlib.toolchainCatalog` is the release-cycle catalog in `modules/languages/catalog.json`. Pass it to `stdlib.versions { catalog = stdlib.toolchainCatalog; }` to resolve a version policy against it.
 
@@ -141,7 +141,7 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
 
-`stdlib.devenv.load` lowers **project** tools (`project` payloads via `applyLocal`) plus thin presets under `presets/`. Prefer `{ presets = [...]; tools = [...]; }`. A bare list of `presets/<lang>` roots still works. If a sibling `tools/` directory exists, the loader infers it so thin presets can resolve `tools.<attrpath>` refs.
+`stdlib.devenv.load` turns each tool declaration under the `tools` roots into a devenv module, and loads the thin presets under `presets/`. Prefer `{ presets = [...]; tools = [...]; }`. A bare list of `presets/<lang>` roots still works. If a sibling `tools/` directory exists, the loader infers it so thin presets can resolve `tools.<attrpath>` refs.
 
 ## No compat shims (pre-release)
 
@@ -165,10 +165,45 @@ Bump the input (and `flake.lock`) when you want a newer framework revision. `mkT
 
 ## Community tools and presets
 
-Tool files under `tools/` are devenv modules. They call `stdlib/tool.nix` with `install.kind` (`nix`, `catalog`, `vscode-extension`, `docker-image`, `binary`, or `project`) and `upgrade` (`flake`, `catalog`, `self`, or `none`). Enabling `tools.<attrpath>.enable` applies the tool’s `project` payload into the shell.
+A tool file under `tools/` returns a declaration: an attrset, or a function of `lib` and `stdlib` that returns one. Enabling `tools.<name>.enable` applies its `project` payload to the shell.
 
-For binaries not in nixpkgs, use `install.kind = binary` with `install.package` as a `pkgs → derivation` function (prefer `mkTool.binaryLeaf`). Shared fetch helpers live in `stdlib/binary.nix` (`fromGithubRelease`, `fromZipRelease`); the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
+```nix
+# tools/profilers/cpu/samply.nix
+{
+  name = "samply";
+  category = "profilers.cpu";
+  install = {
+    kind = "nix";
+    attr = "samply";
+  };
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name`, `category` | Required. The enable option is `tools.<name>.enable`. Presets refer to the tool by its category path, such as `tools.profilers.cpu.samply`. |
+| `install` | Required. `install.kind` is `nix`, `catalog`, `vscode-extension`, `docker-image`, `binary` or `project`. |
+| `upgrade` | `flake`, `catalog`, `self` or `none`. |
+| `project` | devenv config applied when the tool is enabled: an attrset, or a function of the module arguments (`pkgs`, `config`, `options`, `lib`, `stdlib`). |
+| `tasks` | devenv tasks, registered as `<name>:<task>` when the tool is enabled. |
+| `dependsOn` | Names of tools that are enabled together with this one. |
+| `description` | Text added to the description of the enable option. |
+| `categoryPolicy`, `options`, `imports`, `defaultEnable` | Less common. `stdlib/tool.nix` documents them. |
+
+`install.kind` supplies what a declaration leaves out:
+
+| `install.kind` | `upgrade` | `project` |
+| --- | --- | --- |
+| `nix` | `flake` | Adds `pkgs.<install.attr>` to the shell |
+| `binary` | `self` | Adds `install.package pkgs` to the shell |
+| `project` | `none` | Nothing |
+
+A `project` in the declaration replaces the default one. The other kinds need `upgrade` written out.
+
+A field that is not in the table is an error. The message names the file and, for a near miss, the field you probably meant. A tool file written as a devenv module, the 1.x shape, is rejected with a message that says how to convert it.
+
+For binaries not in nixpkgs, use `install.kind = "binary"` with `install.package` as a `pkgs → derivation` function. The shared fetch helpers are `stdlib.binary.fromGithubRelease` and `stdlib.binary.fromZipRelease`; the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
 
 Preset files under `presets/` are thin declarations (`path`, `when`, `requires`, `tools`, `includes`). Default is one preset per tool; bundle only when tools must ship together. `includes` takes attrpath refs (`with presets; [ python.lint.ruff ]`); `tools` takes tool attrpath refs (`tools = [ tools.python.lint.pyright ]`), not string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a `python` (or other) binding would shadow the registry.
 
-Language support is **not** a megapreset named Python/Rust/…. Local language leaves are first-class `mkTool` modules under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (serena, debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
+Language support is **not** a megapreset named Python/Rust/…. Local language leaves are tool declarations under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (serena, debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
