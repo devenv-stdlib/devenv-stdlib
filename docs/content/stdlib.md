@@ -34,16 +34,35 @@ The snapshot has two tiers. A path in `stablePaths` is kept through the major ve
 
 ## Helpers
 
-The pure helpers live under `stdlib/`, including `stdlib/project.nix` and `stdlib/versions.nix`. `tests/integration/default.nix` copies the repository into the Nix store and evaluates those two files from the copy.
-
-Two old paths still re-export a helper:
-
-| Implementation | Re-export |
-| --- | --- |
-| `stdlib/catalog.nix` | `modules/non-nix/lib.nix` |
-| `stdlib/debtmap.nix` | `modules/debtmap/lib.nix` |
+The pure helpers live under `stdlib/`, including `stdlib/project.nix` and `stdlib/versions.nix`. `tests/integration/default.nix` copies the repository into the Nix store and evaluates those two files from the copy. No path under `modules/` re-exports a helper.
 
 `mkTool` is `stdlib/tool.nix`, exported as `stdlib.mkTool`.
+
+`stdlib.toolchainCatalog` is the release-cycle catalog in `modules/languages/catalog.json`. Pass it to `stdlib.versions { catalog = stdlib.toolchainCatalog; }` to resolve a version policy against it.
+
+## The `stdlib` argument
+
+The loader hands the published attrset to what it loads, as an argument named `stdlib`. Three places can name it:
+
+| Where | Beside |
+| --- | --- |
+| A preset file | `lib`, `tools` |
+| A preset's `project` payload | `config`, `lib`, `pkgs`, `options` |
+| Any module evaluated with the loaded catalog | `config`, `lib`, `pkgs`, … |
+
+```nix
+# presets/acme/type/pyright.nix
+{ stdlib, tools, ... }:
+{
+  path = [ "acme" "type" "pyright" ];
+  when = stdlib.categoryPolicy.policies.python.available;
+  tools = [ tools.python.lint.pyright ];
+}
+```
+
+A file that does not name `stdlib` is called with the arguments it got before. In a module, `stdlib` works like `pkgs`: use it in `config` and `options`, not in `imports`.
+
+Presets and modules do not import `stdlib/` by relative path. They take the argument.
 
 ## Preset attrpaths
 
