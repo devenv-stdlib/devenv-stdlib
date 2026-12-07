@@ -80,6 +80,25 @@ in
     };
   };
 
+  # The catalog writes no file on its own, with languages off or on. In
+  # particular nothing under .serena/.
+  testLoadWritesNoFiles = {
+    expr = {
+      nothingSet = builtins.attrNames (eval { } { }).config.files;
+      languagesOn =
+        builtins.attrNames
+          (eval { } {
+            languages = lib.genAttrs [ "go" "javascript" "python" "rust" ] (_: {
+              enable = true;
+            });
+          }).config.files;
+    };
+    expected = {
+      nothingSet = [ ];
+      languagesOn = [ ];
+    };
+  };
+
   testLoadRejectsWhatItCannotUse = {
     expr = {
       accepted = rejects consumerDirs;

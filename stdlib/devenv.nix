@@ -41,7 +41,6 @@ let
   tasksLib = import ./tasks.nix { inherit lib; };
   loadLib = import ./load.nix { inherit lib; };
   categoryPolicy = import ./category-policy.nix { inherit lib; };
-  projectLib = import ./project.nix { inherit lib; };
   inherit (stdlib) log report;
   categoryWarnings = import ./category-warnings.nix { inherit lib; };
 
@@ -77,16 +76,6 @@ let
       };
     };
   };
-
-  # Order: rust, go, python, then the shared JS/TS surface. javascript is
-  # visited before typescript so lib.unique keeps a single typescript server.
-  surfaceOrder = [
-    "rust"
-    "go"
-    "python"
-    "javascript"
-    "typescript"
-  ];
 
   # Collect .nix files with path segments relative to `root`, prefixed by the
   # root directory basename (presets/python/lint/ruff.nix → python.lint.ruff).
@@ -270,18 +259,8 @@ let
   # loadEntry rejects declared paths that diverge from this filesystem identity.
   refsOf = roots: presetLib.refsFromPaths (map (entry: entry.path) (entriesOf roots));
 
-  serenaLanguageServers =
-    langs:
-    projectLib.serenaAlwaysLanguageServers
-    ++ lib.unique (lib.concatMap (name: (langs.${name} or { }).serena or [ ]) surfaceOrder);
-
   langType = lib.types.submodule {
     options = {
-      serena = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Serena language_servers ids this preset adds.";
-      };
       debtmap = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
@@ -350,7 +329,7 @@ let
             default = { };
             description = ''
               Per-tool language-scoped preset contributions. stdlib.devenv.load
-              lowers these into Serena, debtmap, and CI matrix flags.
+              lowers these into debtmap and CI matrix flags.
             '';
           };
 
@@ -571,35 +550,6 @@ let
       );
     };
 
-  lower =
-    { config, ... }:
-    {
-      config.files.".serena/project.yml".yaml = {
-        project_name = config.name or "devenv-shell";
-        language_servers = serenaLanguageServers config.stdlib.lang;
-        encoding = "utf-8";
-        activation_command = null;
-        activation_command_timeout = 180.0;
-        line_ending = null;
-        language_backend = null;
-        ignore_all_files_in_gitignore = true;
-        ls_specific_settings = { };
-        ls_workspace_folders = [ "." ];
-        ls_additional_workspace_folders = [ ];
-        ignored_paths = [ ];
-        read_only = false;
-        excluded_tools = [ ];
-        included_optional_tools = [ ];
-        fixed_tools = [ ];
-        default_modes = null;
-        added_modes = null;
-        initial_prompt = "";
-        symbol_info_budget = null;
-        read_only_memory_patterns = [ ];
-        ignored_memory_patterns = [ ];
-      };
-    };
-
   # Sequential writer for every stdlib.generated entry (PATH scripts, in order).
   generatedTasksModule =
     {
@@ -731,7 +681,6 @@ let
     ++ map enablePresetTools decls
     ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
     ++ [
-      lower
       categoryWarnings.module
       generatedTasksModule
       reportModule
@@ -783,8 +732,6 @@ let
 in
 {
   inherit
-    serenaLanguageServers
-    surfaceOrder
     declsOf
     refsOf
     refsOfTools

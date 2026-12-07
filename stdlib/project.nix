@@ -1,5 +1,5 @@
 { lib }:
-# Pure language enable → hooks / serena / vscode / debtmap helpers.
+# Pure language enable → hooks / vscode / debtmap helpers.
 # Enable flags come from languages.*.enable.
 rec {
   langOn = languages: name: (languages.${name} or { }).enable or false;
@@ -123,18 +123,4 @@ rec {
     ++ lib.optionals (langOn languages "go") vscodeLanguageIds.go
     ++ lib.optionals (langOn languages "python") vscodeLanguageIds.python
     ++ lib.optionals (javascriptOn languages) vscodeLanguageIds.typescript;
-
-  # Always-on Serena language_servers id for this package (Nix).
-  serenaAlwaysLanguageServers = [ "nix" ];
-
-  # Ids written to generated .serena/project.yml. javascript and
-  # typescript both use Serena's typescript server (once). Deno is a
-  # JS runtime here, not a separate Cursor language pack.
-  serenaLanguageServers =
-    languages:
-    serenaAlwaysLanguageServers
-    ++ lib.optionals (langOn languages "rust") [ "rust" ]
-    ++ lib.optionals (langOn languages "go") [ "go" ]
-    ++ lib.optionals (langOn languages "python") [ "python" ]
-    ++ lib.optionals (javascriptOn languages) [ "typescript" ];
 }

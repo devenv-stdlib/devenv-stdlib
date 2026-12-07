@@ -217,8 +217,6 @@ let
     "project.langOn"
     "project.languageHooks"
     "project.lintersCatalog"
-    "project.serenaAlwaysLanguageServers"
-    "project.serenaLanguageServers"
     "project.typescriptBundlerMissing"
     "project.typescriptBundlers"
     "project.vscodeAlwaysRecommend"
