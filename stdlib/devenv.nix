@@ -36,6 +36,7 @@ let
   leafArgs = { inherit stdlib; };
 
   leafLib = import ./leaf.nix { inherit lib; };
+  obligations = import ./obligations.nix { inherit lib; };
   toolLib = import ./tool.nix { inherit lib stdlib; };
   presetLib = import ./preset.nix { inherit lib toolLib; };
   tasksLib = import ./tasks.nix { inherit lib; };
@@ -114,6 +115,7 @@ let
     "requires"
     "tools"
     "includes"
+    "provides"
     "project"
     "module"
     "exportTasks"
@@ -138,6 +140,11 @@ let
       # The file location is the preset's identity, so `path` is optional. A
       # declared path must match it.
       declared = presetLib.normalizePath decl.path;
+      # Obligation ids this preset covers while it is applied.
+      provides = obligations.checkProvides {
+        what = "preset";
+        inherit (entry) file;
+      } (decl.provides or [ ]);
     in
     if !(builtins.isAttrs decl) then
       throw "stdlib.devenv.load: ${toString entry.file} must return a preset declaration (an attrset), got ${builtins.typeOf decl}"
@@ -149,15 +156,19 @@ let
         + lib.optionalString (lib.hasSuffix ".${presetLib.pathString entry.path}" (presetLib.pathString declared)) "\nPass the directory that holds your category directories (./presets), not one category (./presets/${builtins.head declared})."
       )
     else
-      leafLib.checkFields {
-        what = "preset";
-        inherit (entry) file;
-        known = presetFields;
-      } decl
-      // {
-        inherit (entry) path;
-        name = presetLib.pathString entry.path;
-      };
+      # seq: an unknown obligation id fails when the preset is read.
+      builtins.seq provides (
+        leafLib.checkFields {
+          what = "preset";
+          inherit (entry) file;
+          known = presetFields;
+        } decl
+        // {
+          inherit (entry) path;
+          inherit provides;
+          name = presetLib.pathString entry.path;
+        }
+      );
 
   refsOfTools = toolRoots: toolLib.refsFromSpecs (toolLib.specs (loadLib.discover toolRoots));
 

@@ -3,6 +3,7 @@
   name = "ty";
   category = "lang.python.linters";
   install.kind = "project";
+  provides = [ "python.types" ];
   project =
     { pkgs, ... }:
     {

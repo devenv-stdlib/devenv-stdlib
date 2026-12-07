@@ -6,6 +6,11 @@
   # Shared with TypeScript — do not require languages.javascript.enable.
   categoryPolicy = "javascript-or-typescript";
   install.kind = "project";
+  # Prettier formats. It is not a linter.
+  provides = [
+    "javascript.format"
+    "typescript.format"
+  ];
   project = {
     # treefmt prettier defaults also cover md/yaml/json; keep the former
     # git-hooks scope (JS/TS only) so yamlfmt / other formatters stay sole owners.

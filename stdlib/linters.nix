@@ -12,6 +12,7 @@
 let
   mkTreefmt = program: defaultEnable: description: {
     backend = "treefmt";
+    provides = [ ];
     inherit
       program
       defaultEnable
@@ -24,47 +25,67 @@ let
     {
       backend = "prek";
       program = null;
+      provides = [ ];
       inherit defaultEnable description;
     }
     // extra;
 
+  # The obligation ids an entry covers while it is enabled
+  # (stdlib/obligations.nix).
+  covers = ids: { provides = ids; };
+
   catalog = {
     # --- treefmt-backed (formatters / file linters) ---
-    nixfmt = mkTreefmt "nixfmt" true "Format Nix with nixfmt (RFC style).";
-    statix = mkTreefmt "statix" true "Lint Nix with statix.";
-    deadnix = mkTreefmt "deadnix" true "Find unused Nix bindings with deadnix.";
+    nixfmt = mkTreefmt "nixfmt" true "Format Nix with nixfmt (RFC style)." // covers [ "nix.format" ];
+    statix = mkTreefmt "statix" true "Lint Nix with statix." // covers [ "nix.lint" ];
+    deadnix =
+      mkTreefmt "deadnix" true "Find unused Nix bindings with deadnix." // covers [ "nix.lint" ];
     nixf-diagnose =
-      mkTreefmt "nixf-diagnose" true
-        "Diagnose Nix with nixf-diagnose (nixd's nixf-tidy).";
-    shellcheck = mkTreefmt "shellcheck" true "Lint shell scripts with ShellCheck.";
-    yamlfmt = mkTreefmt "yamlfmt" true "Format YAML with yamlfmt.";
-    typos = mkTreefmt "typos" true "Spell-check source with typos.";
-    actionlint = mkTreefmt "actionlint" true "Lint GitHub Actions workflows with actionlint.";
-    taplo = mkTreefmt "taplo" true "Format TOML with taplo.";
+      mkTreefmt "nixf-diagnose" true "Diagnose Nix with nixf-diagnose (nixd's nixf-tidy)."
+      // covers [ "nix.lint" ];
+    shellcheck =
+      mkTreefmt "shellcheck" true "Lint shell scripts with ShellCheck." // covers [ "shell.lint" ];
+    yamlfmt = mkTreefmt "yamlfmt" true "Format YAML with yamlfmt." // covers [ "data.yaml" ];
+    typos = mkTreefmt "typos" true "Spell-check source with typos." // covers [ "text.typos" ];
+    actionlint =
+      mkTreefmt "actionlint" true "Lint GitHub Actions workflows with actionlint."
+      // covers [ "actions.lint" ];
+    taplo = mkTreefmt "taplo" true "Format TOML with taplo." // covers [ "data.toml" ];
 
     # --- prek / git-hooks only (poor fit for treefmt) ---
     commitlint = mkPrek true "Lint commit messages as Conventional Commits." {
       stages = [ "commit-msg" ];
+      provides = [ "commit.message" ];
     };
-    gitleaks = mkPrek true "Detect hardcoded secrets in the staged diff." { };
+    gitleaks = mkPrek true "Detect hardcoded secrets in the staged diff." (covers [ "secrets.scan" ]);
     proselint = mkPrek true "Lint prose in Markdown / rst / txt." {
       files = "\\.(md|rst|txt)$";
+      provides = [ "text.prose" ];
     };
     lychee = mkPrek false "Check Markdown / HTML links (off by default)." {
       files = "\\.(md|html)$";
+      provides = [ "docs.link-check" ];
     };
-    check-json = mkPrek true "Reject invalid JSON." { };
-    check-toml = mkPrek true "Reject invalid TOML (syntax)." { };
-    taplo-lint = mkPrek true "Lint TOML with taplo lint." { };
+    check-json = mkPrek true "Reject invalid JSON." (covers [ "data.json" ]);
+    check-toml = mkPrek true "Reject invalid TOML (syntax)." (covers [ "data.toml" ]);
+    taplo-lint = mkPrek true "Lint TOML with taplo lint." (covers [ "data.toml" ]);
     trim-trailing-whitespace = mkPrek true "Strip trailing whitespace." {
       excludes = [ "^devenv\\.lock$" ];
+      provides = [ "hygiene.trailing-whitespace" ];
     };
     end-of-file-fixer = mkPrek true "Ensure a trailing newline at EOF." {
       excludes = [ "^devenv\\.lock$" ];
+      provides = [ "hygiene.eof-newline" ];
     };
-    check-added-large-files = mkPrek true "Block unexpectedly large added files." { };
-    check-case-conflicts = mkPrek true "Detect filename case conflicts." { };
-    check-merge-conflicts = mkPrek true "Detect merge conflict markers." { };
+    check-added-large-files = mkPrek true "Block unexpectedly large added files." (covers [
+      "hygiene.large-files"
+    ]);
+    check-case-conflicts = mkPrek true "Detect filename case conflicts." (covers [
+      "hygiene.case-conflicts"
+    ]);
+    check-merge-conflicts = mkPrek true "Detect merge conflict markers." (covers [
+      "hygiene.merge-conflicts"
+    ]);
   };
 
   treefmt = lib.filterAttrs (_: v: v.backend == "treefmt") catalog;

@@ -426,6 +426,7 @@ in
       "requires"
       "tools"
       "includes"
+      "provides"
       "project"
       "module"
       "exportTasks"

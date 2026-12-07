@@ -3,6 +3,7 @@
   name = "rustfmt";
   category = "lang.rust.linters";
   install.kind = "project";
+  provides = [ "rust.format" ];
   project =
     {
       config,
