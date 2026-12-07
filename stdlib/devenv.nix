@@ -1,16 +1,18 @@
-# Plain devenv loader. Condition checks go through realize in
-# stdlib/preset.nix.
+# The devenv loader. `load` is published as lib.devenv.load: it returns one
+# devenv module holding the framework catalog (../presets and ../tools) plus
+# the caller's own preset and tool directories.
 #
 # Preset identity is a nested attrpath mirroring tool categories
-# (python.lint.ruff), not a flat string name.
+# (python.lint.ruff), not a flat string name. Condition checks go through
+# realize in stdlib/preset.nix.
 #
 # Tool inclusion uses the same attrpath style (python.lint.pyright), via
-# tool-ref values from refsOfTools / mkTool.refsFromSpecs. Enable options
-# stay at tools.<leaf>.enable.
+# tool-ref values from toolLib.refsFromSpecs. Enable options stay at
+# tools.<leaf>.enable.
 #
-# Tools may declare devenv task leaves (`tasks` on mkTool) and lower them on
-# enable. Thin presets may `exportTasks` (tool refs) and `workflows`
-# (compose before/after around an anchor) — see stdlib/tasks.nix.
+# Tools may declare devenv task leaves (`tasks`) and lower them on enable.
+# Thin presets may `exportTasks` (tool refs) and `workflows` (compose
+# before/after around an anchor) — see stdlib/tasks.nix.
 #
 # Preset files, their project payloads and ordinary modules can name a
 # `stdlib` argument: the published attrset this loader was built with.
@@ -22,9 +24,6 @@
 # Tool declarations live under tools/** and become devenv modules here
 # (stdlib/tool.nix). Thin presets list tool attrpath refs; when applied they
 # set tools.<leaf>.enable = true.
-#
-# Call sites import this file directly; stdlib/default.nix and
-# stdlib/load.nix remain the public stdlib entrypoints.
 {
   lib,
   nix-log ? null,
@@ -154,7 +153,12 @@ let
     if !(builtins.isAttrs decl) then
       throw "stdlib.devenv.load: ${toString entry.file} must return a preset declaration (an attrset), got ${builtins.typeOf decl}"
     else if decl ? path && declared != entry.path then
-      throw "stdlib.devenv.load: ${toString entry.file} path ${presetLib.pathString declared} does not match file location ${presetLib.pathString entry.path}"
+      throw (
+        "stdlib.devenv.load: ${toString entry.file} path ${presetLib.pathString declared} does not match file location ${presetLib.pathString entry.path}"
+        # One category directory passed where a presets directory belongs
+        # shows up as a declared path that only ends with the file location.
+        + lib.optionalString (lib.hasSuffix ".${presetLib.pathString entry.path}" (presetLib.pathString declared)) "\nPass the directory that holds your category directories (./presets), not one category (./presets/${builtins.head declared})."
+      )
     else
       leafLib.checkFields {
         what = "preset";
@@ -208,10 +212,26 @@ let
     in
     lib.findFirst (found: found != null) null (map (visit [ ]) (builtins.attrNames includedBy));
 
-  declsOf =
-    roots: tools:
+  # A presets directory holds category directories
+  # (./presets/acme/baseline.nix → acme.baseline).
+  entriesOfDirs =
+    dirs:
+    lib.concatMap (
+      dir:
+      let
+        entries = collect dir [ ];
+      in
+      if lib.any (entry: entry.path == [ ]) entries then
+        throw "stdlib.devenv.load: ${toString dir}/default.nix has no attrpath. Move it into a category directory."
+      else
+        entries
+    ) dirs;
+
+  declsOf = roots: declsFromEntries (entriesOf roots);
+
+  declsFromEntries =
+    entries: tools:
     let
-      entries = entriesOf roots;
       presets = presetLib.refsFromPaths (map (entry: entry.path) entries);
       decls = map (entry: loadEntry entry tools presets) entries;
       ids = map (decl: decl.name) decls;
@@ -536,35 +556,6 @@ let
       );
     };
 
-  # List-form load [ presets/<lang> … ] still needs tool refs for thin presets
-  # (`tools = [ tools.rust.lint.clippy ]`). Infer …/tools beside …/presets.
-  inferToolsFromPresetRoots =
-    presetRoots:
-    lib.unique (
-      lib.concatMap (
-        root:
-        let
-          presetsDir = dirOf (toString root);
-          repoDir = dirOf presetsDir;
-          toolsDir = repoDir + "/tools";
-        in
-        if baseNameOf presetsDir == "presets" && builtins.pathExists toolsDir then [ toolsDir ] else [ ]
-      ) presetRoots
-    );
-
-  normalizeLoadArgs =
-    rootsOrAttrs:
-    if builtins.isList rootsOrAttrs then
-      {
-        presets = rootsOrAttrs;
-        tools = inferToolsFromPresetRoots rootsOrAttrs;
-      }
-    else
-      {
-        presets = rootsOrAttrs.presets or [ ];
-        tools = rootsOrAttrs.tools or [ ];
-      };
-
   lower =
     { config, ... }:
     {
@@ -696,6 +687,81 @@ let
   stdlibArgModule = {
     _module.args.stdlib = stdlib;
   };
+
+  # devenv modules for explicit roots and nothing else. The published loader
+  # adds the framework catalog; tests load the mock tree through this.
+  # categoryRoots are category directories (presets/python → python.*).
+  # presetDirs hold category directories (./presets → python.*, ci.*).
+  # `_*.nix` helpers and tests/ directories are skipped.
+  modulesFor =
+    {
+      categoryRoots ? [ ],
+      presetDirs ? [ ],
+      tools ? [ ],
+    }:
+    let
+      discoveredTools = toolLib.specs (loadLib.discover tools);
+      toolRefs = toolLib.refsFromSpecs discoveredTools;
+      decls = declsFromEntries (entriesOf categoryRoots ++ entriesOfDirs presetDirs) toolRefs;
+    in
+    [
+      stdlibArgModule
+      categoryPolicy.optionsModule
+      categoryWarnings.optionsModule
+      (presetOptions decls)
+    ]
+    # One devenv module per discovered tool declaration.
+    ++ map toolLib.moduleOf discoveredTools
+    ++ map (decl: applyPreset decl discoveredTools) decls
+    ++ map enablePresetTools decls
+    ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
+    ++ [
+      lower
+      categoryWarnings.module
+      generatedTasksModule
+      reportModule
+      (import ./nix-unit.nix { inherit lib; }).module
+    ];
+
+  # The framework catalog's own directories. A caller never passes them.
+  frameworkDirs = [
+    ../presets
+    ../tools
+  ];
+  inFramework =
+    dir:
+    lib.any (
+      own: toString dir == toString own || lib.hasPrefix "${toString own}/" (toString dir)
+    ) frameworkDirs;
+  # What is wrong with the arguments of `load`, as the message to throw, or
+  # null. Catches the 1.x call forms before they fail somewhere less clear.
+  loadProblem =
+    args:
+    let
+      unknown = leafLib.unknownFieldHints [
+        "presets"
+        "tools"
+      ] (builtins.attrNames args);
+      presets = args.presets or [ ];
+      tools = args.tools or [ ];
+      catalogDirs = lib.filter inFramework (presets ++ tools);
+    in
+    if !(builtins.isAttrs args) then
+      ''
+        stdlib.devenv.load takes { presets = [ ./presets ]; tools = [ ./tools ]; } and returns one module, got a ${builtins.typeOf args}.
+        The framework catalog is built in: pass only your own directories, and import the result as a single module.''
+    else if unknown != [ ] then
+      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets and tools."
+    else if !(builtins.isList presets && builtins.isList tools) then
+      "stdlib.devenv.load: presets and tools are lists of directories, for example presets = [ ./presets ];"
+    else if catalogDirs != [ ] then
+      ''
+        stdlib.devenv.load already includes the framework catalog. Remove from the call: ${
+          lib.concatMapStringsSep ", " toString catalogDirs
+        }
+        Pass only your own directories: { presets = [ ./presets ]; tools = [ ./tools ]; }''
+    else
+      null;
 in
 {
   inherit
@@ -706,46 +772,26 @@ in
     refsOfTools
     defaultRoots
     presetFields
+    modulesFor
+    loadProblem
     ;
 
-  # rootsOrAttrs: list of preset category roots (legacy) or
-  # { presets = [...]; tools = [...]; }. `_*.nix` helpers skip.
-  # Returns devenv modules (tool leaves, preset options/when/requires, and
-  # the project-payload lowerer).
+  # One devenv module: the framework catalog plus the caller's own
+  # directories. `presets` directories hold category directories; `tools`
+  # directories hold tool files at any depth.
   load =
-    rootsOrAttrs:
+    args:
     let
-      args = normalizeLoadArgs rootsOrAttrs;
-      discoveredTools = toolLib.specs (loadLib.discover args.tools);
-      toolRefs = toolLib.refsFromSpecs discoveredTools;
-      decls = declsOf args.presets toolRefs;
-      # One devenv module per discovered tool declaration.
-      toolModules = map toolLib.moduleOf discoveredTools;
+      problem = loadProblem args;
     in
-    if decls == [ ] && toolModules == [ ] then
-      [
-        stdlibArgModule
-        categoryPolicy.optionsModule
-        categoryWarnings.optionsModule
-        categoryWarnings.module
-        (import ./nix-unit.nix { inherit lib; }).module
-      ]
+    if problem != null then
+      throw problem
     else
-      [
-        stdlibArgModule
-        categoryPolicy.optionsModule
-        categoryWarnings.optionsModule
-        (presetOptions decls)
-      ]
-      ++ toolModules
-      ++ map (decl: applyPreset decl discoveredTools) decls
-      ++ map enablePresetTools decls
-      ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
-      ++ [
-        lower
-        categoryWarnings.module
-        generatedTasksModule
-        reportModule
-        (import ./nix-unit.nix { inherit lib; }).module
-      ];
+      {
+        imports = modulesFor {
+          categoryRoots = defaultRoots ../presets;
+          presetDirs = args.presets or [ ];
+          tools = [ ../tools ] ++ (args.tools or [ ]);
+        };
+      };
 }

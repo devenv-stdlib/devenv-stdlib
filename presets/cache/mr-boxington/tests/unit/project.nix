@@ -58,8 +58,8 @@ let
           config = extra;
         }
       ]
-      ++ devenvLoad.load {
-        presets = [ <devenv4monorepo/presets/cache> ];
+      ++ devenvLoad.modulesFor {
+        categoryRoots = [ <devenv4monorepo/presets/cache> ];
         tools = [ <devenv4monorepo/tools/cache> ];
       };
     }).config;

@@ -1,14 +1,15 @@
-# Production defaultRoots plus tools/, the module set modules/devenv.nix
-# loads for `devenv shell`. Host options are the devenv surface that loader
-# writes (assertions, enterShell, files, …). Forces preset realize.
+# The framework catalog as the published loader returns it, the module
+# modules/devenv.nix imports for `devenv shell`. Host options are the devenv
+# surface that loader writes (assertions, enterShell, files, …). Forces
+# preset realize.
 {
   lib,
   ...
 }:
 let
-  devenv = import ../../stdlib/devenv.nix { inherit lib; };
+  stdlib = import ../../stdlib { inherit lib; };
   pkgs = throw "devenv-shell test must not force pkgs";
-  supported = import ../../stdlib/devenv-supported.nix;
+  supported = stdlib.devenvSupported;
   enableOpt = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -72,11 +73,8 @@ let
           _module.args.pkgs = pkgs;
         }
         host
-      ]
-      ++ devenv.load {
-        presets = devenv.defaultRoots ../../presets;
-        tools = [ ../../tools ];
-      };
+        (stdlib.devenv.load { })
+      ];
     }).config;
 in
 {

@@ -50,10 +50,7 @@ let
           config = extra;
         }
       ]
-      ++ devenvLoad.load {
-        presets = [ ];
-        tools = [ <devenv4monorepo/tools/profilers> ];
-      };
+      ++ devenvLoad.modulesFor { tools = [ <devenv4monorepo/tools/profilers> ]; };
     }).config;
 in
 {

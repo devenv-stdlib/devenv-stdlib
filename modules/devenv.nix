@@ -39,8 +39,8 @@ in
     ./update
     ./test/devenv.nix
   ]
-  ++ devenvLoad.load {
-    presets = devenvLoad.defaultRoots ../presets;
+  ++ devenvLoad.modulesFor {
+    categoryRoots = devenvLoad.defaultRoots ../presets;
     tools = [ ../tools ];
   };
 }

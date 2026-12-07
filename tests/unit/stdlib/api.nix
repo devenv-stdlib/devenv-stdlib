@@ -602,13 +602,6 @@ in
     expected = false;
   };
 
-  # Empty preset/tool roots still inject always-on category-policy
-  # (and later category-warnings) modules — not a fully empty list.
-  testStdlibDevenvLoadEmptyRoots = {
-    expr = (builtins.length (stdlib.devenv.load [ ])) >= 1;
-    expected = true;
-  };
-
   # The catalog is the shape `versions` reads: products with release cycles.
   testStdlibToolchainCatalogShape = {
     expr = {
