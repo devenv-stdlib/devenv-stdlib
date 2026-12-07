@@ -6,8 +6,8 @@ in
 {
   inherit lib stdlib;
   inherit (stdlib) ci;
-  versions = import ../../modules/languages/versions-lib.nix { inherit lib; };
-  project = import ../../modules/lib/project.nix { inherit lib; };
+  versions = stdlib.versions { };
+  inherit (stdlib) project;
   debtmap = import ../../modules/debtmap/lib.nix { inherit lib; };
 
   policy =
