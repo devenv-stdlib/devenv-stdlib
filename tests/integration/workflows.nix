@@ -8,6 +8,7 @@ let
   gha = (import ../../stdlib/ci { inherit lib; }).backends.github_actions;
   render = args: gha.render (versions.languageMatrixPlan args);
   matrixShapes = import ./matrix-shapes.nix { inherit lib; };
+  advisories = import ../../presets/ci/github_actions/advisories/_workflow-text.nix { inherit lib; };
   write = name: text: pkgs.writeText name text;
   language = [
     {
@@ -63,6 +64,18 @@ let
     name = "matrix-${name}.yml";
     path = write "matrix-${name}.yml" matrixShapes.fixtures.${name};
   }) extraNames;
+  # Workflows that opt-in CI presets write, with their default settings.
+  presets = [
+    {
+      name = "advisories.yml";
+      path = write "advisories.yml" (
+        advisories.workflowText {
+          schedule = "23 4 * * *";
+          excludes = [ ];
+        }
+      );
+    }
+  ];
 in
 assert matrixShapes.ok;
-pkgs.linkFarm "workflow-fixtures" (language ++ extra)
+pkgs.linkFarm "workflow-fixtures" (language ++ extra ++ presets)

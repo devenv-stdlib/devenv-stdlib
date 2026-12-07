@@ -33,6 +33,7 @@ let
   # Every opt-in preset that registers tasks, turned on.
   optIn = evalWith {
     presets.ci.github_actions = {
+      advisories.enable = true;
       aletheore.enable = true;
       anti-slop.enable = true;
       pr-metrics.enable = true;
@@ -70,6 +71,10 @@ in
       "presets.cache.build-cleaner.strict"
       "presets.cache.mr-boxington.enable"
       "presets.cache.mr-boxington.strict"
+      "presets.ci.github_actions.advisories.enable"
+      "presets.ci.github_actions.advisories.excludes"
+      "presets.ci.github_actions.advisories.schedule"
+      "presets.ci.github_actions.advisories.strict"
       "presets.ci.github_actions.aletheore.action"
       "presets.ci.github_actions.aletheore.actionComment"
       "presets.ci.github_actions.aletheore.enable"
@@ -230,6 +235,7 @@ in
       "tools.gofmt.enable"
       "tools.golangci-lint.enable"
       "tools.mr-boxington.enable"
+      "tools.osv-scanner.enable"
       "tools.pprof.enable"
       "tools.prettier.enable"
       "tools.py-spy.enable"
@@ -266,6 +272,7 @@ in
     expected = [
       "aletheore:install"
       "build-cleaner:dry-run"
+      "ci:update-advisories"
       "ci:update-aletheore"
       "ci:update-anti-slop"
       "ci:update-pr-metrics"
@@ -281,6 +288,8 @@ in
       builtins.attrNames optIn.config.scripts
     );
     expected = [
+      "scan-advisories"
+      "sync-advisories-workflow"
       "sync-aletheore-workflow"
       "sync-anti-slop-workflow"
       "sync-pr-metrics-workflow"
