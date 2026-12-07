@@ -30,11 +30,6 @@ result-*
 # Generated from languages.* by modules/ides
 .vscode/extensions.json
 
-# Generated from languages.* by modules/serena-languages.nix
-.serena/project.yml
-# User override (Serena merges this over project.yml)
-.serena/project.local.yml
-
 # Generated from languages.* and debtmap.* by modules/debtmap/
 .debtmap.toml
 
