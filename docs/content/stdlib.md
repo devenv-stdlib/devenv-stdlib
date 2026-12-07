@@ -29,6 +29,10 @@ A breaking change to exported attribute paths needs a `BREAKING CHANGE:` footer.
 
 `tests/unit/stdlib/api.nix` snapshots every exported path. An API edit that does not update that list fails nix-unit.
 
+The snapshot has two tiers. A path in `stablePaths` is kept through the major version. A path in `experimentalPaths` is exported and tested, and may change in a minor version with a line in the migration notes.
+
+`tests/unit/surface.nix` snapshots the rest of what a consumer types: the option paths, task names and script names that loading the catalog declares.
+
 ## Helpers
 
 `tests/integration/default.nix` copies `modules/lib/project.nix` and `modules/languages/versions-lib.nix` into the Nix store as single files and evaluates those copies on their own. Those two bodies stay in the historical files. `stdlib/project.nix` and `stdlib/versions.nix` re-export them.
