@@ -473,6 +473,7 @@ in
       "when"
       "requires"
       "tools"
+      "includes"
       "project"
       "module"
       "exportTasks"
@@ -487,12 +488,18 @@ in
     expr = lib.genAttrs [
       "valid"
       "unknown-field"
+      "unknown-include"
+      "include-cycle"
+      "include-string"
       "path-mismatch"
       "not-a-declaration"
     ] shapeLoads;
     expected = {
       valid = true;
       unknown-field = false;
+      unknown-include = false;
+      include-cycle = false;
+      include-string = false;
       path-mismatch = false;
       not-a-declaration = false;
     };
@@ -509,6 +516,47 @@ in
       "demo"
       "opt-in"
     ];
+  };
+
+  testPresetIncludesTurnOnIncludedPresets = {
+    expr =
+      let
+        markers =
+          extra:
+          let
+            found = (eval extra).stdlib.markers;
+          in
+          {
+            optIn = found.optIn or false;
+            # This one defaults itself off with mkDefault in its module, so
+            # the include has to outrank a default.
+            optInModule = found.optInModule or false;
+          };
+      in
+      {
+        off = markers { };
+        included = markers { presets.demo.bundle.enable = true; };
+        # A plain definition in the project still wins over the include.
+        overridden = markers {
+          presets.demo.bundle.enable = true;
+          presets.demo.opt-in.enable = false;
+          presets.demo.opt-in-module.enable = false;
+        };
+      };
+    expected = {
+      off = {
+        optIn = false;
+        optInModule = false;
+      };
+      included = {
+        optIn = true;
+        optInModule = true;
+      };
+      overridden = {
+        optIn = false;
+        optInModule = false;
+      };
+    };
   };
 
   testPresetDescriptionReachesTheEnableOption = {

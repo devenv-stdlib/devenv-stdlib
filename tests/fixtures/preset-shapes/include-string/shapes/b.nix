@@ -1,0 +1,3 @@
+{
+  categoryPolicy = false;
+}
