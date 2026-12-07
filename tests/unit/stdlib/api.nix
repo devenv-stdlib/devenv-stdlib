@@ -331,11 +331,6 @@ let
     "infra.kubernetes.cluster"
     "lang"
     "linters"
-    "mcp"
-    "mcp.code"
-    "mcp.docs"
-    "mcp.git"
-    "mcp.web"
     "monitor"
     "profilers"
     "profilers.cpu"
@@ -402,11 +397,6 @@ let
       "ide" = "any-of";
       "infra.iac" = "exactly-one";
       "infra.kubernetes.cluster" = "zero-or-one";
-      "mcp" = "any-of";
-      "mcp.code" = "any-of";
-      "mcp.docs" = "any-of";
-      "mcp.git" = "any-of";
-      "mcp.web" = "any-of";
       "release.changelog" = "zero-or-one";
       "shell.history" = "zero-or-one";
       "shell.prompt" = "zero-or-one";

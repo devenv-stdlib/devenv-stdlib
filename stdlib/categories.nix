@@ -126,14 +126,6 @@ let
     linters =
       n "bundle" "Cross-cutting formatters and linters. Language-specific ones live under lang/."
         { };
-    mcp = n "any-of" "MCP servers, nested by job." {
-      children = {
-        code = n "any-of" "Code and symbol MCP servers." { };
-        docs = n "any-of" "Documentation MCP servers." { };
-        git = n "any-of" "Git MCP servers." { };
-        web = n "any-of" "Web MCP servers." { };
-      };
-    };
     monitor = n "bundle" "Activity monitors and timing. Not file watchers." { };
     profilers = n "bundle" "Profilers. CPU and memory are separate nodes, not one flat list." {
       children = {
