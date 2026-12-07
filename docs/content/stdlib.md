@@ -147,7 +147,14 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
 
-`stdlib.devenv.load` turns each tool declaration under the `tools` roots into a devenv module, and loads the thin presets under `presets/`. Prefer `{ presets = [...]; tools = [...]; }`. A bare list of `presets/<lang>` roots still works. If a sibling `tools/` directory exists, the loader infers it so thin presets can resolve `tools.<attrpath>` refs.
+`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one devenv module: the framework catalog plus the caller's own directories. Both arguments are optional; with none, the module is the framework catalog.
+
+- A `presets` directory holds one directory per category: `presets/acme/baseline.nix` is `presets.acme.baseline`. A `default.nix` names its directory. A `default.nix` at the top level has no attrpath and is an error.
+- A `tools` directory holds tool files at any depth.
+- Names starting with `_` and `tests/` directories are skipped in both.
+- A caller never passes the framework's own `presets/` or `tools/`. `load` rejects them, and it rejects the 1.x list form, with a message that shows the call to write.
+
+This repository loads the catalog the same way. `modules/devenv.nix` reads the repository's own `lib` flake output and imports `lib.devenv.load { }`.
 
 ## No compat shims (pre-release)
 
