@@ -172,6 +172,7 @@ in
       "linters.trim-trailing-whitespace" = [ "hygiene.trailing-whitespace" ];
       "linters.typos" = [ "text.typos" ];
       "linters.yamlfmt" = [ "data.yaml" ];
+      "presets.ci.github_actions.advisories" = [ "supply.advisories" ];
       "presets.ci.github_actions.language-matrix" = [
         "ci.pipeline"
         "ci.tests"
@@ -215,12 +216,10 @@ in
     };
   };
 
-  # The obligations no framework leaf covers. One has no provider in the tree.
+  # Every obligation has a framework leaf that covers it.
   testObligationsWithoutAFrameworkProvider = {
     expr = lib.filter (id: providersOf id == [ ]) obligations.ids;
-    expected = [
-      "supply.advisories"
-    ];
+    expected = [ ];
   };
 
   # provides takes obligation ids. Anything else fails when the leaf loads.
