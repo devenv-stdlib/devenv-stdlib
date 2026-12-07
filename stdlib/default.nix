@@ -63,8 +63,6 @@ lib.fix (self: {
       normalizePath
       pathString
       pathFromCategory
-      mkRef
-      refsFromPaths
       refsFromSpecs
       tasks
       ;
