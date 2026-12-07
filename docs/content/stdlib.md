@@ -34,14 +34,12 @@ The snapshot has two tiers. A path in `stablePaths` is kept through the major ve
 
 ## Helpers
 
-`tests/integration/default.nix` copies `modules/lib/project.nix` and `modules/languages/versions-lib.nix` into the Nix store as single files and evaluates those copies on their own. Those two bodies stay in the historical files. `stdlib/project.nix` and `stdlib/versions.nix` re-export them.
+The pure helpers live under `stdlib/`, including `stdlib/project.nix` and `stdlib/versions.nix`. `tests/integration/default.nix` copies the repository into the Nix store and evaluates those two files from the copy.
 
-The other pure helpers live under `stdlib/`. The old paths re-export them:
+Two old paths still re-export a helper:
 
 | Implementation | Re-export |
 | --- | --- |
-| `modules/lib/project.nix` | `stdlib/project.nix` |
-| `modules/languages/versions-lib.nix` | `stdlib/versions.nix` |
 | `stdlib/catalog.nix` | `modules/non-nix/lib.nix` |
 | `stdlib/debtmap.nix` | `modules/debtmap/lib.nix` |
 

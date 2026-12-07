@@ -169,7 +169,7 @@ Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. Breaking changes use a `BRE
 | `consumer-flake.nix.example` | Example consumer flake that pins devenv-stdlib |
 | `stdlib/` | `mkTool`, `devenv.load`, `version.nix`, categories, harness foundations. Import path is `stdlib`, not `lib/` |
 | `includes/shell/` | Shared shell scripts sourced from `setup.sh`, `enterShell`, and tests |
-| `modules/` | Barrel `devenv.nix` plus topical packages, languages, ides, hooks, debtmap, mise, non-nix, update, test, lib |
+| `modules/` | Barrel `devenv.nix` plus topical packages, languages, linters, hooks, debtmap, mise, non-nix, update, test |
 | `hooks/reference-transaction` | Tag guard |
 | `commitlint.config.mjs` / `.releaserc.json` | Commits and releases |
 | `tests/` | nix-unit, BATS, nixosTest, act image |
