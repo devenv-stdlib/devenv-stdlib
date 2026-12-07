@@ -121,6 +121,7 @@ build-act-image              # devenv-act:24.04 for local act
 | `tests/shell/ensure-git-rerere.bats` | `ensure-git-rerere.sh` enables git rerere and auto-cache |
 | `tests/shell/nix-path.bats` | `nix-path.sh` flake fallback and missing search-path cleanup |
 | `tests/tag-hook.bats` | failing suite blocks `git tag` |
+| `tests/import-guard.bats` | `modules/hooks/import-guard.py`: who may name `stdlib/` by path, and leaves staying in their tree |
 | `tests/integration/` | nixosTest (generated `test.yml` + eval asserts) |
 
 ### Test layout
@@ -131,6 +132,17 @@ build-act-image              # devenv-act:24.04 for local act
 - **Run one owner suite:** `nix-unit -I nixpkgs=flake:nixpkgs -I devenv4monorepo=$PWD tools/scanners/aletheore/tests/unit/default.nix`
 
 `test-devenv-integration` `actionlint`s generated `test.yml` and fixtures, then `act workflow_call` on the Python fixture. Skip nested act when `ACT` is set. `.actrc` maps `ubuntu-24.04` and `ubuntu-26.04` to `devenv-act:24.04` (no `act-26.04` image yet). `.github/actionlint.yaml` lists `ubuntu-26.04` until actionlint's built-in runner list includes it.
+
+## Import guard
+
+The framework is reachable only through its published surface, and a hook keeps it that way. `stdlib-import-guard` runs `modules/hooks/import-guard.py` on every `*.nix` file, locally in `prek` and in the lint job.
+
+- Only files under `stdlib/`, `flake.nix`, and the tests listed in `modules/hooks/import-guard-tests.txt` may name `stdlib/` by path. That covers a relative path to the directory or to a file in it, the `<…/stdlib>` search-path form, and `root + "/stdlib"`. Everything else takes the `stdlib` argument or the `lib` flake output.
+- A file under `tools/` or `presets/` may name paths only inside its own tree. Tests beside a leaf are exempt.
+
+The list of tests has no wildcards. A new test that imports `stdlib/` by path adds its own line. The hook rejects an entry that is out of order, is not a test, or no longer names `stdlib/`.
+
+The hook reads Nix files. It does not look inside shell scripts.
 
 ## Commits and tags
 
