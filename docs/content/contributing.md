@@ -142,6 +142,8 @@ One topic per commit. Subjects must pass `commitlint` (`@commitlint/config-conve
 
 Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. A `!` before the colon (`feat!:`, `fix(stdlib)!:`) or a `BREAKING CHANGE:` footer makes a major release.
 
+`ci.yml` runs the `Semantic release` job on a push to `master` or `main` after the integration tests pass, unless the `RELEASE_HOLD` repository variable is `true`. While it is `true` the job is skipped: no tag, no GitHub Release, and no rewrite of `stdlib/version.nix`. The other jobs in `ci.yml` still run. With any other value, or no variable, the job runs on the next such push. semantic-release then reads every commit since the last tag, so the commits merged under the hold ship as one release, and the breaking ones among them make it a single major release.
+
 `prek` runs `pre-commit` and `commit-msg`. `hooks/reference-transaction` (installed on `enterShell`) runs the suite when a tag is created or force-moved. `DEVENV_SKIP_TAG_TESTS=1 git tag …` bypasses it. The hook is a no-op when `CI` or `GITHUB_ACTIONS` is set.
 
 
