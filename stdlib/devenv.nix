@@ -118,54 +118,67 @@ let
     ) files
     ++ lib.concatMap (name: collect (root + "/${name}") (prefix ++ [ name ])) dirs;
 
-  isPreset =
-    value:
-    builtins.isAttrs value
-    && ((value ? path && builtins.isList value.path) || (value ? name && builtins.isString value.name));
+  # Fields a preset file may declare. Anything else is an error.
+  presetFields = [
+    "path"
+    "description"
+    "when"
+    "requires"
+    "tools"
+    "project"
+    "module"
+    "exportTasks"
+    "workflows"
+    "defaultEnable"
+    "categoryPolicy"
+    "extraOptions"
+  ];
 
+  # A preset file is a declaration: an attrset, or a function that returns
+  # one. A function always receives `lib` and `tools` (tool refs); it may also
+  # name `stdlib`.
   loadEntry =
     entry: tools:
     let
-      decl = leafLib.call (import entry.file) { inherit lib tools; } leafArgs;
-      # File location is identity for refsOf (no import). Declared path must match.
-      presetPath =
-        if decl ? path then
-          let
-            declared = presetLib.normalizePath decl.path;
-          in
-          if declared != entry.path then
-            throw "stdlib.devenv.load: ${toString entry.file} path ${presetLib.pathString declared} does not match file location ${presetLib.pathString entry.path}"
-          else
-            declared
-        else if decl ? name then
-          # Directory layout is authoritative when name is a leftover leaf.
-          entry.path
-        else
-          entry.path;
-      presetId = presetLib.pathString presetPath;
+      raw = import entry.file;
+      decl = if builtins.isFunction raw then leafLib.call raw { inherit lib tools; } leafArgs else raw;
+      # The file location is the preset's identity, so `path` is optional. A
+      # declared path must match it.
+      declared = presetLib.normalizePath decl.path;
     in
-    if isPreset decl then
-      decl
-      // {
-        path = presetPath;
-        name = presetId;
-      }
+    if !(builtins.isAttrs decl) then
+      throw "stdlib.devenv.load: ${toString entry.file} must return a preset declaration (an attrset), got ${builtins.typeOf decl}"
+    else if decl ? path && declared != entry.path then
+      throw "stdlib.devenv.load: ${toString entry.file} path ${presetLib.pathString declared} does not match file location ${presetLib.pathString entry.path}"
     else
-      throw "stdlib.devenv.load: ${toString entry.file} must return a preset declaration";
+      leafLib.checkFields {
+        what = "preset";
+        inherit (entry) file;
+        known = presetFields;
+      } decl
+      // {
+        inherit (entry) path;
+        name = presetLib.pathString entry.path;
+      };
 
   refsOfTools = toolRoots: toolLib.refsFromSpecs (toolLib.specs (loadLib.discover toolRoots));
+
+  # A category root contributes its own directory name as the first segment
+  # (presets/python → python.*).
+  entriesOf =
+    roots:
+    lib.concatMap (
+      root:
+      let
+        base = baseNameOf (toString root);
+      in
+      collect root [ base ]
+    ) roots;
 
   declsOf =
     roots: tools:
     let
-      entries = lib.concatMap (
-        root:
-        let
-          base = baseNameOf (toString root);
-        in
-        collect root [ base ]
-      ) roots;
-      decls = map (entry: loadEntry entry tools) entries;
+      decls = map (entry: loadEntry entry tools) (entriesOf roots);
       ids = map (decl: decl.name) decls;
       dupes = lib.filter (id: lib.count (x: x == id) ids > 1) (lib.unique ids);
     in
@@ -176,19 +189,7 @@ let
 
   # Nested preset refs from directory layout (no import — thin presets need tools).
   # loadEntry rejects declared paths that diverge from this filesystem identity.
-  refsOf =
-    roots:
-    presetLib.refsFromPaths (
-      map (entry: entry.path) (
-        lib.concatMap (
-          root:
-          let
-            base = baseNameOf (toString root);
-          in
-          collect root [ base ]
-        ) roots
-      )
-    );
+  refsOf = roots: presetLib.refsFromPaths (map (entry: entry.path) (entriesOf roots));
 
   serenaLanguageServers =
     langs:
@@ -225,7 +226,9 @@ let
         type = lib.types.bool;
         # Opt-in presets set defaultEnable = false on the thin declaration.
         default = decl.defaultEnable or true;
-        description = "Apply the ${id} preset when its when condition holds.";
+        description =
+          "Apply the ${id} preset when its when condition holds."
+          + lib.optionalString (decl ? description) " ${lib.trim decl.description}";
       };
       strict = lib.mkOption {
         type = lib.types.bool;
@@ -630,6 +633,7 @@ in
     refsOf
     refsOfTools
     defaultRoots
+    presetFields
     ;
 
   # rootsOrAttrs: list of preset category roots (legacy) or

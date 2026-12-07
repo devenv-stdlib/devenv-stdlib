@@ -9,6 +9,13 @@ let
   stdlib = import ../../../stdlib { inherit lib; };
   mock = import ../../lib/mock-framework.nix { inherit lib; };
   presetLib = import ../../../stdlib/preset.nix { inherit lib; };
+  shapes = ../../fixtures/preset-shapes;
+
+  # Whether one category root of single-purpose preset files loads.
+  shapeLoads =
+    case:
+    (builtins.tryEval (map (decl: decl.name) (devenvLoad.declsOf [ (shapes + "/${case}/shapes") ] { })))
+    .success;
 
   freeform = lib.types.submodule {
     freeformType = lib.types.lazyAttrsOf lib.types.anything;
@@ -454,6 +461,66 @@ in
       in
       lib.any (lib.hasPrefix "logged: preset") cfg.warnings;
     expected = true;
+  };
+
+  # The fields a preset file may declare. A change here is a change to the
+  # public contract.
+  testPresetFields = {
+    expr = devenvLoad.presetFields;
+    expected = [
+      "path"
+      "description"
+      "when"
+      "requires"
+      "tools"
+      "project"
+      "module"
+      "exportTasks"
+      "workflows"
+      "defaultEnable"
+      "categoryPolicy"
+      "extraOptions"
+    ];
+  };
+
+  testPresetShapes = {
+    expr = lib.genAttrs [
+      "valid"
+      "unknown-field"
+      "path-mismatch"
+      "not-a-declaration"
+    ] shapeLoads;
+    expected = {
+      valid = true;
+      unknown-field = false;
+      path-mismatch = false;
+      not-a-declaration = false;
+    };
+  };
+
+  # The file location is the identity; the mock opt-in preset declares no path.
+  testPresetPathIsOptional = {
+    expr =
+      let
+        decls = devenvLoad.declsOf mock.presetRoots (devenvLoad.refsOfTools [ mock.tools ]);
+      in
+      (lib.findFirst (decl: decl.name == "demo.opt-in") null decls).path;
+    expected = [
+      "demo"
+      "opt-in"
+    ];
+  };
+
+  testPresetDescriptionReachesTheEnableOption = {
+    expr =
+      (lib.evalModules {
+        modules = [
+          { _module.args.pkgs = { }; }
+          { options = fixtureOptions; }
+        ]
+        ++ devenvLoad.load mock.loadArgs;
+      }).options.presets.demo.opt-in.enable.description;
+    expected = "Apply the demo.opt-in preset when its when condition holds. Mock opt-in preset.";
   };
 
   testMockPresetExportsAndComposesTasks = {
