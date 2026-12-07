@@ -125,6 +125,7 @@ let
     "when"
     "requires"
     "tools"
+    "includes"
     "project"
     "module"
     "exportTasks"
@@ -136,12 +137,16 @@ let
 
   # A preset file is a declaration: an attrset, or a function that returns
   # one. A function always receives `lib` and `tools` (tool refs); it may also
-  # name `stdlib`.
+  # name `presets` (preset refs, for includes) and `stdlib`.
   loadEntry =
-    entry: tools:
+    entry: tools: presets:
     let
       raw = import entry.file;
-      decl = if builtins.isFunction raw then leafLib.call raw { inherit lib tools; } leafArgs else raw;
+      decl =
+        if builtins.isFunction raw then
+          leafLib.call raw { inherit lib tools; } (leafArgs // { inherit presets; })
+        else
+          raw;
       # The file location is the preset's identity, so `path` is optional. A
       # declared path must match it.
       declared = presetLib.normalizePath decl.path;
@@ -175,15 +180,54 @@ let
       collect root [ base ]
     ) roots;
 
+  # Attrpaths a preset includes. `includes` takes preset refs only.
+  includePathsOf =
+    decl:
+    map (
+      ref:
+      if builtins.isAttrs ref && (ref._type or null) == "preset-ref" then
+        presetLib.normalizePath ref.path
+      else
+        throw "stdlib.devenv.load: preset ${decl.name}: includes takes preset refs (for example presets.python.lint.ruff), not a ${builtins.typeOf ref}"
+    ) (decl.includes or [ ]);
+
+  includeIdsOf = decl: map presetLib.pathString (includePathsOf decl);
+
+  # The first cycle among preset includes, as a list of ids, or null. Found
+  # here because the module system would report it as infinite recursion.
+  includeCycle =
+    decls:
+    let
+      includedBy = lib.listToAttrs (map (decl: lib.nameValuePair decl.name (includeIdsOf decl)) decls);
+      visit =
+        seen: id:
+        if lib.elem id seen then
+          seen ++ [ id ]
+        else
+          lib.findFirst (found: found != null) null (map (visit (seen ++ [ id ])) (includedBy.${id} or [ ]));
+    in
+    lib.findFirst (found: found != null) null (map (visit [ ]) (builtins.attrNames includedBy));
+
   declsOf =
     roots: tools:
     let
-      decls = map (entry: loadEntry entry tools) (entriesOf roots);
+      entries = entriesOf roots;
+      presets = presetLib.refsFromPaths (map (entry: entry.path) entries);
+      decls = map (entry: loadEntry entry tools presets) entries;
       ids = map (decl: decl.name) decls;
       dupes = lib.filter (id: lib.count (x: x == id) ids > 1) (lib.unique ids);
+      unknownIncludes = lib.concatMap (
+        decl:
+        map (id: "${decl.name} includes ${id}") (lib.filter (id: !(lib.elem id ids)) (includeIdsOf decl))
+      ) decls;
+      cycle = includeCycle decls;
     in
     if dupes != [ ] then
       throw "stdlib.devenv.load: duplicate preset attrpaths: ${toString dupes}"
+    else if unknownIncludes != [ ] then
+      throw "stdlib.devenv.load: includes name presets that are not loaded: ${lib.concatStringsSep "; " unknownIncludes}"
+    else if cycle != null then
+      throw "stdlib.devenv.load: preset includes form a cycle: ${lib.concatStringsSep " → " cycle}"
     else
       decls;
 
@@ -464,6 +508,34 @@ let
       };
     };
 
+  # A preset that applies turns on the presets it includes. The included
+  # attrpaths come from the declaration, so the attribute names under `presets`
+  # are known without reading config; only the mkIf condition reads it.
+  enableIncludedPresets =
+    decl:
+    { config, lib, ... }:
+    let
+      applied = lib.attrByPath (
+        decl.path
+        ++ [
+          "result"
+          "applied"
+        ]
+      ) false (config.presets or { });
+    in
+    {
+      # Priority 900: above an opt-in preset's own default, below a plain
+      # definition, so a project can still turn an included preset off.
+      config = lib.mkMerge (
+        map (
+          path:
+          lib.setAttrByPath ([ "presets" ] ++ path ++ [ "enable" ]) (
+            lib.mkIf applied (lib.mkOverride 900 true)
+          )
+        ) (includePathsOf decl)
+      );
+    };
+
   # List-form load [ presets/<lang> … ] still needs tool refs for thin presets
   # (`tools = [ tools.rust.lint.clippy ]`). Infer …/tools beside …/presets.
   inferToolsFromPresetRoots =
@@ -668,6 +740,7 @@ in
       ++ toolModules
       ++ map (decl: applyPreset decl discoveredTools) decls
       ++ map enablePresetTools decls
+      ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
       ++ [
         lower
         categoryWarnings.module
