@@ -46,8 +46,10 @@ The loader hands the published attrset to what it loads, as an argument named `s
 
 | Where | Beside |
 | --- | --- |
-| A preset file | `lib`, `tools` |
+| A preset file | `lib`, `tools`, `presets` |
 | A preset's `project` payload | `config`, `lib`, `pkgs`, `options` |
+| A tool file | `lib` |
+| A tool's `project` and `tasks` functions | `config`, `lib`, `pkgs`, `options` |
 | Any module evaluated with the loaded catalog | `config`, `lib`, `pkgs`, … |
 
 ```nix
@@ -66,17 +68,21 @@ Presets and modules do not import `stdlib/` by relative path. They take the argu
 
 ## Preset attrpaths
 
-Building-block presets keep the hierarchy of their tools. Identity is a nested attrpath (`path = [ "python" "lint" "ruff" ]` → `presets.python.lint.ruff`), not a flat string name. Compose with attrpath refs:
+Building-block presets keep the hierarchy of their tools. Identity is a nested attrpath, not a flat string name, and it comes from the file location: `presets/python/lint/ruff.nix` is `presets.python.lint.ruff`. A file may also declare `path`; it then has to match the location. Compose with attrpath refs:
 
 ```nix
-includes = with presets; [
-  python.lint.ruff
-];
-
-tools = [ tools.python.lint.pyright ];
+# presets/acme/baseline.nix
+{ presets, tools, ... }:
+{
+  description = "Acme baseline";
+  includes = [ presets.python.lint.ruff ];
+  tools = [ tools.python.lint.pyright ];
+}
 ```
 
-`realize` and preset `includes` reject string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a binding would shadow the registry. `stdlib/preset.nix` exports `mkRef` / `refsFromPaths` for the `with presets; …` registry.
+When a preset applies, each preset it includes is turned on. A project can still turn an included preset off with `presets.<attrpath>.enable = false`. An include of a preset that is not loaded, or a cycle of includes, fails when the presets load, and the message names the presets.
+
+`includes` and `tools` take refs, not string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a binding would shadow the registry.
 
 ## Categories
 
@@ -204,6 +210,6 @@ A field that is not in the table is an error. The message names the file and, fo
 
 For binaries not in nixpkgs, use `install.kind = "binary"` with `install.package` as a `pkgs → derivation` function. The shared fetch helpers are `stdlib.binary.fromGithubRelease` and `stdlib.binary.fromZipRelease`; the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
 
-Preset files under `presets/` are thin declarations (`path`, `when`, `requires`, `tools`, `includes`). Default is one preset per tool; bundle only when tools must ship together. `includes` takes attrpath refs (`with presets; [ python.lint.ruff ]`); `tools` takes tool attrpath refs (`tools = [ tools.python.lint.pyright ]`), not string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a `python` (or other) binding would shadow the registry.
+A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy` and `extraOptions`. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
 
 Language support is **not** a megapreset named Python/Rust/…. Local language leaves are tool declarations under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (serena, debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
