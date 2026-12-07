@@ -64,7 +64,7 @@ The loader hands the published attrset to what it loads, as an argument named `s
 
 A file that does not name `stdlib` is called with the arguments it got before. In a module, `stdlib` works like `pkgs`: use it in `config` and `options`, not in `imports`.
 
-Presets and modules do not import `stdlib/` by relative path. They take the argument.
+Presets, tools and modules do not import `stdlib/` by relative path. They take the argument. The import guard described in the [contribution guide](#contributing) rejects a file that does.
 
 ## Preset attrpaths
 
