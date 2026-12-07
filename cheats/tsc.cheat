@@ -1,0 +1,10 @@
+% tsc, typescript, lint
+
+# Type-check the project the way the hook does
+prek run tsc --all-files
+
+# Turn on the tsc type-check preset
+echo "presets.typescript.type.tsc.enable = true;"
+
+# Check a tsconfig.json that is not at the repository root
+echo 'git-hooks.hooks.tsc.args = [ "--project" "web" ];'
