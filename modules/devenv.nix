@@ -4,11 +4,13 @@
   ...
 }:
 let
-  # Import the devenv loader; stdlib/default.nix is the public stdlib entrypoint.
-  devenvLoad = import ../stdlib/devenv.nix {
-    inherit lib;
-    nix-log = inputs.nix-log or null;
-  };
+  # This repository's own flake output, read the way a consumer reads the
+  # pin's: inputs.devenv-stdlib.lib.
+  stdlib =
+    ((import ../flake.nix).outputs {
+      nixpkgs = { inherit lib; };
+      nix-log = inputs.nix-log or null;
+    }).lib;
 in
 {
   imports = [
@@ -17,10 +19,11 @@ in
     ./linters
     ./hooks/common.nix
     # Tool declarations under tools/lang/... plus thin presets under
-    # presets/<lang>/<category>/ (attrpaths like python.lint.ruff). Applied
-    # below via stdlib.devenv.load. No empty compat shims for the old
-    # modules/hooks or modules/ides paths — pre-release, nothing public to
-    # break. presets/examples/ is documentation only.
+    # presets/<lang>/<category>/ (attrpaths like python.lint.ruff) come from
+    # the framework catalog that stdlib.devenv.load builds in, below. No empty
+    # compat shims for the old modules/hooks or modules/ides paths —
+    # pre-release, nothing public to break. presets/examples/ is
+    # documentation only.
     # CI language/OS matrix strategy is
     # presets/ci/github_actions/language-matrix.nix
     # (attrpath ci.github_actions.language-matrix).
@@ -38,9 +41,6 @@ in
     ./non-nix
     ./update
     ./test/devenv.nix
-  ]
-  ++ devenvLoad.modulesFor {
-    categoryRoots = devenvLoad.defaultRoots ../presets;
-    tools = [ ../tools ];
-  };
+    (stdlib.devenv.load { })
+  ];
 }
