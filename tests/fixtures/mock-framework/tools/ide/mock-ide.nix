@@ -1,23 +1,11 @@
-args@{
-  pkgs,
-  lib,
-  config,
-  ...
-}:
-if false then
-  { inherit pkgs config; }
-else
-  let
-    inherit ((import ../../lib.nix { inherit lib; })) tool;
-    spec = {
-      name = "mock-ide";
-      category = "ide";
-      install = {
-        kind = "binary";
-        package = pkgs': pkgs'.mock-ide;
-      };
-      upgrade = "self";
-      defaultEnable = true;
-    };
-  in
-  if args.__stdlibMeta or false then tool.meta spec else tool.applyLocal args spec
+# On by default for the category and enable tests, so it installs nothing.
+{
+  name = "mock-ide";
+  category = "ide";
+  install = {
+    kind = "binary";
+    package = pkgs: pkgs.mock-ide;
+  };
+  defaultEnable = true;
+  project = { };
+}

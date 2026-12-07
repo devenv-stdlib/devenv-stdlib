@@ -1,6 +1,6 @@
 # In-repo / non-nixpkgs binary packages for install.kind = "binary".
 # Tools own version, URLs, hashes, and bin layout; this file is the shared
-# fetch + install API (see mkTool binaryLeaf / install.package).
+# fetch + install API (see install.kind = binary / install.package in stdlib/tool.nix).
 { lib }:
 let
   # archives: { <nix system> = { archive = "name.tar.gz"; hash = "sha256-…"; }; … }

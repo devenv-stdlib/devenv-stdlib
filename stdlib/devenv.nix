@@ -19,9 +19,9 @@
 # uses module warnings + enterShell — no wrapper scripts. Tracked generated
 # files are tasks + enterShell dry-run, not enterShell writers.
 #
-# mkTool leaves live under tools/** and are lowered here via applyLocal.
-# Thin presets list tool attrpath refs; when applied they set
-# tools.<leaf>.enable = true.
+# Tool declarations live under tools/** and become devenv modules here
+# (stdlib/tool.nix). Thin presets list tool attrpath refs; when applied they
+# set tools.<leaf>.enable = true.
 #
 # Call sites import this file directly; stdlib/default.nix and
 # stdlib/load.nix remain the public stdlib entrypoints.
@@ -37,8 +37,8 @@ let
   leafArgs = { inherit stdlib; };
 
   leafLib = import ./leaf.nix { inherit lib; };
-  presetLib = import ./preset.nix { inherit lib; };
-  toolLib = import ./tool.nix { inherit lib; };
+  toolLib = import ./tool.nix { inherit lib stdlib; };
+  presetLib = import ./preset.nix { inherit lib toolLib; };
   tasksLib = import ./tasks.nix { inherit lib; };
   loadLib = import ./load.nix { inherit lib; };
   categoryPolicy = import ./category-policy.nix { inherit lib; };
@@ -640,11 +640,11 @@ in
     rootsOrAttrs:
     let
       args = normalizeLoadArgs rootsOrAttrs;
-      toolRefs = refsOfTools args.tools;
-      decls = declsOf args.presets toolRefs;
       discoveredTools = toolLib.specs (loadLib.discover args.tools);
-      # Every discovered tool file is a devenv module.
-      toolModules = map (d: d.file) discoveredTools;
+      toolRefs = toolLib.refsFromSpecs discoveredTools;
+      decls = declsOf args.presets toolRefs;
+      # One devenv module per discovered tool declaration.
+      toolModules = map toolLib.moduleOf discoveredTools;
     in
     if decls == [ ] && toolModules == [ ] then
       [
