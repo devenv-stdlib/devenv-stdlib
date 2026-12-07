@@ -39,6 +39,17 @@ in
     expected = [ "lib" ];
   };
 
+  # modules/devenv.nix reads this repository's own output by calling the
+  # flake's outputs function with the devenv inputs.
+  testFlakeOutputsCallableWithoutFlakeInputs = {
+    expr =
+      ((import (root + "/flake.nix")).outputs {
+        nixpkgs = { inherit lib; };
+        nix-log = null;
+      }).lib.version;
+    expected = stdlib.version;
+  };
+
   testFlakeInputNames = {
     expr = builtins.attrNames flake.inputs;
     expected = [
