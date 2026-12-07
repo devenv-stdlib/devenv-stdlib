@@ -194,10 +194,15 @@ Subjects must be [Conventional Commits](https://www.conventionalcommits.org/) (`
 
 Always-on via `linters.*` → treefmt: [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/) (off by default), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
 
+Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), and a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`). See [Hooks](hooks.md).
+
 - nixfmt: [NixOS/nixfmt](https://github.com/NixOS/nixfmt)
 - ShellCheck: [shellcheck.net](https://www.shellcheck.net/)
 - Gitleaks: [gitleaks.io](https://gitleaks.io/)
 - lychee: [lychee.cli.rs](https://lychee.cli.rs/)
+- shfmt: [mvdan/sh](https://github.com/mvdan/sh) · Donate: [mvdan](https://github.com/sponsors/mvdan)
+- Biome: [biomejs.dev](https://biomejs.dev/) · Donate: [Open Collective](https://opencollective.com/biome) · [GitHub Sponsors](https://github.com/sponsors/biomejs)
+- tsc: [TypeScript compiler options](https://www.typescriptlang.org/docs/handbook/compiler-options.html)
 
 ### debtmap
 
@@ -218,6 +223,16 @@ aletheore scan --help
 ```
 
 - Docs: [aletheore.com](https://www.aletheore.com)
+
+### osv-scanner
+
+The opt-in preset `presets.ci.github_actions.advisories` adds [osv-scanner](https://google.github.io/osv-scanner/) to the shell, a `scan-advisories` script that checks the project's lockfiles against the OSV advisory database, and a scheduled workflow that runs the same scan. See [CI and tests](ci.md).
+
+```bash
+scan-advisories
+```
+
+- Docs: [google.github.io/osv-scanner](https://google.github.io/osv-scanner/)
 
 ### BATS and act
 

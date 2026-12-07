@@ -27,6 +27,7 @@ Each nix-unit suite stays single-process (no `--jobs`).
 | `pr-quality.yml` | `pull_request` (`opened` / `synchronize` / `reopened` / `ready_for_review`) | [peakoss/anti-slop](https://github.com/marketplace/actions/anti-slop) when `presets.ci.github_actions.anti-slop.enable` — **parallel** with **Lint (prek)** (own workflow; not `needs:`-gated). Job/check **`PR quality (anti-slop)`** fails on gate failure; add that context to the branch ruleset after merge to block merge. Drafts exempt by default. |
 | `pr-metrics.yml` | Pull request (opened / sync / ready_for_review / …) | [microsoft/PR-Metrics](https://github.com/marketplace/actions/pr-metrics) when `presets.ci.github_actions.pr-metrics.enable` — **parallel** with **Lint (prek)** (own workflow). Job/check **`PR size (pr-metrics)`** fails when reject-above-medium trips; add that context to the branch ruleset after merge to block merge. Drafts skipped by default. |
 | `aletheore.yml` | Pull request | [Aletheore](https://www.aletheore.com) ([Marketplace Action](https://github.com/marketplace/actions/aletheore)) evidence-grounded PR diff — **parallel** with **Lint (prek)** (own workflow). Job/check **`Security review (Aletheore)`** fails when `fail-on-new-secrets` (default true) trips; add that context to the branch ruleset after merge to block merge. No draft exemption. |
+| `advisories.yml` | Daily schedule and `workflow_dispatch` | [osv-scanner](https://google.github.io/osv-scanner/) over the project's lockfiles when `presets.ci.github_actions.advisories.enable`. A known advisory fails the run. It is not a pull request check. |
 | `update-lock.yml` | Weekly Monday and `workflow_dispatch` | `devenv update git-hooks` only; PR when that input changes |
 
 CI and `setup.sh` install the devenv CLI from the **locked** `devenv` input revision in `devenv.lock` (`github:cachix/devenv/<rev>`), not floating `nixpkgs#devenv`. That keeps the CLI aligned with `require_version: true` in `devenv.yaml`. The v2.4.0 modules tag still ships `latest-version=2.3.1`, so `devenv.nix` sets `devenv.latestVersion = "2.4.0"` to match the release CLI.
@@ -68,6 +69,18 @@ Setup steps:
 2. After merge, require the **`Security review (Aletheore)`** check on the branch ruleset so a failing gate blocks merge.
 
 The same preset enables the local Aletheore CLI (`tools.scanners.aletheore` → non-Nix catalog `pipx:aletheore`), so `aletheore scan` is on PATH in the devenv shell. The pin defaults to the v0.9.22 release commit (`Aletheore/Aletheore@24f816e9297f87853b09fe514081863dc6604d30`, tag in `actionComment`), and `fail-on-new-secrets` defaults to true. Tune `failOnNewVulnerabilities`, `failOnNewLayerViolations`, `postPrComment`, or `action`, or pass further Action inputs via `extraWith`. Turning the preset back off drops `tools.aletheore`; remove the committed workflow file yourself. For hosted PR review, AIRview, and other paid features, see [aletheore.com](https://www.aletheore.com).
+
+The **opt-in** composable preset `ci.github_actions.advisories` (`presets/ci/github_actions/advisories.nix`) owns `.github/workflows/advisories.yml` and covers the `supply.advisories` obligation. The workflow runs [osv-scanner](https://google.github.io/osv-scanner/) over every lockfile in the checkout, once a day and on `workflow_dispatch`. It does not run on pull requests or on commit: the scan needs the network, and its result changes when an advisory is published, not when the repository changes. A known advisory fails the run. A project with no lockfile passes.
+
+```nix
+presets.ci.github_actions.advisories = {
+  enable = true;
+  schedule = "23 4 * * *"; # cron in UTC; this is the default
+  excludes = [ ".agents/skills" ]; # vendored directories the project does not maintain
+};
+```
+
+Then run `devenv tasks run ci:update-advisories` (or `stdlib:update-generated`) and commit the workflow file. The preset also puts `osv-scanner` in the shell and adds a `scan-advisories` script, which is the command the workflow runs, so you can run the same scan locally. Each `excludes` entry is a directory, `g:<glob>` or `r:<regex>`, in the form osv-scanner's `--experimental-exclude` takes. The scan skips files that `.gitignore` excludes. Turning the preset back off drops the tool and the script; remove the committed workflow file yourself.
 
 ## JUnit
 

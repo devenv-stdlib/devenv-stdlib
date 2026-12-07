@@ -98,7 +98,17 @@ An obligation is something a project has to cover, written as `<family>.<capabil
 | `languages.typescript.enable` | `typescript.format`, `typescript.lint`, `typescript.types` |
 | Any of those five languages | `supply.advisories` |
 
-A leaf lists only what it does. Ruff covers the four Python style obligations and not `python.types`. Prettier covers the two format obligations and no lint one. `tests/unit/stdlib/obligations.nix` holds the ids and what each framework leaf provides.
+A leaf lists only what it does. Ruff covers the four Python style obligations and not `python.types`. Prettier covers the two format obligations and no lint one. Biome, run as a linter, covers the two lint obligations and no format one. `tests/unit/stdlib/obligations.nix` holds the ids and what each framework leaf provides.
+
+Every obligation has a framework leaf that covers it. For six of them that leaf is off until a project turns it on:
+
+| Obligations | Leaf |
+| --- | --- |
+| `shell.format` | `linters.shfmt` |
+| `docs.link-check` | `linters.lychee` |
+| `javascript.lint`, `typescript.lint` | `presets.javascript.lint.biome` |
+| `typescript.types` | `presets.typescript.type.tsc` |
+| `supply.advisories` | `presets.ci.github_actions.advisories` |
 
 The loader records what each leaf provides. It does not fail a project that leaves an obligation uncovered.
 
