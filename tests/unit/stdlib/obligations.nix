@@ -195,6 +195,7 @@ in
         "python.best-practices"
       ];
       "tools.rustfmt" = [ "rust.format" ];
+      "tools.tsc" = [ "typescript.types" ];
       "tools.ty" = [ "python.types" ];
     };
   };
@@ -214,11 +215,10 @@ in
     };
   };
 
-  # The obligations no framework leaf covers. Two have no provider in the tree.
+  # The obligations no framework leaf covers. One has no provider in the tree.
   testObligationsWithoutAFrameworkProvider = {
     expr = lib.filter (id: providersOf id == [ ]) obligations.ids;
     expected = [
-      "typescript.types"
       "supply.advisories"
     ];
   };

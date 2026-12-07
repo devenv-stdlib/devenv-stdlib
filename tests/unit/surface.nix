@@ -161,6 +161,8 @@ in
       "presets.typescript.ci-matrix.strict"
       "presets.typescript.debtmap.enable"
       "presets.typescript.debtmap.strict"
+      "presets.typescript.type.tsc.enable"
+      "presets.typescript.type.tsc.strict"
       "stdlib.categoryPolicies"
       "stdlib.categoryPolicies.<name>.available"
       "stdlib.categoryWarnings.enable"
@@ -236,6 +238,7 @@ in
       "tools.rustfmt.enable"
       "tools.samply.enable"
       "tools.sort-requirements-txt.enable"
+      "tools.tsc.enable"
       "tools.ty.enable"
       "tools.valgrind.enable"
     ];
