@@ -149,7 +149,7 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 
 `stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one devenv module: the framework catalog plus the caller's own directories. Both arguments are optional; with none, the module is the framework catalog.
 
-- A `presets` directory holds one directory per category: `presets/acme/baseline.nix` is `presets.acme.baseline`. A `default.nix` names its directory. A `default.nix` at the top level has no attrpath and is an error.
+- A `presets` directory holds one directory per category: `presets/acme/baseline.nix` is `presets.acme.baseline`, and `presets/acme/default.nix` is `presets.acme`. A preset file directly in a `presets` directory has no category and is an error. That is also what `load` reports when one category directory is passed where the presets directory belongs.
 - A `tools` directory holds tool files at any depth.
 - Names starting with `_` and `tests/` directories are skipped in both.
 - A caller never passes the framework's own `presets/` or `tools/`. `load` rejects them, and it rejects the 1.x list form, with a message that shows the call to write.
