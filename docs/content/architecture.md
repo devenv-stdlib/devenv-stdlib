@@ -36,13 +36,13 @@ Bump the flake input (and `flake.lock`) when you want a newer framework revision
 
 `devenv.yaml` pins inputs and imports `modules/devenv.nix`. Evaluation reads `languages.*` and `supported.*` from `devenv.local.nix` (when the file exists):
 
-- Serena `.serena/project.yml` `language_servers` and language linters follow `languages.*` via `presets/<lang>/<category>/*.nix` (`stdlib.devenv.load`). Cross-cutting linters are first-class under `linters.*` (parallel to `languages.*`) and mostly run through [treefmt](https://devenv.sh/integrations/treefmt/); residual checks stay on prek — see [Hooks](hooks.md).
+- Language linters follow `languages.*` via `presets/<lang>/<category>/*.nix` (`stdlib.devenv.load`). Cross-cutting linters are first-class under `linters.*` (parallel to `languages.*`) and mostly run through [treefmt](https://devenv.sh/integrations/treefmt/); residual checks stay on prek — see [Hooks](hooks.md).
 - CI versions follow `supported.<lang>.min` / `max` / `unsupported` / `versions`. When min/max omit a patch (`3.12`, `22`), `modules/languages/catalog.json` supplies the latest **non-EOL** patch of each cycle in range. `refresh-toolchain-latest` rebuilds that catalog from [endoflife.date](https://endoflife.date).
-- `enterShell` does **not** write git-tracked generated files. It dry-runs them and the stdlib status report names the task when a file is stale (`ci:update-language-matrix`, `ci:update-anti-slop`, `ci:update-pr-metrics`, `ci:update-aletheore`, or `stdlib:update-generated` for all). devenv `files` still writes gitignored `.serena/project.yml`, `.debtmap.toml`, and `mise.toml`. `.devcontainer/devcontainer.json` is devenv `devcontainer.enable` (committed). [prek](https://prek.j178.dev/) manages `pre-commit` and `commit-msg` only (generated `.pre-commit-config.yaml` is gitignored).
+- `enterShell` does **not** write git-tracked generated files. It dry-runs them and the stdlib status report names the task when a file is stale (`ci:update-language-matrix`, `ci:update-anti-slop`, `ci:update-pr-metrics`, `ci:update-aletheore`, or `stdlib:update-generated` for all). devenv `files` still writes gitignored `.debtmap.toml` and `mise.toml`. `.devcontainer/devcontainer.json` is devenv `devcontainer.enable` (committed). [prek](https://prek.j178.dev/) manages `pre-commit` and `commit-msg` only (generated `.pre-commit-config.yaml` is gitignored).
 
 ## Project-scoped presets
 
-Language tool presets (`presets/<lang>/<category>/*.nix`, loaded by `stdlib.devenv.load`) are project-scoped: they generate Serena `language_servers` and language git hooks from `languages.*`. They do not install editor extensions or write `.vscode` files. Enable flags come from `languages.*.enable`.
+Language tool presets (`presets/<lang>/<category>/*.nix`, loaded by `stdlib.devenv.load`) are project-scoped: they generate language git hooks from `languages.*`. They do not install editor extensions, write `.vscode` files, or configure MCP servers. Enable flags come from `languages.*.enable`.
 
 ## Release loop
 

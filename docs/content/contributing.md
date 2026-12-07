@@ -68,7 +68,6 @@ Tracked generated files are **not** written on `enterShell`. Dry-run on shell en
 | `.github/workflows/aletheore.yml` | `ci.github_actions.aletheore` | committed | `devenv tasks run ci:update-aletheore` |
 | language-matrix + anti-slop + pr-metrics + aletheore above | `stdlib:update-generated` | — | `devenv tasks run stdlib:update-generated` |
 | `.devcontainer/devcontainer.json` | devenv `devcontainer.enable` | committed | devenv built-in |
-| `.serena/project.yml` | `stdlib.devenv.load` (`files`) | gitignored | `devenv:files` |
 | `.debtmap.toml` | `modules/debtmap/` | gitignored | `devenv:files` |
 | `mise.toml` | `modules/mise/` from `modules/non-nix/catalog.toml` (+ `catalog.local.toml`) | gitignored | `devenv:files` |
 | `.pre-commit-config.yaml` | git-hooks.nix / prek | gitignored | git-hooks |

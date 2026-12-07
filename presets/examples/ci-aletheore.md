@@ -1,11 +1,10 @@
-# Example: Aletheore CI review + local CLI + Cursor MCP
+# Example: Aletheore CI review + local CLI
 
 Not loaded by `modules/devenv.nix`. Copy into consumer config if you want
 explicit knobs. `ci.github_actions.aletheore` is opt-in; this template's
 `devenv.nix` enables it (owns `.github/workflows/aletheore.yml` — refresh with
 `devenv tasks run ci:update-aletheore`; enables `tools.aletheore` /
-catalog `pipx:aletheore` for local `aletheore scan`) and dogfoods the Cursor
-MCP via `cursor.llmContext.aletheore.enable = true` on the `cursor-llm` aspect.
+catalog `pipx:aletheore` for local `aletheore scan`).
 
 Product site / paid Aletheore AIR plans: <https://www.aletheore.com>
 
@@ -21,10 +20,6 @@ presets.ci.github_actions.aletheore = {
   failOnNewLayerViolations = false;
   postPrComment = true;
 };
-
-# Cursor MCP (home-switch / cursor-llm) — opt-in catalog; dogfood on here
-cursor.llmContext.aletheore.enable = true;
-# Opt out: cursor.llmContext.aletheore.enable = false;
 ```
 
 See [CI docs](../../docs/content/ci.md) and the Marketplace Action
