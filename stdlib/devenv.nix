@@ -12,6 +12,9 @@
 # enable. Thin presets may `exportTasks` (tool refs) and `workflows`
 # (compose before/after around an anchor) — see stdlib/tasks.nix.
 #
+# Preset files, their project payloads and ordinary modules can name a
+# `stdlib` argument: the published attrset this loader was built with.
+#
 # Logging goes through stdlib.log (nix-log is private). End-of-eval report
 # uses module warnings + enterShell — no wrapper scripts. Tracked generated
 # files are tasks + enterShell dry-run, not enterShell writers.
@@ -25,16 +28,22 @@
 {
   lib,
   nix-log ? null,
+  # The published attrset. stdlib/default.nix passes itself; a direct import
+  # of this file builds one with the same nix-log.
+  stdlib ? import ./default.nix { inherit lib nix-log; },
 }:
 let
+  # Arguments a leaf may name beside the ones its kind always receives.
+  leafArgs = { inherit stdlib; };
+
+  leafLib = import ./leaf.nix { inherit lib; };
   presetLib = import ./preset.nix { inherit lib; };
   toolLib = import ./tool.nix { inherit lib; };
   tasksLib = import ./tasks.nix { inherit lib; };
   loadLib = import ./load.nix { inherit lib; };
   categoryPolicy = import ./category-policy.nix { inherit lib; };
   projectLib = import ./project.nix { inherit lib; };
-  log = import ./log.nix { inherit lib nix-log; };
-  report = import ./report.nix { inherit lib log; };
+  inherit (stdlib) log report;
   categoryWarnings = import ./category-warnings.nix { inherit lib; };
 
   generatedFileType = lib.types.submodule {
@@ -126,9 +135,7 @@ let
   loadEntry =
     entry: tools:
     let
-      decl = import entry.file {
-        inherit lib tools;
-      };
+      decl = leafLib.call (import entry.file) { inherit lib tools; } leafArgs;
       # File location is identity for refsOf (no import). Declared path must match.
       presetPath =
         if decl ? path then
@@ -370,14 +377,14 @@ let
         if !(hasProjectPayload decl) then
           { }
         else if lib.isFunction decl.project then
-          decl.project {
+          leafLib.call decl.project {
             inherit
               config
               lib
               pkgs
               options
               ;
-          }
+          } leafArgs
         else
           decl.project;
       # Presets export tool-declared tasks and/or compose workflow edges.
@@ -621,6 +628,10 @@ let
     ++ existing (root + "/ci")
     ++ existing (root + "/fixtures")
     ++ existing (root + "/cache");
+  # Ordinary modules loaded beside the catalog can name `stdlib` too.
+  stdlibArgModule = {
+    _module.args.stdlib = stdlib;
+  };
 in
 {
   inherit
@@ -650,6 +661,7 @@ in
     in
     if decls == [ ] && toolModules == [ ] then
       [
+        stdlibArgModule
         categoryPolicy.optionsModule
         categoryWarnings.optionsModule
         categoryWarnings.module
@@ -657,6 +669,7 @@ in
       ]
     else
       [
+        stdlibArgModule
         categoryPolicy.optionsModule
         categoryWarnings.optionsModule
         (presetOptions decls)

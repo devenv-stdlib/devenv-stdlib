@@ -6,6 +6,7 @@
 }:
 let
   devenvLoad = import ../../../stdlib/devenv.nix { inherit lib; };
+  stdlib = import ../../../stdlib { inherit lib; };
   mock = import ../../lib/mock-framework.nix { inherit lib; };
   presetLib = import ../../../stdlib/preset.nix { inherit lib; };
 
@@ -64,8 +65,9 @@ let
     };
   };
 
-  eval =
-    extra:
+  # loaded: the modules a load call returned. extra: config for the fixture host.
+  evalLoaded =
+    loaded: extra:
     (lib.evalModules {
       modules = [
         {
@@ -78,8 +80,10 @@ let
           config = extra;
         }
       ]
-      ++ devenvLoad.load mock.loadArgs;
+      ++ loaded;
     }).config;
+
+  eval = evalLoaded (devenvLoad.load mock.loadArgs);
 
   hookOn = cfg: name: (cfg.git-hooks.hooks.${name} or { }).enable or false;
   failedAssertions = cfg: lib.filter (a: !a.assertion) cfg.assertions;
@@ -387,6 +391,68 @@ in
         cfg = eval { };
       in
       cfg.stdlib.markers.functionProjectSawName or false;
+    expected = true;
+  };
+
+  testMockLeafReceivesStdlib = {
+    expr =
+      let
+        markers = (eval { }).stdlib.markers;
+      in
+      {
+        file = markers.stdlibArgFile or null;
+        payload = markers.stdlibArgPayload or null;
+        module = markers.stdlibArgModule or null;
+      };
+    expected = {
+      file = stdlib.version;
+      payload = stdlib.apiVersion;
+      module = true;
+    };
+  };
+
+  testOrdinaryModuleReceivesStdlib = {
+    expr =
+      (evalLoaded (
+        devenvLoad.load mock.loadArgs
+        ++ [
+          (
+            { stdlib, ... }:
+            {
+              stdlib.markers.ordinaryModuleSaw = stdlib.version;
+            }
+          )
+        ]
+      ) { }).stdlib.markers.ordinaryModuleSaw;
+    expected = stdlib.version;
+  };
+
+  # The published loader logs through the backend the attrset was built with.
+  testPublishedLoaderUsesTheGivenLogBackend = {
+    expr =
+      let
+        pass = _: value: value;
+        tag =
+          message: _: value:
+          value // { warnings = (value.warnings or [ ]) ++ [ "logged: ${message}" ]; };
+        backend.mkLog = _: {
+          trace = pass;
+          debug = pass;
+          info = pass;
+          warn = pass;
+          warnIf = _: pass;
+          trace' = _: pass;
+          debug' = tag;
+          info' = tag;
+          warn' = _: pass;
+        };
+        published = import ../../../stdlib {
+          inherit lib;
+          nix-log = backend;
+        };
+        cfg = evalLoaded (published.devenv.load mock.loadArgs) { };
+      in
+      lib.any (lib.hasPrefix "logged: preset") cfg.warnings;
     expected = true;
   };
 

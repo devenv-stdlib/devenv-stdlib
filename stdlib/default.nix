@@ -12,7 +12,7 @@ let
   log = import ./log.nix { inherit lib nix-log; };
   report = import ./report.nix { inherit lib log; };
 in
-{
+lib.fix (self: {
   inherit (versionInfo) version apiVersion;
 
   inherit log report;
@@ -51,6 +51,11 @@ in
   nixUnit = import ./nix-unit.nix { inherit lib; };
 
   inherit (load) discover;
-  # Tools + presets as devenv modules: stdlib/devenv.nix.
-  devenv.load = (import ./devenv.nix { inherit lib; }).load;
-}
+  # Tools + presets as devenv modules: stdlib/devenv.nix. The loader hands
+  # this attrset to leaves and modules as `stdlib`.
+  devenv.load =
+    (import ./devenv.nix {
+      inherit lib;
+      stdlib = self;
+    }).load;
+})
