@@ -176,6 +176,10 @@ in
         "ci.pipeline"
         "ci.tests"
       ];
+      "tools.biome" = [
+        "javascript.lint"
+        "typescript.lint"
+      ];
       "tools.clippy" = [ "rust.lint" ];
       "tools.gofmt" = [ "go.format" ];
       "tools.golangci-lint" = [ "go.lint" ];
@@ -195,25 +199,25 @@ in
     };
   };
 
-  # Claims that must not widen: Ruff is no type checker and Prettier is no
-  # linter.
+  # Claims that must not widen: Ruff is no type checker, Prettier is no
+  # linter and Biome, run as a linter only, is no formatter.
   testFrameworkLeafClaimRules = {
     expr = {
       ruffTypes = lib.elem "python.types" provided."tools.ruff";
       prettierLint = lib.filter (lib.hasSuffix ".lint") provided."tools.prettier";
+      biomeFormat = lib.filter (lib.hasSuffix ".format") provided."tools.biome";
     };
     expected = {
       ruffTypes = false;
       prettierLint = [ ];
+      biomeFormat = [ ];
     };
   };
 
-  # The obligations no framework leaf covers. Four have no provider in the tree.
+  # The obligations no framework leaf covers. Two have no provider in the tree.
   testObligationsWithoutAFrameworkProvider = {
     expr = lib.filter (id: providersOf id == [ ]) obligations.ids;
     expected = [
-      "javascript.lint"
-      "typescript.lint"
       "typescript.types"
       "supply.advisories"
     ];

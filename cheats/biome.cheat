@@ -1,0 +1,7 @@
+% biome, javascript, typescript, lint
+
+# Lint JavaScript and TypeScript with Biome (the treefmt hook runs it too)
+treefmt --formatters biome-lint
+
+# Turn on the Biome lint preset (rules come from the project's biome.json)
+echo "presets.javascript.lint.biome.enable = true;"
