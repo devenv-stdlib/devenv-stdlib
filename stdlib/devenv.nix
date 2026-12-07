@@ -212,19 +212,34 @@ let
     in
     lib.findFirst (found: found != null) null (map (visit [ ]) (builtins.attrNames includedBy));
 
-  # A presets directory holds category directories
-  # (./presets/acme/baseline.nix → acme.baseline).
+  # What is wrong with one presets directory, as the message to throw, or
+  # null. A presets directory holds category directories
+  # (./presets/acme/baseline.nix → acme.baseline), so a preset file directly
+  # inside it has no category. One category directory passed where the presets
+  # directory belongs looks the same, and would load under names that lack
+  # the category.
+  presetDirProblem =
+    dir:
+    let
+      direct = lib.filter (entry: toString (dirOf entry.file) == toString dir) (collect dir [ ]);
+    in
+    if direct == [ ] then
+      null
+    else
+      ''
+        stdlib.devenv.load: ${toString dir} holds preset files directly: ${
+          lib.concatMapStringsSep ", " (entry: baseNameOf (toString entry.file)) direct
+        }
+        A presets directory holds one directory per category. Pass the directory that holds your category directories (./presets), not one category, or move the files into a category directory.'';
+
   entriesOfDirs =
     dirs:
     lib.concatMap (
       dir:
       let
-        entries = collect dir [ ];
+        problem = presetDirProblem dir;
       in
-      if lib.any (entry: entry.path == [ ]) entries then
-        throw "stdlib.devenv.load: ${toString dir}/default.nix has no attrpath. Move it into a category directory."
-      else
-        entries
+      if problem != null then throw problem else collect dir [ ]
     ) dirs;
 
   declsOf = roots: declsFromEntries (entriesOf roots);
@@ -745,6 +760,7 @@ let
       presets = args.presets or [ ];
       tools = args.tools or [ ];
       catalogDirs = lib.filter inFramework (presets ++ tools);
+      dirProblems = lib.filter (problem: problem != null) (map presetDirProblem presets);
     in
     if !(builtins.isAttrs args) then
       ''
@@ -760,6 +776,8 @@ let
           lib.concatMapStringsSep ", " toString catalogDirs
         }
         Pass only your own directories: { presets = [ ./presets ]; tools = [ ./tools ]; }''
+    else if dirProblems != [ ] then
+      builtins.head dirProblems
     else
       null;
 in

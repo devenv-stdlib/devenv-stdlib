@@ -65,6 +65,8 @@ in
         frameworkPreset = options.presets.python.lint ? ruff;
         frameworkTool = options.tools ? samply;
         bundle = config.presets.acme.baseline.result.applied;
+        # A default.nix names its category directory.
+        categoryPreset = config.presets.team.result.applied;
         includedFrameworkPreset = config.presets.ci.github_actions.anti-slop.enable;
         ownTool = config.tools.acme-cache.enable;
       };
@@ -72,6 +74,7 @@ in
       frameworkPreset = true;
       frameworkTool = true;
       bundle = true;
+      categoryPreset = true;
       includedFrameworkPreset = true;
       ownTool = true;
     };
@@ -86,8 +89,12 @@ in
       frameworkTools = rejects { tools = [ ../../../tools ]; };
       unknownArgument = rejects { preset = [ ]; };
       notAList = rejects { presets = consumer + "/presets"; };
-      # One category directory where a presets directory belongs.
+      # One category directory where a presets directory belongs, with and
+      # without a declared path in its files.
       categoryDirectory = rejects { presets = [ ../../fixtures/mock-framework/presets/demo ]; };
+      categoryDirectoryWithoutPaths = rejects { presets = [ (consumer + "/presets/acme") ]; };
+      # A preset file directly in a presets directory has no category.
+      topLevelFile = rejects { presets = [ ../../fixtures/preset-shapes/top-level-file ]; };
       topLevelDefault = rejects { presets = [ ../../fixtures/preset-shapes/top-level-default ]; };
       # A preset at an attrpath the catalog already has is an error, not an
       # override. The mock tree has its own python.supported.
@@ -101,6 +108,8 @@ in
       unknownArgument = true;
       notAList = true;
       categoryDirectory = true;
+      categoryDirectoryWithoutPaths = true;
+      topLevelFile = true;
       topLevelDefault = true;
       duplicateOfFramework = true;
     };
@@ -122,6 +131,12 @@ in
         frameworkTools = says "already includes the framework catalog" { tools = [ ../../../tools ]; };
         unknownArgument = says "preset (did you mean presets?)" { preset = [ ]; };
         notAList = says "are lists of directories" { presets = consumer + "/presets"; };
+        categoryDirectory = says "holds preset files directly: baseline.nix" {
+          presets = [ (consumer + "/presets/acme") ];
+        };
+        topLevelDefault = says "holds preset files directly: default.nix" {
+          presets = [ ../../fixtures/preset-shapes/top-level-default ];
+        };
       };
     expected = {
       fine = null;
@@ -131,6 +146,8 @@ in
       frameworkTools = true;
       unknownArgument = true;
       notAList = true;
+      categoryDirectory = true;
+      topLevelDefault = true;
     };
   };
 
