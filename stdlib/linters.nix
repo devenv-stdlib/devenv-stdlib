@@ -45,6 +45,9 @@ let
       // covers [ "nix.lint" ];
     shellcheck =
       mkTreefmt "shellcheck" true "Lint shell scripts with ShellCheck." // covers [ "shell.lint" ];
+    shfmt =
+      mkTreefmt "shfmt" false "Format shell scripts with shfmt (off by default)."
+      // covers [ "shell.format" ];
     yamlfmt = mkTreefmt "yamlfmt" true "Format YAML with yamlfmt." // covers [ "data.yaml" ];
     typos = mkTreefmt "typos" true "Spell-check source with typos." // covers [ "text.typos" ];
     actionlint =
