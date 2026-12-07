@@ -14,6 +14,12 @@ _: {
   # Always available; presets.ci.github_actions.language-matrix.enable can turn
   # the writer off.
   when = _: true;
+  # Each cell of the generated test.yml runs `devenv test`: the git hooks,
+  # then enterTest.
+  provides = [
+    "ci.pipeline"
+    "ci.tests"
+  ];
   project =
     {
       config,

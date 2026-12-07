@@ -15,6 +15,7 @@
 }:
 let
   leafLib = import ./leaf.nix { inherit lib; };
+  obligations = import ./obligations.nix { inherit lib; };
   categories = import ./categories.nix { inherit lib; };
   categoryPolicy = import ./category-policy.nix { inherit lib; };
   tasksLib = import ./tasks.nix { inherit lib; };
@@ -48,6 +49,7 @@ let
     "project"
     "tasks"
     "dependsOn"
+    "provides"
     "defaultEnable"
     "categoryPolicy"
     "options"
@@ -182,6 +184,8 @@ let
       categoryNode = node;
       defaultEnable = spec.defaultEnable or false;
       dependsOn = spec.dependsOn or [ ];
+      # Obligation ids this tool covers while it is enabled.
+      provides = spec.provides or [ ];
       # Declared devenv task leaves (unqualified). Empty means none.
       # Attrset or moduleArgs → attrset; lowered as "<name>:<leaf>".
       tasks = spec.tasks or { };
@@ -298,18 +302,25 @@ let
       decl;
 
   # The checked spec for one declaration. `file` names it in error messages.
-  fromDeclaration = file: decl: {
-    inherit file;
-    spec = meta (
-      withKindDefaults (
-        leafLib.checkFields {
-          what = "tool";
-          inherit file;
-          known = declarationFields;
-        } decl
-      )
-    );
-  };
+  fromDeclaration =
+    file: decl:
+    let
+      checked = leafLib.checkFields {
+        what = "tool";
+        inherit file;
+        known = declarationFields;
+      } decl;
+      provides = obligations.checkProvides {
+        what = "tool";
+        inherit file;
+      } (checked.provides or [ ]);
+    in
+    {
+      inherit file;
+      # seq: an unknown obligation id fails when the tool is read, not when
+      # something first asks what it provides.
+      spec = builtins.seq provides (meta (withKindDefaults (checked // { inherit provides; })));
+    };
 
   # Read one tool file without evaluating any devenv module.
   readLeaf =

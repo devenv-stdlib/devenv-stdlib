@@ -396,6 +396,7 @@ in
       "project"
       "tasks"
       "dependsOn"
+      "provides"
       "defaultEnable"
       "categoryPolicy"
       "options"

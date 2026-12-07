@@ -23,6 +23,7 @@ tests/unit/stdlib/generate.nix
 tests/unit/stdlib/leaf.nix
 tests/unit/stdlib/linters.nix
 tests/unit/stdlib/load.nix
+tests/unit/stdlib/obligations.nix
 tests/unit/stdlib/packaging.nix
 tests/unit/stdlib/presets-devenv.nix
 tests/unit/stdlib/presets.nix
