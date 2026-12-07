@@ -1,4 +1,4 @@
-# devenv-stdlib. External flakes use this attrset (flake output `stdlib`).
+# devenv-stdlib. External flakes use this attrset (flake output `lib`).
 # `nix-log` is a private implementation detail for stdlib.log — callers must
 # not take inputs.nix-log; use stdlib.log only.
 {

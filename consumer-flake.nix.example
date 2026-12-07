@@ -17,7 +17,7 @@
   outputs =
     inputs:
     let
-      stdlib = inputs.devenv-stdlib.stdlib;
+      stdlib = inputs.devenv-stdlib.lib;
       # Framework files ship in the pin; they are not copied into this tree.
       framework = inputs.devenv-stdlib;
     in
