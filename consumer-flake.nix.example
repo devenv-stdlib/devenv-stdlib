@@ -1,6 +1,6 @@
-# Example consumer flake. Pin devenv-stdlib (this package) and load its
-# presets and tools as devenv modules. Copy into your repo as flake.nix
-# (or merge the input and the loader call into an existing flake).
+# Example consumer flake. Pin devenv-stdlib (this package) and load it as
+# one devenv module. Copy into your repo as flake.nix (or merge the input and
+# the loader call into an existing flake).
 {
   description = "example-monorepo (devenv-stdlib consumer)";
 
@@ -14,27 +14,15 @@
     nixpkgs.follows = "devenv-stdlib/nixpkgs";
   };
 
-  outputs =
-    inputs:
-    let
-      stdlib = inputs.devenv-stdlib.lib;
-      # Framework files ship in the pin; they are not copied into this tree.
-      framework = inputs.devenv-stdlib;
-    in
-    {
-      # devenv modules for the shell: framework tools plus one preset root
-      # per category. Preset attrpaths start at the root's directory name
-      # (presets/python/lint/ruff.nix → python.lint.ruff), so pass category
-      # directories, not presets/ itself.
-      # Add ./presets/<category> and ./tools once those directories exist
-      # (a missing path fails eval).
-      devenvModules = stdlib.devenv.load {
-        presets = [
-          "${framework}/presets/python"
-          "${framework}/presets/rust"
-          "${framework}/presets/ci"
-        ];
-        tools = [ "${framework}/tools" ];
-      };
+  outputs = inputs: {
+    # One devenv module: the framework catalog, which ships in the pin, plus
+    # this repository's own presets and tools. ./presets holds one directory
+    # per category (presets/acme/baseline.nix → presets.acme.baseline).
+    # Leave an argument out until its directory exists: a missing path fails
+    # evaluation. With no arguments the module is the framework catalog.
+    devenvModules.default = inputs.devenv-stdlib.lib.devenv.load {
+      presets = [ ./presets ];
+      tools = [ ./tools ];
     };
+  };
 }

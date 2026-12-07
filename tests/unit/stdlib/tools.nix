@@ -74,12 +74,7 @@ let
     }).config;
 
   # The mock tools tree alone, lowered the way devenv.load lowers tools/.
-  evalTools = evalWith (
-    devenvLoad.load {
-      presets = [ ];
-      tools = [ mock.tools ];
-    }
-  );
+  evalTools = evalWith (devenvLoad.modulesFor { tools = [ mock.tools ]; });
 
   # One inline declaration, for behaviour the mock tree does not carry.
   specOf = decl: (toolLib.fromDeclaration "inline" decl).spec;

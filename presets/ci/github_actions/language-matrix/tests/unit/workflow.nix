@@ -79,8 +79,8 @@ let
         }
       ]
       ++ map (config: { inherit config; }) parts
-      ++ devenvLoad.load {
-        presets = devenvLoad.defaultRoots presetRoot;
+      ++ devenvLoad.modulesFor {
+        categoryRoots = devenvLoad.defaultRoots presetRoot;
         tools = [ toolsRoot ];
       };
     }).config;

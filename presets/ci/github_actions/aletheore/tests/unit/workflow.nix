@@ -111,8 +111,8 @@ let
           config = extra;
         }
       ]
-      ++ devenvLoad.load {
-        presets = devenvLoad.defaultRoots presetRoot;
+      ++ devenvLoad.modulesFor {
+        categoryRoots = devenvLoad.defaultRoots presetRoot;
         tools = [ toolsRoot ];
       };
     }).config;

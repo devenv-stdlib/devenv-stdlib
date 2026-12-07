@@ -1,63 +1,19 @@
 # Goldens for what a consumer types beyond the attrset: module option paths,
-# task names and script names. Read through the loader over the production
-# catalog, the way modules/devenv.nix loads it.
+# task names and script names. Read through the published loader, which
+# builds in the production catalog, the way modules/devenv.nix loads it.
 #
 # A change here is a change to the public surface. Removing or renaming an
 # entry is a breaking change.
 { lib, ... }:
 let
-  devenv = import ../../stdlib/devenv.nix { inherit lib; };
-  supported = import ../../stdlib/devenv-supported.nix;
+  stdlib = import ../../stdlib { inherit lib; };
   pkgs = throw "surface goldens must not force pkgs";
 
   sort = lib.sort (a: b: a < b);
 
-  enableOpt = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-    };
-  };
-  anything = lib.mkOption {
-    type = lib.types.lazyAttrsOf lib.types.anything;
-    default = { };
-  };
-
   # The devenv options the loader's modules write to. They belong to devenv,
   # so the option golden leaves them out.
-  host = {
-    options = {
-      assertions = lib.mkOption {
-        type = lib.types.listOf lib.types.anything;
-        default = [ ];
-      };
-      warnings = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-      };
-      enterShell = lib.mkOption {
-        type = lib.types.lines;
-        default = "";
-      };
-      name = lib.mkOption {
-        type = lib.types.str;
-        default = "surface";
-      };
-      packages = lib.mkOption {
-        type = lib.types.listOf lib.types.raw;
-        default = [ ];
-      };
-      env = anything;
-      scripts = anything;
-      files = anything;
-      git-hooks = anything;
-      treefmt = anything;
-      processes = anything;
-      tasks = anything;
-      languages = lib.genAttrs supported.languages (_: enableOpt);
-      services = lib.genAttrs supported.services (_: enableOpt);
-    };
-  };
+  host = import ../lib/devenv-host.nix { inherit lib stdlib; };
   hostRoots = builtins.attrNames host.options ++ [ "_module" ];
 
   evalWith =
@@ -67,11 +23,8 @@ let
         { _module.args.pkgs = pkgs; }
         host
         extra
-      ]
-      ++ devenv.load {
-        presets = devenv.defaultRoots ../../presets;
-        tools = [ ../../tools ];
-      };
+        (stdlib.devenv.load { })
+      ];
     };
 
   # Nothing set beyond what the catalog does by default.

@@ -11,8 +11,8 @@ in
   tools = toolsRoot;
   presets = presetsRoot;
 
-  # Explicit preset category roots passed to devenv.load. demo/, ide/ and
-  # terminal/ are not defaultRoots categories, so they have to be named.
+  # Preset category roots of the mock tree. demo/, ide/ and terminal/ are not
+  # defaultRoots categories, so they have to be named.
   presetRoots = [
     (presetsRoot + "/python")
     (presetsRoot + "/terminal")
@@ -22,8 +22,10 @@ in
     (presetsRoot + "/ci")
   ];
 
+  # Arguments for the loader's private modulesFor: the mock tree and nothing
+  # else.
   loadArgs = {
-    presets = [
+    categoryRoots = [
       (presetsRoot + "/python")
       (presetsRoot + "/terminal")
       (presetsRoot + "/ide")

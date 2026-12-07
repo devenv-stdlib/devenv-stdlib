@@ -90,7 +90,7 @@ let
       ++ loaded;
     }).config;
 
-  eval = evalLoaded (devenvLoad.load mock.loadArgs);
+  eval = evalLoaded (devenvLoad.modulesFor mock.loadArgs);
 
   hookOn = cfg: name: (cfg.git-hooks.hooks.${name} or { }).enable or false;
   failedAssertions = cfg: lib.filter (a: !a.assertion) cfg.assertions;
@@ -126,25 +126,6 @@ in
         "mock-ruff"
       ];
       id = "python.lint.mock-ruff";
-    };
-  };
-
-  testMockListFormLoadInjectsToolRefs = {
-    expr =
-      let
-        # Category roots (…/presets/python, …) do not infer sibling tools/ —
-        # inference only runs when the root basename is "presets". Attrs form
-        # with explicit tools is the API; neighboring eval tests assert enable.
-        listForm = builtins.tryEval (devenvLoad.load mock.presetRoots);
-        attrsForm = builtins.tryEval (devenvLoad.load mock.loadArgs);
-      in
-      {
-        listOk = listForm.success;
-        attrsOk = attrsForm.success;
-      };
-    expected = {
-      listOk = true;
-      attrsOk = true;
     };
   };
 
@@ -421,7 +402,7 @@ in
   testOrdinaryModuleReceivesStdlib = {
     expr =
       (evalLoaded (
-        devenvLoad.load mock.loadArgs
+        devenvLoad.modulesFor mock.loadArgs
         ++ [
           (
             { stdlib, ... }:
@@ -432,35 +413,6 @@ in
         ]
       ) { }).stdlib.markers.ordinaryModuleSaw;
     expected = stdlib.version;
-  };
-
-  # The published loader logs through the backend the attrset was built with.
-  testPublishedLoaderUsesTheGivenLogBackend = {
-    expr =
-      let
-        pass = _: value: value;
-        tag =
-          message: _: value:
-          value // { warnings = (value.warnings or [ ]) ++ [ "logged: ${message}" ]; };
-        backend.mkLog = _: {
-          trace = pass;
-          debug = pass;
-          info = pass;
-          warn = pass;
-          warnIf = _: pass;
-          trace' = _: pass;
-          debug' = tag;
-          info' = tag;
-          warn' = _: pass;
-        };
-        published = import ../../../stdlib {
-          inherit lib;
-          nix-log = backend;
-        };
-        cfg = evalLoaded (published.devenv.load mock.loadArgs) { };
-      in
-      lib.any (lib.hasPrefix "logged: preset") cfg.warnings;
-    expected = true;
   };
 
   # The fields a preset file may declare. A change here is a change to the
@@ -566,7 +518,7 @@ in
           { _module.args.pkgs = { }; }
           { options = fixtureOptions; }
         ]
-        ++ devenvLoad.load mock.loadArgs;
+        ++ devenvLoad.modulesFor mock.loadArgs;
       }).options.presets.demo.opt-in.enable.description;
     expected = "Apply the demo.opt-in preset when its when condition holds. Mock opt-in preset.";
   };
