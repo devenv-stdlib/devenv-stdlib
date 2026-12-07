@@ -23,6 +23,20 @@ in
     };
   };
 
+  # shfmt formats shell scripts through treefmt once a project turns it on.
+  testShfmtIsAnOptInTreefmtFormatter = {
+    expr = {
+      inherit (linters.catalog.shfmt) backend program defaultEnable;
+      alwaysOn = lib.elem "shfmt" linters.alwaysOn;
+    };
+    expected = {
+      backend = "treefmt";
+      program = "shfmt";
+      defaultEnable = false;
+      alwaysOn = false;
+    };
+  };
+
   testTrimTrailingWhitespaceExcludesDevenvLock = {
     expr = linters.catalog.trim-trailing-whitespace.excludes;
     expected = [ "^devenv\\.lock$" ];

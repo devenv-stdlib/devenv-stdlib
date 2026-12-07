@@ -165,6 +165,7 @@ in
       "linters.nixfmt" = [ "nix.format" ];
       "linters.proselint" = [ "text.prose" ];
       "linters.shellcheck" = [ "shell.lint" ];
+      "linters.shfmt" = [ "shell.format" ];
       "linters.statix" = [ "nix.lint" ];
       "linters.taplo" = [ "data.toml" ];
       "linters.taplo-lint" = [ "data.toml" ];
@@ -207,12 +208,10 @@ in
     };
   };
 
-  # The obligations no framework leaf covers. Five have no provider in the
-  # tree.
+  # The obligations no framework leaf covers. Four have no provider in the tree.
   testObligationsWithoutAFrameworkProvider = {
     expr = lib.filter (id: providersOf id == [ ]) obligations.ids;
     expected = [
-      "shell.format"
       "javascript.lint"
       "typescript.lint"
       "typescript.types"
