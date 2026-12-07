@@ -84,6 +84,24 @@ When a preset applies, each preset it includes is turned on. A project can still
 
 `includes` and `tools` take refs, not string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a binding would shadow the registry.
 
+## Obligations
+
+An obligation is something a project has to cover, written as `<family>.<capability>`. A leaf covers one by listing its id under `provides`: a tool while it is enabled, a preset while it applies, a catalog linter while it is on. An id that is not in the table is an error when the leaf loads.
+
+| Applies | Obligations |
+| --- | --- |
+| Always | `ci.pipeline`, `ci.tests`, `nix.format`, `nix.lint`, `commit.message`, `secrets.scan`, `shell.lint`, `shell.format`, `data.yaml`, `data.toml`, `data.json`, `actions.lint`, `text.typos`, `text.prose`, `hygiene.trailing-whitespace`, `hygiene.eof-newline`, `hygiene.large-files`, `hygiene.case-conflicts`, `hygiene.merge-conflicts`, `docs.link-check` |
+| `languages.python.enable` | `python.format`, `python.import-sort`, `python.upgrade`, `python.best-practices`, `python.types` |
+| `languages.rust.enable` | `rust.format`, `rust.lint` |
+| `languages.go.enable` | `go.format`, `go.lint` |
+| `languages.javascript.enable` | `javascript.format`, `javascript.lint` |
+| `languages.typescript.enable` | `typescript.format`, `typescript.lint`, `typescript.types` |
+| Any of those five languages | `supply.advisories` |
+
+A leaf lists only what it does. Ruff covers the four Python style obligations and not `python.types`. Prettier covers the two format obligations and no lint one. `tests/unit/stdlib/obligations.nix` holds the ids and what each framework leaf provides.
+
+The loader records what each leaf provides. It does not fail a project that leaves an obligation uncovered.
+
 ## Categories
 
 `stdlib/categories.nix` is a tree. Each node has one cardinality. The names in the tree are hyphenated compounds: exactly one, any of, zero or one, and bundle. Resolve a node with a dotted path such as `lang.python.linters` or `harness`. Sibling exclusion, when presets grow it, stays inside that node.
@@ -200,6 +218,7 @@ A tool file under `tools/` returns a declaration: an attrset, or a function of `
 | `project` | devenv config applied when the tool is enabled: an attrset, or a function of the module arguments (`pkgs`, `config`, `options`, `lib`, `stdlib`). |
 | `tasks` | devenv tasks, registered as `<name>:<task>` when the tool is enabled. |
 | `dependsOn` | Names of tools that are enabled together with this one. |
+| `provides` | Ids of the [obligations](#stdlib-obligations) the tool covers while it is enabled. |
 | `description` | Text added to the description of the enable option. |
 | `categoryPolicy`, `options`, `imports`, `defaultEnable` | Less common. `stdlib/tool.nix` documents them. |
 
@@ -217,6 +236,6 @@ A field that is not in the table is an error. The message names the file and, fo
 
 For binaries not in nixpkgs, use `install.kind = "binary"` with `install.package` as a `pkgs → derivation` function. The shared fetch helpers are `stdlib.binary.fromGithubRelease` and `stdlib.binary.fromZipRelease`; the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
 
-A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy` and `extraOptions`. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
+A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `provides`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy` and `extraOptions`. `provides` lists the ids of the [obligations](#stdlib-obligations) the preset covers while it applies. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
 
 Language support is **not** a megapreset named Python/Rust/…. Local language leaves are tool declarations under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
