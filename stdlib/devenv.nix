@@ -614,6 +614,7 @@ let
           }
         else
           [ ];
+      treefmtCfg = (config.treefmt or { }).config or { };
       inv =
         let
           raw = report.logInventory (
@@ -621,7 +622,8 @@ let
               presets = config.presets or { };
               tools = toolsCfg;
               gitHooks = (config.git-hooks or { }).hooks or { };
-              treefmtPrograms = ((config.treefmt or { }).config or { }).programs or { };
+              treefmtPrograms = treefmtCfg.programs or { };
+              treefmtFormatters = (treefmtCfg.settings or { }).formatter or { };
               matrix = config.stdlib.markers.ciMatrix or null;
               generated = config.stdlib.generated or [ ];
               inherit unusedCategories;

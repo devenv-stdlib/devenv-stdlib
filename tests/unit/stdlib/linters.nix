@@ -77,6 +77,26 @@ in
     ];
   };
 
+  # The inventory lists what treefmt runs: the enabled programs and any
+  # formatter entry a leaf defines itself, each once.
+  testReportInventoryListsTreefmtFormatterEntries = {
+    expr =
+      (stdlib.report.inventory {
+        treefmtPrograms = {
+          nixfmt.enable = true;
+          prettier.enable = false;
+        };
+        treefmtFormatters = {
+          nixfmt = { };
+          biome-lint = { };
+        };
+      }).treefmt.enabled;
+    expected = [
+      "biome-lint"
+      "nixfmt"
+    ];
+  };
+
   # treefmt-nix still exposes programs.ruff as a renamed alias of ruff-check.
   # Scanning it would builtins.trace an obsolete-option warning on every eval.
   testReportEnabledTreefmtProgramsSkipsRuffAlias = {
