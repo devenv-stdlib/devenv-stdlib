@@ -140,7 +140,7 @@ One topic per commit. Subjects must pass `commitlint` (`@commitlint/config-conve
 <type>: <imperative summary>
 ```
 
-Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. Breaking changes use a `BREAKING CHANGE:` footer.
+Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. A `!` before the colon (`feat!:`, `fix(stdlib)!:`) or a `BREAKING CHANGE:` footer makes a major release.
 
 `prek` runs `pre-commit` and `commit-msg`. `hooks/reference-transaction` (installed on `enterShell`) runs the suite when a tag is created or force-moved. `DEVENV_SKIP_TAG_TESTS=1 git tag …` bypasses it. The hook is a no-op when `CI` or `GITHUB_ACTIONS` is set.
 
