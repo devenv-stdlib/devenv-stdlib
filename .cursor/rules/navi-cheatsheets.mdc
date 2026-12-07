@@ -18,7 +18,7 @@ the topic is clearly separate (e.g. `tests` vs `terminal`).
 
 ## Stdlib tool leaves
 
-Every `tools/<…>.nix` leaf (`mkTool` `name`) has `cheats/<name>.cheat`. The
+Every `tools/<…>.nix` leaf (its declared `name`) has `cheats/<name>.cheat`. The
 first `%` tag is that leaf name so `navi <tool name>` matches the status
 report hint. Keep commands package-specific (enable leaf, hooks, `update`);
 do not copy community [denisidoro/cheats](https://github.com/denisidoro/cheats).

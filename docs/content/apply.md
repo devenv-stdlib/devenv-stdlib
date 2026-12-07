@@ -53,7 +53,9 @@ The package is devenv-only. It no longer installs or updates anything outside th
 | `import "${inputs.devenv-stdlib}/packaging/den-outputs.nix"` | Removed. Call `inputs.devenv-stdlib.lib.devenv.load` with preset category directories and `tools`. |
 | Flake inputs `home-manager`, `den`, `import-tree`, `nixvim` to follow | Drop them. Only `nixpkgs` is left to follow. |
 | `home-switch` and `home.local.nix` | Removed. `devenv.local.nix` is unchanged. |
-| `stdlib.den.load`, `mkTool.apply`, `homeManager` tool payloads | Removed. `mkTool.applyLocal`, `project` payloads, thin presets and `stdlib.devenv.load` are unchanged. |
+| `stdlib.den.load`, `mkTool.apply`, `homeManager` tool payloads | Removed. `project` payloads, thin presets and `stdlib.devenv.load` are unchanged. |
+| A tool file written as a devenv module that calls `mkTool.nixLeaf`, `mkTool.binaryLeaf` or `mkTool.applyLocal` | A tool file returns a declaration, and `install.kind` supplies what the two helpers did. `mkTool.nixLeaf` and `mkTool.binaryLeaf` are removed. See [Standard library](#stdlib). |
+| `mkTool.mkRef`, `mkTool.refsFromPaths` | Removed. A preset gets tool refs from its `tools` argument. |
 | `presets.ide.*`, `presets.terminal.*`, `presets.host.*`, `presets.cache.<name>.scope` | Removed. Setting them fails evaluation. |
 | `stdlib.ideExt` | Removed, with no replacement. Build an editor extension in your own tree with `pkgs.vscode-utils.extensionFromVscodeMarketplace`. |
 | Global tools: Cursor, VS Code, Neovim, nano, Bash, Zsh, Atuin, Starship, Alacritty, Warp, Zellij, and the Cursor MCP stack | Removed. Install them with your own tooling. |
