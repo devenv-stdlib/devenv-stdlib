@@ -5,12 +5,12 @@
 | Location | What it covers |
 | --- | --- |
 | `tests/unit/stdlib/` | stdlib API via **mock** tools/presets (`tests/fixtures/mock-framework/`) |
-| `tests/unit/*.nix` | Other cross-cutting helpers, including `devenv-shell.nix` (production `defaultRoots` load used by `devenv shell`) |
+| `tests/unit/*.nix` | Other cross-cutting helpers, including `devenv-shell.nix` (production `defaultRoots` load used by `devenv shell`) and `surface.nix` (goldens for the option paths, task names and script names that load declares) |
 | `tools/<…>/<name>/tests/{unit,integration}/` | That **real** tool only |
 | `presets/<…>/<name>/tests/{unit,integration}/` | That **real** preset only |
 | `tests/integration/` | Cross-cutting nixosTest / workflow fixtures |
 
-The main suite must not load production `tools/` or `presets/` for API coverage. Use `tests/lib/mock-framework.nix` + `tests/fixtures/mock-framework/{tools,presets}/` instead. Real leaf behavior stays in owner suites. `tests/unit/devenv-shell.nix` is the exception: it evaluates production `defaultRoots` the way `modules/devenv.nix` does for `devenv shell`.
+The main suite must not load production `tools/` or `presets/` for API coverage. Use `tests/lib/mock-framework.nix` + `tests/fixtures/mock-framework/{tools,presets}/` instead. Real leaf behavior stays in owner suites. Two files are the exception, because they are about the production catalog itself: `tests/unit/devenv-shell.nix` evaluates production `defaultRoots` the way `modules/devenv.nix` does for `devenv shell`, and `tests/unit/surface.nix` snapshots what that load declares.
 
 Mocks are a **small representative set** of shapes/kinds (categories, install kinds, dependsOn, scopes, gates, …) — not a one-for-one mirror of every real linter or tool. Do not expand the fixture tree into a full production inventory.
 
