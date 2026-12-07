@@ -5,10 +5,8 @@ let
 in
 {
   inherit lib stdlib;
-  inherit (stdlib) ci;
+  inherit (stdlib) ci project debtmap;
   versions = stdlib.versions { };
-  inherit (stdlib) project;
-  debtmap = import ../../modules/debtmap/lib.nix { inherit lib; };
 
   policy =
     {

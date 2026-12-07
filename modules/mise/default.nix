@@ -1,10 +1,11 @@
 {
   pkgs,
   lib,
+  stdlib,
   ...
 }:
 let
-  nonNix = import ../non-nix/lib.nix { inherit lib; };
+  nonNix = stdlib.catalog;
   resolved = nonNix.resolve pkgs;
   project = nonNix.filterScope "project" resolved;
   projectNix = nonNix.nixPackages project;

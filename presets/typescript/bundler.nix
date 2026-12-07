@@ -1,9 +1,8 @@
 # Thin gate: TypeScript availability requires a bundler choice.
 # when inherits typescript category policy; bundler assertion stays leaf-specific.
-{ lib, ... }:
+{ lib, stdlib, ... }:
 let
-  project = import ../../stdlib/project.nix { inherit lib; };
-  bundlers = project.typescriptBundlers;
+  bundlers = stdlib.project.typescriptBundlers;
 in
 {
   path = [

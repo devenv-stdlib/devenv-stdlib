@@ -29,11 +29,11 @@
 #
 # Marketplace: https://github.com/marketplace/actions/pr-metrics
 # Upstream: https://github.com/microsoft/PR-Metrics
-{ lib, ... }:
+{ lib, stdlib, ... }:
 let
   # Underscore prefix so devenv.load does not treat this as a preset leaf.
   inherit (import ./pr-metrics/_workflow-text.nix { inherit lib; }) workflowText;
-  inherit (import ./pr-metrics/_code-file-extensions.nix { inherit lib; }) codeFileExtensions;
+  inherit (import ./pr-metrics/_code-file-extensions.nix { inherit lib stdlib; }) codeFileExtensions;
 in
 {
   path = [
@@ -217,6 +217,7 @@ in
       lib,
       pkgs,
       options,
+      stdlib,
       ...
     }:
     let
@@ -233,7 +234,7 @@ in
       effectiveCfg = cfg // {
         codeFileExtensions = effectiveExtensions;
       };
-      generate = import ../../../stdlib/generate.nix { inherit lib; };
+      inherit (stdlib) generate;
       text = generate.ensureTrailingNewline (workflowText effectiveCfg);
       workflowFile = pkgs.writeText "pr-metrics.yml" text;
       syncExec = generate.mkSyncFileExec {

@@ -5,10 +5,11 @@
 {
   lib,
   config,
+  stdlib,
   ...
 }:
 let
-  lintersLib = import ../../stdlib/linters.nix { inherit lib; };
+  lintersLib = stdlib.linters;
   cfg = config.linters;
 
   treefmtEnabled = lib.any (name: cfg.${name}.enable) (builtins.attrNames lintersLib.treefmt);

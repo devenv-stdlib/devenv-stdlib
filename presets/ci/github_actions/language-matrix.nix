@@ -20,25 +20,12 @@ _: {
       lib,
       pkgs,
       options,
+      stdlib,
       ...
     }:
     let
-      catalogFile = ../../../modules/languages/catalog.json;
-      versions = import ../../../stdlib/versions.nix {
-        inherit lib;
-        catalog =
-          if builtins.pathExists catalogFile then builtins.fromJSON (builtins.readFile catalogFile) else { };
-      };
-      inherit
-        (
-          (import ../../../stdlib {
-            inherit lib;
-            nix-log = null;
-          })
-        )
-        log
-        ci
-        ;
+      versions = stdlib.versions { catalog = stdlib.toolchainCatalog; };
+      inherit (stdlib) log ci generate;
 
       # CI matrix inputs (supported.* and per-language ciMatrix) come from
       # presets/<lang>/supported.nix and related tool presets.
@@ -81,7 +68,6 @@ _: {
 
       problemList = versions.problems snapshot;
 
-      generate = import ../../../stdlib/generate.nix { inherit lib; };
       # MatrixPlan → GHA YAML (no workflowText shim).
       matrixPlan = versions.languageMatrixPlan snapshot;
       workflowYaml = ci.backends.github_actions.render matrixPlan;

@@ -6,11 +6,12 @@
   pkgs,
   lib,
   config,
+  stdlib,
   ...
 }:
 let
   cfg = config.linters;
-  lintersLib = import ../../stdlib/linters.nix { inherit lib; };
+  lintersLib = stdlib.linters;
 in
 {
   # Vendored upstream skills (Vercel skills CLI); not ours to lint or reflow.

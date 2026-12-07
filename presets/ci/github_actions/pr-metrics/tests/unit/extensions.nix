@@ -4,6 +4,7 @@ let
   inherit
     (import <devenv4monorepo/presets/ci/github_actions/pr-metrics/_code-file-extensions.nix> {
       inherit lib;
+      stdlib = import <devenv4monorepo/stdlib> { inherit lib; };
     })
     codeFileExtensions
     alwaysBase

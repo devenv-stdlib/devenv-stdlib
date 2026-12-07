@@ -89,15 +89,6 @@ let
     "typescript"
   ];
 
-  # Matches project.debtmapLanguages.
-  debtmapOrder = [
-    "rust"
-    "python"
-    "javascript"
-    "typescript"
-    "go"
-  ];
-
   # Collect .nix files with path segments relative to `root`, prefixed by the
   # root directory basename (presets/python/lint/ruff.nix → python.lint.ruff).
   collect =
@@ -198,8 +189,6 @@ let
         ) roots
       )
     );
-
-  debtmapLanguages = langs: lib.concatMap (name: (langs.${name} or { }).debtmap or [ ]) debtmapOrder;
 
   serenaLanguageServers =
     langs:
@@ -635,10 +624,8 @@ let
 in
 {
   inherit
-    debtmapLanguages
     serenaLanguageServers
     surfaceOrder
-    debtmapOrder
     declsOf
     refsOf
     refsOfTools
