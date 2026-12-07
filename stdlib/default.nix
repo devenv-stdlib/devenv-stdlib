@@ -28,12 +28,6 @@ in
     import ./versions.nix { inherit lib catalog; };
   debtmap = import ./debtmap.nix { inherit lib; };
   catalog = import ./catalog.nix { inherit lib; };
-  ideExt =
-    {
-      pkgs,
-      devenvExtensionSha256 ? null,
-    }:
-    import ./ide-ext.nix { inherit pkgs devenvExtensionSha256; };
 
   inherit categories;
   categoryPolicy = import ./category-policy.nix { inherit lib; };

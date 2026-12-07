@@ -112,12 +112,6 @@ vs_marketplace_latest() {
     | jq -er '.results[0].extensions[0].versions[0].version'
 }
 
-vs_marketplace_vsix_url() {
-  local publisher=$1 name=$2 version=$3
-  printf '%s\n' \
-    "https://${publisher}.gallery.vsassets.io/_apis/public/gallery/publisher/${publisher}/extension/${name}/${version}/assetbyname/Microsoft.VisualStudio.Services.VSIXPackage"
-}
-
 openvsx_latest() {
   local publisher=$1 name=$2
   curl -fsSL -A "devenv4monorepo-update" \

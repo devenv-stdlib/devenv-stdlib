@@ -189,7 +189,6 @@ let
     "harness.payloads"
     "harness.presetPath"
     "harness.toolPath"
-    "ideExt"
     "linters.alwaysOn"
     "linters.alwaysOnGitHooks"
     "linters.alwaysOnPrek"

@@ -269,8 +269,8 @@ EOF
   grep -q 'demo.demo-ext-1.2.3.vsix' "$STUB_LOG"
 }
 
-@test "non-nix refresher updates the devenv Marketplace pin and fallback hash together" {
-  mkdir -p "$FIXTURE/modules/non-nix" "$FIXTURE/stdlib"
+@test "non-nix refresher bumps a Marketplace pin without prefetching a hash" {
+  mkdir -p "$FIXTURE/modules/non-nix"
   cat >"$FIXTURE/modules/non-nix/catalog.toml" <<'EOF'
 [[tool]]
 name = "devenv-vscode"
@@ -280,7 +280,6 @@ pin = "0.0.0"
 publisher = "datakurre"
 extension = "devenv"
 EOF
-  printf '  defaultDevenvExtensionSha256 = "oldhash";\n' >"$FIXTURE/stdlib/ide-ext.nix"
 
   cat >"$BIN/curl" <<'EOF'
 #!/usr/bin/env bash
@@ -289,16 +288,16 @@ printf '%s\n' '{"results":[{"extensions":[{"versions":[{"version":"1.2.3"}]}]}]}
 EOF
   cat >"$BIN/nix-prefetch-url" <<'EOF'
 #!/usr/bin/env bash
-expected=https://datakurre.gallery.vsassets.io/_apis/public/gallery/publisher/datakurre/extension/devenv/1.2.3/assetbyname/Microsoft.VisualStudio.Services.VSIXPackage
-[[ $1 == "$expected" ]] || exit 1
-printf '%s\n' 'newhash'
+printf '%s\n' "$*" >>"$STUB_LOG"
+exit 1
 EOF
   chmod +x "$BIN/curl" "$BIN/nix-prefetch-url"
 
   UPDATE_ROOT=$FIXTURE PATH="$BIN:$PATH" run bash "$REPO_DIR/includes/update/non-nix.sh"
   [ "$status" -eq 0 ]
   grep -q 'pin = "1.2.3"' "$FIXTURE/modules/non-nix/catalog.toml"
-  grep -q 'defaultDevenvExtensionSha256 = "newhash";' "$FIXTURE/stdlib/ide-ext.nix"
+  run ! grep -q 'sha256' "$FIXTURE/modules/non-nix/catalog.toml"
+  [ ! -s "$STUB_LOG" ]
 }
 
 @test "skills refresher runs the CLI update in the repo root" {

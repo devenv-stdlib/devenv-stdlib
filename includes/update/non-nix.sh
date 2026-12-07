@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Refresh modules/non-nix/catalog.toml pins (and a few install-side hashes).
-# CLI tools install via mise (or Nix when promoted); images via docker pull;
-# devenv VS Code extension hash: stdlib/ide-ext.nix defaultDevenvExtensionSha256.
+# CLI tools install via mise (or Nix when promoted); images via docker pull.
 # Pin edits are line-local so per-tool comments stay intact.
 set -euo pipefail
 
@@ -89,17 +88,14 @@ bump_docker() {
 
 bump_vscode() {
   local name=$1 publisher=$2 extension=$3 registry=${4:-marketplace}
-  local current version url hash root
-  root=$(update_repo_root)
+  local current version hash
   current=$(catalog_read_pin "$name")
   case $registry in
     open-vsx | openvsx)
       version=$(openvsx_latest "$publisher" "$extension")
-      url=$(openvsx_vsix_url "$publisher" "$extension" "$version")
       ;;
     marketplace | "")
       version=$(vs_marketplace_latest "$publisher" "$extension")
-      url=$(vs_marketplace_vsix_url "$publisher" "$extension" "$version")
       ;;
     *)
       echo "non-nix: unknown vscode-extension registry '$registry' for $name" >&2
@@ -115,18 +111,15 @@ bump_vscode() {
     echo "dry-run: catalog $name: version = \"$version\" ($registry)"
     return 0
   fi
-  hash=$(prefetch_url_hash "$url" nix32)
-  catalog_set_pin "$name" "$version"
   case $registry in
     open-vsx | openvsx)
-      # Open VSX pins keep sha256 on the catalog row.
+      # Open VSX pins keep sha256 on the catalog row. Marketplace pins carry no hash.
+      hash=$(prefetch_url_hash "$(openvsx_vsix_url "$publisher" "$extension" "$version")" nix32)
+      catalog_set_pin "$name" "$version"
       catalog_set_string_field "$name" sha256 "$hash"
       ;;
     marketplace | "")
-      # devenv-vscode keeps sha256 in the stdlib fallback assign.
-      if [[ $name == devenv-vscode && -f $root/stdlib/ide-ext.nix ]]; then
-        replace_nix_string_assign "$root/stdlib/ide-ext.nix" defaultDevenvExtensionSha256 "$hash"
-      fi
+      catalog_set_pin "$name" "$version"
       ;;
   esac
 }
