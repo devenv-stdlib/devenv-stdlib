@@ -165,7 +165,7 @@ Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. Breaking changes use a `BRE
 | `modules/update/` | `update` script (publisher pins vs consumer lock) |
 | `docs/` | Pages site |
 | `devenv.nix` / `devenv.yaml` / `devenv.lock` | Shell, inputs, lock |
-| `flake.nix` | Publisher flake. Outputs `stdlib` and `lib` are the devenv-stdlib attrset |
+| `flake.nix` | Publisher flake. The output `lib` is the devenv-stdlib attrset |
 | `consumer-flake.nix.example` | Example consumer flake that pins devenv-stdlib |
 | `stdlib/` | `mkTool`, `devenv.load`, `version.nix`, categories, harness foundations. Import path is `stdlib`, not `lib/` |
 | `includes/shell/` | Shared shell scripts sourced from `setup.sh`, `enterShell`, and tests |

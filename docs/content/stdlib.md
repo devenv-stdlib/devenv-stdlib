@@ -1,23 +1,22 @@
 # Standard library
 
-`stdlib/` is the framework tools and presets import. The directory name stays `stdlib`. A top-level `lib/` directory is not the public import path. The flake output `lib` is the same attrset as `stdlib`.
+`stdlib/` is the framework tools and presets import. The directory name stays `stdlib`. A top-level `lib/` directory is not the public import path. The flake publishes the attrset as its one output, `lib`.
 
 ## Import path
 
-Nix in this repo imports `stdlib/default.nix`, or a shim that re-exports it. `flake.nix` builds the attrset from `stdlib/default.nix` and publishes it as both `stdlib` and `lib`:
+Nix in this repo imports `stdlib/default.nix`, or a shim that re-exports it. `flake.nix` builds the attrset from `stdlib/default.nix` and publishes it as `lib`:
 
 ```nix
 inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<commit>";
-# inputs.devenv-stdlib.stdlib.version
-# inputs.devenv-stdlib.stdlib.apiVersion
-# inputs.devenv-stdlib.stdlib.mkTool
-# inputs.devenv-stdlib.stdlib.devenv.load
-# inputs.devenv-stdlib.lib  — same attrset as stdlib
+# inputs.devenv-stdlib.lib.version
+# inputs.devenv-stdlib.lib.apiVersion
+# inputs.devenv-stdlib.lib.mkTool
+# inputs.devenv-stdlib.lib.devenv.load
 ```
 
-Preset helpers (`realize`, `mkRef`, `refsFromPaths`, …) live in `stdlib/preset.nix`. They are not attributes of the flake `stdlib` attrset.
+Preset helpers (`realize`, `mkRef`, `refsFromPaths`, …) live in `stdlib/preset.nix`. They are not attributes of the published attrset.
 
-Consumers pin that GitHub input and import `stdlib` from the pin (they do not vendor the tree by copying this repo).
+Consumers pin that GitHub input and read the attrset from `inputs.devenv-stdlib.lib` (they do not vendor the tree by copying this repo).
 
 ## Version and stability
 

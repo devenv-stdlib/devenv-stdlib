@@ -6,19 +6,19 @@ This repository publishes **devenv-stdlib** as a Nix flake. Consumers pin it; th
 # flake.nix (see consumer-flake.nix.example)
 inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
 # follows (nixpkgs) reuse the pin's locked input — not a binary cache
-# then: inputs.devenv-stdlib.stdlib / .lib
+# then: stdlib = inputs.devenv-stdlib.lib;
 # modules: stdlib.devenv.load { presets = [ "${inputs.devenv-stdlib}/presets/<category>" … ]; tools = [ "${inputs.devenv-stdlib}/tools" ]; }
 ```
 
 `<tag-or-sha>` should be a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer’s `flake.lock`.
 
-`outputs.stdlib` and `outputs.lib` are one attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`). `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
+`outputs.lib` is the framework attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`), and the only flake output. `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
 
 ## Minimal consumer layout
 
 | Piece | Where it comes from |
 | --- | --- |
-| Framework API | `inputs.devenv-stdlib.stdlib` |
+| Framework API | `inputs.devenv-stdlib.lib` |
 | Flake body | Your `flake.nix`; `devenvModules = stdlib.devenv.load { presets = [ … ]; tools = [ … ]; }` (see `consumer-flake.nix.example`) |
 | Framework presets and tools | `"${inputs.devenv-stdlib}/presets/<category>"` and `"${inputs.devenv-stdlib}/tools"` passed to `stdlib.devenv.load` — do not copy them |
 | Your composition | Local `presets/` (e.g. attrpath includes like `presets/omer.nix`) and optional local `tools/` |
@@ -48,12 +48,14 @@ The package is devenv-only. It no longer installs or updates anything outside th
 
 | 1.x | Now |
 | --- | --- |
-| `homeConfigurations.developer` and the `den*` flake outputs | Removed. Flake outputs are `stdlib` and `lib`. |
-| `import "${inputs.devenv-stdlib}/packaging/den-outputs.nix"` | Removed. Call `inputs.devenv-stdlib.stdlib.devenv.load` with preset category directories and `tools`. |
+| `homeConfigurations.developer` and the `den*` flake outputs | Removed. The only flake output is `lib`. |
+| `inputs.devenv-stdlib.stdlib` | Removed. Read `inputs.devenv-stdlib.lib`; it is the same attrset. |
+| `import "${inputs.devenv-stdlib}/packaging/den-outputs.nix"` | Removed. Call `inputs.devenv-stdlib.lib.devenv.load` with preset category directories and `tools`. |
 | Flake inputs `home-manager`, `den`, `import-tree`, `nixvim` to follow | Drop them. Only `nixpkgs` is left to follow. |
 | `home-switch` and `home.local.nix` | Removed. `devenv.local.nix` is unchanged. |
 | `stdlib.den.load`, `mkTool.apply`, `homeManager` tool payloads | Removed. `mkTool.applyLocal`, `project` payloads, thin presets and `stdlib.devenv.load` are unchanged. |
 | `presets.ide.*`, `presets.terminal.*`, `presets.host.*`, `presets.cache.<name>.scope` | Removed. Setting them fails evaluation. |
+| `stdlib.ideExt` | Removed, with no replacement. Build an editor extension in your own tree with `pkgs.vscode-utils.extensionFromVscodeMarketplace`. |
 | Global tools: Cursor, VS Code, Neovim, nano, Bash, Zsh, Atuin, Starship, Alacritty, Warp, Zellij, and the Cursor MCP stack | Removed. Install them with your own tooling. |
 | `setup.sh` applied the Home Manager profile | `setup.sh` only bootstraps Nix, devenv and Cachix. |
 

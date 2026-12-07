@@ -14,7 +14,7 @@ host (Ubuntu 24.04 or 26.04 LTS)  --setup.sh-->  Nix, devenv, Cachix
 
 ## Three layers
 
-**Package (this git repo).** The publishable devenv-stdlib flake (`outputs.stdlib` ≡ `outputs.lib`), framework sources under `stdlib/`, shippable `presets/` and `tools/`, packaging helpers, the toolchain catalog, and the docs site. You develop the package here. Consumers take framework code from the flake pin — they do not vendor `stdlib/` or `packaging/` by copying this tree.
+**Package (this git repo).** The publishable devenv-stdlib flake (`outputs.lib`), framework sources under `stdlib/`, shippable `presets/` and `tools/`, packaging helpers, the toolchain catalog, and the docs site. You develop the package here. Consumers take framework code from the flake pin — they do not vendor `stdlib/` or `packaging/` by copying this tree.
 
 **Consumer (the destination monorepo).** Pins `inputs.devenv-stdlib`, calls `stdlib.devenv.load` with framework preset categories and `tools` from the pin plus local `./presets`, and owns `devenv.local.nix`. `devenv shell` is the project toolchain: git hooks, language versions, generated `.github/workflows/test.yml`. Leaving the directory (or `direnv`) drops that PATH.
 
@@ -23,7 +23,7 @@ host (Ubuntu 24.04 or 26.04 LTS)  --setup.sh-->  Nix, devenv, Cachix
 ## How a consumer wires the pin
 
 1. Add `devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>"` (see `consumer-flake.nix.example`).
-2. Call `inputs.devenv-stdlib.stdlib.devenv.load` with `tools = [ "${inputs.devenv-stdlib}/tools" ]`. Framework tools and cache presets come from the pin, not from copied paths.
+2. Call `inputs.devenv-stdlib.lib.devenv.load` with `tools = [ "${inputs.devenv-stdlib}/tools" ]`. Framework tools and cache presets come from the pin, not from copied paths.
 3. Pass `"${inputs.devenv-stdlib}/presets/<category>"` directories and local `./presets` (later paths override).
 4. Enable languages and version bounds in committed `devenv.local.nix` (start from `devenv.local.nix.example`). In this publisher checkout that file stays gitignored so experiments do not leak.
 5. Optional secrets go to SecretSpec / `.env` — not into the flake URL.
