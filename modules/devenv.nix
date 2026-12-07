@@ -18,6 +18,7 @@ in
     # First-class linters.* (treefmt + residual prek). Parallel to languages.*.
     ./linters
     ./hooks/common.nix
+    ./hooks/import-guard.nix
     # Tool declarations under tools/lang/... plus thin presets under
     # presets/<lang>/<category>/ (attrpaths like python.lint.ruff) come from
     # the framework catalog that stdlib.devenv.load builds in, below. No empty
