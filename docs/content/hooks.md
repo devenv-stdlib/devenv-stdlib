@@ -7,10 +7,13 @@ Linting is first-class under `linters.*` (parallel to `languages.*`). Most forma
 | Backend        | Always-on (defaults)                                                                                                                                                                                         | Role                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | **treefmt**    | `nixfmt`, `statix`, `deadnix`, `nixf-diagnose`, `shellcheck`, `yamlfmt`, `typos`, `actionlint`, `taplo`                                                                                                                       | Format / lint files via one `treefmt` config and one git-hooks entry (`treefmt`)                 |
+| **treefmt (off)** | `shfmt`                                                                                                                                                                                                      | Shell formatter. Set `linters.shfmt.enable = true` to turn on                                    |
 | **prek**       | `commitlint`, `gitleaks`, `proselint`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, JSON/TOML syntax, hygiene                                            |
 | **prek (off)** | `lychee`                                                                                                                                                                                                     | Link checker — keep `lychee.toml` / retry wrapper; set `linters.lychee.enable = true` to turn on |
 
 Toggle any of them with `linters.<name>.enable` in `devenv.local.nix` (or `devenv.nix`). Catalog and backends live in `stdlib/linters.nix`; wiring is `modules/linters` (treefmt) + `modules/hooks/common.nix` (prek residual). `trim-trailing-whitespace` and `end-of-file-fixer` skip `devenv.lock` so lock refreshes are not rewritten by the hygiene fixers.
+
+`shfmt` formats `*.sh`, `*.bash` and `.envrc` files with two-space indentation, the treefmt-nix default. Change the style with `linters.shfmt.settings`: `indent_size = 4;`, or `useEditorConfig = true;` to take it from `.editorconfig`.
 
 `nixf-diagnose` runs nixd's `nixf-tidy` checks with `--auto-fix`, so the hook rewrites fixable findings (such as a needless `builtins.` prefix) and fails on the rest. It ignores `sema-primop-unknown` by default because nixf does not know experimental builtins such as `builtins.getFlake`. Add more diagnostic IDs with `linters.nixf-diagnose.settings.ignore = [ "…" ];`.
 
@@ -27,6 +30,15 @@ Language-gated formatters are still thin tool presets (`presets/<lang>/lint/…`
 | any of those                 | —                             | `debtmap` (reads generated `.debtmap.toml`)                                          |
 
 `devenv shell` writes `.debtmap.toml` (gitignored) from `languages.*` and `debtmap.*`. Override thresholds in `devenv.local.nix`; do not edit the generated file.
+
+Two more language leaves are off until you turn them on:
+
+- `presets.javascript.lint.biome.enable = true;` lints JavaScript and TypeScript with [Biome](https://biomejs.dev/linter/). It applies when either language is on and runs as a treefmt formatter entry named `biome-lint`. It lints only, so formatting stays with Prettier. Biome runs from the project root and reads your `biome.json`; without one it uses its recommended rules. Safe fixes are written to the files and any other finding fails the run.
+- `presets.typescript.type.tsc.enable = true;` adds a `tsc` git hook that runs `tsc --noEmit --project .` when a TypeScript source or a `tsconfig*.json` file changes. It checks the project as a whole with the compiler that `languages.typescript.enable` puts on PATH. `tsc` resolves imports as usual, so the project's dependencies have to be installed first (for npm, `languages.javascript.npm.install.enable = true;`). When `tsconfig.json` is not at the repository root, point the hook at it:
+
+```nix
+git-hooks.hooks.tsc.args = [ "--project" "web" ];
+```
 
 ## Local and CI commands
 
