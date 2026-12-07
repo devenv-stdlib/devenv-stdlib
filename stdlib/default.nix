@@ -26,6 +26,13 @@ lib.fix (self: {
       catalog ? { },
     }:
     import ./versions.nix { inherit lib catalog; };
+  # Release cycles per toolchain (latest patch, EOL), refreshed by
+  # includes/toolchain-latest.py. Pass it to `versions` as `catalog`.
+  toolchainCatalog =
+    let
+      file = ../modules/languages/catalog.json;
+    in
+    if builtins.pathExists file then builtins.fromJSON (builtins.readFile file) else { };
   debtmap = import ./debtmap.nix { inherit lib; };
   catalog = import ./catalog.nix { inherit lib; };
 

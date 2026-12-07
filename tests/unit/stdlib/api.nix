@@ -171,6 +171,7 @@ let
     "debtmap.ignoreFor"
     "debtmap.ignorePatterns"
     "debtmap.ignoreShared"
+    "debtmap.languagesFromPresets"
     "debtmap.official"
     "debtmap.sample"
     "debtmap.toToml"
@@ -258,6 +259,7 @@ let
     "tasks.specByName"
     "tasks.taskId"
     "tasks.workflows"
+    "toolchainCatalog"
     "versions.boundProblems"
     "versions.catalogActive"
     "versions.cellToReportRow"
@@ -611,6 +613,20 @@ in
   testStdlibDevenvLoadEmptyRoots = {
     expr = (builtins.length (stdlib.devenv.load [ ])) >= 1;
     expected = true;
+  };
+
+  # The catalog is the shape `versions` reads: products with release cycles.
+  testStdlibToolchainCatalogShape = {
+    expr = {
+      python = stdlib.toolchainCatalog ? python;
+      releases = lib.all (product: product ? releases) (builtins.attrValues stdlib.toolchainCatalog);
+      resolves = (stdlib.versions { catalog = stdlib.toolchainCatalog; }) ? languageMatrixPlan;
+    };
+    expected = {
+      python = true;
+      releases = true;
+      resolves = true;
+    };
   };
 
   testStdlibDiscoverSkipsUnderscore = {
