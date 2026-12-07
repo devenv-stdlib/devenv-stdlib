@@ -38,7 +38,7 @@ Optional Brave / Firecrawl keys stay in SecretSpec / gitignored `.env` (see `sec
 | `devenv update` | devenv CLI | Refreshes **other** flake inputs in `devenv.lock` |
 | `update` (or `devenv run update`) | our devenv **script** | In a consumer tree without `includes/update/`: `devenv update`, then `catalog.local.toml`, then `update.local.sh`. In this publisher checkout: refresh shipped non-Nix pins only |
 
-Bump the `devenv-stdlib` input when you want newer Serena/Headroom/MCP/debtmap pins or framework presets. Do not vendor those pins from this repo into your tree and edit them by hand.
+Bump the `devenv-stdlib` input when you want newer debtmap or Aletheore pins, or newer framework presets. Do not vendor those pins from this repo into your tree and edit them by hand.
 
 After a pin or lock change, re-enter `devenv shell` (or `direnv reload`).
 
@@ -59,6 +59,7 @@ The package is devenv-only. It no longer installs or updates anything outside th
 | `mkTool.mkRef`, `mkTool.refsFromPaths` | Removed. A preset gets tool refs from its `tools` argument. |
 | A preset field the loader does not know, which was ignored | An error. Fix the spelling or remove the field. A leftover `name` field goes; the file location names the preset. |
 | `includes` in a preset, which was read by no code | Works: a preset that applies turns on the presets it includes. |
+| `.serena/project.yml` written on every shell entry; `presets.<lang>.serena`; `stdlib.lang.<lang>.serena`; `project.serenaLanguageServers` | Removed. The pin manages no MCP configuration. devenv deletes the generated `.serena/project.yml` on the next shell entry; write your own if you use Serena. Setting the removed options fails evaluation. |
 | `presets.ide.*`, `presets.terminal.*`, `presets.host.*`, `presets.cache.<name>.scope` | Removed. Setting them fails evaluation. |
 | `stdlib.ideExt` | Removed, with no replacement. Build an editor extension in your own tree with `pkgs.vscode-utils.extensionFromVscodeMarketplace`. |
 | Global tools: Cursor, VS Code, Neovim, nano, Bash, Zsh, Atuin, Starship, Alacritty, Warp, Zellij, and the Cursor MCP stack | Removed. Install them with your own tooling. |
