@@ -28,40 +28,40 @@ bump_cli() {
   local name=$1 mise=$2 current latest owner repo pkg
   current=$(catalog_read_pin "$name")
   case $mise in
-    ubi:* | github:*)
-      read -r owner repo < <(forge_owner_repo "$mise")
-      latest=$(github_latest_version "$owner" "$repo")
-      ;;
-    pipx:*)
-      pkg=$(pipx_pkg "$mise")
-      # GitHub shorthand (owner/repo) or git+ URL — not on PyPI.
-      if [[ $pkg == git+https://github.com/* ]]; then
-        rest=${pkg#git+https://github.com/}
-        rest=${rest%.git*}
-        rest=${rest%%@*}
-        owner=${rest%%/*}
-        repo=${rest#*/}
-        repo=${repo%%/*}
-        if ! latest=$(github_latest_version "$owner" "$repo" 2>/dev/null); then
-          latest=$(github_default_branch_sha "$owner" "$repo")
-        fi
-      elif [[ $pkg == */* ]]; then
-        owner=${pkg%%/*}
-        repo=${pkg#*/}
-        if ! latest=$(github_latest_version "$owner" "$repo" 2>/dev/null); then
-          latest=$(github_default_branch_sha "$owner" "$repo")
-        fi
-      else
-        latest=$(pypi_latest "$pkg")
+  ubi:* | github:*)
+    read -r owner repo < <(forge_owner_repo "$mise")
+    latest=$(github_latest_version "$owner" "$repo")
+    ;;
+  pipx:*)
+    pkg=$(pipx_pkg "$mise")
+    # GitHub shorthand (owner/repo) or git+ URL — not on PyPI.
+    if [[ $pkg == git+https://github.com/* ]]; then
+      rest=${pkg#git+https://github.com/}
+      rest=${rest%.git*}
+      rest=${rest%%@*}
+      owner=${rest%%/*}
+      repo=${rest#*/}
+      repo=${repo%%/*}
+      if ! latest=$(github_latest_version "$owner" "$repo" 2>/dev/null); then
+        latest=$(github_default_branch_sha "$owner" "$repo")
       fi
-      ;;
-    npm:*)
-      latest=$(npm_latest "$(npm_pkg "$mise")")
-      ;;
-    *)
-      echo "non-nix: unsupported mise backend for $name ($mise)" >&2
-      return 1
-      ;;
+    elif [[ $pkg == */* ]]; then
+      owner=${pkg%%/*}
+      repo=${pkg#*/}
+      if ! latest=$(github_latest_version "$owner" "$repo" 2>/dev/null); then
+        latest=$(github_default_branch_sha "$owner" "$repo")
+      fi
+    else
+      latest=$(pypi_latest "$pkg")
+    fi
+    ;;
+  npm:*)
+    latest=$(npm_latest "$(npm_pkg "$mise")")
+    ;;
+  *)
+    echo "non-nix: unsupported mise backend for $name ($mise)" >&2
+    return 1
+    ;;
   esac
   echo "$name: $latest"
   if [[ $current == "$latest" && ${UPDATE_FORCE:-} != 1 ]]; then
@@ -91,16 +91,16 @@ bump_vscode() {
   local current version hash
   current=$(catalog_read_pin "$name")
   case $registry in
-    open-vsx | openvsx)
-      version=$(openvsx_latest "$publisher" "$extension")
-      ;;
-    marketplace | "")
-      version=$(vs_marketplace_latest "$publisher" "$extension")
-      ;;
-    *)
-      echo "non-nix: unknown vscode-extension registry '$registry' for $name" >&2
-      return 1
-      ;;
+  open-vsx | openvsx)
+    version=$(openvsx_latest "$publisher" "$extension")
+    ;;
+  marketplace | "")
+    version=$(vs_marketplace_latest "$publisher" "$extension")
+    ;;
+  *)
+    echo "non-nix: unknown vscode-extension registry '$registry' for $name" >&2
+    return 1
+    ;;
   esac
   echo "$publisher.$extension ($registry): $version"
   if [[ $current == "$version" && ${UPDATE_FORCE:-} != 1 ]]; then
@@ -112,15 +112,15 @@ bump_vscode() {
     return 0
   fi
   case $registry in
-    open-vsx | openvsx)
-      # Open VSX pins keep sha256 on the catalog row. Marketplace pins carry no hash.
-      hash=$(prefetch_url_hash "$(openvsx_vsix_url "$publisher" "$extension" "$version")" nix32)
-      catalog_set_pin "$name" "$version"
-      catalog_set_string_field "$name" sha256 "$hash"
-      ;;
-    marketplace | "")
-      catalog_set_pin "$name" "$version"
-      ;;
+  open-vsx | openvsx)
+    # Open VSX pins keep sha256 on the catalog row. Marketplace pins carry no hash.
+    hash=$(prefetch_url_hash "$(openvsx_vsix_url "$publisher" "$extension" "$version")" nix32)
+    catalog_set_pin "$name" "$version"
+    catalog_set_string_field "$name" sha256 "$hash"
+    ;;
+  marketplace | "")
+    catalog_set_pin "$name" "$version"
+    ;;
   esac
 }
 
@@ -151,19 +151,19 @@ refresh_non_nix() {
 
   while IFS=$'\x1f' read -r name kind mise image publisher extension registry; do
     case $kind in
-      cli)
-        bump_cli "$name" "$mise"
-        ;;
-      docker-image)
-        bump_docker "$name" "$image"
-        ;;
-      vscode-extension)
-        bump_vscode "$name" "$publisher" "$extension" "$registry"
-        ;;
-      *)
-        echo "non-nix: unknown kind $kind for $name" >&2
-        return 1
-        ;;
+    cli)
+      bump_cli "$name" "$mise"
+      ;;
+    docker-image)
+      bump_docker "$name" "$image"
+      ;;
+    vscode-extension)
+      bump_vscode "$name" "$publisher" "$extension" "$registry"
+      ;;
+    *)
+      echo "non-nix: unknown kind $kind for $name" >&2
+      return 1
+      ;;
     esac
   done < <(catalog_list_tools)
 

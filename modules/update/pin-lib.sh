@@ -18,7 +18,7 @@ update_dry_run() {
 
 http_get() {
   local extra=()
-  if [[ -n ${GITHUB_TOKEN:-${GH_TOKEN:-}} && "$*" == *api.github.com* ]]; then
+  if [[ -n ${GITHUB_TOKEN:-${GH_TOKEN:-}} && $* == *api.github.com* ]]; then
     extra+=(-H "Authorization: Bearer ${GITHUB_TOKEN:-$GH_TOKEN}")
   fi
   curl -fsSL -A "devenv4monorepo-update" "${extra[@]}" "$@"
@@ -136,19 +136,19 @@ prefetch_url_hash() {
   fi
   raw=$(nix-prefetch-url "${args[@]}" "$url")
   case $fmt in
-    nix32)
-      printf '%s\n' "$raw"
-      ;;
-    hex)
-      nix hash convert --from nix32 --to base16 --hash-algo sha256 "$raw"
-      ;;
-    sri)
-      nix hash convert --from nix32 --to sri --hash-algo sha256 "$raw"
-      ;;
-    *)
-      echo "prefetch_url_hash: unknown format $fmt" >&2
-      return 1
-      ;;
+  nix32)
+    printf '%s\n' "$raw"
+    ;;
+  hex)
+    nix hash convert --from nix32 --to base16 --hash-algo sha256 "$raw"
+    ;;
+  sri)
+    nix hash convert --from nix32 --to sri --hash-algo sha256 "$raw"
+    ;;
+  *)
+    echo "prefetch_url_hash: unknown format $fmt" >&2
+    return 1
+    ;;
   esac
 }
 

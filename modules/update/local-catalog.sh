@@ -32,20 +32,20 @@ bump_cli_at() {
   local catalog=$1 name=$2 mise=$3 current latest owner repo
   current=$(catalog_read_pin "$name" "$catalog")
   case $mise in
-    ubi:* | github:*)
-      read -r owner repo < <(forge_owner_repo "$mise")
-      latest=$(github_latest_version "$owner" "$repo")
-      ;;
-    pipx:*)
-      latest=$(pypi_latest "$(pipx_pkg "$mise")")
-      ;;
-    npm:*)
-      latest=$(npm_latest "$(npm_pkg "$mise")")
-      ;;
-    *)
-      echo "local-catalog: unsupported mise backend for $name ($mise)" >&2
-      return 1
-      ;;
+  ubi:* | github:*)
+    read -r owner repo < <(forge_owner_repo "$mise")
+    latest=$(github_latest_version "$owner" "$repo")
+    ;;
+  pipx:*)
+    latest=$(pypi_latest "$(pipx_pkg "$mise")")
+    ;;
+  npm:*)
+    latest=$(npm_latest "$(npm_pkg "$mise")")
+    ;;
+  *)
+    echo "local-catalog: unsupported mise backend for $name ($mise)" >&2
+    return 1
+    ;;
   esac
   echo "local-catalog: $name → $latest"
   if [[ $current == "$latest" && ${UPDATE_FORCE:-} != 1 ]]; then
@@ -119,23 +119,23 @@ refresh_local_catalog() {
   echo "local-catalog: refreshing $catalog"
   while IFS=$'\x1f' read -r name kind mise image publisher extension registry; do
     case $kind in
-      cli)
-        bump_cli_at "$catalog" "$name" "$mise"
-        pin=$(catalog_read_pin "$name" "$catalog")
-        install_cli "$name" "$mise" "$pin"
-        ;;
-      docker-image)
-        bump_docker_at "$catalog" "$name" "$image"
-        pin=$(catalog_read_pin "$name" "$catalog")
-        install_docker "$image" "$pin"
-        ;;
-      vscode-extension)
-        echo "local-catalog: $name vscode pin left to the catalog refresher / ${registry:-marketplace} ($publisher.$extension)"
-        ;;
-      *)
-        echo "local-catalog: unknown kind $kind for $name" >&2
-        return 1
-        ;;
+    cli)
+      bump_cli_at "$catalog" "$name" "$mise"
+      pin=$(catalog_read_pin "$name" "$catalog")
+      install_cli "$name" "$mise" "$pin"
+      ;;
+    docker-image)
+      bump_docker_at "$catalog" "$name" "$image"
+      pin=$(catalog_read_pin "$name" "$catalog")
+      install_docker "$image" "$pin"
+      ;;
+    vscode-extension)
+      echo "local-catalog: $name vscode pin left to the catalog refresher / ${registry:-marketplace} ($publisher.$extension)"
+      ;;
+    *)
+      echo "local-catalog: unknown kind $kind for $name" >&2
+      return 1
+      ;;
     esac
   done < <(catalog_list_tools "$catalog")
 }

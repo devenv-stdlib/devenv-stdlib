@@ -14,8 +14,8 @@ ensure_nixpkgs_on_nix_path() {
     rest=${rest#"$entry"}
     rest=${rest#:}
     case $entry in
-      nixpkgs=*) has_nixpkgs=1 ;;
-      /*) [[ -e $entry ]] || continue ;;
+    nixpkgs=*) has_nixpkgs=1 ;;
+    /*) [[ -e $entry ]] || continue ;;
     esac
     kept="${kept:+$kept:}$entry"
   done

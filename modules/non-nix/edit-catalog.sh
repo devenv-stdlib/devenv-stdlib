@@ -150,22 +150,22 @@ format_tool_block() {
   out+="scope = $(toml_quote "$SCOPE")"$'\n'
   out+="pin = $(toml_quote "$PIN")"$'\n'
   case $KIND in
-    cli)
-      out+="mise = $(toml_quote "$MISE")"$'\n'
-      ;;
-    docker-image)
-      out+="image = $(toml_quote "$IMAGE")"$'\n'
-      ;;
-    vscode-extension)
-      out+="publisher = $(toml_quote "$PUBLISHER")"$'\n'
-      out+="extension = $(toml_quote "$EXTENSION")"$'\n'
-      if [[ -n ${REGISTRY:-} && $REGISTRY != marketplace ]]; then
-        out+="registry = $(toml_quote "$REGISTRY")"$'\n'
-      fi
-      if [[ -n ${SHA256:-} ]]; then
-        out+="sha256 = $(toml_quote "$SHA256")"$'\n'
-      fi
-      ;;
+  cli)
+    out+="mise = $(toml_quote "$MISE")"$'\n'
+    ;;
+  docker-image)
+    out+="image = $(toml_quote "$IMAGE")"$'\n'
+    ;;
+  vscode-extension)
+    out+="publisher = $(toml_quote "$PUBLISHER")"$'\n'
+    out+="extension = $(toml_quote "$EXTENSION")"$'\n'
+    if [[ -n ${REGISTRY:-} && $REGISTRY != marketplace ]]; then
+      out+="registry = $(toml_quote "$REGISTRY")"$'\n'
+    fi
+    if [[ -n ${SHA256:-} ]]; then
+      out+="sha256 = $(toml_quote "$SHA256")"$'\n'
+    fi
+    ;;
   esac
   if [[ -n ${BIN:-} ]]; then
     out+="bin = $(toml_quote "$BIN")"$'\n'
@@ -279,88 +279,88 @@ cmd_add() {
 
   while [[ $# -gt 0 ]]; do
     case $1 in
-      -h | --help)
-        SHOW_HELP=1
-        shift
-        ;;
-      --name)
-        need_arg "$@"
-        NAME=$2
-        shift 2
-        ;;
-      --kind)
-        need_arg "$@"
-        KIND=$2
-        shift 2
-        ;;
-      --scope)
-        need_arg "$@"
-        SCOPE=$2
-        shift 2
-        ;;
-      --pin)
-        need_arg "$@"
-        PIN=$2
-        shift 2
-        ;;
-      --docs)
-        need_arg "$@"
-        DOCS=$2
-        shift 2
-        ;;
-      --mise)
-        need_arg "$@"
-        MISE=$2
-        shift 2
-        ;;
-      --image)
-        need_arg "$@"
-        IMAGE=$2
-        shift 2
-        ;;
-      --publisher)
-        need_arg "$@"
-        PUBLISHER=$2
-        shift 2
-        ;;
-      --extension)
-        need_arg "$@"
-        EXTENSION=$2
-        shift 2
-        ;;
-      --bin)
-        need_arg "$@"
-        BIN=$2
-        shift 2
-        ;;
-      --nix-attr)
-        need_arg "$@"
-        parse_nix_attr_value "$2"
-        shift 2
-        ;;
-      --homepage-contains)
-        need_arg "$@"
-        HOMEPAGE_CONTAINS=$2
-        shift 2
-        ;;
-      --registry)
-        need_arg "$@"
-        REGISTRY=$2
-        shift 2
-        ;;
-      --sha256)
-        need_arg "$@"
-        SHA256=$2
-        shift 2
-        ;;
-      --dry-run)
-        DRY_RUN=1
-        shift
-        ;;
-      *)
-        die "Error: unknown option: $1
+    -h | --help)
+      SHOW_HELP=1
+      shift
+      ;;
+    --name)
+      need_arg "$@"
+      NAME=$2
+      shift 2
+      ;;
+    --kind)
+      need_arg "$@"
+      KIND=$2
+      shift 2
+      ;;
+    --scope)
+      need_arg "$@"
+      SCOPE=$2
+      shift 2
+      ;;
+    --pin)
+      need_arg "$@"
+      PIN=$2
+      shift 2
+      ;;
+    --docs)
+      need_arg "$@"
+      DOCS=$2
+      shift 2
+      ;;
+    --mise)
+      need_arg "$@"
+      MISE=$2
+      shift 2
+      ;;
+    --image)
+      need_arg "$@"
+      IMAGE=$2
+      shift 2
+      ;;
+    --publisher)
+      need_arg "$@"
+      PUBLISHER=$2
+      shift 2
+      ;;
+    --extension)
+      need_arg "$@"
+      EXTENSION=$2
+      shift 2
+      ;;
+    --bin)
+      need_arg "$@"
+      BIN=$2
+      shift 2
+      ;;
+    --nix-attr)
+      need_arg "$@"
+      parse_nix_attr_value "$2"
+      shift 2
+      ;;
+    --homepage-contains)
+      need_arg "$@"
+      HOMEPAGE_CONTAINS=$2
+      shift 2
+      ;;
+    --registry)
+      need_arg "$@"
+      REGISTRY=$2
+      shift 2
+      ;;
+    --sha256)
+      need_arg "$@"
+      SHA256=$2
+      shift 2
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    *)
+      die "Error: unknown option: $1
 Run: ${task} --help"
-        ;;
+      ;;
     esac
   done
 
@@ -387,12 +387,12 @@ Run: ${task} --help"
   [[ -n $DOCS ]] || die "Error: --docs is required (one-line text without leading #)."
 
   case $KIND in
-    cli | docker-image | vscode-extension) ;;
-    *) die "Error: --kind must be cli, docker-image, or vscode-extension (got: $KIND)." ;;
+  cli | docker-image | vscode-extension) ;;
+  *) die "Error: --kind must be cli, docker-image, or vscode-extension (got: $KIND)." ;;
   esac
   case $SCOPE in
-    user | project) ;;
-    *) die "Error: --scope must be user or project (got: $SCOPE)." ;;
+  user | project) ;;
+  *) die "Error: --scope must be user or project (got: $SCOPE)." ;;
   esac
 
   # Strip a leading # if an agent pasted one anyway.
@@ -400,22 +400,22 @@ Run: ${task} --help"
   DOCS=${DOCS#\#}
 
   case $KIND in
-    cli)
-      [[ -n $MISE ]] || die "Error: --mise is required for kind=cli."
-      ;;
-    docker-image)
-      [[ -n $IMAGE ]] || die "Error: --image is required for kind=docker-image."
-      ;;
-    vscode-extension)
-      [[ -n $PUBLISHER ]] || die "Error: --publisher is required for kind=vscode-extension."
-      [[ -n $EXTENSION ]] || die "Error: --extension is required for kind=vscode-extension."
-      if [[ -n $REGISTRY && $REGISTRY != marketplace && $REGISTRY != open-vsx && $REGISTRY != openvsx ]]; then
-        die "Error: --registry must be marketplace or open-vsx (got: $REGISTRY)."
-      fi
-      if [[ $REGISTRY == open-vsx || $REGISTRY == openvsx ]]; then
-        [[ -n $SHA256 ]] || die "Error: --sha256 is required for registry=open-vsx."
-      fi
-      ;;
+  cli)
+    [[ -n $MISE ]] || die "Error: --mise is required for kind=cli."
+    ;;
+  docker-image)
+    [[ -n $IMAGE ]] || die "Error: --image is required for kind=docker-image."
+    ;;
+  vscode-extension)
+    [[ -n $PUBLISHER ]] || die "Error: --publisher is required for kind=vscode-extension."
+    [[ -n $EXTENSION ]] || die "Error: --extension is required for kind=vscode-extension."
+    if [[ -n $REGISTRY && $REGISTRY != marketplace && $REGISTRY != open-vsx && $REGISTRY != openvsx ]]; then
+      die "Error: --registry must be marketplace or open-vsx (got: $REGISTRY)."
+    fi
+    if [[ $REGISTRY == open-vsx || $REGISTRY == openvsx ]]; then
+      [[ -n $SHA256 ]] || die "Error: --sha256 is required for registry=open-vsx."
+    fi
+    ;;
   esac
 
   local path shipped
@@ -453,23 +453,23 @@ cmd_remove() {
 
   while [[ $# -gt 0 ]]; do
     case $1 in
-      -h | --help)
-        SHOW_HELP=1
-        shift
-        ;;
-      --name)
-        need_arg "$@"
-        NAME=$2
-        shift 2
-        ;;
-      --dry-run)
-        DRY_RUN=1
-        shift
-        ;;
-      *)
-        die "Error: unknown option: $1
+    -h | --help)
+      SHOW_HELP=1
+      shift
+      ;;
+    --name)
+      need_arg "$@"
+      NAME=$2
+      shift 2
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    *)
+      die "Error: unknown option: $1
 Run: ${task} --help"
-        ;;
+      ;;
     esac
   done
 
@@ -510,20 +510,20 @@ main() {
   local action=${1:-}
   shift || true
   case $action in
-    add-local)
-      cmd_add "non-nix:add-local" local "$@"
-      ;;
-    remove-local)
-      cmd_remove "non-nix:remove-local" local "$@"
-      ;;
-    add)
-      cmd_add "non-nix:add" shipped "$@"
-      ;;
-    remove)
-      cmd_remove "non-nix:remove" shipped "$@"
-      ;;
-    -h | --help | "")
-      cat <<'EOF'
+  add-local)
+    cmd_add "non-nix:add-local" local "$@"
+    ;;
+  remove-local)
+    cmd_remove "non-nix:remove-local" local "$@"
+    ;;
+  add)
+    cmd_add "non-nix:add" shipped "$@"
+    ;;
+  remove)
+    cmd_remove "non-nix:remove" shipped "$@"
+    ;;
+  -h | --help | "")
+    cat <<'EOF'
 Usage: edit-catalog.sh <add-local|remove-local|add|remove> [flags...]
 
 Edit modules/non-nix catalog files (preserves sibling comments).
@@ -534,12 +534,12 @@ Commands:
 
 Run a command with --help for flags and Examples.
 EOF
-      [[ -n $action ]] || exit 1
-      ;;
-    *)
-      die "Error: unknown command: $action
+    [[ -n $action ]] || exit 1
+    ;;
+  *)
+    die "Error: unknown command: $action
 Run: edit-catalog.sh --help"
-      ;;
+    ;;
   esac
 }
 
