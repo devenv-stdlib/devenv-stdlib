@@ -143,6 +143,15 @@ The list of tests has no wildcards. A new test that imports `stdlib/` by path ad
 
 The hook reads Nix files. It does not look inside shell scripts.
 
+## Product requirements (Wiki)
+
+Locked PRDs live on the [GitHub Wiki](https://github.com/devenv-stdlib/devenv-stdlib/wiki), not in this docs site. Publish after decisions lock; Library `docs/prd-*.md` in the Project store is the source of truth.
+
+| Issue | Wiki page |
+| --- | --- |
+| [#213](https://github.com/devenv-stdlib/devenv-stdlib/issues/213) | [213. Public surface and versioning (2.0)](https://github.com/devenv-stdlib/devenv-stdlib/wiki/213.-Public-surface-and-versioning-(2.0)) |
+| [#214](https://github.com/devenv-stdlib/devenv-stdlib/issues/214) | [214. Consumer entrypoints](https://github.com/devenv-stdlib/devenv-stdlib/wiki/214.-Consumer-entrypoints) |
+
 ## Commits and tags
 
 One topic per commit. Subjects must pass `commitlint` (`@commitlint/config-conventional`) so semantic-release can version from `master`/`main`.
