@@ -73,7 +73,9 @@ in
       # / no-cache onto the entry; prefer `treefmt --ci --verbose` instead:
       # `--ci` implies `--fail-on-change` and `--no-cache`, and `--verbose` surfaces
       # which formatter failed and why in prek/CI logs.
-      git-hooks.hooks.treefmt = lib.mkIf config.treefmt.enable {
+      # Gate on treefmtEnabled (from linters.*.enable), not config.treefmt.enable:
+      # reading the option here while also defining it causes infinite recursion.
+      git-hooks.hooks.treefmt = lib.mkIf treefmtEnabled {
         enable = true;
         settings = {
           # Leave false so git-hooks.nix does not also append redundant flags.
@@ -104,7 +106,7 @@ in
       tasks."devenv:treefmt:run".exec = lib.mkForce "true";
     }
 
-    (lib.mkIf config.treefmt.enable {
+    (lib.mkIf treefmtEnabled {
       treefmt.config.programs = lib.mkMerge (
         [
           treefmtPrograms
