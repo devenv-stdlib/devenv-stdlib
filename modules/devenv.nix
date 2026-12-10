@@ -42,7 +42,7 @@ in
     ./update
     ./test/devenv.nix
     # Same entry point as consumers, plus this repository's private bundle
-    # directory (added in the dogfood-bundle rung). Catalog linters included.
-    (stdlib.devenv.load { })
+    # outside presets/ (#219). Catalog linters ship through load (#225).
+    (stdlib.devenv.load { presets = [ ../bundle ]; })
   ];
 }
