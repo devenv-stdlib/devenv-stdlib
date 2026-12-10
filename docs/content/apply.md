@@ -19,7 +19,8 @@ inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
 | Piece | Where it comes from |
 | --- | --- |
 | Framework API | `inputs.devenv-stdlib.lib` |
-| Flake body | Your `flake.nix`; `devenvModules.default = inputs.devenv-stdlib.lib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` (see `consumer-flake.nix.example`) |
+| Flake body (optional) | `consumer-flake.nix.example` shows a `devenvModules.default` load; wiring that into devenv is [#214](https://github.com/devenv-stdlib/devenv-stdlib/issues/214) |
+| devenv entry | Your `devenv.nix` imports the load result (see `consumer-devenv.nix.example`, including `devenv.latestVersion = "2.4.0"`) |
 | devenv inputs | Your `devenv.yaml` (see `consumer-devenv.yaml.example`: `nixpkgs-python`, `rust-overlay`, `allowUnfree`, …) |
 | Framework presets and tools | Built into the module that `load` returns. Do not pass or copy them |
 | Your composition | Local `presets/<category>/` (for example a bundle at `presets/acme/baseline.nix` that `includes` framework presets) and optional local `tools/` |
@@ -70,7 +71,7 @@ The package is devenv-only. It no longer installs or updates anything outside th
 | `setup.sh` applied the Home Manager profile | `setup.sh` only bootstraps Nix, devenv and Cachix. |
 | Catalog linters and most presets on by default | Off by default. Turn each on, or copy `examples/starter-presets/starter/` to `presets/starter/`. |
 | Uncovered obligations were silent | Evaluation fails until each applicable id is covered, `providedBy`, or waived (`stdlib.policy.<family>.<capability>`). |
-| `defaultEnable` on a leaf | Ignored for “on by default”; leaves still default off unless you set `enable`. |
+| `defaultEnable` on a leaf | Absent → off. An explicit `defaultEnable = true` still defaults that leaf on; remove or set `false` for fully explicit enablement. |
 
 Files Home Manager already wrote to your machine stay until you remove them. To keep the 1.x profile, add a second flake input pinned to `v1.0.1` and use its `homeConfigurations` from there.
 

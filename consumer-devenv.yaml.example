@@ -1,4 +1,4 @@
-# Example consumer devenv.yaml. Copy next to consumer-flake.nix.example
+# Example consumer devenv.yaml. Copy next to consumer-devenv.nix.example
 # (as devenv.yaml) when pinning devenv-stdlib. Adjust <tag-or-sha> and drop
 # inputs you do not need.
 #
@@ -43,11 +43,12 @@ inputs:
   nix-log:
     url: github:rvolosatovs/nix-log
 
-# Import the consumer flake's devenvModules.default from
-# consumer-flake.nix.example. Which file owns the loader call is tracked in
+# devenv reads ./devenv.nix from this import. Put the load call there
+# (consumer-devenv.nix.example). `imports: [ "." ]` does not select
+# flake.nix devenvModules; that wiring is tracked in
 # https://github.com/devenv-stdlib/devenv-stdlib/issues/214
 imports:
-  - .
+  - ./devenv.nix
 
 # Uncomment when a language package needs unfree nixpkgs.
 # allowUnfree: true

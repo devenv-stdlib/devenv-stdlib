@@ -11,6 +11,7 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `devenv.local.nix.example` | Extra options to append (debtmap, packages, `supported.*.max`) |
 | `consumer-flake.nix.example` | Example consumer `flake.nix` that pins `devenv-stdlib` |
 | `consumer-devenv.yaml.example` | Example consumer `devenv.yaml` (inputs such as `nixpkgs-python`, `rust-overlay`) |
+| `consumer-devenv.nix.example` | Example consumer `devenv.nix` with the load call and `devenv.latestVersion` |
 | `examples/starter-presets/starter/` | Copyable starter composition that meets the 2.0 obligations |
 | `update.local.sh` | Gitignored consumer hook; `update` runs it after local-catalog refresh |
 | `catalog.local.toml.example` | Template for team tools; copy to `modules/non-nix/catalog.local.toml` |

@@ -47,6 +47,8 @@ let
           enable = true;
         });
   };
+
+  failedAssertions = cfg: map (a: a.message) (lib.filter (a: !a.assertion) cfg.assertions);
 in
 {
   testStarterBundlePresetsAreLoaded = {
@@ -77,6 +79,7 @@ in
       {
         applied = cfg.presets.starter.baseline.result.applied;
         applicable = builtins.length (obligations.applicable cfg);
+        open = failedAssertions cfg;
         shfmt = cfg.linters.shfmt.enable;
         lychee = cfg.linters.lychee.enable;
         matrix = cfg.presets.ci.github_actions.language-matrix.enable;
@@ -85,6 +88,7 @@ in
     expected = {
       applied = true;
       applicable = 20;
+      open = [ ];
       shfmt = true;
       lychee = true;
       matrix = true;
@@ -92,7 +96,7 @@ in
     };
   };
 
-  # All five language families on → all 35 obligations apply and evaluate.
+  # All five language families on → all 35 obligations apply and hold.
   testStarterBundleCoversAllThirtyFive = {
     expr =
       let
@@ -100,6 +104,7 @@ in
       in
       {
         applicable = builtins.length (obligations.applicable cfg);
+        open = failedAssertions cfg;
         ruff = cfg.presets.python.lint.ruff.enable;
         clippy = cfg.presets.rust.lint.clippy.enable;
         biome = cfg.presets.javascript.lint.biome.enable;
@@ -107,6 +112,7 @@ in
       };
     expected = {
       applicable = 35;
+      open = [ ];
       ruff = true;
       clippy = true;
       biome = true;

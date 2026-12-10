@@ -1,6 +1,8 @@
-# Example consumer flake. Pin devenv-stdlib (this package) and load it as
-# one devenv module. Copy into your repo as flake.nix (or merge the input and
-# the loader call into an existing flake).
+# Example consumer flake. Pin devenv-stdlib (this package) and expose a
+# devenv module. Copy into your repo as flake.nix (or merge the input and
+# the loader call into an existing flake). Wiring this output into devenv is
+# https://github.com/devenv-stdlib/devenv-stdlib/issues/214 — until then prefer
+# consumer-devenv.nix.example for the load call devenv reads today.
 {
   description = "example-monorepo (devenv-stdlib consumer)";
 

@@ -1,0 +1,19 @@
+# Example consumer devenv.nix. Copy next to consumer-devenv.yaml.example.
+# Puts the load call where devenv reads it today (./devenv.nix). Which file
+# owns the loader long-term is https://github.com/devenv-stdlib/devenv-stdlib/issues/214
+{ inputs, ... }:
+{
+  # The v2.4.0 modules tag still ships latest-version=2.3.1; align with the
+  # release CLI so require_version: true matches.
+  devenv.latestVersion = "2.4.0";
+
+  imports = [
+    (inputs.devenv-stdlib.lib.devenv.load {
+      presets = [ ./presets ];
+      tools = [ ./tools ];
+    })
+  ];
+
+  # After copying examples/starter-presets/starter/ → presets/starter/:
+  # presets.starter.baseline.enable = true;
+}
