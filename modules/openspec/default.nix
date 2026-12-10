@@ -10,8 +10,7 @@ let
   nonNix = stdlib.catalog;
   entry = nonNix.entryByName "openspec";
   pin = if entry == null then "2.3.0" else entry.pin;
-  miseKey =
-    if entry == null || entry.mise == null then "npm:@fission-ai/openspec" else entry.mise;
+  miseKey = if entry == null || entry.mise == null then "npm:@fission-ai/openspec" else entry.mise;
   bin = "openspec";
   miseBin = lib.getExe pkgs.mise;
   toolPath = lib.makeBinPath [
@@ -20,13 +19,11 @@ let
     pkgs.coreutils
   ];
   # Resolve the pinned catalog tool through mise (same idea as aletheore).
-  run =
-    args:
-    ''
-      export PATH=${lib.escapeShellArg toolPath}:$PATH
-      export MISE_PIPX_UVX=1
-      exec ${miseBin} exec ${lib.escapeShellArg "${miseKey}@${pin}"} -- ${lib.escapeShellArg bin} ${args}
-    '';
+  run = args: ''
+    export PATH=${lib.escapeShellArg toolPath}:$PATH
+    export MISE_PIPX_UVX=1
+    exec ${miseBin} exec ${lib.escapeShellArg "${miseKey}@${pin}"} -- ${lib.escapeShellArg bin} ${args}
+  '';
 in
 {
   scripts = {
