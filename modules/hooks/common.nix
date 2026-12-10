@@ -20,8 +20,15 @@ let
   hasPkg = name: pkgs ? ${name};
 in
 {
-  # Vendored upstream skills (Vercel skills CLI); not ours to lint or reflow.
-  git-hooks.excludes = [ "^\\.agents/skills/" ];
+  # Vendored upstream skills / agent integration files — not ours to lint or reflow.
+  # .agents/skills: Vercel skills CLI + OpenSpec/Spec Kit copies
+  # .cursor/skills: Spec Kit cursor-agent skills
+  # .opencode: Spec Kit OpenCode commands (kept for migrate)
+  git-hooks.excludes = [
+    "^\\.agents/skills/"
+    "^\\.cursor/skills/"
+    "^\\.opencode/"
+  ];
 
   assertions = lib.flatten [
     (lib.optional (cfg.commitlint.enable && !hasPkg "commitlint") {
