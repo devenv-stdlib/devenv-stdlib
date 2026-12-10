@@ -6,7 +6,7 @@
 
 **Status**: Specced (from ACCEPTED megapack)
 
-**Input**: Library `prd-203` § assert inventory 1,2,4–9; e2e INV-01–INV-10; #225 consumer catalog path.
+**Input**: ACCEPTED #203 assert inventory (items 1,2,4–9); e2e INV-01–INV-10; consumer catalog path (#225).
 
 ## User Scenarios & Testing *(mandatory)*
 

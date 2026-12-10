@@ -1,20 +1,21 @@
 schema: spec-driven
 
 context: |
-  devenv-stdlib 2.0 core-concepts megapack (#203) is ACCEPTED. Sources of truth
-  live in the Project Library (not Wiki until Omer says): prd-203 megapack,
-  prd-215 categories, prd-213 public surface, park-213, meeting-216 stub,
-  meeting-203-e2e-test-plan, meeting-203-open-questions (Q1–Q23 locked).
-  Orthogonal layers: categories ≠ obligations ≠ unused warnings ≠ skills
-  mandate ≠ tool version gates. Fail-closed by default; soft knobs are opt-in.
-  Flake exports lib only. No megapreset named CI or Spec.   Prefer OpenSpec for brownfield deltas; Spec Kit (.specify + specs/) for
-  stricter SDD slices. Living specs map to e2e IDs in meeting-203-e2e-test-plan.
-  Do not Wiki-publish until Omer asks.
+  devenv-stdlib 2.0 core-concepts megapack (#203) is ACCEPTED. Orthogonal
+  layers: categories ≠ obligations ≠ unused warnings ≠ skills mandate ≠ tool
+  version gates. Fail-closed by default; soft knobs are opt-in. Flake exports
+  lib only. No megapreset named CI or Spec. Prefer OpenSpec for brownfield
+  deltas; Spec Kit (.specify + specs/) for stricter SDD slices. Living specs
+  map to e2e IDs (CAT/OBL/SKL/VER/CFG/EXE/CI/INV/X). Published PRDs on the
+  GitHub Wiki are the human-facing product lock; OpenSpec/Spec Kit context and
+  living specs are the agent/engineering implementation view of that lock —
+  keep them aligned, do not paste Wiki prose or decision history into specs.
 
 rules:
   proposal:
     - Cite the locked megapack attrpath / MSG-* id when changing assert or policy behavior
     - State orthogonality impact (categories vs obligations vs skills vs version gates)
+    - Specs state current required behavior only — no decision history, meeting names, or Library paths
   tasks:
     - Keep each change unit one assert family, one overlay form, or one CI schema leaf
     - Pair goldens / BATS with message-catalog strings when adding MSG-*

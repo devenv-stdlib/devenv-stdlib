@@ -84,7 +84,7 @@ Must-pick (empty fails) SHALL be opt-in via `stdlib.categories.mustPick` with sc
 
 ### Requirement: Unused and unrelated warnings
 
-Unused toolchain warnings SHALL honor warn/strict (CAT-13/14). Unrelated participation SHALL warn by default using a path-prefix/tree heuristic (Q16), with global and per-policy opt-out (CAT-15–17). Overlay-only unused SHALL be skipped in v1 (CAT-18).
+Unused toolchain warnings SHALL honor warn/strict (CAT-13/14). Unrelated participation SHALL warn by default using a path-prefix/tree heuristic, with global and per-policy opt-out (CAT-15–17). Overlay-only unused SHALL be skipped in v1 (CAT-18).
 
 #### Scenario: Unused strict fails
 

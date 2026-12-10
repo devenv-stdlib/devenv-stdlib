@@ -8,7 +8,7 @@ Opt-in argv command asserts during load/eval via IFD; default off for tempered c
 
 ### Requirement: Default off
 
-`stdlib.assert.exec.enable` SHALL default to false (or omit). Ambient `CI=true` alone SHALL NOT enable exec. There is no `enableInCI` knob (Q13 / EXE-05 / EXE-13).
+`stdlib.assert.exec.enable` SHALL default to false (or omit). Ambient `CI=true` alone SHALL NOT enable exec. There is no `enableInCI` knob (EXE-05 / EXE-13).
 
 #### Scenario: Idle when no commands
 
@@ -74,7 +74,7 @@ When effective enable is on, a non-zero command exit SHALL fail load with **MSG-
 
 ### Requirement: Argv only and no network in v1
 
-Commands SHALL be argv lists (no shell strings). Missing/empty argv fails with MSG-EXEC-ARGV (EXE-09). v1 SHALL NOT allow network in the exec sandbox (Q14 / EXE-12).
+Commands SHALL be argv lists (no shell strings). Missing/empty argv fails with MSG-EXEC-ARGV (EXE-09). v1 SHALL NOT allow network in the exec sandbox (EXE-12).
 
 #### Scenario: Shell string rejected
 

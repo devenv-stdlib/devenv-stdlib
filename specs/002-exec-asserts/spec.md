@@ -6,7 +6,7 @@
 
 **Status**: Specced (from ACCEPTED megapack)
 
-**Input**: Library `prd-203-core-concepts-megapack.md` § exec asserts; Q13–Q15; MSG-EXEC-*.
+**Input**: ACCEPTED #203 megapack exec asserts; e2e EXE-01–EXE-13; MSG-EXEC-*.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -14,7 +14,7 @@
 
 As a tempered codebase owner, I commit command lists with `enable = false` so clones never exec until CI env or local.nix opts in.
 
-**Why this priority**: Security default locked by Omer.
+**Why this priority**: Fail-closed default for IFD exec.
 
 **Independent Test**: Commands configured, enable false, no `STDLIB_ASSERT_EXEC_ENABLE=1` → warn MSG-EXEC-DISABLED once, no execution.
 
@@ -27,7 +27,7 @@ As a tempered codebase owner, I commit command lists with `enable = false` so cl
 
 As CI, I set `STDLIB_ASSERT_EXEC_ENABLE=1` on trusted jobs so argv checks run without committing `enable = true`.
 
-**Why this priority**: Pattern A locked.
+**Why this priority**: Pattern A (command exists).
 
 **Independent Test**: Env `=1` runs argv; non-zero fails with MSG-EXEC-FAIL.
 
@@ -40,7 +40,7 @@ As CI, I set `STDLIB_ASSERT_EXEC_ENABLE=1` on trusted jobs so argv checks run wi
 
 As a developer, I set `stdlib.assert.exec.enable = true` in gitignored `devenv.local.nix`.
 
-**Why this priority**: Pattern B locked.
+**Why this priority**: Pattern B (exit code / stdout).
 
 **Independent Test**: local.nix enable runs commands; no commit of enable true required.
 

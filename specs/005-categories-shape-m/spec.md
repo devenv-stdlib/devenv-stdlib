@@ -6,7 +6,7 @@
 
 **Status**: Specced (from ACCEPTED megapack)
 
-**Input**: Library `prd-215-categories.md` + `prd-203` § categories; e2e CAT-01–CAT-25; Q16/Q17.
+**Input**: ACCEPTED #203/#215 categories; e2e CAT-01–CAT-25.
 
 ## User Scenarios & Testing *(mandatory)*
 

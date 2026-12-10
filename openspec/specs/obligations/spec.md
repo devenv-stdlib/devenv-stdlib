@@ -33,7 +33,7 @@ Obligations SHALL fail closed until each applicable id is met (`provides` / `pro
 
 ### Requirement: Soft knob precedence
 
-Soft resolution SHALL follow locked precedence: met → per-id `graceUntil` still valid → family `mode` → global `strict` / `graceUntil` → fail (Q1).
+Soft resolution SHALL follow locked precedence: met → per-id `graceUntil` still valid → family `mode` → global `strict` / `graceUntil` → fail.
 
 #### Scenario: Global strict false warns
 
@@ -111,7 +111,7 @@ Public lib SHALL expose `lib.obligations.{ids,all,applicable,status,providers}` 
 
 ### Requirement: Soft open message wrapping
 
-Soft-open messaging SHALL wrap `openMessage` once via locked **MSG-OBLIG-OPEN** (Q5 / OBL-19).
+Soft-open messaging SHALL wrap `openMessage` once via locked **MSG-OBLIG-OPEN** (OBL-19).
 
 #### Scenario: Soft open emits MSG-OBLIG-OPEN once
 

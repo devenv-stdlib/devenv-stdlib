@@ -35,7 +35,7 @@ The guard SHALL restrict framework tree imports to the framework tree and named 
 
 ### Requirement: Orthogonal core concepts
 
-Categories, obligations, unused warnings, skills mandate, and tool version gates SHALL compose without merging concepts (decision 9α).
+Categories, obligations, unused warnings, skills mandate, and tool version gates SHALL compose without merging concepts.
 
 #### Scenario: Overlay does not invent obligation ids
 

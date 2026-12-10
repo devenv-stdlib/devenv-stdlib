@@ -6,7 +6,7 @@
 
 **Status**: Specced (from ACCEPTED megapack)
 
-**Input**: Library `prd-203` § message catalog; e2e §9 coverage matrix.
+**Input**: ACCEPTED #203 message catalog; e2e MSG-* coverage.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -27,7 +27,7 @@ As a framework author, every locked MSG-* with channel error/warn has ≥1 unit/
 
 As a maintainer, changing a locked string updates docs + goldens under `RELEASE_HOLD` as a breaking change.
 
-**Why this priority**: Stability lock.
+**Why this priority**: Stable MSG-* strings for goldens.
 
 **Independent Test**: Process/docs state that string edits are breaking.
 
@@ -37,7 +37,7 @@ As a maintainer, changing a locked string updates docs + goldens under `RELEASE_
 
 ### User Story 3 - Soft wrap uniqueness (Priority: P2)
 
-As a consumer, soft obligations use a single MSG-OBLIG-OPEN wrap (Q5).
+As a consumer, soft obligations use a single MSG-OBLIG-OPEN wrap.
 
 **Why this priority**: No dual narratives.
 

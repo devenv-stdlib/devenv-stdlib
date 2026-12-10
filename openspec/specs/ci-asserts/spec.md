@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Locked CI schema assert contracts (not generators) for GitHub Actions profiles: runs-on, OS/distro/arch via profile metadata, CPU/memory floors, matrix non-empty, and step-effect checks at generate-time (#298–#301 + inventory #6). E2E CI-01–CI-12. Park/soft rows stay parked (Q21).
+Locked CI schema assert contracts (not generators) for GitHub Actions profiles: runs-on, OS/distro/arch via profile metadata, CPU/memory floors, matrix non-empty, and step-effect checks at generate-time (#298–#301 + inventory #6). E2E CI-01–CI-12. Park/soft rows stay parked.
 
 ## Requirements
 
@@ -45,7 +45,7 @@ Assert J3 (#301): CPU / memory floors SHALL be asserted via profile metadata map
 
 ### Requirement: Step effect at generate-time
 
-Asserts S3/S4 (#298): step effect / not-always-skipped checks SHALL run at **generate-time** (Q9). Missing uses+run → MSG-CI-STEP-EMPTY; inert/always-skipped → MSG-CI-STEP-INERT (CI-08–10).
+Asserts S3/S4 (#298): step effect / not-always-skipped checks SHALL run at **generate-time**. Missing uses+run → MSG-CI-STEP-EMPTY; inert/always-skipped → MSG-CI-STEP-INERT (CI-08–10).
 
 #### Scenario: Step missing uses and run
 
@@ -59,7 +59,7 @@ Asserts S3/S4 (#298): step effect / not-always-skipped checks SHALL run at **gen
 
 ### Requirement: Parked soft rows stay parked
 
-Park/soft catalog rows (J4–J10, M2–M3 soft, S1–S2/S5–S8, P1–P3, G1–G3) SHALL remain parked unless product explicitly unparks them (Q21 / CI-12).
+Park/soft catalog rows (J4–J10, M2–M3 soft, S1–S2/S5–S8, P1–P3, G1–G3) SHALL remain parked unless product explicitly unparks them (CI-12).
 
 #### Scenario: Parked row not enforced by default
 

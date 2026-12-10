@@ -78,7 +78,7 @@ Inventory/loader asserts SHALL keep locked in-tree texts where noted (MSG-DEP) a
 
 ### Requirement: Soft obligation wrap once
 
-MSG-OBLIG-OPEN SHALL wrap `openMessage` / open ids once on soft paths (Q5) — no second wording.
+MSG-OBLIG-OPEN SHALL wrap `openMessage` / open ids once on soft paths — no second wording.
 
 #### Scenario: Soft open single wrap
 

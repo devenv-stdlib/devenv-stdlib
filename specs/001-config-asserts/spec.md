@@ -6,7 +6,7 @@
 
 **Status**: Specced (from ACCEPTED megapack)
 
-**Input**: Library `prd-203-core-concepts-megapack.md` § config asserts (#305); Q10–Q12, Q15.
+**Input**: ACCEPTED #203 megapack config asserts; e2e CFG-01–CFG-16.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -27,7 +27,7 @@ As a pin consumer, I list a TOML path under `stdlib.assert.config` with `expect`
 
 As a consumer, I assert YAML via yq-go IFD and HCL via hcl2json without inventing Nix builtins.
 
-**Why this priority**: Locked Q10/Q12; blocks incorrect pure-Nix YAML defaults.
+**Why this priority**: Blocks incorrect pure-Nix YAML defaults.
 
 **Independent Test**: Fixtures for yaml/hcl expect mismatch fail through converter path.
 
@@ -40,7 +40,7 @@ As a consumer, I assert YAML via yq-go IFD and HCL via hcl2json without inventin
 
 As a consumer, I assert nginx-like files with stock Augeas lenses rooted at `$DEVENV_ROOT`, never host `/`.
 
-**Why this priority**: Security/tempered lock from Omer.
+**Why this priority**: Tempered security default for config loaders.
 
 **Independent Test**: Goldens prove `-r` / `AUGEAS_ROOT` = project root; no devenv Augeas module exists.
 

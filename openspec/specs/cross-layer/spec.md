@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Orthogonal composition of categories, obligations, skills mandate, version gates, and config/exec asserts — failures and warns stay separate and do not merge concepts (decision 9α; e2e X-01–X-05).
+Orthogonal composition of categories, obligations, skills mandate, version gates, and config/exec asserts — failures and warns stay separate and do not merge concepts (e2e X-01–X-05).
 
 ## Requirements
 

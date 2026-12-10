@@ -6,7 +6,7 @@
 
 **Status**: Specced (version gates locked; leaf shape deferred)
 
-**Input**: Library `prd-203` § tool version gates; `meeting-216-tool-version-gates-stub.md`; Q6/Q7/Q8.
+**Input**: ACCEPTED #203 megapack tool version gates; e2e VER-01–VER-08.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -14,7 +14,7 @@
 
 As a tool author, I declare `minVersion` on a leaf so enable fails when the installed pin package is too old.
 
-**Why this priority**: Locked inventory #4.
+**Why this priority**: Inventory item #4.
 
 **Independent Test**: Fixture tool with minVersion above installed pin fails enable; equal/higher passes.
 
@@ -27,7 +27,7 @@ As a tool author, I declare `minVersion` on a leaf so enable fails when the inst
 
 As a framework author, I use `lib.tool.version.*` to compose checks into `available` without a category-node version DSL.
 
-**Why this priority**: Compose with #215 available.
+**Why this priority**: Composes with categories without merging.
 
 **Independent Test**: Helper unit tests for satisfies/assertMin.
 
@@ -39,7 +39,7 @@ As a framework author, I use `lib.tool.version.*` to compose checks into `availa
 
 As product owner, broader mkTool/leaf shape (#3) stays under #216 body — not inventory-locked.
 
-**Why this priority**: Q8 park.
+**Why this priority**: Broader leaf shape stays out of this slice.
 
 **Independent Test**: Specs/docs explicitly exclude #3 from inventory lock.
 

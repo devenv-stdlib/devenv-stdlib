@@ -6,7 +6,7 @@
 
 **Status**: Specced (from ACCEPTED megapack)
 
-**Input**: Library `prd-203` § obligations; `park-213`; e2e OBL-01–OBL-19; Q1–Q3/Q5.
+**Input**: ACCEPTED #203 megapack obligations / soft knobs; e2e OBL-01–OBL-19.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -14,7 +14,7 @@
 
 As a pin consumer, open obligations fail until `provides` / `providedBy` / `waiver` meet them under default strict.
 
-**Why this priority**: Baseline #213 contract.
+**Why this priority**: Baseline obligations contract.
 
 **Independent Test**: Open id fails; each met path passes.
 
@@ -27,7 +27,7 @@ As a pin consumer, open obligations fail until `provides` / `providedBy` / `waiv
 
 As a consumer, I soften via family mode / graceUntil / global strict following locked precedence.
 
-**Why this priority**: Q1 lock.
+**Why this priority**: Soft resolution precedence.
 
 **Independent Test**: Matrix of family warn/off/strict under global soft; per-id future grace beats family strict; past grace falls through.
 
@@ -40,7 +40,7 @@ As a consumer, I soften via family mode / graceUntil / global strict following l
 
 As a consumer, `load.obligations` appends ids; pin id clash fails MSG-LOAD-OBLIG.
 
-**Why this priority**: Q2 attrpath lock.
+**Why this priority**: Soft knobs use locked attrpaths.
 
 **Independent Test**: New id registers; duplicate pin id fails load.
 
@@ -52,7 +52,7 @@ As a consumer, `load.obligations` appends ids; pin id clash fails MSG-LOAD-OBLIG
 ### Edge Cases
 
 - Invalid graceUntil non-date rejected
-- Soft wrap once (Q5)
+- Soft wrap once
 - Met beats grace
 
 ## Requirements *(mandatory)*
@@ -71,4 +71,4 @@ As a consumer, `load.obligations` appends ids; pin id clash fails MSG-LOAD-OBLIG
 ### Measurable Outcomes
 
 - OBL-01–OBL-19 covered by goldens or tracked IDs.
-- Soft string single-wording golden for Q5.
+- Soft string single-wording golden.

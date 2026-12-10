@@ -28,7 +28,7 @@ User-visible assert/policy strings use locked **MSG-*** ids suitable for goldens
 
 ### VII. Test what you lock
 
-Locked inventory, CI schema rows, and attrpaths get unit/BATS/goldens. E2E variation plan lives in Library `meeting-203-e2e-test-plan.md`. Wiki publish waits for Omer.
+Locked inventory, CI schema rows, and attrpaths get unit/BATS/goldens. Living specs map to e2e variation IDs (CAT/OBL/SKL/VER/CFG/EXE/CI/INV/X).
 
 ## Additional Constraints
 
@@ -37,10 +37,11 @@ Locked inventory, CI schema rows, and attrpaths get unit/BATS/goldens. E2E varia
 - No secrets in the Nix store. `devenv.local.nix` / `home.local.nix` stay gitignored for local overrides.
 - Augeas config asserts: nixpkgs package/bindings only; always `AUGEAS_ROOT`/`-r` = project root; stock lenses only.
 - Config asserts prefer parsers; exec asserts are tempered default-off IFD with argv only and no network in v1.
+- Specs and constitution state current required behavior only — no decision history, meeting names, or unpublished Library paths.
 
 ## Development Workflow
 
-1. Lock product in Library PRDs / megapack (Wiki only when Omer says).
+1. Treat published Wiki PRDs as the human-facing product lock; keep OpenSpec/Spec Kit specs aligned with that lock.
 2. Capture living behavior in `openspec/specs/` (OpenSpec) and/or Spec Kit `specs/` for SDD slices.
 3. Implement in focused stacked PRs (infrastructure → wiring → call-site).
 4. Update `docs/content/` in the same session as user-facing behavior.
@@ -48,6 +49,6 @@ Locked inventory, CI schema rows, and attrpaths get unit/BATS/goldens. E2E varia
 
 ## Governance
 
-This constitution guides Spec Kit SDD work and complements OpenSpec living specs. Product locks in ACCEPTED megapack PRDs supersede speculative drafts. Amendments require an explicit product decision (Omer) and matching Library/docs updates.
+This constitution guides Spec Kit SDD work and complements OpenSpec living specs. ACCEPTED megapack product locks supersede speculative drafts. Amendments require matching Wiki (when published) and `docs/content/` updates.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11
+**Version**: 1.0.1 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11

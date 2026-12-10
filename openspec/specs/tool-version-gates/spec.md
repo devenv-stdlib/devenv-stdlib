@@ -8,7 +8,7 @@ Fail-closed tool `minVersion` gates comparing declared minimums to the pin-packa
 
 ### Requirement: minVersion fail-closed only
 
-When a tool leaf declares `minVersion`, enable-time comparison against the installed pin package version SHALL fail closed on mismatch with MSG-MINVER. v1 SHALL NOT offer a warn-only soft knob for minVersion (Q6 / VER-02/04). Tools without `minVersion` SHALL not be gated (VER-03).
+When a tool leaf declares `minVersion`, enable-time comparison against the installed pin package version SHALL fail closed on mismatch with MSG-MINVER. v1 SHALL NOT offer a warn-only soft knob for minVersion (VER-02/04). Tools without `minVersion` SHALL not be gated (VER-03).
 
 #### Scenario: Installed version at or above minVersion
 
@@ -64,7 +64,7 @@ Tool `dependsOn` SHALL fail closed when unmet using locked MSG-DEP text (VER-07/
 
 ### Requirement: Leaf shape deferred
 
-Broader `mkTool` / install kinds / leaf declaration shape (inventory #3) SHALL remain owned by #216 body and SHALL NOT be treated as locked inventory in this megapack (Q8).
+Broader `mkTool` / install kinds / leaf declaration shape (inventory #3) SHALL remain owned by #216 body and SHALL NOT be treated as locked inventory in this megapack.
 
 #### Scenario: Inventory lock excludes leaf shape
 

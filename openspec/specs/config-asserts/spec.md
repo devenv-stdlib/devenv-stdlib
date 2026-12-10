@@ -32,7 +32,7 @@ JSON and TOML config asserts SHALL use Nix-native `fromJSON` / `fromTOML` after 
 
 ### Requirement: YAML via yq-go IFD
 
-YAML config asserts SHALL convert via IFD `yq-go` → JSON → `fromJSON` (Q10 / CFG-06/07). Pure-Nix YAML is not the default.
+YAML config asserts SHALL convert via IFD `yq-go` → JSON → `fromJSON` (CFG-06/07). Pure-Nix YAML is not the default.
 
 #### Scenario: YAML assert uses yq-go path
 
@@ -46,7 +46,7 @@ YAML config asserts SHALL convert via IFD `yq-go` → JSON → `fromJSON` (Q10 /
 
 ### Requirement: HCL via hcl2json
 
-HCL/Terraform config asserts SHALL convert via `hcl2json` → JSON → config assert (Q12 / CFG-08).
+HCL/Terraform config asserts SHALL convert via `hcl2json` → JSON → config assert (CFG-08).
 
 #### Scenario: HCL expect uses hcl2json
 
@@ -73,7 +73,7 @@ Augeas asserts SHALL use nixpkgs `augeas`/`augtool` and/or nixpkgs bindings only
 
 ### Requirement: Augeas root is project root
 
-Every Augeas invocation SHALL set root to `$DEVENV_ROOT` / project root (`augtool -r` and/or `AUGEAS_ROOT`). Default host root `/` is forbidden (MSG-CFG-AUGEAS-ROOT). Stock lens names only (Q11); custom `.lns` files deferred/rejected (CFG-11–15).
+Every Augeas invocation SHALL set root to `$DEVENV_ROOT` / project root (`augtool -r` and/or `AUGEAS_ROOT`). Default host root `/` is forbidden (MSG-CFG-AUGEAS-ROOT). Stock lens names only; custom `.lns` files deferred/rejected (CFG-11–15).
 
 #### Scenario: Stock lens pass
 

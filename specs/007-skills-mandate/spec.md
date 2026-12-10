@@ -6,7 +6,7 @@
 
 **Status**: Specced (from ACCEPTED megapack)
 
-**Input**: Library `prd-203` § skills; park-213; e2e SKL-01–SKL-10; Q4.
+**Input**: ACCEPTED #203 megapack skills mandate; e2e SKL-01–SKL-10.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -27,7 +27,7 @@ As a repo owner, I list skills under `stdlib.skills.require` so missing dirs fai
 
 As a repo owner, I mandate pack folders under skills root or escaped paths; presence only, not skills-lock.
 
-**Why this priority**: Q4 lock.
+**Why this priority**: Pack path and require list contract.
 
 **Independent Test**: Pack present/missing; path escape; lock drift still passes mandate.
 
@@ -40,7 +40,7 @@ As a repo owner, I mandate pack folders under skills root or escaped paths; pres
 
 As a consumer, skills failures do not invent category/obligation noise.
 
-**Why this priority**: Decision 9α.
+**Why this priority**: Orthogonal to categories and obligations.
 
 **Independent Test**: Skills fail with categories OK → MSG-SKILL-* only.
 
