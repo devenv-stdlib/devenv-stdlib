@@ -40,9 +40,20 @@ lib.fix (self: {
     messages = import ./assert/messages.nix { inherit lib; };
   };
 
-  inherit categories;
-  categoryPolicy = import ./category-policy.nix { inherit lib; };
-  categoryWarnings = import ./category-warnings.nix { inherit lib; };
+  # Category tree (tree, paths, resolve, …) plus `policy` and `warnings`.
+  # Replaces the flat lib.categoryPolicy / lib.categoryWarnings (2.0).
+  # Warnings walk helpers are private; stdlib/devenv.nix imports
+  # category-warnings.nix directly.
+  categories = categories // {
+    policy = import ./category-policy.nix { inherit lib; };
+    warnings = removeAttrs (import ./category-warnings.nix { inherit lib; }) [
+      "categoryHasPrefix"
+      "pathHasPrefix"
+      "siblingsOf"
+      "unusedPaths"
+      "unusedWarnings"
+    ];
+  };
   # Flat lists of devenv languages.* / services.* ids (category scaffold source).
   devenvSupported = import ./devenv-supported.nix;
   harness = import ./harness.nix { inherit lib categories; };

@@ -1,7 +1,7 @@
 # Unused-category warnings for language and service category trees.
 #
 # When a category's toolchain is available (languages.<id>.enable /
-# services.<id>.enable or categoryPolicies override) but nothing uses it —
+# services.<id>.enable or categories.policies override) but nothing uses it —
 # no enabled tool under that category prefix and no applied preset under the
 # matching attrpath — emit a user-facing warning string.
 #
@@ -15,8 +15,8 @@
 # (javascript-or-typescript) counts for lang.typescript.linters too — e.g. the
 # docs site enables TypeScript only and is formatted by shared Prettier.
 #
-# Opt out with stdlib.categoryWarnings.enable = false.
-# Optional tool inventory: stdlib.categoryWarnings.toolIndex
+# Opt out with stdlib.categories.warnings.enable = false.
+# Optional tool inventory: stdlib.categories.warnings.toolIndex
 #   ([ { name, category, enable } ]) so enabled tools count as usage.
 { lib }:
 let
@@ -123,13 +123,13 @@ let
   optionsModule =
     { lib, ... }:
     {
-      options.stdlib.categoryWarnings = {
+      options.stdlib.categories.warnings = {
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
           description = ''
             When true, warn about language/service categories that are
-            available (languages.* / services.* / categoryPolicies) but have
+            available (languages.* / services.* / categories.policies) but have
             no enabled tool and no applied preset underneath. Shared any-of
             groups (javascript-or-typescript) count sibling lint/tool usage.
           '';
@@ -166,12 +166,12 @@ let
     let
       args = {
         inherit config;
-        tools = config.stdlib.categoryWarnings.toolIndex;
+        tools = config.stdlib.categories.warnings.toolIndex;
         presets = config.presets or { };
       };
     in
     {
-      config = lib.mkIf config.stdlib.categoryWarnings.enable {
+      config = lib.mkIf config.stdlib.categories.warnings.enable {
         warnings = unusedWarnings args;
       };
     };

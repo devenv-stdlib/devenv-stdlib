@@ -227,18 +227,6 @@ let
   toolRefs = collectTools "" tree;
   toolNames = map (ref: ref.tool) toolRefs;
   duplicateTools = lib.unique (lib.filter (name: lib.count (x: x == name) toolNames > 1) toolNames);
-
-  cardinalityViolation =
-    node: enabled:
-    let
-      nEnabled = builtins.length enabled;
-    in
-    if node.cardinality == "exactly-one" && nEnabled != 1 then
-      "exactly-one node requires one enabled tool (got ${toString nEnabled})"
-    else if node.cardinality == "zero-or-one" && nEnabled > 1 then
-      "zero-or-one node allows at most one enabled tool (got ${toString nEnabled})"
-    else
-      null;
 in
 assert lib.assertMsg (
   duplicateTools == [ ]
@@ -249,7 +237,6 @@ assert lib.assertMsg (
     tree
     paths
     resolve
-    cardinalityViolation
     supported
     ;
 }

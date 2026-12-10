@@ -609,10 +609,10 @@ let
     let
       toolsCfg = if options ? tools then config.tools else { };
       unusedCategories =
-        if config.stdlib.categoryWarnings.enable or true then
+        if config.stdlib.categories.warnings.enable or true then
           categoryWarnings.unusedPaths {
             inherit config;
-            tools = config.stdlib.categoryWarnings.toolIndex or [ ];
+            tools = config.stdlib.categories.warnings.toolIndex or [ ];
             presets = config.presets or { };
           }
         else
