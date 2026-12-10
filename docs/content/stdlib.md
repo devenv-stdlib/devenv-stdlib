@@ -57,7 +57,7 @@ The loader hands the published attrset to what it loads, as an argument named `s
 { stdlib, tools, ... }:
 {
   path = [ "acme" "type" "pyright" ];
-  when = stdlib.categoryPolicy.policies.python.available;
+  when = stdlib.categories.policy.policies.python.available;
   tools = [ tools.python.lint.pyright ];
 }
 ```
@@ -130,9 +130,9 @@ Profilers are not one flat node. `profilers.cpu` and `profilers.memory` are sepa
 
 ## Category policies
 
-`stdlib/category-policy.nix` (exported as `stdlib.categoryPolicy`) declares **category-wide** prerequisites once per namespaced language or service category. Enabling any preset under `<lang>.*` or tool under `lang.<lang>.*` requires that category’s toolchain to be available — leaves do not copy the same `when` / `requires` clause. Service categories use the same pattern with policy id `services.<id>` against `services.<id>.enable`.
+`stdlib/category-policy.nix` (exported as `stdlib.categories.policy`) declares **category-wide** prerequisites once per namespaced language or service category. Enabling any preset under `<lang>.*` or tool under `lang.<lang>.*` requires that category’s toolchain to be available — leaves do not copy the same `when` / `requires` clause. Service categories use the same pattern with policy id `services.<id>` against `services.<id>.enable`.
 
-**Wired languages and services:** every devenv `languages.*` / `services.*` id from `stdlib/devenv-supported.nix` (cachix/devenv v2.4.0 modules) has a `lang.<id>` (with `linters` child) or `services.<id>` node and a matching policy. A language is available when `languages.<id>.enable` is true **or** `stdlib.categoryPolicies.<id>.available = true`. A service is available when `services.<id>.enable` is true **or** `stdlib.categoryPolicies."services.<id>".available = true`. Descendants inherit. Leaf-specific `requires` (for example `typescript.bundler`) stay on the leaf.
+**Wired languages and services:** every devenv `languages.*` / `services.*` id from `stdlib/devenv-supported.nix` (cachix/devenv v2.4.0 modules) has a `lang.<id>` (with `linters` child) or `services.<id>` node and a matching policy. A language is available when `languages.<id>.enable` is true **or** `stdlib.categories.policies.<id>.available = true`. A service is available when `services.<id>.enable` is true **or** `stdlib.categories.policies."services.<id>".available = true`. Descendants inherit. Leaf-specific `requires` (for example `typescript.bundler`) stay on the leaf.
 
 Empty directory scaffolds live under `tools/lang/<id>/`, `presets/<id>/`, and `presets/services/<id>/` (README markers only; loaders skip `_*.nix` and non-`.nix` files). Framework tool leaves exist only for languages that already ship presets (python, rust, go, javascript, typescript, …).
 
@@ -147,17 +147,17 @@ To add another language after a devenv bump: append the id to `stdlib/devenv-sup
 
 ## Unused category warnings
 
-`stdlib/category-warnings.nix` (exported as `stdlib.categoryWarnings`) warns when a language or service category is **available** but **unused**: no enabled tool under that category prefix and no applied preset under the matching attrpath.
+`stdlib/category-warnings.nix` (exported as `stdlib.categories.warnings`) warns when a language or service category is **available** but **unused**: no enabled tool under that category prefix and no applied preset under the matching attrpath.
 
 | Category path | Preset attrpath | Availability |
 | --- | --- | --- |
-| `lang.<id>` | `<id>.*` | `languages.<id>.enable` or `categoryPolicies.<id>.available` |
+| `lang.<id>` | `<id>.*` | `languages.<id>.enable` or `categories.policies.<id>.available` |
 | `lang.<id>.linters` | `<id>.lint.*` | same as `lang.<id>` |
-| `services.<id>` | `services.<id>.*` | `services.<id>.enable` or `categoryPolicies."services.<id>".available` |
+| `services.<id>` | `services.<id>.*` | `services.<id>.enable` or `categories.policies."services.<id>".available` |
 
-**Shared any-of groups:** languages in `categoryPolicy.anyOfLanguageGroups` (today `javascript` and `typescript`) share usage. An applied preset or enabled tool under one language also counts for the other, for both `lang.<id>` and `lang.<id>.linters`. For example, the docs site enables only TypeScript and is formatted by `javascript.lint.prettier`, so `lang.typescript.linters` is not reported as unused.
+**Shared any-of groups:** languages in `stdlib.categories.policy.anyOfLanguageGroups` (today `javascript` and `typescript`) share usage. An applied preset or enabled tool under one language also counts for the other, for both `lang.<id>` and `lang.<id>.linters`. For example, the docs site enables only TypeScript and is formatted by `javascript.lint.prettier`, so `lang.typescript.linters` is not reported as unused.
 
-Warnings go through module `warnings`, `stdlib.log.warn'` during the status inventory, and the report section **Unused available categories**. Opt out with `stdlib.categoryWarnings.enable = false`. Optional tool inventory: `stdlib.categoryWarnings.toolIndex` (`[ { name, category, enable } ]`) so enabled tools count as usage.
+Warnings go through module `warnings`, `stdlib.log.warn'` during the status inventory, and the report section **Unused available categories**. Opt out with `stdlib.categories.warnings.enable = false`. Optional tool inventory: `stdlib.categories.warnings.toolIndex` (`[ { name, category, enable } ]`) so enabled tools count as usage.
 
 ## Coding harnesses
 
