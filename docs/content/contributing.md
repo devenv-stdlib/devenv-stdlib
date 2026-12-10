@@ -147,7 +147,7 @@ The hook reads Nix files. It does not look inside shell scripts.
 
 ## Product requirements (Wiki)
 
-Locked PRDs live on the [GitHub Wiki](https://github.com/devenv-stdlib/devenv-stdlib/wiki), not in this docs site. Publish after decisions lock; Library `docs/prd-*.md` in the Project store is the source of truth.
+Locked PRDs live on the [GitHub Wiki](https://github.com/devenv-stdlib/devenv-stdlib/wiki), not in this docs site. The Wiki is the **human-facing product lock**. [OpenSpec](#openspec) living specs (`openspec/specs/`) and [Spec Kit](#speckit) feature specs (`specs/` + `.specify/memory/constitution.md`) are the **agent/engineering implementation view** of that same lock — requirements and e2e IDs for implementers, not a second PRD archive. Keep them aligned; do not paste Wiki prose or decision history into OpenSpec/Spec Kit context.
 
 | Issue | Wiki page |
 | --- | --- |

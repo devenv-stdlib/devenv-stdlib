@@ -43,6 +43,8 @@ Shared Spec Kit baseline uses `--integration none`. Constitution: `.specify/memo
 - `005-categories-shape-m` · `006-obligations-soft-knobs` · `007-skills-mandate`
 - `008-assert-inventory-loader` · `009-message-catalog`
 
+Like OpenSpec, Spec Kit holds the **implementation view** of published [Wiki](https://github.com/devenv-stdlib/devenv-stdlib/wiki) product locks (constitution + feature specs + e2e IDs). Keep them aligned; no decision history in the constitution or `specs/*/spec.md`.
+
 ## Layout after init
 
 ```text

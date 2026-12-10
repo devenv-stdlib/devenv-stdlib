@@ -36,6 +36,8 @@ devenv tasks run openspec:validate   # openspec validate --all
 
 Committed under `openspec/specs/` from the ACCEPTED #203 megapack (aligned to e2e OBL/SKL/CAT/VER/CFG/EXE/CI/INV/X rows): categories, obligations, skills-mandate, tool-version-gates, assert-inventory, ci-asserts, config-asserts, exec-asserts, message-catalog, consumer-entrypoints, public-surface, cross-layer.
 
+`openspec/config.yaml` `context` and living specs state **current required behavior** only. Published [Wiki PRDs](https://github.com/devenv-stdlib/devenv-stdlib/wiki) are the human-facing product lock; OpenSpec is the agent/engineering view of that lock. Do not paste Wiki pages, meeting notes, or decision history into `context` or specs.
+
 ## Layout after init
 
 ```text
