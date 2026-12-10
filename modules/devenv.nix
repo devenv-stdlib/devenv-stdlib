@@ -16,7 +16,7 @@ in
     # First-class linters.* (treefmt + residual prek). Parallel to languages.*.
     ./linters
     ./hooks/common.nix
-    # Local mkTool leaves under tools/lang/... plus thin presets under
+    # Tool declarations under tools/lang/... plus thin presets under
     # presets/<lang>/<category>/ (attrpaths like python.lint.ruff). Applied
     # below via stdlib.devenv.load. No empty compat shims for the old
     # modules/hooks or modules/ides paths — pre-release, nothing public to

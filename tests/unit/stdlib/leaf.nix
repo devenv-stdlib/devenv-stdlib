@@ -43,6 +43,52 @@ in
     ];
   };
 
+  testLeafUnknownFieldHints = {
+    expr =
+      leaf.unknownFieldHints
+        [
+          "name"
+          "install"
+          "project"
+        ]
+        [
+          "name"
+          "instal"
+          "projects"
+          "bogus"
+        ];
+    expected = [
+      "instal (did you mean install?)"
+      "projects (did you mean project?)"
+      "bogus"
+    ];
+  };
+
+  testLeafCheckFields = {
+    expr =
+      let
+        check = leaf.checkFields {
+          what = "tool";
+          file = "demo.nix";
+          known = [ "name" ];
+        };
+      in
+      {
+        ok = check { name = "demo"; };
+        bad =
+          (builtins.tryEval (check {
+            name = "demo";
+            extra = true;
+          })).success;
+      };
+    expected = {
+      ok = {
+        name = "demo";
+      };
+      bad = false;
+    };
+  };
+
   testLeafCallPlainLambdaGetsEverything = {
     expr = builtins.attrNames (leaf.call (args: args) always extra);
     expected = [

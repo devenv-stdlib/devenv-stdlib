@@ -1,16 +1,20 @@
-# mkTool — public tool constructor.
+# Tool declarations: the schema, its validation, and the devenv module the
+# loader builds from one.
 #
-# One API for every tool. A tool file is a devenv module: its `project`
-# payload is devenv config applied when tools.<leaf>.enable is set. Inclusion
-# uses nested attrpath refs (tools.python.lint.pyright), same idea as presets.
+# A tool file returns a declaration: an attrset, or a function of `lib` and
+# `stdlib` that returns one. Its `project` payload is devenv config applied
+# when tools.<leaf>.enable is set. Inclusion uses nested attrpath refs
+# (tools.python.lint.pyright), same idea as presets.
 #
-# Call a tool file with `__stdlibMeta = true` to read the declaration without
-# evaluating the module body.
-#
-# Categories and the loader live on stdlib/default.nix; this file is the
-# tool schema.
-{ lib }:
+# Categories and the loader live on stdlib/default.nix.
+{
+  lib,
+  # The published attrset, handed to tool files that name `stdlib`.
+  # stdlib/default.nix passes itself.
+  stdlib ? import ./default.nix { inherit lib; },
+}:
 let
+  leafLib = import ./leaf.nix { inherit lib; };
   categories = import ./categories.nix { inherit lib; };
   categoryPolicy = import ./category-policy.nix { inherit lib; };
   tasksLib = import ./tasks.nix { inherit lib; };
@@ -33,6 +37,25 @@ let
     # No pin to bump; hook or project config only.
     "none"
   ];
+
+  # Fields a tool file may declare. Anything else is an error.
+  declarationFields = [
+    "name"
+    "category"
+    "description"
+    "install"
+    "upgrade"
+    "project"
+    "tasks"
+    "dependsOn"
+    "defaultEnable"
+    "categoryPolicy"
+    "options"
+    "imports"
+  ];
+
+  # Arguments a tool file may name.
+  leafArgs = { inherit lib stdlib; };
 
   require = cond: message: if cond then true else throw message;
 
@@ -142,7 +165,7 @@ let
       )
       "mkTool ${name}: install.kind = vscode-extension requires install.publisher and install.extension";
     # Non-nixpkgs binary: tool owns the recipe via install.package (pkgs → drv).
-    # Prefer binaryLeaf + stdlib/binary.nix builders over ad-hoc stdlib package modules.
+    # Prefer the stdlib/binary.nix builders over ad-hoc stdlib package modules.
     assert require (
       kind != "binary" || (install ? package && builtins.isFunction install.package)
     ) "mkTool ${name}: install.kind = binary requires install.package (a pkgs → derivation function)";
@@ -157,6 +180,7 @@ let
         path
         ;
       categoryNode = node;
+      defaultEnable = spec.defaultEnable or false;
       dependsOn = spec.dependsOn or [ ];
       # Declared devenv task leaves (unqualified). Empty means none.
       # Attrset or moduleArgs → attrset; lowered as "<name>:<leaf>".
@@ -167,8 +191,10 @@ let
     checked:
     lib.mkOption {
       type = lib.types.bool;
-      default = checked.defaultEnable or false;
-      description = "Enable the ${checked.name} tool (${checked.category}).";
+      default = checked.defaultEnable;
+      description =
+        "Enable the ${checked.name} tool (${checked.category})"
+        + (if checked ? description then ": ${checked.description}" else ".");
     };
 
   # Argument for categoryPolicy.toolAssertions from a tool spec/meta.
@@ -238,9 +264,55 @@ let
       );
     };
 
-  # Nix package leaf: install.kind = nix, package is pkgs.<attr>.
-  # Enabling the tool adds the package to the devenv shell. A `project`
-  # payload from the caller replaces that default.
+  # What a declaration gets from install.kind when it leaves a field out.
+  # nix and binary tools add their package to the devenv shell unless the
+  # declaration brings its own `project`.
+  withKindDefaults =
+    decl:
+    let
+      kind = (decl.install or { }).kind or null;
+    in
+    if kind == "nix" then
+      {
+        upgrade = "flake";
+        project =
+          { pkgs, ... }:
+          {
+            packages = [ pkgs.${decl.install.attr} ];
+          };
+      }
+      // decl
+    else if kind == "binary" then
+      {
+        upgrade = "self";
+        project =
+          { pkgs, ... }:
+          {
+            packages = [ (decl.install.package pkgs) ];
+          };
+      }
+      // decl
+    else if kind == "project" then
+      { upgrade = "none"; } // decl
+    else
+      decl;
+
+  # The checked spec for one declaration. `file` names it in error messages.
+  fromDeclaration = file: decl: {
+    inherit file;
+    spec = meta (
+      withKindDefaults (
+        leafLib.checkFields {
+          what = "tool";
+          inherit file;
+          known = declarationFields;
+        } decl
+      )
+    );
+  };
+
+  # Temporary helpers for tool files still written as devenv modules. The
+  # conversion rung removes them once every framework leaf is a declaration.
   nixLeaf =
     args: spec:
     let
@@ -267,10 +339,6 @@ let
     in
     if args.__stdlibMeta or false then meta base else applyLocal args base;
 
-  # Non-nixpkgs binary leaf: install.kind = binary, install.package = pkgs → drv.
-  # Builders live in stdlib/binary.nix; the tool file supplies pins/hashes.
-  # Enabling the tool adds the package to the devenv shell. A `project`
-  # payload from the caller replaces that default.
   binaryLeaf =
     args: spec:
     let
@@ -299,33 +367,70 @@ let
     in
     if args.__stdlibMeta or false then meta base else applyLocal args base;
 
-  # Read tool declarations without evaluating the devenv module bodies.
-  specs =
-    files:
+  # Read one tool file without evaluating any devenv module. Module-shaped
+  # files stay loadable here so the schema can land before the conversion rung.
+  readLeaf =
+    file:
     let
-      discovered = map (file: {
+      raw = import file;
+      named = if builtins.isFunction raw then builtins.functionArgs raw else { };
+      decl = if builtins.isFunction raw then leafLib.call raw { } leafArgs else raw;
+    in
+    if named ? config || named ? pkgs || named ? options then
+      {
         inherit file;
+        legacyModule = true;
         spec = import file {
           inherit lib;
-          # Tool files name pkgs and config in their signature. The meta
-          # probe never reads these.
           pkgs = { };
           config = { };
           __stdlibMeta = true;
         };
-      }) files;
+      }
+    else if !(builtins.isAttrs decl) then
+      throw "tool ${toString file}: expected a declaration (an attrset), got ${builtins.typeOf decl}"
+    else
+      fromDeclaration file decl // { legacyModule = false; };
+
+  # Read tool declarations without evaluating any devenv module.
+  specs =
+    files:
+    let
+      discovered = map readLeaf files;
       names = map (d: d.spec.name) discovered;
       dupes = lib.unique (lib.filter (n: lib.count (x: x == n) names > 1) names);
     in
     if dupes != [ ] then throw "mkTool: duplicate tool name(s): ${toString dupes}" else discovered;
+
+  # devenv module for one discovered tool. A legacy module-shaped file is the
+  # module itself; a declaration is lowered here. `_file` makes the module
+  # system report the tool file as the source of its definitions.
+  moduleOf =
+    d:
+    if d.legacyModule or false then
+      d.file
+    else
+      {
+        config,
+        pkgs,
+        options,
+        ...
+      }@moduleArgs:
+      applyLocal (leafArgs // moduleArgs // { inherit config pkgs options; }) d.spec
+      // {
+        _file = toString d.file;
+      };
 in
 {
   inherit
     meta
     applyLocal
+    declarationFields
+    fromDeclaration
+    specs
+    moduleOf
     nixLeaf
     binaryLeaf
-    specs
     installKinds
     upgradeKinds
     policyArgOf

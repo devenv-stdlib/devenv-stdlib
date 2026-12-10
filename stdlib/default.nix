@@ -47,8 +47,28 @@ lib.fix (self: {
   # linters.* via modules/linters — parallel to languages.*.
   linters = import ./linters.nix { inherit lib; };
 
-  # Public tool constructor (stdlib/tool.nix).
-  mkTool = import ./tool.nix { inherit lib; };
+  # Tool declarations (stdlib/tool.nix): the schema, and what reads it.
+  mkTool = {
+    inherit
+      (import ./tool.nix {
+        inherit lib;
+        stdlib = self;
+      })
+      meta
+      applyLocal
+      specs
+      installKinds
+      upgradeKinds
+      policyArgOf
+      normalizePath
+      pathString
+      pathFromCategory
+      mkRef
+      refsFromPaths
+      refsFromSpecs
+      tasks
+      ;
+  };
   # Non-nixpkgs release fetch helpers for install.kind = binary.
   binary = import ./binary.nix { inherit lib; };
   # Tool-declared devenv tasks + preset export/compose helpers.

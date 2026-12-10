@@ -1,15 +1,5 @@
 # Fixture exemplar: services.postgres.enable → packages.
-{ lib, ... }:
-let
-  toolLib = (import ../../lib.nix { inherit lib; }).tool;
-  tools = toolLib.refsFromPaths [
-    [
-      "data"
-      "usql"
-    ]
-  ];
-in
-{
+_: {
   path = [
     "fixtures"
     "mock-postgres"
@@ -17,7 +7,6 @@ in
   description = "Mock postgres exemplar preset.";
   categoryPolicy = false;
   when = cfg: ((cfg.services or { }).postgres or { }).enable or false;
-  tools = [ tools.data.usql ];
   project =
     { pkgs, ... }:
     {
