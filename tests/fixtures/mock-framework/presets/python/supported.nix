@@ -6,6 +6,7 @@
     "supported"
   ];
   description = "Mock supported.python options and ciMatrix flag.";
+  defaultEnable = true;
   module = _: {
     options.supported.python = lib.mkOption {
       type = lib.types.submodule {

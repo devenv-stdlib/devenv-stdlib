@@ -3,6 +3,7 @@
 {
   description = "Mock preset that turns itself off by default in its module.";
   categoryPolicy = false;
+  defaultEnable = true;
   when = _: true;
   module = _: {
     config.presets.demo.opt-in-module.enable = lib.mkDefault false;

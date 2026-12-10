@@ -2,5 +2,6 @@
 _: {
   path = [ "ide" ];
   description = "Mock IDE hub.";
+  defaultEnable = true;
   tools = [ ];
 }

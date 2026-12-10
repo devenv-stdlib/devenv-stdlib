@@ -7,6 +7,7 @@ _: {
   ];
   description = "Mock language matrix preset for stdlib.report / loader tests.";
   categoryPolicy = false;
+  defaultEnable = true;
   when = _: true;
   project =
     {

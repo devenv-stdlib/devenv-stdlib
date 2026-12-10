@@ -6,6 +6,7 @@ _: {
   ];
   description = "Mock postgres exemplar preset.";
   categoryPolicy = false;
+  defaultEnable = true;
   when = cfg: ((cfg.services or { }).postgres or { }).enable or false;
   project =
     { pkgs, ... }:

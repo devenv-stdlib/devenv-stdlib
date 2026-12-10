@@ -77,11 +77,15 @@ in
   };
 
   # The caller's directories sit beside the catalog. Its bundle includes a
-  # framework preset and lists one of its own tools.
+  # framework preset and lists one of its own tools. Nothing auto-enables,
+  # so the consumer turns its composition root on explicitly.
   testLoadAddsTheCallersDirectories = {
     expr =
       let
-        inherit (eval consumerDirs { }) options config;
+        inherit (eval consumerDirs {
+          presets.acme.baseline.enable = true;
+          presets.team.enable = true;
+        }) options config;
       in
       {
         frameworkPreset = options.presets.python.lint ? ruff;
@@ -216,7 +220,9 @@ in
           nix-log = backend;
         };
       in
-      (evalWith published.devenv.load consumerDirs { }).config.presets.acme.baseline.result.warnings;
+      (evalWith published.devenv.load consumerDirs {
+        presets.acme.baseline.enable = true;
+      }).config.presets.acme.baseline.result.warnings;
     expected = [ "logged: preset applied" ];
   };
 }

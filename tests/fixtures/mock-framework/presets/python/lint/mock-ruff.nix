@@ -7,5 +7,6 @@
     "mock-ruff"
   ];
   description = "Mock thin preset for python.lint.mock-ruff.";
+  defaultEnable = true;
   tools = [ tools.python.lint.mock-ruff ];
 }

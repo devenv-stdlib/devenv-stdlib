@@ -11,6 +11,7 @@ in
   ];
   description = "Mock preset that names the stdlib argument.";
   categoryPolicy = false;
+  defaultEnable = true;
   when = _: true;
   module =
     { stdlib, ... }:

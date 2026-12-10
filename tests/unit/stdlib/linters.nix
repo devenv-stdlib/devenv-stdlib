@@ -62,20 +62,24 @@ in
     };
   };
 
+  # Nothing auto-enables (decision 12): the catalog lists providers, but none
+  # are on until a project (or its bundle) sets linters.<name>.enable.
   testLintersAlwaysOnSplit = {
     expr = {
-      treefmtHasNixfmt = lib.elem "nixfmt" linters.alwaysOnTreefmt;
-      prekHasCommitlint = lib.elem "commitlint" linters.alwaysOnPrek;
-      lycheeNotAlwaysOn = !(lib.elem "lychee" linters.alwaysOn);
-      gitHooksHasTreefmt = lib.elem "treefmt" linters.alwaysOnGitHooks;
-      gitHooksOmitsNixfmt = !(lib.elem "nixfmt" linters.alwaysOnGitHooks);
+      treefmtEmpty = linters.alwaysOnTreefmt == [ ];
+      prekEmpty = linters.alwaysOnPrek == [ ];
+      alwaysOnEmpty = linters.alwaysOn == [ ];
+      gitHooksOnlyTreefmt = linters.alwaysOnGitHooks;
+      nixfmtDefault = linters.catalog.nixfmt.defaultEnable;
+      commitlintDefault = linters.catalog.commitlint.defaultEnable;
     };
     expected = {
-      treefmtHasNixfmt = true;
-      prekHasCommitlint = true;
-      lycheeNotAlwaysOn = true;
-      gitHooksHasTreefmt = true;
-      gitHooksOmitsNixfmt = true;
+      treefmtEmpty = true;
+      prekEmpty = true;
+      alwaysOnEmpty = true;
+      gitHooksOnlyTreefmt = [ "treefmt" ];
+      nixfmtDefault = false;
+      commitlintDefault = false;
     };
   };
 

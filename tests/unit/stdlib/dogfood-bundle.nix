@@ -5,7 +5,18 @@ let
   stdlib = import ../../../stdlib { inherit lib; };
   host = import ../../lib/devenv-host.nix { inherit lib stdlib; };
   bundle = ../../../bundle;
-  pkgs = throw "dogfood-bundle tests must not force pkgs";
+  # Stub pkgs: enabling catalog hooks through the baseline forces package paths.
+  pkgs = {
+    commitlint = "/commitlint";
+    gitleaks = "/gitleaks";
+    proselint = "/proselint";
+    taplo = "/taplo";
+    lychee = {
+      outPath = "/lychee";
+      meta.mainProgram = "lychee";
+    };
+    writeShellScriptBin = name: _: "/${name}";
+  };
 
   eval =
     extra:
@@ -17,6 +28,12 @@ let
         (stdlib.devenv.load { presets = [ bundle ]; })
       ];
     }).config;
+
+  withBaseline = {
+    presets.project.baseline.enable = true;
+    # Match dogfood: waive link-check while lychee stays off.
+    stdlib.policy.docs.link-check.waiver = "test waiver";
+  };
 in
 {
   # The bundle directory is not under presets/, so the framework catalog does
@@ -45,7 +62,7 @@ in
   testDogfoodBundleEnablesCatalogProviders = {
     expr =
       let
-        cfg = eval { };
+        cfg = eval withBaseline;
       in
       {
         baselineApplied = cfg.presets.project.baseline.result.applied;
@@ -69,7 +86,7 @@ in
   testDogfoodBundleIncludesLanguageProviders = {
     expr =
       let
-        cfg = eval { };
+        cfg = eval withBaseline;
       in
       {
         ruffEnabled = cfg.presets.python.lint.ruff.enable;
