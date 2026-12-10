@@ -511,14 +511,13 @@ in
     expected = true;
   };
 
-  # Module-shaped files still load here; the conversion rung rejects them.
-  testToolFileShapes = {
+  testToolFileShapesRejected = {
     expr = {
-      module = (builtins.head (toolLib.specs [ (shapes + "/module.nix") ])).legacyModule;
+      module = (builtins.tryEval (toolLib.specs [ (shapes + "/module.nix") ])).success;
       notAttrs = (builtins.tryEval (toolLib.specs [ (shapes + "/not-a-declaration.nix") ])).success;
     };
     expected = {
-      module = true;
+      module = false;
       notAttrs = false;
     };
   };

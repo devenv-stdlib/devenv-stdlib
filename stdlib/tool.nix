@@ -311,64 +311,7 @@ let
     );
   };
 
-  # Temporary helpers for tool files still written as devenv modules. The
-  # conversion rung removes them once every framework leaf is a declaration.
-  nixLeaf =
-    args: spec:
-    let
-      base = {
-        inherit (spec) name category;
-        install = {
-          kind = "nix";
-          inherit (spec) attr;
-        };
-        upgrade = spec.upgrade or "flake";
-        defaultEnable = spec.defaultEnable or false;
-        dependsOn = spec.dependsOn or [ ];
-        project =
-          spec.project or (
-            { pkgs, ... }:
-            {
-              packages = [ pkgs.${spec.attr} ];
-            }
-          );
-      }
-      // lib.optionalAttrs (spec ? path) { inherit (spec) path; }
-      // lib.optionalAttrs (spec ? categoryPolicy) { inherit (spec) categoryPolicy; }
-      // lib.optionalAttrs (spec ? tasks) { inherit (spec) tasks; };
-    in
-    if args.__stdlibMeta or false then meta base else applyLocal args base;
-
-  binaryLeaf =
-    args: spec:
-    let
-      package = spec.package or (throw "binaryLeaf ${spec.name or "<unnamed>"}: package is required");
-      base = {
-        inherit (spec) name category;
-        install = {
-          kind = "binary";
-          inherit package;
-        };
-        upgrade = spec.upgrade or "self";
-        defaultEnable = spec.defaultEnable or false;
-        dependsOn = spec.dependsOn or [ ];
-        project =
-          spec.project or (
-            { pkgs, ... }:
-            {
-              packages = [ (package pkgs) ];
-            }
-          );
-      }
-      // lib.optionalAttrs (spec ? path) { inherit (spec) path; }
-      // lib.optionalAttrs (spec ? categoryPolicy) { inherit (spec) categoryPolicy; }
-      // lib.optionalAttrs (spec ? tasks) { inherit (spec) tasks; }
-      // lib.optionalAttrs (spec ? imports) { inherit (spec) imports; };
-    in
-    if args.__stdlibMeta or false then meta base else applyLocal args base;
-
-  # Read one tool file without evaluating any devenv module. Module-shaped
-  # files stay loadable here so the schema can land before the conversion rung.
+  # Read one tool file without evaluating any devenv module.
   readLeaf =
     file:
     let
@@ -377,20 +320,14 @@ let
       decl = if builtins.isFunction raw then leafLib.call raw { } leafArgs else raw;
     in
     if named ? config || named ? pkgs || named ? options then
-      {
-        inherit file;
-        legacyModule = true;
-        spec = import file {
-          inherit lib;
-          pkgs = { };
-          config = { };
-          __stdlibMeta = true;
-        };
-      }
+      throw ''
+        tool ${toString file}: this file is written as a devenv module (it names config, pkgs or options).
+        A tool file returns a declaration: an attrset, or `{ lib, stdlib, ... }: { name = …; category = …; install = …; }`.
+        Read config, pkgs and options in the `project` function.''
     else if !(builtins.isAttrs decl) then
       throw "tool ${toString file}: expected a declaration (an attrset), got ${builtins.typeOf decl}"
     else
-      fromDeclaration file decl // { legacyModule = false; };
+      fromDeclaration file decl;
 
   # Read tool declarations without evaluating any devenv module.
   specs =
@@ -402,24 +339,21 @@ let
     in
     if dupes != [ ] then throw "mkTool: duplicate tool name(s): ${toString dupes}" else discovered;
 
-  # devenv module for one discovered tool. A legacy module-shaped file is the
-  # module itself; a declaration is lowered here. `_file` makes the module
+  # devenv module for one discovered tool. Project and task functions also
+  # receive the arguments a tool file may name. `_file` makes the module
   # system report the tool file as the source of its definitions.
   moduleOf =
     d:
-    if d.legacyModule or false then
-      d.file
-    else
-      {
-        config,
-        pkgs,
-        options,
-        ...
-      }@moduleArgs:
-      applyLocal (leafArgs // moduleArgs // { inherit config pkgs options; }) d.spec
-      // {
-        _file = toString d.file;
-      };
+    {
+      config,
+      pkgs,
+      options,
+      ...
+    }@moduleArgs:
+    applyLocal (leafArgs // moduleArgs // { inherit config pkgs options; }) d.spec
+    // {
+      _file = toString d.file;
+    };
 in
 {
   inherit
@@ -429,8 +363,6 @@ in
     fromDeclaration
     specs
     moduleOf
-    nixLeaf
-    binaryLeaf
     installKinds
     upgradeKinds
     policyArgOf
