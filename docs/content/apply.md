@@ -20,13 +20,17 @@ inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
 | --- | --- |
 | Framework API | `inputs.devenv-stdlib.lib` |
 | Flake body | Your `flake.nix`; `devenvModules.default = inputs.devenv-stdlib.lib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` (see `consumer-flake.nix.example`) |
+| devenv inputs | Your `devenv.yaml` (see `consumer-devenv.yaml.example`: `nixpkgs-python`, `rust-overlay`, `allowUnfree`, …) |
 | Framework presets and tools | Built into the module that `load` returns. Do not pass or copy them |
 | Your composition | Local `presets/<category>/` (for example a bundle at `presets/acme/baseline.nix` that `includes` framework presets) and optional local `tools/` |
+| Starter (optional) | Copy `examples/starter-presets/starter/` to `presets/starter/`, then `presets.starter.baseline.enable = true` |
 | Language options | Local `devenv.local.nix` (start from `devenv.local.nix.example`) |
 
 The consumer flake has one input to follow: `nixpkgs`. No copied `modules/` or `presets/cache/` tree is needed.
 
 Enable languages and version bounds in **your** `devenv.local.nix` — there is no questionnaire. Copy patterns from `devenv.local.nix.example`.
+
+Nothing auto-enables. Evaluation fails closed until every applicable [obligation](#stdlib-obligations) is met, named under `stdlib.policy.*.providedBy`, or waived with a non-empty reason. The starter bundle covers all 35 ids when every language family is on.
 
 Optional Brave / Firecrawl keys stay in SecretSpec / gitignored `.env` (see `secretspec.toml`). This dogfood checkout defaults to the dotenv provider.
 
@@ -64,8 +68,13 @@ The package is devenv-only. It no longer installs or updates anything outside th
 | `stdlib.ideExt` | Removed, with no replacement. Build an editor extension in your own tree with `pkgs.vscode-utils.extensionFromVscodeMarketplace`. |
 | Global tools: Cursor, VS Code, Neovim, nano, Bash, Zsh, Atuin, Starship, Alacritty, Warp, Zellij, and the Cursor MCP stack | Removed. Install them with your own tooling. |
 | `setup.sh` applied the Home Manager profile | `setup.sh` only bootstraps Nix, devenv and Cachix. |
+| Catalog linters and most presets on by default | Off by default. Turn each on, or copy `examples/starter-presets/starter/` to `presets/starter/`. |
+| Uncovered obligations were silent | Evaluation fails until each applicable id is covered, `providedBy`, or waived (`stdlib.policy.<family>.<capability>`). |
+| `defaultEnable` on a leaf | Ignored for “on by default”; leaves still default off unless you set `enable`. |
 
 Files Home Manager already wrote to your machine stay until you remove them. To keep the 1.x profile, add a second flake input pinned to `v1.0.1` and use its `homeConfigurations` from there.
+
+Per-tag bump notes for consumers stay on [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205); this table is the 2.0 contract change set.
 
 
 ## Copier CLI

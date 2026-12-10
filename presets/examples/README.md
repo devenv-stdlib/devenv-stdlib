@@ -2,7 +2,7 @@
 
 Framework presets are **tool-sized** and namespaced by category (`presets/python/lint/ruff.nix` → `python.lint.ruff`). Larger stacks — “give me a full Python setup” — belong in the consumer repo or community compositions.
 
-This directory documents compositions. Files here are **not** loaded by `modules/devenv.nix`. Copy the pattern into your own preset root as a thin declaration that lists tool attrpath refs:
+This directory documents compositions. Files here are **not** loaded by `modules/devenv.nix`. For a complete 2.0 obligation set, copy [`examples/starter-presets/starter/`](../../examples/starter-presets/starter/) into your tree as `presets/starter/`. Otherwise copy a smaller pattern into your own preset root as a thin declaration that lists tool attrpath refs:
 
 ```nix
 { tools, ... }:
