@@ -37,7 +37,7 @@ devenv update git-hooks      # refresh only the git-hooks lock input
 
 Do not edit `.devenv/` or other generated files. User-facing Nix is `devenv.nix`, `devenv.yaml`, `flake.nix`, and `modules/`.
 
-`modules/` is topical: devenv (`hooks/`, `languages/`, `ides/`, `debtmap/`, `openspec/`, `packages/`, `update/`, `test/`, `lib/`). `modules/devenv.nix` is the devenv barrel (`devenv.yaml` imports it explicitly). Prefer small focused files over growing grab-bags; the Cursor rule `.cursor/rules/nix-module-split.mdc` requires a split when a module mixes concerns, grows past ~100 lines, or duplicates patterns in the same directory. Obvious cuts land in the same change; large ambiguous moves need a proposed tree first.
+`modules/` is topical: devenv (`hooks/`, `languages/`, `ides/`, `debtmap/`, `openspec/`, `speckit/`, `packages/`, `update/`, `test/`, `lib/`). `modules/devenv.nix` is the devenv barrel (`devenv.yaml` imports it explicitly). Prefer small focused files over growing grab-bags; the Cursor rule `.cursor/rules/nix-module-split.mdc` requires a split when a module mixes concerns, grows past ~100 lines, or duplicates patterns in the same directory. Obvious cuts land in the same change; large ambiguous moves need a proposed tree first.
 
 ## Maintainer workflow
 
@@ -192,7 +192,7 @@ Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. A `!` before the colon (`fe
 | `consumer-flake.nix.example` | Optional pin + `nixpkgs.follows` helper (not the shell wire) |
 | `stdlib/` | `mkTool`, `devenv.load`, `version.nix`, categories, harness foundations. Import path is `stdlib`, not `lib/` |
 | `includes/shell/` | Shared shell scripts sourced from `setup.sh`, `enterShell`, and tests |
-| `modules/` | Barrel `devenv.nix` plus topical packages, languages, linters, hooks, debtmap, openspec, mise, non-nix, update, test |
+| `modules/` | Barrel `devenv.nix` plus topical packages, languages, linters, hooks, debtmap, openspec, speckit, mise, non-nix, update, test |
 | `hooks/reference-transaction` | Tag guard |
 | `commitlint.config.mjs` / `.releaserc.json` | Commits and releases |
 | `tests/` | nix-unit, BATS, nixosTest, act image |
