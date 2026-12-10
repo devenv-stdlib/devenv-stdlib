@@ -1,8 +1,8 @@
 # Canonical consumer devenv.nix. Copy next to consumer-devenv.yaml.example.
 # Imports the module returned by lib.devenv.load — the documented entry for
-# the pin (#214). Leave a presets/tools argument out until that directory
-# exists; a missing path fails evaluation. With neither, the module is the
-# framework catalog alone.
+# the pin (#214). Omit a presets or tools argument until that directory
+# exists. A missing presets path fails evaluation; a missing tools path is
+# skipped. With neither argument, the module is the framework catalog alone.
 { inputs, ... }:
 {
   # The v2.4.0 modules tag still ships latest-version=2.3.1; align with the
