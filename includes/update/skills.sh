@@ -3,6 +3,10 @@
 # Vercel skills CLI (project-scope mise tool from modules/non-nix/catalog.toml).
 # Add or remove skills from the repo root with `skills add …` / `skills remove`;
 # this only pulls newer upstream copies. Review the diff before committing.
+# OpenSpec skills refresh from Fission-AI/OpenSpec. Spec Kit `speckit-*` skills
+# are generated from `specify init --integration cursor-agent` (also mirrored
+# under .cursor/skills/); `skills update` may warn they look deleted upstream —
+# refresh those by regenerating with specify, not by trusting skills.sh mirrors.
 set -euo pipefail
 
 # shellcheck disable=SC1091
