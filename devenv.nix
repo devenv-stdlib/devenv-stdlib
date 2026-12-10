@@ -74,6 +74,9 @@ _: {
     command -v shellcheck
     command -v copier
     command -v debtmap
+    # Dogfood-default catalog CLIs (PATH wrappers; mise:install pulls the pins).
+    command -v openspec
+    command -v specify
     git --version
     jq --version
     mkdir -p "''${HOME}/.parallel"
