@@ -1,0 +1,56 @@
+# Example consumer devenv.yaml. Copy next to consumer-devenv.nix.example
+# (as devenv.yaml) when pinning devenv-stdlib. Adjust <tag-or-sha> and drop
+# inputs you do not need.
+#
+# yaml-language-server: $schema=https://devenv.sh/devenv.schema.json
+inputs:
+  # Prefer a release tag once published; otherwise a commit SHA.
+  devenv-stdlib:
+    url: github:devenv-stdlib/devenv-stdlib/<tag-or-sha>
+
+  # Reuse the pin's locked nixpkgs so the tree and the framework evaluate one.
+  nixpkgs:
+    follows: devenv-stdlib/nixpkgs
+
+  # Match the modules this pin was tested against (see devenv.lock on the pin).
+  devenv:
+    url: github:cachix/devenv/v2.4.0?dir=src/modules
+
+  git-hooks:
+    url: github:cachix/git-hooks.nix
+
+  treefmt-nix:
+    url: github:numtide/treefmt-nix
+    inputs:
+      nixpkgs:
+        follows: nixpkgs
+
+  # Needed when languages.python.version is set (local shell and CI cells).
+  nixpkgs-python:
+    url: github:cachix/nixpkgs-python
+    inputs:
+      nixpkgs:
+        follows: nixpkgs
+
+  # Needed for Rust channels other than nixpkgs (stable/beta/nightly matrices).
+  rust-overlay:
+    url: github:oxalica/rust-overlay
+    inputs:
+      nixpkgs:
+        follows: nixpkgs
+
+  # Private backend for stdlib.log — tools and presets use stdlib.log, not this.
+  nix-log:
+    url: github:rvolosatovs/nix-log
+
+# devenv reads ./devenv.nix from this import. Put the load call there
+# (consumer-devenv.nix.example). `imports: [ "." ]` does not select
+# flake.nix devenvModules; that wiring is tracked in
+# https://github.com/devenv-stdlib/devenv-stdlib/issues/214
+imports:
+  - ./devenv.nix
+
+# Uncomment when a language package needs unfree nixpkgs.
+# allowUnfree: true
+
+require_version: true

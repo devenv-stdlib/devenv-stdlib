@@ -100,9 +100,15 @@ An obligation is something a project has to cover, written as `<family>.<capabil
 
 A leaf lists only what it does. Ruff covers the four Python style obligations and not `python.types`. Prettier covers the two format obligations and no lint one. Biome, run as a linter, covers the two lint obligations and no format one. `tests/unit/stdlib/obligations.nix` holds the ids and what each framework leaf provides.
 
-Every obligation has a framework leaf that covers it. For six of them that leaf is off until a project turns it on:
+Every obligation has a framework leaf that covers it. Nothing auto-enables: catalog linters and presets default off. An applicable obligation that is not covered fails evaluation with one message that names each open id and the loaded leaves that can cover it.
 
-| Obligations | Leaf |
+An obligation holds when one of these is true:
+
+1. A leaf that lists it under `provides` is on (preset applied, tool or catalog linter enabled).
+2. `stdlib.policy.<family>.<capability>.providedBy = [ "…" ];` names what covers it outside devenv.
+3. `stdlib.policy.<family>.<capability>.waiver = "…";` waives it with a non-empty reason.
+
+| Obligations | Framework leaf (turn on explicitly) |
 | --- | --- |
 | `shell.format` | `linters.shfmt` |
 | `docs.link-check` | `linters.lychee` |
@@ -110,7 +116,7 @@ Every obligation has a framework leaf that covers it. For six of them that leaf 
 | `typescript.types` | `presets.typescript.type.tsc` |
 | `supply.advisories` | `presets.ci.github_actions.advisories` |
 
-The loader records what each leaf provides. It does not fail a project that leaves an obligation uncovered.
+Copy `examples/starter-presets/starter/` to your `presets/starter/` for a composition that meets every id when the matching languages are on. See [Consume the package](#apply).
 
 ## Categories
 
@@ -177,7 +183,7 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 
 `stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one devenv module: the framework catalog plus the caller's own directories. Both arguments are optional; with none, the module is the framework catalog.
 
-- A `presets` directory holds one directory per category: `presets/acme/baseline.nix` is `presets.acme.baseline`, and `presets/acme/default.nix` is `presets.acme`. A preset file directly in a `presets` directory has no category and is an error. That is also what `load` reports when one category directory is passed where the presets directory belongs.
+- A `presets` directory holds one directory per category: `presets/acme/baseline.nix` is `presets.acme.baseline`, and `presets/acme/default.nix` is `presets.acme`. A preset file directly in a `presets` directory has no category and is an error — the same diagnostic when a category directory that contains such a file is passed where the presets directory belongs. A category directory that only has nested leaves (for example `presets/acme/type/pyright.nix` with no `path`) does not trip that check and loads under names that omit the category; pass `./presets`, not one category.
 - A `tools` directory holds tool files at any depth.
 - Names starting with `_` and `tests/` directories are skipped in both.
 - A caller never passes the framework's own `presets/` or `tools/`. `load` rejects them, and it rejects the 1.x list form, with a message that shows the call to write.
