@@ -7,8 +7,8 @@ context: |
   meeting-203-e2e-test-plan, meeting-203-open-questions (Q1–Q23 locked).
   Orthogonal layers: categories ≠ obligations ≠ unused warnings ≠ skills
   mandate ≠ tool version gates. Fail-closed by default; soft knobs are opt-in.
-  Flake exports lib only. No megapreset named CI or Spec. Prefer OpenSpec for
-  brownfield deltas; Spec Kit (.specify + specs/) for stricter SDD slices.
+  Flake exports lib only. No megapreset named CI or Spec.   Prefer OpenSpec for brownfield deltas; Spec Kit (.specify + specs/) for
+  stricter SDD slices. Living specs map to e2e IDs in meeting-203-e2e-test-plan.
   Do not Wiki-publish until Omer asks.
 
 rules:

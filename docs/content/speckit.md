@@ -37,7 +37,11 @@ Cursor’s integration key is `cursor-agent`. Invoke SDD skills in Cursor as `/s
 
 ## Feature specs (dogfood)
 
-Shared Spec Kit baseline uses `--integration none`. SDD feature specs for stricter megapack slices live under `specs/001-config-asserts`, `002-exec-asserts`, `003-tool-version-gates`, and `004-ci-schema-asserts`. Constitution: `.specify/memory/constitution.md`.
+Shared Spec Kit baseline uses `--integration none`. Constitution: `.specify/memory/constitution.md`. SDD feature specs under `specs/`:
+
+- `001-config-asserts` · `002-exec-asserts` · `003-tool-version-gates` · `004-ci-schema-asserts`
+- `005-categories-shape-m` · `006-obligations-soft-knobs` · `007-skills-mandate`
+- `008-assert-inventory-loader` · `009-message-catalog`
 
 ## Layout after init
 

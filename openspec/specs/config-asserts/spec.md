@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Fail-loud devops policy over project files via parse + expect/predicate during load (#305). Default empty; orthogonal to categories.
+Fail-loud devops policy over project files via parse + expect/predicate during load (#305). Default empty; orthogonal to categories. E2E variations CFG-01–CFG-16.
 
 ## Requirements
 
 ### Requirement: Default empty list
 
-`stdlib.assert.config` SHALL default to an empty list and impose no file asserts until entries are listed.
+`stdlib.assert.config` SHALL default to an empty list and impose no file asserts until entries are listed (CFG-01).
 
 #### Scenario: Empty config asserts idle
 
@@ -17,31 +17,50 @@ Fail-loud devops policy over project files via parse + expect/predicate during l
 
 ### Requirement: Native JSON and TOML parse
 
-JSON and TOML config asserts SHALL use Nix-native `fromJSON` / `fromTOML` after `readFile`.
+JSON and TOML config asserts SHALL use Nix-native `fromJSON` / `fromTOML` after `readFile` (CFG-02–05).
 
-#### Scenario: TOML expect mismatch fails load
+#### Scenario: JSON expect mismatch fails load
 
-- **GIVEN** a TOML assert with `expect` for a dotted path
+- **GIVEN** a JSON assert with `expect` for a key
 - **WHEN** the file value differs
-- **THEN** load fails with file + path + expected vs actual
+- **THEN** load fails with MSG-CFG-EXPECT (CFG-03)
+
+#### Scenario: Predicate fail uses MSG-CFG-PRED
+
+- **WHEN** `pred` returns false
+- **THEN** load fails with MSG-CFG-PRED and optional consumer message suffix (CFG-04)
 
 ### Requirement: YAML via yq-go IFD
 
-YAML config asserts SHALL convert via IFD `yq-go` → JSON → `fromJSON` (Q10). Pure-Nix YAML is not the default.
+YAML config asserts SHALL convert via IFD `yq-go` → JSON → `fromJSON` (Q10 / CFG-06/07). Pure-Nix YAML is not the default.
 
 #### Scenario: YAML assert uses yq-go path
 
 - **WHEN** format is `yaml` (or auto-detected as YAML)
-- **THEN** parsing goes through the locked yq-go IFD path
+- **THEN** parsing goes through the locked yq-go IFD path (CFG-06)
+
+#### Scenario: Broken YAML parse fails
+
+- **WHEN** YAML is unparseable
+- **THEN** load fails with MSG-CFG-PARSE (CFG-07)
 
 ### Requirement: HCL via hcl2json
 
-HCL/Terraform config asserts SHALL convert via `hcl2json` → JSON → config assert (Q12).
+HCL/Terraform config asserts SHALL convert via `hcl2json` → JSON → config assert (Q12 / CFG-08).
 
 #### Scenario: HCL expect uses hcl2json
 
 - **WHEN** format is `hcl`
-- **THEN** parsing goes through hcl2json before expect/pred
+- **THEN** parsing goes through hcl2json before expect/pred (CFG-08)
+
+### Requirement: Unknown format and missing file
+
+Unknown formats SHALL fail with MSG-CFG-FORMAT (CFG-09). Missing paths SHALL fail with MSG-CFG-MISSING (CFG-10).
+
+#### Scenario: Unknown format rejected
+
+- **WHEN** `format = "nope"`
+- **THEN** load fails with MSG-CFG-FORMAT
 
 ### Requirement: Augeas package not module
 
@@ -54,15 +73,30 @@ Augeas asserts SHALL use nixpkgs `augeas`/`augtool` and/or nixpkgs bindings only
 
 ### Requirement: Augeas root is project root
 
-Every Augeas invocation SHALL set root to `$DEVENV_ROOT` / project root (`augtool -r` and/or `AUGEAS_ROOT`). Default host root `/` is forbidden. Stock lens names only (Q11).
+Every Augeas invocation SHALL set root to `$DEVENV_ROOT` / project root (`augtool -r` and/or `AUGEAS_ROOT`). Default host root `/` is forbidden (MSG-CFG-AUGEAS-ROOT). Stock lens names only (Q11); custom `.lns` files deferred/rejected (CFG-11–15).
 
-#### Scenario: Augeas without project root fails golden
+#### Scenario: Stock lens pass
+
+- **GIVEN** `format = "augeas"` with stock `lens = "Nginx.lns"` and project root
+- **WHEN** expect holds
+- **THEN** load passes (CFG-11)
+
+#### Scenario: Bad lens fails
+
+- **WHEN** the stock lens is missing or fails to load
+- **THEN** load fails with MSG-CFG-LENS (CFG-12)
+
+#### Scenario: Augeas without project root fails
 
 - **WHEN** an Augeas assert would run with library default root `/`
-- **THEN** that path is rejected; goldens require project root
+- **THEN** load fails with MSG-CFG-AUGEAS-ROOT (CFG-13)
 
-#### Scenario: Stock lens name required
+### Requirement: Prefer config over exec
 
-- **WHEN** format is `augeas`
-- **THEN** a stock `lens` name is required
-- **AND** custom `.lns` files are out of v1 scope
+When a check is expressible as a config assert, docs and examples SHALL prefer config over exec (CFG-16).
+
+#### Scenario: Docs prefer config when parser exists
+
+- **WHEN** the same check can be expressed as config assert or exec
+- **THEN** docs and examples use the config assert path (CFG-16)
+

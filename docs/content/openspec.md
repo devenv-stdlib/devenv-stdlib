@@ -34,7 +34,7 @@ devenv tasks run openspec:validate   # openspec validate --all
 
 ## Living specs (dogfood)
 
-Committed under `openspec/specs/` from the ACCEPTED #203 megapack: categories, obligations, skills-mandate, tool-version-gates, assert-inventory, ci-asserts, config-asserts, exec-asserts, message-catalog, consumer-entrypoints, public-surface.
+Committed under `openspec/specs/` from the ACCEPTED #203 megapack (aligned to e2e OBL/SKL/CAT/VER/CFG/EXE/CI/INV/X rows): categories, obligations, skills-mandate, tool-version-gates, assert-inventory, ci-asserts, config-asserts, exec-asserts, message-catalog, consumer-entrypoints, public-surface, cross-layer.
 
 ## Layout after init
 
