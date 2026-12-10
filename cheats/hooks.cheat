@@ -66,6 +66,9 @@ git commit -m "$(cat <<'EOF'
 EOF
 )"
 
+# Breaking change subject (major release on main)
+git commit -m 'feat!: <imperative summary>'
+
 # Breaking change footer (major release on main)
 git commit -m "$(cat <<'EOF'
 feat: <imperative summary>
@@ -76,3 +79,5 @@ EOF
 
 ; One topic per commit. Types: feat, fix, docs, ci, test, chore.
 ; commitlint rejects other subjects (@commitlint/config-conventional).
+; The `!` subject is in single quotes: an interactive shell expands `!` inside
+; double quotes.

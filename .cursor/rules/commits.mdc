@@ -15,7 +15,7 @@ Subjects must pass `commitlint` (`@commitlint/config-conventional`) so [semantic
 Optional body: why, not what. Wrap at 100 characters.
 ```
 
-Types: `feat` (minor), `fix` (patch), `docs`, `ci`, `test`, `chore`. Breaking changes use a `BREAKING CHANGE:` footer (major).
+Types: `feat` (minor), `fix` (patch), `docs`, `ci`, `test`, `chore`. A `!` before the colon (`feat!:`, `fix(stdlib)!:`) or a `BREAKING CHANGE:` footer makes a major release.
 
 ```
 # ❌ BAD — one commit, many topics
