@@ -18,13 +18,14 @@ imports:
 { inputs, ... }:
 {
   imports = [
-    (inputs.devenv-stdlib.lib.devenv.load {
-      presets = [ ./presets ];
-      tools = [ ./tools ];
-    })
+    # Empty load is the framework catalog alone. Add presets/tools only after
+    # those directories exist — a missing presets path fails evaluation.
+    (inputs.devenv-stdlib.lib.devenv.load { })
   ];
 }
 ```
+
+When you have local composition, pass `presets = [ ./presets ];` and optional `tools = [ ./tools ];` as in `consumer-devenv.nix.example` (create the directories first).
 
 `<tag-or-sha>` should be a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer’s `devenv.lock` (and optional `flake.lock` if you keep a separate flake — see `consumer-flake.nix.example`).
 
