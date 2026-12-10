@@ -26,8 +26,8 @@ http_get() {
 
 github_latest_tag() {
   local owner=$1 repo=$2
-  http_get "https://api.github.com/repos/${owner}/${repo}/releases/latest" \
-    | jq -er '.tag_name'
+  http_get "https://api.github.com/repos/${owner}/${repo}/releases/latest" |
+    jq -er '.tag_name'
 }
 
 github_latest_version() {
@@ -40,8 +40,8 @@ github_latest_version() {
 github_default_branch_sha() {
   local owner=$1 repo=$2 branch
   branch=$(http_get "https://api.github.com/repos/${owner}/${repo}" | jq -er '.default_branch')
-  http_get "https://api.github.com/repos/${owner}/${repo}/commits/${branch}" \
-    | jq -er '.sha'
+  http_get "https://api.github.com/repos/${owner}/${repo}/commits/${branch}" |
+    jq -er '.sha'
 }
 
 npm_registry_path() {
@@ -89,8 +89,8 @@ print(max(vers, key=lambda v: tuple(int(p) for p in v.split("."))))
 
 docker_hub_tag_digest() {
   local image=$1 tag=$2
-  http_get "https://hub.docker.com/v2/repositories/${image}/tags/${tag}" \
-    | jq -er '.digest'
+  http_get "https://hub.docker.com/v2/repositories/${image}/tags/${tag}" |
+    jq -er '.digest'
 }
 
 vs_marketplace_latest() {
@@ -108,15 +108,15 @@ vs_marketplace_latest() {
     -H "Content-Type: application/json" \
     -H "Accept: application/json;api-version=7.1-preview.1" \
     -d "$body" \
-    "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery?api-version=7.1-preview.1" \
-    | jq -er '.results[0].extensions[0].versions[0].version'
+    "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery?api-version=7.1-preview.1" |
+    jq -er '.results[0].extensions[0].versions[0].version'
 }
 
 openvsx_latest() {
   local publisher=$1 name=$2
   curl -fsSL -A "devenv4monorepo-update" \
-    "https://open-vsx.org/api/${publisher}/${name}/latest" \
-    | jq -er '.version'
+    "https://open-vsx.org/api/${publisher}/${name}/latest" |
+    jq -er '.version'
 }
 
 openvsx_vsix_url() {
@@ -151,7 +151,6 @@ prefetch_url_hash() {
       ;;
   esac
 }
-
 
 catalog_path() {
   printf '%s\n' "$(update_repo_root)/modules/non-nix/catalog.toml"

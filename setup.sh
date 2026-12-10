@@ -85,8 +85,8 @@ nix_daemon_socket() {
 }
 
 running_in_docker() {
-  [[ -f $SETUP_DOCKERENV ]] || [[ -f $SETUP_CONTAINERENV ]] \
-    || grep -qaE '(docker|containerd|kubepods)' "$SETUP_PROC_CGROUP" 2>/dev/null
+  [[ -f $SETUP_DOCKERENV ]] || [[ -f $SETUP_CONTAINERENV ]] ||
+    grep -qaE '(docker|containerd|kubepods)' "$SETUP_PROC_CGROUP" 2>/dev/null
 }
 
 # Without systemd the installer creates a root-only store, so record that the
