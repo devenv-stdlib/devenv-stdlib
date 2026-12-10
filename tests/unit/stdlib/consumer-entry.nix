@@ -48,9 +48,11 @@ in
   };
 
   # E3: the optional flake example is pin + follows, not an unwired shell module.
+  # Match nested (`devenvModules =`) and dotted (`devenvModules.default =`)
+  # assignment forms. Comment-only mentions (no `=` / `.` after the name) pass.
   testConsumerEntryFlakeExampleHasNoDevenvModulesDefault = {
     expr = {
-      noDefaultAssign = !(has "devenvModules.default =" consumerFlake);
+      noDefaultAssign = !(has "devenvModules =" consumerFlake) && !(has "devenvModules." consumerFlake);
       mentionsLibOnly = has "lib only" consumerFlake || has "only flake output is lib" consumerFlake;
       pointsAtDevenvNix = has "consumer-devenv.nix.example" consumerFlake;
     };
