@@ -179,7 +179,8 @@ Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. A `!` before the colon (`fe
 | `docs/` | Pages site |
 | `devenv.nix` / `devenv.yaml` / `devenv.lock` | Shell, inputs, lock |
 | `flake.nix` | Publisher flake. The output `lib` is the devenv-stdlib attrset |
-| `consumer-flake.nix.example` | Example consumer flake that pins devenv-stdlib |
+| `consumer-devenv.yaml.example` / `consumer-devenv.nix.example` | Canonical consumer entry (pin in yaml; `lib.devenv.load` in nix) |
+| `consumer-flake.nix.example` | Optional pin + `nixpkgs.follows` helper (not the shell wire) |
 | `stdlib/` | `mkTool`, `devenv.load`, `version.nix`, categories, harness foundations. Import path is `stdlib`, not `lib/` |
 | `includes/shell/` | Shared shell scripts sourced from `setup.sh`, `enterShell`, and tests |
 | `modules/` | Barrel `devenv.nix` plus topical packages, languages, linters, hooks, debtmap, mise, non-nix, update, test |

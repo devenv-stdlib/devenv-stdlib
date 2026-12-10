@@ -188,7 +188,7 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 - Names starting with `_` and `tests/` directories are skipped in both.
 - A caller never passes the framework's own `presets/` or `tools/`. `load` rejects them, and it rejects the 1.x list form, with a message that shows the call to write.
 
-This repository loads the catalog the same way. `modules/devenv.nix` reads the repository's own `lib` flake output and imports `lib.devenv.load { }`.
+This repository loads the catalog the same way. `modules/devenv.nix` reads the repository's own `lib` flake output (callable `outputs`) and imports `lib.devenv.load { presets = [ ../bundle ]; }`. Consumers put that load call in their own `devenv.nix` — see [Consume the package](#apply).
 
 ## No compat shims (pre-release)
 
@@ -200,7 +200,7 @@ dead shim files for paths that never shipped.
 
 ## What consumers pin
 
-See `consumer-flake.nix.example`. A consumer flake typically looks like:
+The pin's only flake output is `lib`. Wire it from `devenv.nix` (primary) after declaring the input in `devenv.yaml` — `consumer-devenv.yaml.example` and `consumer-devenv.nix.example`. An optional separate flake that only pins and follows nixpkgs is `consumer-flake.nix.example`:
 
 ```nix
 devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
@@ -208,7 +208,7 @@ devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
 nixpkgs.follows = "devenv-stdlib/nixpkgs";
 ```
 
-Bump the input (and `flake.lock`) when you want a newer framework revision. `mkTool` and preset helpers come from the pin; wire them with `stdlib.devenv.load`.
+Bump the input (and lock) when you want a newer framework revision. `mkTool` and preset helpers come from the pin; import them with `stdlib.devenv.load` from `devenv.nix`.
 
 ## Community tools and presets
 

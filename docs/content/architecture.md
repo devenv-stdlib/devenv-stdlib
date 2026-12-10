@@ -22,19 +22,19 @@ host (Ubuntu 24.04 or 26.04 LTS)  --setup.sh-->  Nix, devenv, Cachix
 
 ## How a consumer wires the pin
 
-1. Add `devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>"` (see `consumer-flake.nix.example`).
-2. Call `inputs.devenv-stdlib.lib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` and import the module it returns. The framework catalog, its tools and presets, comes with it from the pin, not from copied paths.
+1. Pin `devenv-stdlib` in `devenv.yaml` (see `consumer-devenv.yaml.example`). Optionally keep a separate flake for pin + `nixpkgs.follows` (`consumer-flake.nix.example`); the pin publishes `lib` only.
+2. In `devenv.nix`, import `inputs.devenv-stdlib.lib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` (see `consumer-devenv.nix.example`). The framework catalog comes with that module from the pin, not from copied paths. Do not import the pin tree with `flake: false`.
 3. Put your own presets under `./presets/<category>/` and your own tools under `./tools/`. A preset or tool with the same attrpath or name as a framework one is an error, not an override.
 4. Enable languages and version bounds in committed `devenv.local.nix` (start from `devenv.local.nix.example`). In this publisher checkout that file stays gitignored so experiments do not leak.
 5. Optional secrets go to SecretSpec / `.env` — not into the flake URL.
 
 `devenv.nix` stays a real Nix file. Extra options (debtmap thresholds, extra packages, `supported.*.max`) live in `devenv.local.nix`; see `devenv.local.nix.example`.
 
-Bump the flake input (and `flake.lock`) when you want a newer framework revision.
+Bump the flake input (and lock) when you want a newer framework revision.
 
 ## How devenv evaluates the tree
 
-`devenv.yaml` pins inputs and imports `modules/devenv.nix`. Evaluation reads `languages.*` and `supported.*` from `devenv.local.nix` (when the file exists):
+In this publisher checkout, `devenv.yaml` pins inputs and imports `modules/devenv.nix`, which calls the same `lib.devenv.load` consumers use (plus publisher-only modules). A consumer's `devenv.yaml` imports `./devenv.nix` instead. Evaluation reads `languages.*` and `supported.*` from `devenv.local.nix` (when the file exists):
 
 - Language linters follow `languages.*` via `presets/<lang>/<category>/*.nix` (`stdlib.devenv.load`). Cross-cutting linters are first-class under `linters.*` (parallel to `languages.*`) and mostly run through [treefmt](https://devenv.sh/integrations/treefmt/); residual checks stay on prek — see [Hooks](hooks.md).
 - CI versions follow `supported.<lang>.min` / `max` / `unsupported` / `versions`. When min/max omit a patch (`3.12`, `22`), `modules/languages/catalog.json` supplies the latest **non-EOL** patch of each cycle in range. `refresh-toolchain-latest` rebuilds that catalog from [endoflife.date](https://endoflife.date).

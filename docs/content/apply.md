@@ -2,32 +2,48 @@
 
 This repository publishes **devenv-stdlib** as a Nix flake. Consumers pin it; they do not copy this tree with Copier.
 
-```nix
-# flake.nix (see consumer-flake.nix.example)
-inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
-# follows (nixpkgs) reuse the pin's locked input — not a binary cache
-# then, one devenv module:
-# inputs.devenv-stdlib.lib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }
+```yaml
+# devenv.yaml (see consumer-devenv.yaml.example)
+inputs:
+  devenv-stdlib:
+    url: github:devenv-stdlib/devenv-stdlib/<tag-or-sha>
+  nixpkgs:
+    follows: devenv-stdlib/nixpkgs
+imports:
+  - ./devenv.nix
 ```
 
-`<tag-or-sha>` should be a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer’s `flake.lock`.
+```nix
+# devenv.nix (see consumer-devenv.nix.example)
+{ inputs, ... }:
+{
+  imports = [
+    (inputs.devenv-stdlib.lib.devenv.load {
+      presets = [ ./presets ];
+      tools = [ ./tools ];
+    })
+  ];
+}
+```
 
-`outputs.lib` is the framework attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`), and the only flake output. `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
+`<tag-or-sha>` should be a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer’s `devenv.lock` (and optional `flake.lock` if you keep a separate flake — see `consumer-flake.nix.example`).
+
+`outputs.lib` is the framework attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`), and the only flake output. The pin does not publish `devenvModules`. `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
 
 ## Minimal consumer layout
 
 | Piece | Where it comes from |
 | --- | --- |
 | Framework API | `inputs.devenv-stdlib.lib` |
-| Flake body (optional) | `consumer-flake.nix.example` shows a `devenvModules.default` load; wiring that into devenv is [#214](https://github.com/devenv-stdlib/devenv-stdlib/issues/214) |
-| devenv entry | Your `devenv.nix` imports the load result (see `consumer-devenv.nix.example`, including `devenv.latestVersion = "2.4.0"`) |
-| devenv inputs | Your `devenv.yaml` (see `consumer-devenv.yaml.example`: `nixpkgs-python`, `rust-overlay`, `allowUnfree`, …) |
+| devenv entry | Your `devenv.nix` imports the load result (`consumer-devenv.nix.example`, including `devenv.latestVersion = "2.4.0"`) |
+| devenv inputs | Your `devenv.yaml` (`consumer-devenv.yaml.example`: pin, `nixpkgs-python`, `rust-overlay`, `allowUnfree`, …). Import `./devenv.nix` only — do not import the pin tree with `flake: false` |
+| Optional flake | `consumer-flake.nix.example` — pin + `nixpkgs.follows` only; not the shell wire |
 | Framework presets and tools | Built into the module that `load` returns. Do not pass or copy them |
 | Your composition | Local `presets/<category>/` (for example a bundle at `presets/acme/baseline.nix` that `includes` framework presets) and optional local `tools/` |
 | Starter (optional) | Copy `examples/starter-presets/starter/` to `presets/starter/`, then `presets.starter.baseline.enable = true` |
 | Language options | Local `devenv.local.nix` (start from `devenv.local.nix.example`) |
 
-The consumer flake has one input to follow: `nixpkgs`. No copied `modules/` or `presets/cache/` tree is needed.
+The consumer has one nixpkgs input to follow: the pin’s. No copied `modules/` or `presets/cache/` tree is needed.
 
 Enable languages and version bounds in **your** `devenv.local.nix` — there is no questionnaire. Copy patterns from `devenv.local.nix.example`.
 
@@ -59,7 +75,8 @@ The package is devenv-only. It no longer installs or updates anything outside th
 | Flake inputs `home-manager`, `den`, `import-tree`, `nixvim` to follow | Drop them. Only `nixpkgs` is left to follow. |
 | `home-switch` and `home.local.nix` | Removed. `devenv.local.nix` is unchanged. |
 | `stdlib.den.load`, `mkTool.apply`, `homeManager` tool payloads | Removed. `project` payloads and thin presets are unchanged. |
-| `load { presets = [ "${pin}/presets/python" … ]; tools = [ "${pin}/tools" ]; }`, or `load [ … ]`, returning a list of modules | `load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one module, with the framework catalog built in. Pass only your own directories; `presets` directories hold one directory per category. Import the result as one module instead of appending a list. |
+| `load { presets = [ "${pin}/presets/python" … ]; tools = [ "${pin}/tools" ]; }`, or `load [ … ]`, returning a list of modules | `load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one module, with the framework catalog built in. Pass only your own directories; `presets` directories hold one directory per category. Import the result from `devenv.nix` as one module. |
+| Pinning the package with `flake: false` and `imports: [ devenv-stdlib ]` | Unsupported. That pulls the dogfood `devenv.nix`. Pin as a flake input and import the load result from your own `devenv.nix`. |
 | A tool file written as a devenv module that calls `mkTool.nixLeaf`, `mkTool.binaryLeaf` or `mkTool.applyLocal` | A tool file returns a declaration, and `install.kind` supplies what the two helpers did. `mkTool.nixLeaf` and `mkTool.binaryLeaf` are removed. See [Standard library](#stdlib). |
 | `mkTool.mkRef`, `mkTool.refsFromPaths` | Removed. A preset gets tool refs from its `tools` argument. |
 | A preset field the loader does not know, which was ignored | An error. Fix the spelling or remove the field. A leftover `name` field goes; the file location names the preset. |

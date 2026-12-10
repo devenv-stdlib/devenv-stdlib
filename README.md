@@ -18,10 +18,15 @@ Ubuntu 26.04 LTS and 24.04 LTS (x86_64 or aarch64) are the supported hosts.
 ## Use in a monorepo
 
 ```nix
-# flake.nix — see consumer-flake.nix.example
-inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
+# devenv.nix — see consumer-devenv.nix.example
+imports = [
+  (inputs.devenv-stdlib.lib.devenv.load {
+    presets = [ ./presets ];
+    tools = [ ./tools ];
+  })
+];
 ```
 
-Call `lib.devenv.load` with your own `./presets` and `./tools`; the framework catalog is built in. Enable languages in your own `devenv.local.nix`.
+Pin the flake in `devenv.yaml` (`consumer-devenv.yaml.example`). The framework catalog is built into that module. Enable languages in your own `devenv.local.nix`.
 
 Full walkthrough: [Consume](https://devenv-stdlib.github.io/devenv-stdlib/#apply) · [Bootstrap](https://devenv-stdlib.github.io/devenv-stdlib/#bootstrap) · [Architecture](https://devenv-stdlib.github.io/devenv-stdlib/#architecture) · [Tools](https://devenv-stdlib.github.io/devenv-stdlib/#tools)
