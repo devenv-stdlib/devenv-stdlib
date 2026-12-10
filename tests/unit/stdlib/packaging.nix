@@ -39,6 +39,12 @@ in
     expected = [ "lib" ];
   };
 
+  # #214 E1: no module output beside lib (devenvModules would be a deliberate expansion).
+  testFlakeHasNoDevenvModulesOutput = {
+    expr = flake ? devenvModules;
+    expected = false;
+  };
+
   # modules/devenv.nix reads this repository's own output by calling the
   # flake's outputs function with the devenv inputs.
   testFlakeOutputsCallableWithoutFlakeInputs = {
@@ -48,6 +54,17 @@ in
         nix-log = null;
       }).lib.version;
     expected = stdlib.version;
+  };
+
+  # #214 E4: callable outputs expose devenv.load the way consumers call the pin.
+  testFlakeOutputsExposeDevenvLoad = {
+    expr = builtins.isFunction (
+      ((import (root + "/flake.nix")).outputs {
+        nixpkgs = { inherit lib; };
+        nix-log = null;
+      }).lib.devenv.load
+    );
+    expected = true;
   };
 
   testFlakeInputNames = {
