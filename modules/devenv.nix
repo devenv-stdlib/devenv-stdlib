@@ -39,6 +39,8 @@ in
     ./debtmap
     # Dogfood-default OpenSpec CLI (catalog → mise install + PATH wrapper; scaffold opt-in).
     ./openspec
+    # Opt-in Spec Kit CLI tasks (catalog pin; no auto-scaffold).
+    ./speckit
     ./mise
     ./non-nix
     ./update
