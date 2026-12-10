@@ -20,10 +20,11 @@ TypeScript. Category policy keeps language leaves inert until that language
 is on. With every family enabled, all 35 obligations are covered; with none,
 the 20 that always apply are.
 
-Pair with `consumer-devenv.yaml.example` and `consumer-devenv.nix.example` at
-the repository root. After enabling the language-matrix preset, run
-`devenv tasks run ci:update-language-matrix`, commit `.github/workflows/test.yml`,
-and add a top-level workflow that calls it on push/PR (this repository's
-`.github/workflows/ci.yml` is one pattern). See
+Pair with the canonical entry at the repository root:
+`consumer-devenv.yaml.example` and `consumer-devenv.nix.example` (optional
+pin helper: `consumer-flake.nix.example`). After enabling the language-matrix
+preset, run `devenv tasks run ci:update-language-matrix`, commit
+`.github/workflows/test.yml`, and add a top-level workflow that calls it on
+push/PR (this repository's `.github/workflows/ci.yml` is one pattern). See
 [Consume the package](../docs/content/apply.md) and
 [Standard library — Obligations](../docs/content/stdlib.md).

@@ -82,6 +82,10 @@ presets.ci.github_actions.advisories = {
 
 Then run `devenv tasks run ci:update-advisories` (or `stdlib:update-generated`) and commit the workflow file. The preset also puts `osv-scanner` in the shell and adds a `scan-advisories` script, which is the command the workflow runs, so you can run the same scan locally. Each `excludes` entry is a directory, `g:<glob>` or `r:<regex>`, in the form osv-scanner's `--experimental-exclude` takes. The scan skips files that `.gitignore` excludes. Turning the preset back off drops the tool and the script; remove the committed workflow file yourself.
 
+## Fresh-consumer smoke
+
+[#208](https://github.com/devenv-stdlib/devenv-stdlib/issues/208) tracks a CI job that builds a scratch consumer and runs `devenv shell` / `devenv test`. When that job lands, its fixture is `consumer-devenv.yaml.example` + `consumer-devenv.nix.example` (and optionally `examples/starter-presets/starter/`), not a `devenvModules` output from the pin. The pin publishes `lib` only; the load call belongs in `devenv.nix`.
+
 ## JUnit
 
 Unit and integration jobs write JUnit reports under `junit/` (gitignored). Logs stay summary-first: the private nix-unit JUnit reporter (`--quiet`) for nix-unit, BATS/act/nixosTest full transcripts on disk and on failure only in the job log. Tasks set `showOutput = true` (CI also passes `--show-output`) so those summaries are not swallowed. CI uploads the XML files and runs [publish-unit-test-result-action](https://github.com/EnricoMi/publish-unit-test-result-action).

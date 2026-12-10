@@ -1,5 +1,6 @@
-# Publishes the devenv-stdlib attrset as outputs.lib. Consumers pin this flake
-# and load presets with lib.devenv.load (see consumer-flake.nix.example).
+# Publishes the devenv-stdlib attrset as outputs.lib (and only lib). Consumers
+# pin this flake and import lib.devenv.load from devenv.nix — see
+# consumer-devenv.nix.example and consumer-devenv.yaml.example.
 {
   description = "devenv-stdlib: presets and tools for devenv shells";
 
