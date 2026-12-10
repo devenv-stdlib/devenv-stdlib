@@ -22,7 +22,7 @@ Then enter the project toolchain:
 devenv shell
 ```
 
-The shell banner prints `devenv4monorepo ready: <user>@<hostname>` in this checkout (consumers set `name` in their `devenv.local.nix`). After that, `git`, `gh`, `jq`, `rg`, `fd`, `direnv`, `nixfmt`, `bats`, `shellcheck`, `copier`, and `debtmap` are on `PATH`. `setup.sh` and every `devenv shell` entry set this repository's local git config `rerere.enabled` and `rerere.autoupdate` to `true` (remember and auto-stage recorded conflict resolutions).
+The shell banner prints `devenv4monorepo ready: <user>@<hostname>` in this checkout (consumers set `name` in their `devenv.local.nix`). After that, `git`, `gh`, `jq`, `rg`, `fd`, `direnv`, `nixfmt`, `bats`, `shellcheck`, `copier`, `debtmap`, `openspec`, and `specify` are on `PATH`. `setup.sh` and every `devenv shell` entry set this repository's local git config `rerere.enabled` and `rerere.autoupdate` to `true` (remember and auto-stage recorded conflict resolutions).
 
 ## Codespaces / Dev Containers
 

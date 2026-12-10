@@ -12,7 +12,7 @@ Consumers who want the same workflow can copy the thin pattern: ship or add a ca
 
 ## Catalog pin (dogfood)
 
-`modules/non-nix/catalog.toml` ships `openspec` via `npm:@fission-ai/openspec`. After `devenv shell` / `mise:install`, `openspec` is on PATH via the dogfood wrapper (and via `mise exec` as fallback).
+`modules/non-nix/catalog.toml` ships `openspec` via `npm:@fission-ai/openspec`. After `devenv shell` / `mise:install`, `openspec` is on PATH via the dogfood wrapper (and via `mise exec` as fallback). Dogfood `enterTest` asserts `command -v openspec`.
 
 ```bash
 devenv tasks run openspec:validate   # or: mise exec 'npm:@fission-ai/openspec@2.3.0' -- openspec --version

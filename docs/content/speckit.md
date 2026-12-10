@@ -12,7 +12,7 @@ Consumers who want the same workflow can copy the thin pattern: ship or add a ca
 
 ## Catalog pin (dogfood)
 
-`modules/non-nix/catalog.toml` ships `specify` via `pipx:specify-cli`. After `devenv shell` / `mise:install`, `specify` is on PATH via the dogfood wrapper (and via `mise exec` as fallback).
+`modules/non-nix/catalog.toml` ships `specify` via `pipx:specify-cli`. After `devenv shell` / `mise:install`, `specify` is on PATH via the dogfood wrapper (and via `mise exec` as fallback). Dogfood `enterTest` asserts `command -v specify`.
 
 ```bash
 devenv tasks run speckit:version   # or: mise exec 'pipx:specify-cli@1.5.0' -- specify version
