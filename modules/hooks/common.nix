@@ -20,6 +20,7 @@ let
   hasPkg = name: pkgs ? ${name};
 in
 {
+<<<<<<< HEAD
   # Vendored upstream skills / agent integration files — not ours to lint or reflow.
   # .agents/skills: Vercel skills CLI + OpenSpec/Spec Kit copies
   # .cursor/skills: Spec Kit cursor-agent skills
@@ -28,6 +29,12 @@ in
     "^\\.agents/skills/"
     "^\\.cursor/skills/"
     "^\\.opencode/"
+=======
+  # Vendored / scaffold trees — not ours to lint or reflow.
+  git-hooks.excludes = [
+    "^\\.agents/skills/"
+    "^\\.specify/(scripts|templates|workflows|integrations)/"
+>>>>>>> 8f430ed (fix: exclude Spec Kit scaffold from hooks and treefmt)
   ];
 
   assertions = lib.flatten [
