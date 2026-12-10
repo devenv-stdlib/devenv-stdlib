@@ -56,7 +56,7 @@ in
         echo "openspec:init: openspec/ already exists — skip or remove it first" >&2
         exit 1
       fi
-      ${run "init --tools cursor --scope project"}
+      ${run "init --tools cursor,opencode --scope project"}
     '';
     "openspec:update".exec = ''
       set -euo pipefail
@@ -78,7 +78,7 @@ in
         echo "openspec:init: openspec/ already exists — skip or remove it first" >&2
         exit 1
       fi
-      ${run "init --tools cursor --scope project"}
+      ${run "init --tools cursor,opencode --scope project"}
     '';
     "openspec:update".exec = ''
       set -euo pipefail

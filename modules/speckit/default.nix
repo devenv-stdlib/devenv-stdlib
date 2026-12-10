@@ -20,10 +20,18 @@ let
     pkgs.coreutils
   ];
   # Resolve the pinned catalog tool through mise (same idea as aletheore).
-  run = args: ''
+  envPrefix = ''
     export PATH=${lib.escapeShellArg toolPath}:$PATH
     export MISE_PIPX_UVX=1
+  '';
+  run = args: ''
+    ${envPrefix}
     exec ${miseBin} exec ${lib.escapeShellArg "${miseKey}@${pin}"} -- ${lib.escapeShellArg bin} ${args}
+  '';
+  # Non-exec form so init can chain cursor-agent then OpenCode install.
+  invoke = args: ''
+    ${envPrefix}
+    ${miseBin} exec ${lib.escapeShellArg "${miseKey}@${pin}"} -- ${lib.escapeShellArg bin} ${args}
   '';
   package =
     pkgs:
@@ -54,7 +62,9 @@ in
         echo "speckit:init: .specify/ already exists — skip or remove it first" >&2
         exit 1
       fi
-      ${run "init --here --force --non-interactive --integration cursor-agent --ignore-agent-tools"}
+      # Primary: Cursor (this dogfood). Keep OpenCode for a possible later migrate.
+      ${invoke "init --here --force --non-interactive --integration cursor-agent --ignore-agent-tools"}
+      ${invoke "integration install opencode"}
     '';
     "speckit:version".exec = ''
       set -euo pipefail
@@ -71,7 +81,9 @@ in
         echo "speckit:init: .specify/ already exists — skip or remove it first" >&2
         exit 1
       fi
-      ${run "init --here --force --non-interactive --integration cursor-agent --ignore-agent-tools"}
+      # Primary: Cursor (this dogfood). Keep OpenCode for a possible later migrate.
+      ${invoke "init --here --force --non-interactive --integration cursor-agent --ignore-agent-tools"}
+      ${invoke "integration install opencode"}
     '';
     "speckit:version".exec = ''
       set -euo pipefail
