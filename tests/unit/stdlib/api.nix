@@ -539,6 +539,34 @@ in
     expected = false;
   };
 
+  # Flat categoryPolicy / categoryWarnings are gone; private helpers stay off lib.
+  testStdlibCategoriesNestSurface = {
+    expr = {
+      hasPolicy = stdlib.categories ? policy;
+      hasWarnings = stdlib.categories ? warnings;
+      flatPolicy = stdlib ? categoryPolicy;
+      flatWarnings = stdlib ? categoryWarnings;
+      publicCardinality = stdlib.categories ? cardinalityViolation;
+      publicUnusedPaths = stdlib.categories.warnings ? unusedPaths;
+      publicUnusedWarnings = stdlib.categories.warnings ? unusedWarnings;
+      publicWalkHelpers = lib.any (name: stdlib.categories.warnings ? ${name}) [
+        "categoryHasPrefix"
+        "pathHasPrefix"
+        "siblingsOf"
+      ];
+    };
+    expected = {
+      hasPolicy = true;
+      hasWarnings = true;
+      flatPolicy = false;
+      flatWarnings = false;
+      publicCardinality = false;
+      publicUnusedPaths = false;
+      publicUnusedWarnings = false;
+      publicWalkHelpers = false;
+    };
+  };
+
   testStdlibExactlyOneViolation = {
     expr = cardinalityViolation (stdlib.categories.resolve "terminal") [ ];
     expected = "exactly-one node requires one enabled tool (got 0)";
