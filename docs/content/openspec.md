@@ -1,0 +1,50 @@
+# OpenSpec
+
+[OpenSpec](https://openspec.dev/docs) is a spec-driven change workflow: agree on a proposal and delta specs, then implement, then archive into living specs. In dogfood the `openspec` CLI is **enabled by default** (catalog pin + `mise:install` + PATH wrapper). Scaffolding `openspec/` stays **opt-in** until `openspec:init`.
+
+Use it to break a locked megapack PRD into small brownfield change units. Pair with Spec Kit when you want stricter Spec-Driven Development phase gates — both CLIs may be installed; do not enable both scaffolds by default.
+
+## Dogfood vs consumers
+
+The `openspec:*` tasks and scripts below are wired only in this repository’s dogfood barrel (`modules/devenv.nix` imports `modules/openspec` and `modules/mise`). Consumer trees that call `lib.devenv.load { }` do **not** get those modules by bumping the `devenv-stdlib` pin alone.
+
+Consumers who want the same workflow can copy the thin pattern: ship or add a catalog pin for `npm:@fission-ai/openspec`, ensure project mise install runs, and add equivalent wrappers that `cd` to the repo root and invoke `mise exec 'npm:@fission-ai/openspec@<pin>' -- openspec …`.
+
+## Catalog pin (dogfood)
+
+`modules/non-nix/catalog.toml` ships `openspec` via `npm:@fission-ai/openspec`. After `devenv shell` / `mise:install`, `openspec` is on PATH via the dogfood wrapper (and via `mise exec` as fallback).
+
+```bash
+devenv tasks run openspec:validate   # or: mise exec 'npm:@fission-ai/openspec@2.3.0' -- openspec --version
+```
+
+- Docs: [openspec.dev/docs](https://openspec.dev/docs) · source: [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) (MIT)
+
+## Opt-in tasks (dogfood)
+
+These wrap the CLI at `$DEVENV_ROOT`. They never run from `enterShell`.
+
+```bash
+devenv tasks run openspec:init       # openspec init --tools cursor --scope project
+devenv tasks run openspec:update     # refresh OpenSpec skills / instruction files
+devenv tasks run openspec:validate   # openspec validate --all
+```
+
+`openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. Prefer `--scope project` so Cursor skills land under `.agents/skills/` for teammates; review the diff before committing. Do not hand-vendor OpenSpec skills into the stdlib `skills-lock.json` unless you intend to publish them as framework skills.
+
+## Layout after init
+
+```text
+openspec/
+├── config.yaml
+├── specs/                 # current-system truth by domain
+└── changes/
+    ├── <change>/          # proposal, design, tasks, delta specs
+    └── archive/           # completed changes
+```
+
+Agent skills (when scoped to the project) live under `.agents/skills/openspec*` and are invoked as `/openspec-propose`, `/openspec-apply-change`, and related names.
+
+## Not a megapreset
+
+No `presets.*.openspec` bundle. Dogfood installs the CLI by default; it does not auto-scaffold. Compose with catalog + PATH wrapper + opt-in tasks.

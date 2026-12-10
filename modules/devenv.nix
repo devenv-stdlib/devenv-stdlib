@@ -37,6 +37,8 @@ in
     ./debtmap/hooks.nix
     ./languages
     ./debtmap
+    # Dogfood-default OpenSpec CLI (catalog → mise install + PATH wrapper; scaffold opt-in).
+    ./openspec
     ./mise
     ./non-nix
     ./update

@@ -153,9 +153,13 @@ Pass `--dry-run` to preview. Each command’s `--help` includes copy-pasteable E
 
 | Scope | Config | Install |
 | --- | --- | --- |
-| Project (`debtmap`, `skills`, `aletheore`, plus `catalog.local.toml`) | generated `mise.toml` (gitignored) | `mise:install` after `devenv:files` |
+| Project (`debtmap`, `skills`, `aletheore`, `openspec`, plus `catalog.local.toml`) | generated `mise.toml` (gitignored) | `mise:install` after `devenv:files` |
 
 Docker images (when present in the catalogs) and the devenv VS Code extension pin share the same catalogs but are not mise `[tools]`. Activation/`docker pull` handles images. The extension row is a version pin only; the package does not install the extension. Languages stay on devenv; the generated TOML disables mise’s `python`/`node`/`rust`/`go` tools and sets `pipx.uvx = true` so catalog `pipx:` CLIs use `uv tool install`. Package authors bump shipped pins with `update` → `includes/update/non-nix.sh`. In a consumer tree, `update` runs `devenv update` then refreshes `catalog.local.toml` (Nix when promotable, else `mise install`); consumers get framework pin moves by bumping `devenv-stdlib`.
+
+### OpenSpec
+
+[OpenSpec](https://openspec.dev/docs) is the brownfield spec-driven change CLI (`npm:@fission-ai/openspec` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in — see [OpenSpec](#openspec).
 
 ### Agent skills
 
