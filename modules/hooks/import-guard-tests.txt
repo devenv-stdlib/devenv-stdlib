@@ -26,6 +26,7 @@ tests/unit/stdlib/linters.nix
 tests/unit/stdlib/load.nix
 tests/unit/stdlib/obligations.nix
 tests/unit/stdlib/packaging.nix
+tests/unit/stdlib/policy.nix
 tests/unit/stdlib/presets-devenv.nix
 tests/unit/stdlib/presets.nix
 tests/unit/stdlib/report.nix
