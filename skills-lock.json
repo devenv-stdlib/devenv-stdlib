@@ -109,6 +109,62 @@
       "skillPath": "pm-execution/skills/dummy-dataset/SKILL.md",
       "computedHash": "1354aa148920680d38cf78eb49c258a100cccd344d751ad445f419ba6dc436e4"
     },
+    "egm-bootstrap": {
+      "source": "google/elephant-goldfish-model",
+      "sourceType": "github",
+      "skillPath": "skills/egm-bootstrap/SKILL.md",
+      "computedHash": "0f495eda225f9fbdc085762b356ba71537ffbf3f6f8c93acd9972093c66378e5",
+      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+    },
+    "egm-brainstorm": {
+      "source": "google/elephant-goldfish-model",
+      "sourceType": "github",
+      "skillPath": "skills/egm-brainstorm/SKILL.md",
+      "computedHash": "d243bd80686928bdfbbed725edc772bb22d671d1ab2cd7f4428e4a3c391560cc",
+      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+    },
+    "egm-draft": {
+      "source": "google/elephant-goldfish-model",
+      "sourceType": "github",
+      "skillPath": "skills/egm-draft/SKILL.md",
+      "computedHash": "d5b2330947791790516ec0656893c4901d8b8fa12b8a05e3ddafa138f4680c3e",
+      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+    },
+    "egm-drift-report": {
+      "source": "google/elephant-goldfish-model",
+      "sourceType": "github",
+      "skillPath": "skills/egm-drift-report/SKILL.md",
+      "computedHash": "399bb3d08cb975a183f0973480d395ab8658bee8103918ea95b89d38aa80e39d",
+      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+    },
+    "egm-lite": {
+      "source": "google/elephant-goldfish-model",
+      "sourceType": "github",
+      "skillPath": "skills/egm-lite/SKILL.md",
+      "computedHash": "df58bc38e3f0e49720880ffbfb6f75abf874563e1b3b93dbccdc245fd06ae6cc",
+      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+    },
+    "egm-resolve": {
+      "source": "google/elephant-goldfish-model",
+      "sourceType": "github",
+      "skillPath": "skills/egm-resolve/SKILL.md",
+      "computedHash": "1691c950d1228981bf3af84f55376421b9e971b716b6652f8a87c466dd431f99",
+      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+    },
+    "egm-review": {
+      "source": "google/elephant-goldfish-model",
+      "sourceType": "github",
+      "skillPath": "skills/egm-review/SKILL.md",
+      "computedHash": "b2abee2a7dcd84559ed2894a5681a9e0d779d7300a5127d00183f60c35fcccfb",
+      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+    },
+    "egm-review-loop": {
+      "source": "google/elephant-goldfish-model",
+      "sourceType": "github",
+      "skillPath": "skills/egm-review-loop/SKILL.md",
+      "computedHash": "f6dfcff537b9e6803b6c3116e2601fbf6f28db9168615c080b3a9f297bb5d5cc",
+      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+    },
     "executing-plans": {
       "source": "obra/superpowers",
       "sourceType": "github",
