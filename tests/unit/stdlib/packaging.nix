@@ -58,12 +58,10 @@ in
 
   # #214 E4: callable outputs expose devenv.load the way consumers call the pin.
   testFlakeOutputsExposeDevenvLoad = {
-    expr = builtins.isFunction (
-      ((import (root + "/flake.nix")).outputs {
-        nixpkgs = { inherit lib; };
-        nix-log = null;
-      }).lib.devenv.load
-    );
+    expr = builtins.isFunction ((import (root + "/flake.nix")).outputs {
+      nixpkgs = { inherit lib; };
+      nix-log = null;
+    }).lib.devenv.load;
     expected = true;
   };
 
