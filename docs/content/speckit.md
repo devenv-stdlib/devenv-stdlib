@@ -1,6 +1,6 @@
 # Spec Kit
 
-[Spec Kit](https://github.github.io/spec-kit/) (GitHub) is an **opt-in** Spec-Driven Development toolkit: constitution → specify → plan → tasks → implement → converge, with optional clarify/checklist/analyze gates and extension processes (bug fix, idea assessment). This package pins the `specify` CLI (`specify-cli` on PyPI) in the non-Nix catalog; it does **not** scaffold `.specify/` until you ask.
+[Spec Kit](https://github.github.io/spec-kit/) (GitHub) is a Spec-Driven Development toolkit: constitution → specify → plan → tasks → implement → converge, with optional clarify/checklist/analyze gates and extension processes (bug fix, idea assessment). In dogfood the `specify` CLI is **enabled by default** (catalog pin + `mise:install` + PATH wrapper). Scaffolding `.specify/` stays **opt-in** until `speckit:init`.
 
 Use it when a megapack slice wants stricter phase gates than [OpenSpec](#openspec). Both CLIs may be installed; do not enable both scaffolds by default.
 
@@ -12,7 +12,7 @@ Consumers who want the same workflow can copy the thin pattern: ship or add a ca
 
 ## Catalog pin (dogfood)
 
-`modules/non-nix/catalog.toml` ships `specify` via `pipx:specify-cli`. After `devenv shell` / `mise:install` in this checkout, the wrappers resolve the pin through `mise exec` (the CLI is not assumed on a bare `PATH`).
+`modules/non-nix/catalog.toml` ships `specify` via `pipx:specify-cli`. After `devenv shell` / `mise:install`, `specify` is on PATH via the dogfood wrapper (and via `mise exec` as fallback).
 
 ```bash
 devenv tasks run speckit:version   # or: mise exec 'pipx:specify-cli@1.5.0' -- specify version
@@ -42,4 +42,4 @@ Cursor’s integration key is `cursor-agent`. Invoke SDD skills in the agent as 
 
 ## Not a megapreset
 
-No `presets.*.speckit` bundle. No always-on scaffold in publisher dogfood. Compose with catalog + these tasks only.
+No `presets.*.speckit` bundle. Dogfood installs the CLI by default; it does not auto-scaffold. Compose with catalog + PATH wrapper + opt-in tasks.
