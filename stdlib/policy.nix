@@ -80,14 +80,21 @@ let
       presetHits = lib.filter (
         decl:
         lib.elem id (decl.provides or [ ])
-        && lib.attrByPath (decl.path ++ [ "result" "applied" ]) false (config.presets or { })
+        && lib.attrByPath (
+          decl.path
+          ++ [
+            "result"
+            "applied"
+          ]
+        ) false (config.presets or { })
       ) presetDecls;
       toolHits = lib.filter (
         spec:
         lib.elem id (spec.provides or [ ]) && ((config.tools or { }).${spec.name} or { }).enable or false
       ) toolSpecs;
       linterHits = lib.filter (
-        name: lib.elem id (linterCatalog.${name}.provides or [ ]) && (config.linters.${name}.enable or false)
+        name:
+        lib.elem id (linterCatalog.${name}.provides or [ ]) && (config.linters.${name}.enable or false)
       ) (builtins.attrNames linterCatalog);
     in
     map (d: "presets.${d.name}") presetHits
@@ -156,14 +163,14 @@ let
           providers = suggest entry.id;
           pad = lib.fixedWidthString 32 " " entry.id;
         in
-        "  ${pad}${if providers == [ ] then "(no framework provider)" else lib.concatStringsSep ", " providers}"
+        "  ${pad}${
+            if providers == [ ] then "(no framework provider)" else lib.concatStringsSep ", " providers
+          }"
       ) open;
     in
     lib.concatStringsSep "\n" (
       [
-        "devenv-stdlib: ${toString n} obligation${
-          if n == 1 then " is" else "s are"
-        } open."
+        "devenv-stdlib: ${toString n} obligation${if n == 1 then " is" else "s are"} open."
         "Enable a provider for each from a preset of your own, or waive it."
         ""
       ]

@@ -82,10 +82,14 @@ in
   testLoadAddsTheCallersDirectories = {
     expr =
       let
-        inherit (eval consumerDirs {
-          presets.acme.baseline.enable = true;
-          presets.team.enable = true;
-        }) options config;
+        inherit
+          (eval consumerDirs {
+            presets.acme.baseline.enable = true;
+            presets.team.enable = true;
+          })
+          options
+          config
+          ;
       in
       {
         frameworkPreset = options.presets.python.lint ? ruff;

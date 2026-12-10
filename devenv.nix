@@ -29,7 +29,8 @@ _: {
 
   # docs.link-check: lychee stays off (network flake rate). Waive until a
   # scheduled provider lands.
-  stdlib.policy.docs.link-check.waiver = "lychee off: network flake rate in CI; revisit with a scheduled provider";
+  stdlib.policy.docs.link-check.waiver =
+    "lychee off: network flake rate in CI; revisit with a scheduled provider";
 
   enterShell = ''
     echo "devenv4monorepo ready: ''${USER:-unknown}@$(uname -n)"
