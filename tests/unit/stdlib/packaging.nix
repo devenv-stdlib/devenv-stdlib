@@ -6,6 +6,11 @@ let
   root = ../../..;
   stdlib = import (root + "/stdlib") { inherit lib; };
   flake = builtins.getFlake (toString root);
+  # Same call shape as modules/devenv.nix: import flake.nix and invoke outputs.
+  calledOutputs = (import (root + "/flake.nix")).outputs {
+    nixpkgs = { inherit lib; };
+    nix-log = null;
+  };
   required = [
     "apiVersion"
     "devenv"
@@ -48,20 +53,13 @@ in
   # modules/devenv.nix reads this repository's own output by calling the
   # flake's outputs function with the devenv inputs.
   testFlakeOutputsCallableWithoutFlakeInputs = {
-    expr =
-      ((import (root + "/flake.nix")).outputs {
-        nixpkgs = { inherit lib; };
-        nix-log = null;
-      }).lib.version;
+    expr = calledOutputs.lib.version;
     expected = stdlib.version;
   };
 
   # #214 E4: callable outputs expose devenv.load the way consumers call the pin.
   testFlakeOutputsExposeDevenvLoad = {
-    expr = builtins.isFunction ((import (root + "/flake.nix")).outputs {
-      nixpkgs = { inherit lib; };
-      nix-log = null;
-    }).lib.devenv.load;
+    expr = builtins.isFunction calledOutputs.lib.devenv.load;
     expected = true;
   };
 
