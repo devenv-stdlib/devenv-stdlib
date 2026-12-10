@@ -22,6 +22,7 @@ User-facing behavior changes are unfinished until **`docs/content/`** matches. U
 | Architecture / motivation | `docs/content/architecture.md`, `overview.md` |
 | Vendored agent skills (`.agents/skills/`) | `docs/content/skills.md` |
 | New or retired shipped tool | `docs/content/tools.md` (docs + donate link if the project publishes one) |
+| OpenSpec opt-in CLI / tasks | `docs/content/openspec.md` |
 | Package development, tests, catalog, layout, Pages | `docs/content/contributing.md` |
 | New top-level topic | new `docs/content/<id>.md`, import `?raw` in `docs/src/sections.ts` |
 
