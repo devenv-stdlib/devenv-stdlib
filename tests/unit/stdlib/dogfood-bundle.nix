@@ -89,14 +89,24 @@ in
         cfg = eval withBaseline;
       in
       {
+        pythonSupported = cfg.presets.python.supported.enable;
+        pythonDebtmap = cfg.presets.python.debtmap.enable;
         ruffEnabled = cfg.presets.python.lint.ruff.enable;
+        checkPython = cfg.presets.python.hooks.check-python.enable;
+        jsSupported = cfg.presets.javascript.supported.enable;
+        jsDebtmap = cfg.presets.javascript.debtmap.enable;
         prettierEnabled = cfg.presets.javascript.lint.prettier.enable;
         biomeEnabled = cfg.presets.javascript.lint.biome.enable;
         matrixEnabled = cfg.presets.ci.github_actions.language-matrix.enable;
         advisoriesEnabled = cfg.presets.ci.github_actions.advisories.enable;
       };
     expected = {
+      pythonSupported = true;
+      pythonDebtmap = true;
       ruffEnabled = true;
+      checkPython = true;
+      jsSupported = true;
+      jsDebtmap = true;
       prettierEnabled = true;
       biomeEnabled = true;
       matrixEnabled = true;

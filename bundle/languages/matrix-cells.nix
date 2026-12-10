@@ -7,8 +7,15 @@
   categoryPolicy = false;
   when = _: true;
   includes = [
+    presets.python.supported
+    presets.python.debtmap
     presets.python.lint.ruff
     presets.python.type.pyright
+    presets.python.hooks.check-python
+    presets.python.hooks.debug-statements
+    presets.python.hooks.sort-requirements-txt
+    presets.javascript.supported
+    presets.javascript.debtmap
     presets.javascript.lint.prettier
     presets.javascript.lint.biome
   ];
