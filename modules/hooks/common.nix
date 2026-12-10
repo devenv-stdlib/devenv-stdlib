@@ -2,6 +2,11 @@
 # and other tools that are a poor fit for treefmt. Formatters and file
 # linters that treefmt-nix supports live under options.linters.* and lower
 # into devenv's treefmt integration (modules/linters + git-hooks.hooks.treefmt).
+#
+# Package-backed hooks also require `pkgs.<name>` (or writeShellScriptBin for
+# lychee's retry wrapper). Gate on both enable and package presence so the
+# published `devenv.load` path stays evaluable in unit fixtures that stub pkgs;
+# a real shell pulls those packages from modules/packages / nixpkgs.
 {
   pkgs,
   lib,
@@ -12,13 +17,37 @@
 let
   cfg = config.linters;
   lintersLib = stdlib.linters;
+  hasPkg = name: pkgs ? ${name};
 in
 {
   # Vendored upstream skills (Vercel skills CLI); not ours to lint or reflow.
   git-hooks.excludes = [ "^\\.agents/skills/" ];
 
+  assertions = lib.flatten [
+    (lib.optional (cfg.commitlint.enable && !hasPkg "commitlint") {
+      assertion = false;
+      message = "linters.commitlint.enable requires pkgs.commitlint";
+    })
+    (lib.optional (cfg.proselint.enable && !hasPkg "proselint") {
+      assertion = false;
+      message = "linters.proselint.enable requires pkgs.proselint";
+    })
+    (lib.optional (cfg."taplo-lint".enable && !hasPkg "taplo") {
+      assertion = false;
+      message = "linters.taplo-lint.enable requires pkgs.taplo";
+    })
+    (lib.optional (cfg.gitleaks.enable && !hasPkg "gitleaks") {
+      assertion = false;
+      message = "linters.gitleaks.enable requires pkgs.gitleaks";
+    })
+    (lib.optional (cfg.lychee.enable && !(hasPkg "lychee" && pkgs ? writeShellScriptBin)) {
+      assertion = false;
+      message = "linters.lychee.enable requires pkgs.lychee and pkgs.writeShellScriptBin";
+    })
+  ];
+
   git-hooks.hooks = {
-    commitlint = lib.mkIf cfg.commitlint.enable {
+    commitlint = lib.mkIf (cfg.commitlint.enable && hasPkg "commitlint") {
       enable = true;
       name = "commitlint";
       description = "Lint commit messages as Conventional Commits";
@@ -27,14 +56,14 @@ in
       stages = [ "commit-msg" ];
     };
 
-    proselint = lib.mkIf cfg.proselint.enable {
+    proselint = lib.mkIf (cfg.proselint.enable && hasPkg "proselint") {
       enable = true;
       files = "\\.(md|rst|txt)$";
       # git-hooks.nix still calls `proselint FILE`; 0.16 needs `check`.
       entry = "${pkgs.proselint}/bin/proselint check";
     };
 
-    lychee =
+    lychee = lib.mkIf (cfg.lychee.enable && hasPkg "lychee" && pkgs ? writeShellScriptBin) (
       let
         # lychee does not retry reqwest connect failures ("Connection failed" on
         # nixos.org/donate/ in CI). Retry the whole check without excluding hosts.
@@ -56,13 +85,14 @@ in
           done
         '';
       in
-      lib.mkIf cfg.lychee.enable {
+      {
         # Off by default (linters.lychee.enable). Keep this retry wrapper and lychee.toml.
         enable = true;
         files = "\\.(md|html)$";
         package = pkgs.lychee;
         entry = lib.getExe lycheeRetry;
-      };
+      }
+    );
 
     check-json = lib.mkIf cfg.check-json.enable {
       enable = true;
@@ -72,7 +102,7 @@ in
       enable = true;
     };
 
-    taplo-lint = lib.mkIf cfg."taplo-lint".enable {
+    taplo-lint = lib.mkIf (cfg."taplo-lint".enable && hasPkg "taplo") {
       enable = true;
       name = "taplo-lint";
       description = "Lint TOML files with taplo";
@@ -104,7 +134,7 @@ in
       args = [ "--assume-in-merge" ];
     };
 
-    gitleaks = lib.mkIf cfg.gitleaks.enable {
+    gitleaks = lib.mkIf (cfg.gitleaks.enable && hasPkg "gitleaks") {
       enable = true;
       name = "gitleaks";
       description = "Detect hardcoded secrets";
