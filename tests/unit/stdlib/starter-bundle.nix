@@ -34,13 +34,18 @@ let
   };
 
   allLanguages = {
-    languages = lib.genAttrs [
-      "python"
-      "rust"
-      "go"
-      "javascript"
-      "typescript"
-    ] (_: { enable = true; });
+    languages =
+      lib.genAttrs
+        [
+          "python"
+          "rust"
+          "go"
+          "javascript"
+          "typescript"
+        ]
+        (_: {
+          enable = true;
+        });
   };
 in
 {
