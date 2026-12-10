@@ -1,15 +1,15 @@
 {
   lib,
   config,
+  stdlib,
   ...
 }:
 let
-  project = import ../lib/project.nix { inherit lib; };
-  stdlibDevenv = import ../../stdlib/devenv.nix { inherit lib; };
-  dlib = import ./lib.nix { inherit lib; };
+  inherit (stdlib) project;
+  dlib = stdlib.debtmap;
   enabled =
     if config ? stdlib.lang then
-      stdlibDevenv.debtmapLanguages config.stdlib.lang
+      dlib.languagesFromPresets config.stdlib.lang
     else
       project.debtmapLanguages (config.languages or { });
 

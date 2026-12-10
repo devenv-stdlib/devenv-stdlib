@@ -1,5 +1,6 @@
-# Packaging: flake outputs stdlib and lib are one devenv-stdlib attrset.
-# version / apiVersion goldens live in api.nix; this suite covers flake wiring.
+# Packaging: the flake publishes the devenv-stdlib attrset as `lib`, and as
+# nothing else. version / apiVersion goldens live in api.nix; this suite
+# covers flake wiring.
 { lib, ... }:
 let
   root = ../../..;
@@ -23,27 +24,30 @@ in
     ];
   };
 
-  testFlakeStdlibVersion = {
-    expr = flake.stdlib.version;
+  testFlakeLibVersion = {
+    expr = flake.lib.version;
     expected = stdlib.version;
   };
 
   testFlakeLibMatchesStdlibNames = {
     expr = builtins.attrNames flake.lib;
-    expected = builtins.attrNames flake.stdlib;
-  };
-
-  testFlakeLibVersion = {
-    expr = flake.lib.version;
-    expected = flake.stdlib.version;
+    expected = builtins.attrNames stdlib;
   };
 
   testFlakeOutputNames = {
     expr = builtins.attrNames flake.outputs;
-    expected = [
-      "lib"
-      "stdlib"
-    ];
+    expected = [ "lib" ];
+  };
+
+  # modules/devenv.nix reads this repository's own output by calling the
+  # flake's outputs function with the devenv inputs.
+  testFlakeOutputsCallableWithoutFlakeInputs = {
+    expr =
+      ((import (root + "/flake.nix")).outputs {
+        nixpkgs = { inherit lib; };
+        nix-log = null;
+      }).lib.version;
+    expected = stdlib.version;
   };
 
   testFlakeInputNames = {

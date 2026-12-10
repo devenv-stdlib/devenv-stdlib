@@ -1,7 +1,7 @@
 # Thin language-scoped options + CI matrix flag.
-{ lib, ... }:
+{ lib, stdlib, ... }:
 let
-  versions = import ../../modules/languages/versions-lib.nix { inherit lib; };
+  versions = stdlib.versions { };
   versionPolicy = import ../_shared/_version-policy.nix { inherit lib; };
   uniqueListOf = import ../_shared/unique-list.nix { inherit lib; };
 in

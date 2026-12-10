@@ -6,8 +6,16 @@
 }:
 let
   devenvLoad = import ../../../stdlib/devenv.nix { inherit lib; };
+  stdlib = import ../../../stdlib { inherit lib; };
   mock = import ../../lib/mock-framework.nix { inherit lib; };
   presetLib = import ../../../stdlib/preset.nix { inherit lib; };
+  shapes = ../../fixtures/preset-shapes;
+
+  # Whether one category root of single-purpose preset files loads.
+  shapeLoads =
+    case:
+    (builtins.tryEval (map (decl: decl.name) (devenvLoad.declsOf [ (shapes + "/${case}/shapes") ] { })))
+    .success;
 
   freeform = lib.types.submodule {
     freeformType = lib.types.lazyAttrsOf lib.types.anything;
@@ -64,8 +72,9 @@ let
     };
   };
 
-  eval =
-    extra:
+  # loaded: the modules a load call returned. extra: config for the fixture host.
+  evalLoaded =
+    loaded: extra:
     (lib.evalModules {
       modules = [
         {
@@ -78,8 +87,10 @@ let
           config = extra;
         }
       ]
-      ++ devenvLoad.load mock.loadArgs;
+      ++ loaded;
     }).config;
+
+  eval = evalLoaded (devenvLoad.modulesFor mock.loadArgs);
 
   hookOn = cfg: name: (cfg.git-hooks.hooks.${name} or { }).enable or false;
   failedAssertions = cfg: lib.filter (a: !a.assertion) cfg.assertions;
@@ -115,25 +126,6 @@ in
         "mock-ruff"
       ];
       id = "python.lint.mock-ruff";
-    };
-  };
-
-  testMockListFormLoadInjectsToolRefs = {
-    expr =
-      let
-        # Category roots (…/presets/python, …) do not infer sibling tools/ —
-        # inference only runs when the root basename is "presets". Attrs form
-        # with explicit tools is the API; neighboring eval tests assert enable.
-        listForm = builtins.tryEval (devenvLoad.load mock.presetRoots);
-        attrsForm = builtins.tryEval (devenvLoad.load mock.loadArgs);
-      in
-      {
-        listOk = listForm.success;
-        attrsOk = attrsForm.success;
-      };
-    expected = {
-      listOk = true;
-      attrsOk = true;
     };
   };
 
@@ -388,6 +380,148 @@ in
       in
       cfg.stdlib.markers.functionProjectSawName or false;
     expected = true;
+  };
+
+  testMockLeafReceivesStdlib = {
+    expr =
+      let
+        markers = (eval { }).stdlib.markers;
+      in
+      {
+        file = markers.stdlibArgFile or null;
+        payload = markers.stdlibArgPayload or null;
+        module = markers.stdlibArgModule or null;
+      };
+    expected = {
+      file = stdlib.version;
+      payload = stdlib.apiVersion;
+      module = true;
+    };
+  };
+
+  testOrdinaryModuleReceivesStdlib = {
+    expr =
+      (evalLoaded (
+        devenvLoad.modulesFor mock.loadArgs
+        ++ [
+          (
+            { stdlib, ... }:
+            {
+              stdlib.markers.ordinaryModuleSaw = stdlib.version;
+            }
+          )
+        ]
+      ) { }).stdlib.markers.ordinaryModuleSaw;
+    expected = stdlib.version;
+  };
+
+  # The fields a preset file may declare. A change here is a change to the
+  # public contract.
+  testPresetFields = {
+    expr = devenvLoad.presetFields;
+    expected = [
+      "path"
+      "description"
+      "when"
+      "requires"
+      "tools"
+      "includes"
+      "provides"
+      "project"
+      "module"
+      "exportTasks"
+      "workflows"
+      "defaultEnable"
+      "categoryPolicy"
+      "extraOptions"
+    ];
+  };
+
+  testPresetShapes = {
+    expr = lib.genAttrs [
+      "valid"
+      "unknown-field"
+      "unknown-include"
+      "include-cycle"
+      "include-string"
+      "path-mismatch"
+      "not-a-declaration"
+    ] shapeLoads;
+    expected = {
+      valid = true;
+      unknown-field = false;
+      unknown-include = false;
+      include-cycle = false;
+      include-string = false;
+      path-mismatch = false;
+      not-a-declaration = false;
+    };
+  };
+
+  # The file location is the identity; the mock opt-in preset declares no path.
+  testPresetPathIsOptional = {
+    expr =
+      let
+        decls = devenvLoad.declsOf mock.presetRoots (devenvLoad.refsOfTools [ mock.tools ]);
+      in
+      (lib.findFirst (decl: decl.name == "demo.opt-in") null decls).path;
+    expected = [
+      "demo"
+      "opt-in"
+    ];
+  };
+
+  testPresetIncludesTurnOnIncludedPresets = {
+    expr =
+      let
+        markers =
+          extra:
+          let
+            found = (eval extra).stdlib.markers;
+          in
+          {
+            optIn = found.optIn or false;
+            # This one defaults itself off with mkDefault in its module, so
+            # the include has to outrank a default.
+            optInModule = found.optInModule or false;
+          };
+      in
+      {
+        off = markers { };
+        included = markers { presets.demo.bundle.enable = true; };
+        # A plain definition in the project still wins over the include.
+        overridden = markers {
+          presets.demo.bundle.enable = true;
+          presets.demo.opt-in.enable = false;
+          presets.demo.opt-in-module.enable = false;
+        };
+      };
+    expected = {
+      off = {
+        optIn = false;
+        optInModule = false;
+      };
+      included = {
+        optIn = true;
+        optInModule = true;
+      };
+      overridden = {
+        optIn = false;
+        optInModule = false;
+      };
+    };
+  };
+
+  testPresetDescriptionReachesTheEnableOption = {
+    expr =
+      (lib.evalModules {
+        modules = [
+          { _module.args.pkgs = { }; }
+          { options = fixtureOptions; }
+        ]
+        ++ devenvLoad.modulesFor mock.loadArgs;
+      }).options.presets.demo.opt-in.enable.description;
+    expected = "Apply the demo.opt-in preset when its when condition holds. Mock opt-in preset.";
   };
 
   testMockPresetExportsAndComposesTasks = {

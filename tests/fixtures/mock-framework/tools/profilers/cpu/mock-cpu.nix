@@ -1,33 +1,14 @@
-args@{
-  pkgs,
-  lib,
-  config,
-  ...
-}:
-if false then
-  { inherit pkgs config; }
-else
-  let
-    inherit ((import ../../../lib.nix { inherit lib; })) tool;
-    spec = {
-      name = "mock-cpu";
-      category = "profilers.cpu";
-      install = {
-        kind = "nix";
-        attr = "hello";
-      };
-      upgrade = "flake";
-      defaultEnable = false;
-      # Off by default: demo.task-workflow exports these tasks without
-      # enabling the tool.
-      tasks = {
-        sample = {
-          exec = "echo mock-cpu-sample";
-        };
-        report = {
-          exec = "echo mock-cpu-report";
-        };
-      };
-    };
-  in
-  if args.__stdlibMeta or false then tool.meta spec else tool.applyLocal args spec
+{
+  name = "mock-cpu";
+  category = "profilers.cpu";
+  install = {
+    kind = "nix";
+    attr = "hello";
+  };
+  # Off by default: demo.task-workflow exports these tasks without
+  # enabling the tool.
+  tasks = {
+    sample.exec = "echo mock-cpu-sample";
+    report.exec = "echo mock-cpu-report";
+  };
+}

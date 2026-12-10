@@ -14,17 +14,17 @@ host (Ubuntu 24.04 or 26.04 LTS)  --setup.sh-->  Nix, devenv, Cachix
 
 ## Three layers
 
-**Package (this git repo).** The publishable devenv-stdlib flake (`outputs.stdlib` ≡ `outputs.lib`), framework sources under `stdlib/`, shippable `presets/` and `tools/`, packaging helpers, the toolchain catalog, and the docs site. You develop the package here. Consumers take framework code from the flake pin — they do not vendor `stdlib/` or `packaging/` by copying this tree.
+**Package (this git repo).** The publishable devenv-stdlib flake (`outputs.lib`), framework sources under `stdlib/`, shippable `presets/` and `tools/`, packaging helpers, the toolchain catalog, and the docs site. You develop the package here. Consumers take framework code from the flake pin — they do not vendor `stdlib/` or `packaging/` by copying this tree.
 
-**Consumer (the destination monorepo).** Pins `inputs.devenv-stdlib`, calls `stdlib.devenv.load` with framework preset categories and `tools` from the pin plus local `./presets`, and owns `devenv.local.nix`. `devenv shell` is the project toolchain: git hooks, language versions, generated `.github/workflows/test.yml`. Leaving the directory (or `direnv`) drops that PATH.
+**Consumer (the destination monorepo).** Pins `inputs.devenv-stdlib`, calls `lib.devenv.load` with its own `./presets` and `./tools`, and owns `devenv.local.nix`. `devenv shell` is the project toolchain: git hooks, language versions, generated `.github/workflows/test.yml`. Leaving the directory (or `direnv`) drops that PATH.
 
 **Host (the person).** `setup.sh` installs Nix, devenv, and Cachix once per machine and configures nothing else. Terminals, editors, prompts, and everyday CLIs are yours to install; the package does not manage them. Supported hosts are the current Ubuntu LTS and the previous one, with **rootless Docker** as the default Engine (local `act`). GitHub Actions keeps the runner’s rootful daemon.
 
 ## How a consumer wires the pin
 
 1. Add `devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>"` (see `consumer-flake.nix.example`).
-2. Call `inputs.devenv-stdlib.stdlib.devenv.load` with `tools = [ "${inputs.devenv-stdlib}/tools" ]`. Framework tools and cache presets come from the pin, not from copied paths.
-3. Pass `"${inputs.devenv-stdlib}/presets/<category>"` directories and local `./presets` (later paths override).
+2. Call `inputs.devenv-stdlib.lib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` and import the module it returns. The framework catalog, its tools and presets, comes with it from the pin, not from copied paths.
+3. Put your own presets under `./presets/<category>/` and your own tools under `./tools/`. A preset or tool with the same attrpath or name as a framework one is an error, not an override.
 4. Enable languages and version bounds in committed `devenv.local.nix` (start from `devenv.local.nix.example`). In this publisher checkout that file stays gitignored so experiments do not leak.
 5. Optional secrets go to SecretSpec / `.env` — not into the flake URL.
 
@@ -36,13 +36,13 @@ Bump the flake input (and `flake.lock`) when you want a newer framework revision
 
 `devenv.yaml` pins inputs and imports `modules/devenv.nix`. Evaluation reads `languages.*` and `supported.*` from `devenv.local.nix` (when the file exists):
 
-- Serena `.serena/project.yml` `language_servers` and language linters follow `languages.*` via `presets/<lang>/<category>/*.nix` (`stdlib.devenv.load`). Cross-cutting linters are first-class under `linters.*` (parallel to `languages.*`) and mostly run through [treefmt](https://devenv.sh/integrations/treefmt/); residual checks stay on prek — see [Hooks](hooks.md).
+- Language linters follow `languages.*` via `presets/<lang>/<category>/*.nix` (`stdlib.devenv.load`). Cross-cutting linters are first-class under `linters.*` (parallel to `languages.*`) and mostly run through [treefmt](https://devenv.sh/integrations/treefmt/); residual checks stay on prek — see [Hooks](hooks.md).
 - CI versions follow `supported.<lang>.min` / `max` / `unsupported` / `versions`. When min/max omit a patch (`3.12`, `22`), `modules/languages/catalog.json` supplies the latest **non-EOL** patch of each cycle in range. `refresh-toolchain-latest` rebuilds that catalog from [endoflife.date](https://endoflife.date).
-- `enterShell` does **not** write git-tracked generated files. It dry-runs them and the stdlib status report names the task when a file is stale (`ci:update-language-matrix`, `ci:update-anti-slop`, `ci:update-pr-metrics`, `ci:update-aletheore`, or `stdlib:update-generated` for all). devenv `files` still writes gitignored `.serena/project.yml`, `.debtmap.toml`, and `mise.toml`. `.devcontainer/devcontainer.json` is devenv `devcontainer.enable` (committed). [prek](https://prek.j178.dev/) manages `pre-commit` and `commit-msg` only (generated `.pre-commit-config.yaml` is gitignored).
+- `enterShell` does **not** write git-tracked generated files. It dry-runs them and the stdlib status report names the task when a file is stale (`ci:update-language-matrix`, `ci:update-anti-slop`, `ci:update-pr-metrics`, `ci:update-aletheore`, or `stdlib:update-generated` for all). devenv `files` still writes gitignored `.debtmap.toml` and `mise.toml`. `.devcontainer/devcontainer.json` is devenv `devcontainer.enable` (committed). [prek](https://prek.j178.dev/) manages `pre-commit` and `commit-msg` only (generated `.pre-commit-config.yaml` is gitignored).
 
 ## Project-scoped presets
 
-Language tool presets (`presets/<lang>/<category>/*.nix`, loaded by `stdlib.devenv.load`) are project-scoped: they generate Serena `language_servers` and language git hooks from `languages.*`. They do not install editor extensions or write `.vscode` files. Enable flags come from `languages.*.enable`.
+Language tool presets (`presets/<lang>/<category>/*.nix`, loaded by `stdlib.devenv.load`) are project-scoped: they generate language git hooks from `languages.*`. They do not install editor extensions, write `.vscode` files, or configure MCP servers. Enable flags come from `languages.*.enable`.
 
 ## Release loop
 

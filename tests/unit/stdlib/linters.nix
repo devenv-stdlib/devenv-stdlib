@@ -23,6 +23,20 @@ in
     };
   };
 
+  # shfmt formats shell scripts through treefmt once a project turns it on.
+  testShfmtIsAnOptInTreefmtFormatter = {
+    expr = {
+      inherit (linters.catalog.shfmt) backend program defaultEnable;
+      alwaysOn = lib.elem "shfmt" linters.alwaysOn;
+    };
+    expected = {
+      backend = "treefmt";
+      program = "shfmt";
+      defaultEnable = false;
+      alwaysOn = false;
+    };
+  };
+
   testTrimTrailingWhitespaceExcludesDevenvLock = {
     expr = linters.catalog.trim-trailing-whitespace.excludes;
     expected = [ "^devenv\\.lock$" ];
@@ -48,20 +62,24 @@ in
     };
   };
 
+  # Nothing auto-enables (decision 12): the catalog lists providers, but none
+  # are on until a project (or its bundle) sets linters.<name>.enable.
   testLintersAlwaysOnSplit = {
     expr = {
-      treefmtHasNixfmt = lib.elem "nixfmt" linters.alwaysOnTreefmt;
-      prekHasCommitlint = lib.elem "commitlint" linters.alwaysOnPrek;
-      lycheeNotAlwaysOn = !(lib.elem "lychee" linters.alwaysOn);
-      gitHooksHasTreefmt = lib.elem "treefmt" linters.alwaysOnGitHooks;
-      gitHooksOmitsNixfmt = !(lib.elem "nixfmt" linters.alwaysOnGitHooks);
+      treefmtEmpty = linters.alwaysOnTreefmt == [ ];
+      prekEmpty = linters.alwaysOnPrek == [ ];
+      alwaysOnEmpty = linters.alwaysOn == [ ];
+      gitHooksOnlyTreefmt = linters.alwaysOnGitHooks;
+      nixfmtDefault = linters.catalog.nixfmt.defaultEnable;
+      commitlintDefault = linters.catalog.commitlint.defaultEnable;
     };
     expected = {
-      treefmtHasNixfmt = true;
-      prekHasCommitlint = true;
-      lycheeNotAlwaysOn = true;
-      gitHooksHasTreefmt = true;
-      gitHooksOmitsNixfmt = true;
+      treefmtEmpty = true;
+      prekEmpty = true;
+      alwaysOnEmpty = true;
+      gitHooksOnlyTreefmt = [ "treefmt" ];
+      nixfmtDefault = false;
+      commitlintDefault = false;
     };
   };
 
@@ -74,6 +92,26 @@ in
     expected = [
       "nixfmt"
       "ruff-check"
+    ];
+  };
+
+  # The inventory lists what treefmt runs: the enabled programs and any
+  # formatter entry a leaf defines itself, each once.
+  testReportInventoryListsTreefmtFormatterEntries = {
+    expr =
+      (stdlib.report.inventory {
+        treefmtPrograms = {
+          nixfmt.enable = true;
+          prettier.enable = false;
+        };
+        treefmtFormatters = {
+          nixfmt = { };
+          biome-lint = { };
+        };
+      }).treefmt.enabled;
+    expected = [
+      "biome-lint"
+      "nixfmt"
     ];
   };
 

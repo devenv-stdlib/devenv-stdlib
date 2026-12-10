@@ -7,6 +7,7 @@ _: {
   ];
   description = "Mock language matrix preset for stdlib.report / loader tests.";
   categoryPolicy = false;
+  defaultEnable = true;
   when = _: true;
   project =
     {
@@ -22,7 +23,7 @@ _: {
     in
     lib.mkMerge [
       {
-        # Shape mirrors modules/languages/versions-lib.nix languageMatrixReport.
+        # Shape mirrors stdlib/versions.nix languageMatrixReport.
         stdlib.markers.ciMatrix = {
           inherit empty;
           runners = [

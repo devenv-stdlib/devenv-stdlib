@@ -1,40 +1,49 @@
-# Plain devenv loader. Condition checks go through realize in
-# stdlib/preset.nix.
+# The devenv loader. `load` is published as lib.devenv.load: it returns one
+# devenv module holding the framework catalog (../presets and ../tools) plus
+# the caller's own preset and tool directories.
 #
 # Preset identity is a nested attrpath mirroring tool categories
-# (python.lint.ruff), not a flat string name.
+# (python.lint.ruff), not a flat string name. Condition checks go through
+# realize in stdlib/preset.nix.
 #
 # Tool inclusion uses the same attrpath style (python.lint.pyright), via
-# tool-ref values from refsOfTools / mkTool.refsFromSpecs. Enable options
-# stay at tools.<leaf>.enable.
+# tool-ref values from toolLib.refsFromSpecs. Enable options stay at
+# tools.<leaf>.enable.
 #
-# Tools may declare devenv task leaves (`tasks` on mkTool) and lower them on
-# enable. Thin presets may `exportTasks` (tool refs) and `workflows`
-# (compose before/after around an anchor) — see stdlib/tasks.nix.
+# Tools may declare devenv task leaves (`tasks`) and lower them on enable.
+# Thin presets may `exportTasks` (tool refs) and `workflows` (compose
+# before/after around an anchor) — see stdlib/tasks.nix.
+#
+# Preset files, their project payloads and ordinary modules can name a
+# `stdlib` argument: the published attrset this loader was built with.
 #
 # Logging goes through stdlib.log (nix-log is private). End-of-eval report
 # uses module warnings + enterShell — no wrapper scripts. Tracked generated
 # files are tasks + enterShell dry-run, not enterShell writers.
 #
-# mkTool leaves live under tools/** and are lowered here via applyLocal.
-# Thin presets list tool attrpath refs; when applied they set
-# tools.<leaf>.enable = true.
-#
-# Call sites import this file directly; stdlib/default.nix and
-# stdlib/load.nix remain the public stdlib entrypoints.
+# Tool declarations live under tools/** and become devenv modules here
+# (stdlib/tool.nix). Thin presets list tool attrpath refs; when applied they
+# set tools.<leaf>.enable = true.
 {
   lib,
   nix-log ? null,
+  # The published attrset. stdlib/default.nix passes itself; a direct import
+  # of this file builds one with the same nix-log.
+  stdlib ? import ./default.nix { inherit lib nix-log; },
 }:
 let
-  presetLib = import ./preset.nix { inherit lib; };
-  toolLib = import ./tool.nix { inherit lib; };
+  # Arguments a leaf may name beside the ones its kind always receives.
+  leafArgs = { inherit stdlib; };
+
+  leafLib = import ./leaf.nix { inherit lib; };
+  obligations = import ./obligations.nix { inherit lib; };
+  policy = import ./policy.nix { inherit lib; };
+  toolLib = import ./tool.nix { inherit lib stdlib; };
+  presetLib = import ./preset.nix { inherit lib toolLib; };
   tasksLib = import ./tasks.nix { inherit lib; };
   loadLib = import ./load.nix { inherit lib; };
   categoryPolicy = import ./category-policy.nix { inherit lib; };
-  projectLib = import ../modules/lib/project.nix { inherit lib; };
-  log = import ./log.nix { inherit lib nix-log; };
-  report = import ./report.nix { inherit lib log; };
+  inherit (stdlib) log report;
   categoryWarnings = import ./category-warnings.nix { inherit lib; };
 
   generatedFileType = lib.types.submodule {
@@ -70,25 +79,6 @@ let
     };
   };
 
-  # Order: rust, go, python, then the shared JS/TS surface. javascript is
-  # visited before typescript so lib.unique keeps a single typescript server.
-  surfaceOrder = [
-    "rust"
-    "go"
-    "python"
-    "javascript"
-    "typescript"
-  ];
-
-  # Matches project.debtmapLanguages.
-  debtmapOrder = [
-    "rust"
-    "python"
-    "javascript"
-    "typescript"
-    "go"
-  ];
-
   # Collect .nix files with path segments relative to `root`, prefixed by the
   # root directory basename (presets/python/lint/ruff.nix → python.lint.ruff).
   collect =
@@ -118,94 +108,171 @@ let
     ) files
     ++ lib.concatMap (name: collect (root + "/${name}") (prefix ++ [ name ])) dirs;
 
-  isPreset =
-    value:
-    builtins.isAttrs value
-    && ((value ? path && builtins.isList value.path) || (value ? name && builtins.isString value.name));
+  # Fields a preset file may declare. Anything else is an error.
+  presetFields = [
+    "path"
+    "description"
+    "when"
+    "requires"
+    "tools"
+    "includes"
+    "provides"
+    "project"
+    "module"
+    "exportTasks"
+    "workflows"
+    "defaultEnable"
+    "categoryPolicy"
+    "extraOptions"
+  ];
 
+  # A preset file is a declaration: an attrset, or a function that returns
+  # one. A function always receives `lib` and `tools` (tool refs); it may also
+  # name `presets` (preset refs, for includes) and `stdlib`.
   loadEntry =
-    entry: tools:
+    entry: tools: presets:
     let
-      decl = import entry.file {
-        inherit lib tools;
-      };
-      # File location is identity for refsOf (no import). Declared path must match.
-      presetPath =
-        if decl ? path then
-          let
-            declared = presetLib.normalizePath decl.path;
-          in
-          if declared != entry.path then
-            throw "stdlib.devenv.load: ${toString entry.file} path ${presetLib.pathString declared} does not match file location ${presetLib.pathString entry.path}"
-          else
-            declared
-        else if decl ? name then
-          # Directory layout is authoritative when name is a leftover leaf.
-          entry.path
+      raw = import entry.file;
+      decl =
+        if builtins.isFunction raw then
+          leafLib.call raw { inherit lib tools; } (leafArgs // { inherit presets; })
         else
-          entry.path;
-      presetId = presetLib.pathString presetPath;
+          raw;
+      # The file location is the preset's identity, so `path` is optional. A
+      # declared path must match it.
+      declared = presetLib.normalizePath decl.path;
+      # Obligation ids this preset covers while it is applied.
+      provides = obligations.checkProvides {
+        what = "preset";
+        inherit (entry) file;
+      } (decl.provides or [ ]);
     in
-    if isPreset decl then
-      decl
-      // {
-        path = presetPath;
-        name = presetId;
-      }
+    if !(builtins.isAttrs decl) then
+      throw "stdlib.devenv.load: ${toString entry.file} must return a preset declaration (an attrset), got ${builtins.typeOf decl}"
+    else if decl ? path && declared != entry.path then
+      throw (
+        "stdlib.devenv.load: ${toString entry.file} path ${presetLib.pathString declared} does not match file location ${presetLib.pathString entry.path}"
+        # One category directory passed where a presets directory belongs
+        # shows up as a declared path that only ends with the file location.
+        + lib.optionalString (lib.hasSuffix ".${presetLib.pathString entry.path}" (presetLib.pathString declared)) "\nPass the directory that holds your category directories (./presets), not one category (./presets/${builtins.head declared})."
+      )
     else
-      throw "stdlib.devenv.load: ${toString entry.file} must return a preset declaration";
+      # seq: an unknown obligation id fails when the preset is read.
+      builtins.seq provides (
+        leafLib.checkFields {
+          what = "preset";
+          inherit (entry) file;
+          known = presetFields;
+        } decl
+        // {
+          inherit (entry) path;
+          inherit provides;
+          name = presetLib.pathString entry.path;
+        }
+      );
 
   refsOfTools = toolRoots: toolLib.refsFromSpecs (toolLib.specs (loadLib.discover toolRoots));
 
-  declsOf =
-    roots: tools:
+  # A category root contributes its own directory name as the first segment
+  # (presets/python → python.*).
+  entriesOf =
+    roots:
+    lib.concatMap (
+      root:
+      let
+        base = baseNameOf (toString root);
+      in
+      collect root [ base ]
+    ) roots;
+
+  # Attrpaths a preset includes. `includes` takes preset refs only.
+  includePathsOf =
+    decl:
+    map (
+      ref:
+      if builtins.isAttrs ref && (ref._type or null) == "preset-ref" then
+        presetLib.normalizePath ref.path
+      else
+        throw "stdlib.devenv.load: preset ${decl.name}: includes takes preset refs (for example presets.python.lint.ruff), not a ${builtins.typeOf ref}"
+    ) (decl.includes or [ ]);
+
+  includeIdsOf = decl: map presetLib.pathString (includePathsOf decl);
+
+  # The first cycle among preset includes, as a list of ids, or null. Found
+  # here because the module system would report it as infinite recursion.
+  includeCycle =
+    decls:
     let
-      entries = lib.concatMap (
-        root:
-        let
-          base = baseNameOf (toString root);
-        in
-        collect root [ base ]
-      ) roots;
-      decls = map (entry: loadEntry entry tools) entries;
+      includedBy = lib.listToAttrs (map (decl: lib.nameValuePair decl.name (includeIdsOf decl)) decls);
+      visit =
+        seen: id:
+        if lib.elem id seen then
+          seen ++ [ id ]
+        else
+          lib.findFirst (found: found != null) null (map (visit (seen ++ [ id ])) (includedBy.${id} or [ ]));
+    in
+    lib.findFirst (found: found != null) null (map (visit [ ]) (builtins.attrNames includedBy));
+
+  # What is wrong with one presets directory, as the message to throw, or
+  # null. A presets directory holds category directories
+  # (./presets/acme/baseline.nix → acme.baseline), so a preset file directly
+  # inside it has no category. One category directory passed where the presets
+  # directory belongs looks the same, and would load under names that lack
+  # the category.
+  presetDirProblem =
+    dir:
+    let
+      direct = lib.filter (entry: toString (dirOf entry.file) == toString dir) (collect dir [ ]);
+    in
+    if direct == [ ] then
+      null
+    else
+      ''
+        stdlib.devenv.load: ${toString dir} holds preset files directly: ${
+          lib.concatMapStringsSep ", " (entry: baseNameOf (toString entry.file)) direct
+        }
+        A presets directory holds one directory per category. Pass the directory that holds your category directories (./presets), not one category, or move the files into a category directory.'';
+
+  entriesOfDirs =
+    dirs:
+    lib.concatMap (
+      dir:
+      let
+        problem = presetDirProblem dir;
+      in
+      if problem != null then throw problem else collect dir [ ]
+    ) dirs;
+
+  declsOf = roots: declsFromEntries (entriesOf roots);
+
+  declsFromEntries =
+    entries: tools:
+    let
+      presets = presetLib.refsFromPaths (map (entry: entry.path) entries);
+      decls = map (entry: loadEntry entry tools presets) entries;
       ids = map (decl: decl.name) decls;
       dupes = lib.filter (id: lib.count (x: x == id) ids > 1) (lib.unique ids);
+      unknownIncludes = lib.concatMap (
+        decl:
+        map (id: "${decl.name} includes ${id}") (lib.filter (id: !(lib.elem id ids)) (includeIdsOf decl))
+      ) decls;
+      cycle = includeCycle decls;
     in
     if dupes != [ ] then
       throw "stdlib.devenv.load: duplicate preset attrpaths: ${toString dupes}"
+    else if unknownIncludes != [ ] then
+      throw "stdlib.devenv.load: includes name presets that are not loaded: ${lib.concatStringsSep "; " unknownIncludes}"
+    else if cycle != null then
+      throw "stdlib.devenv.load: preset includes form a cycle: ${lib.concatStringsSep " → " cycle}"
     else
       decls;
 
   # Nested preset refs from directory layout (no import — thin presets need tools).
   # loadEntry rejects declared paths that diverge from this filesystem identity.
-  refsOf =
-    roots:
-    presetLib.refsFromPaths (
-      map (entry: entry.path) (
-        lib.concatMap (
-          root:
-          let
-            base = baseNameOf (toString root);
-          in
-          collect root [ base ]
-        ) roots
-      )
-    );
-
-  debtmapLanguages = langs: lib.concatMap (name: (langs.${name} or { }).debtmap or [ ]) debtmapOrder;
-
-  serenaLanguageServers =
-    langs:
-    projectLib.serenaAlwaysLanguageServers
-    ++ lib.unique (lib.concatMap (name: (langs.${name} or { }).serena or [ ]) surfaceOrder);
+  refsOf = roots: presetLib.refsFromPaths (map (entry: entry.path) (entriesOf roots));
 
   langType = lib.types.submodule {
     options = {
-      serena = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Serena language_servers ids this preset adds.";
-      };
       debtmap = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
@@ -227,9 +294,13 @@ let
     {
       enable = lib.mkOption {
         type = lib.types.bool;
-        # Opt-in presets set defaultEnable = false on the thin declaration.
-        default = decl.defaultEnable or true;
-        description = "Apply the ${id} preset when its when condition holds.";
+        # Nothing auto-enables (decision 12): default off unless a declaration
+        # still sets defaultEnable (fixtures / migration). The field goes once
+        # callers enable explicitly.
+        default = decl.defaultEnable or false;
+        description =
+          "Apply the ${id} preset when its when condition holds."
+          + lib.optionalString (decl ? description) " ${lib.trim decl.description}";
       };
       strict = lib.mkOption {
         type = lib.types.bool;
@@ -272,7 +343,7 @@ let
             default = { };
             description = ''
               Per-tool language-scoped preset contributions. stdlib.devenv.load
-              lowers these into Serena, debtmap, and CI matrix flags.
+              lowers these into debtmap and CI matrix flags.
             '';
           };
 
@@ -370,14 +441,14 @@ let
         if !(hasProjectPayload decl) then
           { }
         else if lib.isFunction decl.project then
-          decl.project {
+          leafLib.call decl.project {
             inherit
               config
               lib
               pkgs
               options
               ;
-          }
+          } leafArgs
         else
           decl.project;
       # Presets export tool-declared tasks and/or compose workflow edges.
@@ -465,62 +536,32 @@ let
       };
     };
 
-  # List-form load [ presets/<lang> … ] still needs tool refs for thin presets
-  # (`tools = [ tools.rust.lint.clippy ]`). Infer …/tools beside …/presets.
-  inferToolsFromPresetRoots =
-    presetRoots:
-    lib.unique (
-      lib.concatMap (
-        root:
-        let
-          presetsDir = dirOf (toString root);
-          repoDir = dirOf presetsDir;
-          toolsDir = repoDir + "/tools";
-        in
-        if baseNameOf presetsDir == "presets" && builtins.pathExists toolsDir then [ toolsDir ] else [ ]
-      ) presetRoots
-    );
-
-  normalizeLoadArgs =
-    rootsOrAttrs:
-    if builtins.isList rootsOrAttrs then
-      {
-        presets = rootsOrAttrs;
-        tools = inferToolsFromPresetRoots rootsOrAttrs;
-      }
-    else
-      {
-        presets = rootsOrAttrs.presets or [ ];
-        tools = rootsOrAttrs.tools or [ ];
-      };
-
-  lower =
-    { config, ... }:
+  # A preset that applies turns on the presets it includes. The included
+  # attrpaths come from the declaration, so the attribute names under `presets`
+  # are known without reading config; only the mkIf condition reads it.
+  enableIncludedPresets =
+    decl:
+    { config, lib, ... }:
+    let
+      applied = lib.attrByPath (
+        decl.path
+        ++ [
+          "result"
+          "applied"
+        ]
+      ) false (config.presets or { });
+    in
     {
-      config.files.".serena/project.yml".yaml = {
-        project_name = config.name or "devenv-shell";
-        language_servers = serenaLanguageServers config.stdlib.lang;
-        encoding = "utf-8";
-        activation_command = null;
-        activation_command_timeout = 180.0;
-        line_ending = null;
-        language_backend = null;
-        ignore_all_files_in_gitignore = true;
-        ls_specific_settings = { };
-        ls_workspace_folders = [ "." ];
-        ls_additional_workspace_folders = [ ];
-        ignored_paths = [ ];
-        read_only = false;
-        excluded_tools = [ ];
-        included_optional_tools = [ ];
-        fixed_tools = [ ];
-        default_modes = null;
-        added_modes = null;
-        initial_prompt = "";
-        symbol_info_budget = null;
-        read_only_memory_patterns = [ ];
-        ignored_memory_patterns = [ ];
-      };
+      # Priority 900: above an opt-in preset's own default, below a plain
+      # definition, so a project can still turn an included preset off.
+      config = lib.mkMerge (
+        map (
+          path:
+          lib.setAttrByPath ([ "presets" ] ++ path ++ [ "enable" ]) (
+            lib.mkIf applied (lib.mkOverride 900 true)
+          )
+        ) (includePathsOf decl)
+      );
     };
 
   # Sequential writer for every stdlib.generated entry (PATH scripts, in order).
@@ -576,6 +617,7 @@ let
           }
         else
           [ ];
+      treefmtCfg = (config.treefmt or { }).config or { };
       inv =
         let
           raw = report.logInventory (
@@ -583,7 +625,8 @@ let
               presets = config.presets or { };
               tools = toolsCfg;
               gitHooks = (config.git-hooks or { }).hooks or { };
-              treefmtPrograms = ((config.treefmt or { }).config or { }).programs or { };
+              treefmtPrograms = treefmtCfg.programs or { };
+              treefmtFormatters = (treefmtCfg.settings or { }).formatter or { };
               matrix = config.stdlib.markers.ciMatrix or null;
               generated = config.stdlib.generated or [ ];
               inherit unusedCategories;
@@ -621,54 +664,131 @@ let
     ++ existing (root + "/ci")
     ++ existing (root + "/fixtures")
     ++ existing (root + "/cache");
+  # Ordinary modules loaded beside the catalog can name `stdlib` too.
+  stdlibArgModule = {
+    _module.args.stdlib = stdlib;
+  };
+
+  # devenv modules for explicit roots and nothing else. The published loader
+  # adds the framework catalog; tests load the mock tree through this.
+  # categoryRoots are category directories (presets/python → python.*).
+  # presetDirs hold category directories (./presets → python.*, ci.*).
+  # `_*.nix` helpers and tests/ directories are skipped.
+  modulesFor =
+    {
+      categoryRoots ? [ ],
+      presetDirs ? [ ],
+      tools ? [ ],
+    }:
+    let
+      discoveredTools = toolLib.specs (loadLib.discover tools);
+      toolRefs = toolLib.refsFromSpecs discoveredTools;
+      decls = declsFromEntries (entriesOf categoryRoots ++ entriesOfDirs presetDirs) toolRefs;
+    in
+    [
+      stdlibArgModule
+      categoryPolicy.optionsModule
+      categoryWarnings.optionsModule
+      (presetOptions decls)
+    ]
+    # One devenv module per discovered tool declaration.
+    ++ map toolLib.moduleOf discoveredTools
+    ++ map (decl: applyPreset decl discoveredTools) decls
+    ++ map enablePresetTools decls
+    ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
+    ++ [
+      categoryWarnings.module
+      generatedTasksModule
+      reportModule
+      (import ./nix-unit.nix { inherit lib; }).module
+    ];
+
+  # The framework catalog's own directories. A caller never passes them.
+  frameworkDirs = [
+    ../presets
+    ../tools
+  ];
+  inFramework =
+    dir:
+    lib.any (
+      own: toString dir == toString own || lib.hasPrefix "${toString own}/" (toString dir)
+    ) frameworkDirs;
+  # What is wrong with the arguments of `load`, as the message to throw, or
+  # null. Catches the 1.x call forms before they fail somewhere less clear.
+  loadProblem =
+    args:
+    let
+      unknown = leafLib.unknownFieldHints [
+        "presets"
+        "tools"
+      ] (builtins.attrNames args);
+      presets = args.presets or [ ];
+      tools = args.tools or [ ];
+      catalogDirs = lib.filter inFramework (presets ++ tools);
+      dirProblems = lib.filter (problem: problem != null) (map presetDirProblem presets);
+    in
+    if !(builtins.isAttrs args) then
+      ''
+        stdlib.devenv.load takes { presets = [ ./presets ]; tools = [ ./tools ]; } and returns one module, got a ${builtins.typeOf args}.
+        The framework catalog is built in: pass only your own directories, and import the result as a single module.''
+    else if unknown != [ ] then
+      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets and tools."
+    else if !(builtins.isList presets && builtins.isList tools) then
+      "stdlib.devenv.load: presets and tools are lists of directories, for example presets = [ ./presets ];"
+    else if catalogDirs != [ ] then
+      ''
+        stdlib.devenv.load already includes the framework catalog. Remove from the call: ${
+          lib.concatMapStringsSep ", " toString catalogDirs
+        }
+        Pass only your own directories: { presets = [ ./presets ]; tools = [ ./tools ]; }''
+    else if dirProblems != [ ] then
+      builtins.head dirProblems
+    else
+      null;
 in
 {
   inherit
-    debtmapLanguages
-    serenaLanguageServers
-    surfaceOrder
-    debtmapOrder
     declsOf
     refsOf
     refsOfTools
     defaultRoots
+    presetFields
+    modulesFor
+    loadProblem
     ;
 
-  # rootsOrAttrs: list of preset category roots (legacy) or
-  # { presets = [...]; tools = [...]; }. `_*.nix` helpers skip.
-  # Returns devenv modules (tool leaves, preset options/when/requires, and
-  # the project-payload lowerer).
+  # One devenv module: the framework catalog plus the caller's own
+  # directories. `presets` directories hold category directories; `tools`
+  # directories hold tool files at any depth. The linter catalog and
+  # fail-closed policy are on this path only — not on modulesFor, which
+  # mock / unit fixtures call without a full host (#225 / decision 12–13).
   load =
-    rootsOrAttrs:
+    args:
     let
-      args = normalizeLoadArgs rootsOrAttrs;
-      toolRefs = refsOfTools args.tools;
-      decls = declsOf args.presets toolRefs;
-      discoveredTools = toolLib.specs (loadLib.discover args.tools);
-      # Every discovered tool file is a devenv module.
-      toolModules = map (d: d.file) discoveredTools;
+      problem = loadProblem args;
+      categoryRoots = defaultRoots ../presets;
+      presetDirs = args.presets or [ ];
+      tools = [ ../tools ] ++ (args.tools or [ ]);
+      discoveredTools = toolLib.specs (loadLib.discover tools);
+      toolRefs = toolLib.refsFromSpecs discoveredTools;
+      decls = declsFromEntries (entriesOf categoryRoots ++ entriesOfDirs presetDirs) toolRefs;
     in
-    if decls == [ ] && toolModules == [ ] then
-      [
-        categoryPolicy.optionsModule
-        categoryWarnings.optionsModule
-        categoryWarnings.module
-        (import ./nix-unit.nix { inherit lib; }).module
-      ]
+    if problem != null then
+      throw problem
     else
-      [
-        categoryPolicy.optionsModule
-        categoryWarnings.optionsModule
-        (presetOptions decls)
-      ]
-      ++ toolModules
-      ++ map (decl: applyPreset decl discoveredTools) decls
-      ++ map enablePresetTools decls
-      ++ [
-        lower
-        categoryWarnings.module
-        generatedTasksModule
-        reportModule
-        (import ./nix-unit.nix { inherit lib; }).module
-      ];
+      {
+        imports =
+          (modulesFor {
+            inherit categoryRoots presetDirs tools;
+          })
+          ++ [
+            ../modules/linters
+            ../modules/hooks/common.nix
+            (policy.module {
+              presetDecls = decls;
+              toolSpecs = map (found: found.spec) discoveredTools;
+              linterCatalog = stdlib.linters.catalog;
+            })
+          ];
+      };
 }

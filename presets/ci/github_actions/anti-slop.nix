@@ -146,11 +146,12 @@ in
       lib,
       pkgs,
       options,
+      stdlib,
       ...
     }:
     let
       cfg = config.presets.ci.github_actions.anti-slop;
-      generate = import ../../../stdlib/generate.nix { inherit lib; };
+      inherit (stdlib) generate;
       text = generate.ensureTrailingNewline (workflowText cfg);
       workflowFile = pkgs.writeText "pr-quality.yml" text;
       syncExec = generate.mkSyncFileExec {

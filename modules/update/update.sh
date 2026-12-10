@@ -50,7 +50,7 @@ elif [[ -e $local_hook ]]; then
 fi
 
 cat <<'EOF'
-Framework-shipped tools (Serena, Headroom, MCP pins, debtmap, …)
+Framework-shipped tools (debtmap, Aletheore, the skills CLI, …)
 move when you bump the devenv-stdlib flake input. Team tools live in
 modules/non-nix/catalog.local.toml and are refreshed by this `update`
 (Nix when promotable, else mise).

@@ -22,6 +22,6 @@ Ubuntu 26.04 LTS and 24.04 LTS (x86_64 or aarch64) are the supported hosts.
 inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
 ```
 
-Call `stdlib.devenv.load` with preset directories from the pin plus local `./presets`, and enable languages in your own `devenv.local.nix`.
+Call `lib.devenv.load` with your own `./presets` and `./tools`; the framework catalog is built in. Enable languages in your own `devenv.local.nix`.
 
 Full walkthrough: [Consume](https://devenv-stdlib.github.io/devenv-stdlib/#apply) · [Bootstrap](https://devenv-stdlib.github.io/devenv-stdlib/#bootstrap) · [Architecture](https://devenv-stdlib.github.io/devenv-stdlib/#architecture) · [Tools](https://devenv-stdlib.github.io/devenv-stdlib/#tools)

@@ -39,6 +39,18 @@ rec {
   ignorePatterns =
     enabled: lib.unique (ignoreShared ++ lib.concatMap (name: ignoreFor.${name} or [ ]) enabled);
 
+  # debtmap language ids that presets added under stdlib.lang.<name>.debtmap,
+  # in the order project.debtmapLanguages lists them.
+  languagesFromPresets =
+    langs:
+    lib.concatMap (name: (langs.${name} or { }).debtmap or [ ]) [
+      "rust"
+      "python"
+      "javascript"
+      "typescript"
+      "go"
+    ];
+
   # TypeScript uses the javascript table (debtmap treats them the same).
   godObjectKey = name: if name == "typescript" then "javascript" else name;
 

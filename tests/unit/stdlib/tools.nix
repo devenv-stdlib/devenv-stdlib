@@ -1,9 +1,11 @@
-# mkTool / discover API coverage against mock-framework tools only.
+# Tool declaration / discover coverage against mock-framework tools only.
 # Real tool inventories live in per-owner suites under tools/**/tests/unit.
 { lib, ... }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
   devenvLoad = import ../../../stdlib/devenv.nix { inherit lib; };
+  toolLib = import ../../../stdlib/tool.nix { inherit lib; };
+  shapes = ../../fixtures/tool-shapes;
   mock = import ../../lib/mock-framework.nix { inherit lib; };
   discovered = stdlib.mkTool.specs (stdlib.discover [ mock.tools ]);
   byName = lib.listToAttrs (map (d: lib.nameValuePair d.spec.name d) discovered);
@@ -72,47 +74,41 @@ let
     }).config;
 
   # The mock tools tree alone, lowered the way devenv.load lowers tools/.
-  evalTools = evalWith (
-    devenvLoad.load {
-      presets = [ ];
-      tools = [ mock.tools ];
+  evalTools = evalWith (devenvLoad.modulesFor { tools = [ mock.tools ]; });
+
+  # One inline declaration, for behaviour the mock tree does not carry.
+  specOf = decl: (toolLib.fromDeclaration "inline" decl).spec;
+  evalDeclaration = decl: evalWith [ (toolLib.moduleOf (toolLib.fromDeclaration "inline" decl)) ];
+
+  demoNix =
+    extra:
+    {
+      name = "demo";
+      category = "profilers.cpu";
+      install = {
+        kind = "nix";
+        attr = "hello";
+      };
     }
-  );
+    // extra;
 
-  # One inline leaf, for constructor behaviour the mock tree does not carry.
-  evalLeaf = leaf: evalWith [ leaf ];
-
-  # An inline tool file. `pkgs` is named so the module system passes it; the
-  # false branch only marks it as used.
-  leafModule = build: args@{ pkgs, ... }: if false then pkgs else build args;
-
-  demoNixLeaf =
+  demoBinary =
     extra:
-    leafModule (
-      args:
-      stdlib.mkTool.nixLeaf args (
-        {
-          name = "demo";
-          category = "profilers.cpu";
-          attr = "hello";
-        }
-        // extra
-      )
-    );
+    {
+      name = "demo";
+      category = "cache";
+      install = {
+        kind = "binary";
+        package = pkgs: pkgs.demo-bin;
+      };
+    }
+    // extra;
 
-  demoBinaryLeaf =
-    extra:
-    leafModule (
-      args:
-      stdlib.mkTool.binaryLeaf args (
-        {
-          name = "demo";
-          category = "cache";
-          package = pkgs': pkgs'.demo-bin;
-        }
-        // extra
-      )
-    );
+  demoProject = {
+    name = "demo";
+    category = "cache";
+    install.kind = "project";
+  };
 
   enabledTools =
     cfg: lib.sort (a: b: a < b) (lib.attrNames (lib.filterAttrs (_: t: t.enable) cfg.tools));
@@ -299,7 +295,7 @@ in
     ];
   };
 
-  # devenv.load imports every discovered tool file, whatever its install kind.
+  # devenv.load builds a module for every discovered tool, whatever its install kind.
   testMockEveryToolIsDevenvModule = {
     expr =
       let
@@ -323,9 +319,9 @@ in
     };
   };
 
-  # A nixLeaf's package lands in the devenv shell, and dependsOn enables the
-  # dependency in the same module set.
-  testMockNixLeafInstallsIntoShell = {
+  # An install.kind = nix tool puts its package in the devenv shell, and
+  # dependsOn enables the dependency in the same module set.
+  testMockNixToolInstallsIntoShell = {
     expr =
       let
         cfg = evalTools { tools.mock-mem-dep.enable = true; };
@@ -345,12 +341,12 @@ in
     };
   };
 
-  testStdlibNixLeafProjectReplacesDefaultPackage = {
+  testNixDeclarationProjectReplacesDefaultPackage = {
     expr =
       let
-        leaf = demoNixLeaf { project.enterShell = "echo demo"; };
-        off = evalLeaf leaf { };
-        on = evalLeaf leaf { tools.demo.enable = true; };
+        decl = demoNix { project.enterShell = "echo demo"; };
+        off = evalDeclaration decl { };
+        on = evalDeclaration decl { tools.demo.enable = true; };
       in
       {
         offEnterShell = off.enterShell;
@@ -364,14 +360,14 @@ in
     };
   };
 
-  testStdlibBinaryLeafInstallsIntoShell = {
+  testBinaryDeclarationInstallsIntoShell = {
     expr =
       let
-        leaf = demoBinaryLeaf { };
+        decl = demoBinary { };
       in
       {
-        off = (evalLeaf leaf { }).packages;
-        on = (evalLeaf leaf { tools.demo.enable = true; }).packages;
+        off = (evalDeclaration decl { }).packages;
+        on = (evalDeclaration decl { tools.demo.enable = true; }).packages;
       };
     expected = {
       off = [ ];
@@ -379,12 +375,147 @@ in
     };
   };
 
-  testStdlibBinaryLeafProjectReplacesDefaultPackage = {
+  testBinaryDeclarationProjectReplacesDefaultPackage = {
     expr =
-      (evalLeaf (demoBinaryLeaf { project.enterShell = "echo demo"; }) {
+      (evalDeclaration (demoBinary { project.enterShell = "echo demo"; }) {
         tools.demo.enable = true;
       }).packages;
     expected = [ ];
+  };
+
+  # The fields a tool file may declare. A change here is a change to the
+  # public contract.
+  testToolDeclarationFields = {
+    expr = toolLib.declarationFields;
+    expected = [
+      "name"
+      "category"
+      "description"
+      "install"
+      "upgrade"
+      "project"
+      "tasks"
+      "dependsOn"
+      "provides"
+      "defaultEnable"
+      "categoryPolicy"
+      "options"
+      "imports"
+    ];
+  };
+
+  testToolDeclarationUpgradeDefaultsByKind = {
+    expr = {
+      nix = (specOf (demoNix { })).upgrade;
+      binary = (specOf (demoBinary { })).upgrade;
+      project = (specOf demoProject).upgrade;
+      explicit =
+        (specOf (demoNix {
+          upgrade = "self";
+        })).upgrade;
+      # Other kinds have no default: upgrade is required.
+      catalog =
+        (builtins.tryEval
+          (specOf {
+            name = "demo";
+            category = "cache";
+            install = {
+              kind = "catalog";
+              name = "demo";
+            };
+          }).upgrade
+        ).success;
+    };
+    expected = {
+      nix = "flake";
+      binary = "self";
+      project = "none";
+      explicit = "self";
+      catalog = false;
+    };
+  };
+
+  testToolDeclarationUnknownFieldRejected = {
+    expr = {
+      typo = (builtins.tryEval (specOf (demoProject // { instal = { }; })).name).success;
+      # `path` comes from the category and the name; a file cannot set it.
+      path = (builtins.tryEval (specOf (demoProject // { path = [ "demo" ]; })).name).success;
+      known = (builtins.tryEval (specOf (demoProject // { description = "ok"; })).name).success;
+    };
+    expected = {
+      typo = false;
+      path = false;
+      known = true;
+    };
+  };
+
+  testToolDescriptionReachesTheEnableOption = {
+    expr =
+      let
+        option =
+          decl:
+          (lib.evalModules {
+            modules = [
+              { _module.args.pkgs = { }; }
+              { options = hostOptions; }
+              (toolLib.moduleOf (toolLib.fromDeclaration "inline" decl))
+            ];
+          }).options.tools.demo.enable.description;
+      in
+      {
+        plain = option demoProject;
+        described = option (demoProject // { description = "a demo"; });
+      };
+    expected = {
+      plain = "Enable the demo tool (cache).";
+      described = "Enable the demo tool (cache): a demo";
+    };
+  };
+
+  # A tool file may be an attrset or a function of lib and stdlib. Its
+  # project function can name stdlib too.
+  testToolFileAsFunctionReceivesLibAndStdlib = {
+    expr =
+      let
+        found = toolLib.specs [ (shapes + "/function.nix") ];
+        cfg = evalWith (map toolLib.moduleOf found) { tools.shape-function.enable = true; };
+      in
+      {
+        inherit ((builtins.head found).spec) name description;
+        inherit (cfg) enterShell;
+      };
+    expected = {
+      name = "shape-function";
+      description = "sees lib and stdlib ${stdlib.apiVersion}";
+      enterShell = "echo ${stdlib.version}";
+    };
+  };
+
+  # Errors and option declarations name the tool file, not the loader.
+  testToolModuleReportsItsFile = {
+    expr =
+      let
+        file = shapes + "/function.nix";
+      in
+      (lib.evalModules {
+        modules = [
+          { _module.args.pkgs = { }; }
+          { options = hostOptions; }
+        ]
+        ++ map toolLib.moduleOf (toolLib.specs [ file ]);
+      }).options.tools.shape-function.enable.declarations == [ (toString file) ];
+    expected = true;
+  };
+
+  testToolFileShapesRejected = {
+    expr = {
+      module = (builtins.tryEval (toolLib.specs [ (shapes + "/module.nix") ])).success;
+      notAttrs = (builtins.tryEval (toolLib.specs [ (shapes + "/not-a-declaration.nix") ])).success;
+    };
+    expected = {
+      module = false;
+      notAttrs = false;
+    };
   };
 
   testMockToolAttrpathsMirrorCategories = {
@@ -438,13 +569,11 @@ in
       fromGithub = builtins.isFunction stdlib.binary.fromGithubRelease;
       fromZip = builtins.isFunction stdlib.binary.fromZipRelease;
       platform = builtins.isFunction stdlib.binary.githubStylePlatform;
-      leaf = builtins.isFunction stdlib.mkTool.binaryLeaf;
     };
     expected = {
       fromGithub = true;
       fromZip = true;
       platform = true;
-      leaf = true;
     };
   };
 

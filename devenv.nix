@@ -21,20 +21,16 @@ _: {
   devcontainer.enable = true;
   devcontainer.settings.updateContentCommand = "devenv shell -- true";
 
-  # Dogfood: opt-in CI preset ci.github_actions.pr-metrics (microsoft/PR-Metrics →
-  # .github/workflows/pr-metrics.yml). Framework default is off; consumers
-  # enable the same way. Rejects PRs larger than medium by default.
-  # See docs/content/ci.md and presets/examples/ci-pr-metrics.nix.
-  presets.ci.github_actions.pr-metrics.enable = true;
+  # Dogfood CI presets (pr-metrics, anti-slop, aletheore, language-matrix,
+  # advisories) and catalog / language providers come from bundle/ via
+  # modules/devenv.nix → stdlib.devenv.load { presets = [ ../bundle ]; }.
+  # Nothing auto-enables (decision 12): turn the composition root on here.
+  presets.project.baseline.enable = true;
 
-  # Dogfood: opt-in CI preset ci.github_actions.anti-slop (peakoss/anti-slop →
-  # .github/workflows/pr-quality.yml). Framework default is off; consumers
-  # enable the same way. See docs/content/ci.md and presets/examples/.
-  presets.ci.github_actions.anti-slop.enable = true;
-
-  # Dogfood: opt-in CI preset ci.github_actions.aletheore (Aletheore/Aletheore →
-  # .github/workflows/aletheore.yml + local CLI). Framework default is off.
-  presets.ci.github_actions.aletheore.enable = true;
+  # docs.link-check: lychee stays off (network flake rate). Waive until a
+  # scheduled provider lands.
+  stdlib.policy.docs.link-check.waiver =
+    "lychee off: network flake rate in CI; revisit with a scheduled provider";
 
   enterShell = ''
     echo "devenv4monorepo ready: ''${USER:-unknown}@$(uname -n)"

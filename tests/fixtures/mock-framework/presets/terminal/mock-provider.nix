@@ -7,6 +7,7 @@
     "mock-provider"
   ];
   description = "Mock preset whose tool selection reads an extra option.";
+  defaultEnable = true;
   extraOptions.provider = lib.mkOption {
     type = lib.types.str;
     default = "alacritty";

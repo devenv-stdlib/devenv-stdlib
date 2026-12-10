@@ -1,10 +1,8 @@
 # Languages and versions
 
-Languages stay off in this publisher checkout. Consumer monorepos enable them in `devenv.local.nix`. That also generates `.serena/project.yml` `language_servers` for Serena (Serena starts its own LSPs, not Cursor's), and turns on that language's git hooks.
+Languages stay off in this publisher checkout. Consumer monorepos enable them in `devenv.local.nix`. That also turns on that language's git hooks.
 
-`devenv shell` writes `.serena/project.yml` (gitignored) from `languages.*`. This publisher checkout keeps languages off, so the list is `[nix]` only. A consumer with rust on gets `[nix, rust]`. JavaScript and TypeScript both map to Serena's `typescript` id (once). Override in `.serena/project.local.yml` (already gitignored). There is no committed stub; the file appears after the first `devenv shell`.
-
-devenv-stdlib does not install editor extensions or write `.vscode/extensions.json` / `.vscode/settings.json`. Manage those yourself.
+devenv-stdlib does not install editor extensions, write `.vscode/extensions.json` / `.vscode/settings.json`, or configure MCP servers. It no longer writes `.serena/project.yml`. Manage those yourself.
 
 Set `name`, `languages.*`, and `supported.*` in `devenv.local.nix`. Add extra options from `devenv.local.nix.example` (debtmap, packages, `supported.*.max`).
 

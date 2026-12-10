@@ -6,22 +6,22 @@ This repository publishes **devenv-stdlib** as a Nix flake. Consumers pin it; th
 # flake.nix (see consumer-flake.nix.example)
 inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
 # follows (nixpkgs) reuse the pin's locked input — not a binary cache
-# then: inputs.devenv-stdlib.stdlib / .lib
-# modules: stdlib.devenv.load { presets = [ "${inputs.devenv-stdlib}/presets/<category>" … ]; tools = [ "${inputs.devenv-stdlib}/tools" ]; }
+# then, one devenv module:
+# inputs.devenv-stdlib.lib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }
 ```
 
 `<tag-or-sha>` should be a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer’s `flake.lock`.
 
-`outputs.stdlib` and `outputs.lib` are one attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`). `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
+`outputs.lib` is the framework attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`), and the only flake output. `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
 
 ## Minimal consumer layout
 
 | Piece | Where it comes from |
 | --- | --- |
-| Framework API | `inputs.devenv-stdlib.stdlib` |
-| Flake body | Your `flake.nix`; `devenvModules = stdlib.devenv.load { presets = [ … ]; tools = [ … ]; }` (see `consumer-flake.nix.example`) |
-| Framework presets and tools | `"${inputs.devenv-stdlib}/presets/<category>"` and `"${inputs.devenv-stdlib}/tools"` passed to `stdlib.devenv.load` — do not copy them |
-| Your composition | Local `presets/` (e.g. attrpath includes like `presets/omer.nix`) and optional local `tools/` |
+| Framework API | `inputs.devenv-stdlib.lib` |
+| Flake body | Your `flake.nix`; `devenvModules.default = inputs.devenv-stdlib.lib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` (see `consumer-flake.nix.example`) |
+| Framework presets and tools | Built into the module that `load` returns. Do not pass or copy them |
+| Your composition | Local `presets/<category>/` (for example a bundle at `presets/acme/baseline.nix` that `includes` framework presets) and optional local `tools/` |
 | Language options | Local `devenv.local.nix` (start from `devenv.local.nix.example`) |
 
 The consumer flake has one input to follow: `nixpkgs`. No copied `modules/` or `presets/cache/` tree is needed.
@@ -38,7 +38,7 @@ Optional Brave / Firecrawl keys stay in SecretSpec / gitignored `.env` (see `sec
 | `devenv update` | devenv CLI | Refreshes **other** flake inputs in `devenv.lock` |
 | `update` (or `devenv run update`) | our devenv **script** | In a consumer tree without `includes/update/`: `devenv update`, then `catalog.local.toml`, then `update.local.sh`. In this publisher checkout: refresh shipped non-Nix pins only |
 
-Bump the `devenv-stdlib` input when you want newer Serena/Headroom/MCP/debtmap pins or framework presets. Do not vendor those pins from this repo into your tree and edit them by hand.
+Bump the `devenv-stdlib` input when you want newer debtmap or Aletheore pins, or newer framework presets. Do not vendor those pins from this repo into your tree and edit them by hand.
 
 After a pin or lock change, re-enter `devenv shell` (or `direnv reload`).
 
@@ -48,12 +48,20 @@ The package is devenv-only. It no longer installs or updates anything outside th
 
 | 1.x | Now |
 | --- | --- |
-| `homeConfigurations.developer` and the `den*` flake outputs | Removed. Flake outputs are `stdlib` and `lib`. |
-| `import "${inputs.devenv-stdlib}/packaging/den-outputs.nix"` | Removed. Call `inputs.devenv-stdlib.stdlib.devenv.load` with preset category directories and `tools`. |
+| `homeConfigurations.developer` and the `den*` flake outputs | Removed. The only flake output is `lib`. |
+| `inputs.devenv-stdlib.stdlib` | Removed. Read `inputs.devenv-stdlib.lib`; it is the same attrset. |
+| `import "${inputs.devenv-stdlib}/packaging/den-outputs.nix"` | Removed. Call `inputs.devenv-stdlib.lib.devenv.load` with your own `presets` and `tools` directories. |
 | Flake inputs `home-manager`, `den`, `import-tree`, `nixvim` to follow | Drop them. Only `nixpkgs` is left to follow. |
 | `home-switch` and `home.local.nix` | Removed. `devenv.local.nix` is unchanged. |
-| `stdlib.den.load`, `mkTool.apply`, `homeManager` tool payloads | Removed. `mkTool.applyLocal`, `project` payloads, thin presets and `stdlib.devenv.load` are unchanged. |
+| `stdlib.den.load`, `mkTool.apply`, `homeManager` tool payloads | Removed. `project` payloads and thin presets are unchanged. |
+| `load { presets = [ "${pin}/presets/python" … ]; tools = [ "${pin}/tools" ]; }`, or `load [ … ]`, returning a list of modules | `load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one module, with the framework catalog built in. Pass only your own directories; `presets` directories hold one directory per category. Import the result as one module instead of appending a list. |
+| A tool file written as a devenv module that calls `mkTool.nixLeaf`, `mkTool.binaryLeaf` or `mkTool.applyLocal` | A tool file returns a declaration, and `install.kind` supplies what the two helpers did. `mkTool.nixLeaf` and `mkTool.binaryLeaf` are removed. See [Standard library](#stdlib). |
+| `mkTool.mkRef`, `mkTool.refsFromPaths` | Removed. A preset gets tool refs from its `tools` argument. |
+| A preset field the loader does not know, which was ignored | An error. Fix the spelling or remove the field. A leftover `name` field goes; the file location names the preset. |
+| `includes` in a preset, which was read by no code | Works: a preset that applies turns on the presets it includes. |
+| `.serena/project.yml` written on every shell entry; `presets.<lang>.serena`; `stdlib.lang.<lang>.serena`; `project.serenaLanguageServers` | Removed. The pin manages no MCP configuration. devenv deletes the generated `.serena/project.yml` on the next shell entry; write your own if you use Serena. Setting the removed options fails evaluation. |
 | `presets.ide.*`, `presets.terminal.*`, `presets.host.*`, `presets.cache.<name>.scope` | Removed. Setting them fails evaluation. |
+| `stdlib.ideExt` | Removed, with no replacement. Build an editor extension in your own tree with `pkgs.vscode-utils.extensionFromVscodeMarketplace`. |
 | Global tools: Cursor, VS Code, Neovim, nano, Bash, Zsh, Atuin, Starship, Alacritty, Warp, Zellij, and the Cursor MCP stack | Removed. Install them with your own tooling. |
 | `setup.sh` applied the Home Manager profile | `setup.sh` only bootstraps Nix, devenv and Cachix. |
 

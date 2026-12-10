@@ -32,11 +32,6 @@ let
       type = freeform;
       default = { };
     };
-    # devenv.load always imports `lower` (writes the Serena project file).
-    files = lib.mkOption {
-      type = lib.types.attrsOf freeform;
-      default = { };
-    };
     scripts = lib.mkOption {
       type = lib.types.attrsOf freeform;
       default = { };
@@ -57,8 +52,8 @@ let
           config = extra;
         }
       ]
-      ++ devenvLoad.load {
-        presets = [ <devenv4monorepo/presets/cache> ];
+      ++ devenvLoad.modulesFor {
+        categoryRoots = [ <devenv4monorepo/presets/cache> ];
         tools = [ <devenv4monorepo/tools/cache> ];
       };
     }).config;

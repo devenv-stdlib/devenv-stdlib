@@ -6,6 +6,7 @@ _: {
   ];
   description = "Mock preset whose project payload is a module function.";
   categoryPolicy = false;
+  defaultEnable = true;
   when = _: true;
   project =
     { options, ... }:

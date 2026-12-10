@@ -68,7 +68,6 @@ Tracked generated files are **not** written on `enterShell`. Dry-run on shell en
 | `.github/workflows/aletheore.yml` | `ci.github_actions.aletheore` | committed | `devenv tasks run ci:update-aletheore` |
 | language-matrix + anti-slop + pr-metrics + aletheore above | `stdlib:update-generated` | — | `devenv tasks run stdlib:update-generated` |
 | `.devcontainer/devcontainer.json` | devenv `devcontainer.enable` | committed | devenv built-in |
-| `.serena/project.yml` | `stdlib.devenv.load` (`files`) | gitignored | `devenv:files` |
 | `.debtmap.toml` | `modules/debtmap/` | gitignored | `devenv:files` |
 | `mise.toml` | `modules/mise/` from `modules/non-nix/catalog.toml` (+ `catalog.local.toml`) | gitignored | `devenv:files` |
 | `.pre-commit-config.yaml` | git-hooks.nix / prek | gitignored | git-hooks |
@@ -121,16 +120,28 @@ build-act-image              # devenv-act:24.04 for local act
 | `tests/shell/ensure-git-rerere.bats` | `ensure-git-rerere.sh` enables git rerere and auto-cache |
 | `tests/shell/nix-path.bats` | `nix-path.sh` flake fallback and missing search-path cleanup |
 | `tests/tag-hook.bats` | failing suite blocks `git tag` |
+| `tests/import-guard.bats` | `modules/hooks/import-guard.py`: who may name `stdlib/` by path, and leaves staying in their tree |
 | `tests/integration/` | nixosTest (generated `test.yml` + eval asserts) |
 
 ### Test layout
 
-- **Main / cross-cutting:** `tests/unit/default.nix` loads topic files from `tests/unit/*.nix` and `tests/unit/stdlib/` via `tests/lib/suite.nix` (no hard-coded topic list). Stdlib loader/API tests use **`tests/fixtures/mock-framework/`** (mock tools + presets), not the production `tools/` / `presets/` trees. `tests/unit/devenv-shell.nix` evaluates those production trees the way `modules/devenv.nix` does, so `devenv shell` preset loading is covered.
+- **Main / cross-cutting:** `tests/unit/default.nix` loads topic files from `tests/unit/*.nix` and `tests/unit/stdlib/` via `tests/lib/suite.nix` (no hard-coded topic list). Stdlib loader/API tests use **`tests/fixtures/mock-framework/`** (mock tools + presets), not the production `tools/` / `presets/` trees. `tests/unit/devenv-shell.nix` evaluates those production trees the way `modules/devenv.nix` does, so `devenv shell` preset loading is covered. `tests/unit/surface.nix` snapshots what that load declares: option paths, task names and script names. Adding one is a line in the golden; removing or renaming one is a breaking change.
 - **Per tool / preset:** keep the leaf as `tools/…/<name>.nix` or `presets/…/<name>.nix`. Add a sibling directory `<name>/tests/unit/` (and optionally `integration/`) with `default.nix` plus topic files for **real** leaf coverage. `stdlib.discover` and the devenv preset collector skip `tests/` so suites are never treated as tools or presets.
 - **Shared helpers:** `tests/lib/harness.nix`, `tests/lib/suite.nix`, `tests/lib/discover-suites.nix`, `tests/lib/mock-framework.nix`.
 - **Run one owner suite:** `nix-unit -I nixpkgs=flake:nixpkgs -I devenv4monorepo=$PWD tools/scanners/aletheore/tests/unit/default.nix`
 
 `test-devenv-integration` `actionlint`s generated `test.yml` and fixtures, then `act workflow_call` on the Python fixture. Skip nested act when `ACT` is set. `.actrc` maps `ubuntu-24.04` and `ubuntu-26.04` to `devenv-act:24.04` (no `act-26.04` image yet). `.github/actionlint.yaml` lists `ubuntu-26.04` until actionlint's built-in runner list includes it.
+
+## Import guard
+
+The framework is reachable only through its published surface, and a hook keeps it that way. `stdlib-import-guard` runs `modules/hooks/import-guard.py` on every `*.nix` file, locally in `prek` and in the lint job.
+
+- Only files under `stdlib/`, `flake.nix`, and the tests listed in `modules/hooks/import-guard-tests.txt` may name `stdlib/` by path. That covers a relative path to the directory or to a file in it, the `<…/stdlib>` search-path form, and `root + "/stdlib"`. Everything else takes the `stdlib` argument or the `lib` flake output.
+- A file under `tools/` or `presets/` may name paths only inside its own tree. Tests beside a leaf are exempt.
+
+The list of tests has no wildcards. A new test that imports `stdlib/` by path adds its own line. The hook rejects an entry that is out of order, is not a test, or no longer names `stdlib/`.
+
+The hook reads Nix files. It does not look inside shell scripts.
 
 ## Commits and tags
 
@@ -165,11 +176,11 @@ Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. Breaking changes use a `BRE
 | `modules/update/` | `update` script (publisher pins vs consumer lock) |
 | `docs/` | Pages site |
 | `devenv.nix` / `devenv.yaml` / `devenv.lock` | Shell, inputs, lock |
-| `flake.nix` | Publisher flake. Outputs `stdlib` and `lib` are the devenv-stdlib attrset |
+| `flake.nix` | Publisher flake. The output `lib` is the devenv-stdlib attrset |
 | `consumer-flake.nix.example` | Example consumer flake that pins devenv-stdlib |
 | `stdlib/` | `mkTool`, `devenv.load`, `version.nix`, categories, harness foundations. Import path is `stdlib`, not `lib/` |
 | `includes/shell/` | Shared shell scripts sourced from `setup.sh`, `enterShell`, and tests |
-| `modules/` | Barrel `devenv.nix` plus topical packages, languages, ides, hooks, debtmap, mise, non-nix, update, test, lib |
+| `modules/` | Barrel `devenv.nix` plus topical packages, languages, linters, hooks, debtmap, mise, non-nix, update, test |
 | `hooks/reference-transaction` | Tag guard |
 | `commitlint.config.mjs` / `.releaserc.json` | Commits and releases |
 | `tests/` | nix-unit, BATS, nixosTest, act image |

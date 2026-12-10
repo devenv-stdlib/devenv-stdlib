@@ -79,8 +79,8 @@ let
         }
       ]
       ++ map (config: { inherit config; }) parts
-      ++ devenvLoad.load {
-        presets = devenvLoad.defaultRoots presetRoot;
+      ++ devenvLoad.modulesFor {
+        categoryRoots = devenvLoad.defaultRoots presetRoot;
         tools = [ toolsRoot ];
       };
     }).config;
@@ -94,6 +94,10 @@ in
         cfg = eval {
           languages.python.enable = true;
           supported.python.min = "3.12";
+          # Decision 12: presets default off; turn on what this suite exercises.
+          presets.ci.github_actions.language-matrix.enable = true;
+          presets.python.supported.enable = true;
+          presets.python.lint.ruff.enable = true;
         };
       in
       {
@@ -143,6 +147,10 @@ in
           languages.javascript.enable = true;
           languages.python.enable = true;
           languages.rust.enable = true;
+          presets.ci.github_actions.language-matrix.enable = true;
+          presets.javascript.supported.enable = true;
+          presets.python.supported.enable = true;
+          presets.rust.supported.enable = true;
           supported.javascript.nodejs.min = "22";
           supported.javascript.nodejs.max = "22";
           supported.javascript.bun.min = "1";

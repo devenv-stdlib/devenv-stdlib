@@ -20,9 +20,9 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `.agents/skills/` / `skills-lock.json` | 85 vendored Cursor skills (Vercel skills CLI); `README.md` there lists sources and licenses |
 | `cheats/` | Repo-local [navi](https://github.com/denisidoro/navi) sheets (`NAVI_PATH` in `devenv shell`) |
 | `includes/shell/` | `nix-path.sh`, `docker-rootless.sh`, `ensure-git-rerere.sh` (setup, tests, `enterShell`) |
-| `flake.nix` | Publisher flake: exposes `stdlib` and `lib` (same attrset) |
+| `flake.nix` | Publisher flake: exposes the framework attrset as `lib` |
 | `stdlib/` | Framework import (`version`, categories, harness foundations, `mkTool`, `devenv.load`) |
-| `modules/` | Languages, versions, hooks, debtmap, packages, mise, non-nix, `update`, `test`, `lib` |
+| `modules/` | Languages, linters, hooks, debtmap, packages, mise, non-nix, `update`, `test` |
 | `modules/languages/catalog.json` | Cycle → latest patch and EOL |
 | `hooks/reference-transaction` | Tag guard, installed on `devenv shell` |
 | `.github/workflows/ci.yml` | Lint (prek) first (treefmt + residual), then unit tests, integration tests, generated `test.yml`, semantic-release |

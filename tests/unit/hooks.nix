@@ -152,12 +152,12 @@
       gitHooks = lib.length project.alwaysOnGitHookNames;
     };
     expected = {
-      # 9 treefmt + 11 residual prek (lychee stays catalogued but off by default).
-      logical = 20;
-      treefmt = 9;
-      prek = 11;
-      # git-hooks exposes one `treefmt` entry plus the 11 residual hooks.
-      gitHooks = 12;
+      # Nothing auto-enables (decision 12): catalog defaults are all off.
+      logical = 0;
+      treefmt = 0;
+      prek = 0;
+      # git-hooks still names the treefmt entry when the catalog is consulted.
+      gitHooks = 1;
     };
   };
 

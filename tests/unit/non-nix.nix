@@ -1,6 +1,6 @@
-{ lib, ... }:
+{ lib, stdlib, ... }:
 let
-  nonNix = import ../../modules/non-nix/lib.nix { inherit lib; };
+  nonNix = stdlib.catalog;
 
   fakePkg =
     {

@@ -6,6 +6,7 @@ _: {
   ];
   description = "Mock preset with leaf requires and explicit when.";
   categoryPolicy = false;
+  defaultEnable = true;
   when = cfg: (cfg.demo or { }).enable or false;
   requires = [
     {

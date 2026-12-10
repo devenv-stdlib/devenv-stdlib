@@ -9,6 +9,21 @@
     expected = [ ];
   };
 
+  # Reads the lists presets add under stdlib.lang, in debtmap's own order.
+  testDebtmapLanguagesFromPresets = {
+    expr = debtmap.languagesFromPresets {
+      go.debtmap = [ "go" ];
+      python.debtmap = [ "python" ];
+      rust.debtmap = [ "rust" ];
+      ruby = { };
+    };
+    expected = [
+      "rust"
+      "python"
+      "go"
+    ];
+  };
+
   testDebtmapSamplePythonEnabled = {
     expr = (debtmap.sample [ "python" ]).languages.enabled;
     expected = [ "python" ];

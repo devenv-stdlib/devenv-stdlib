@@ -1,14 +1,11 @@
-# Snapshot of the stdlib export. Additive: existing suites keep their imports.
+# Snapshot of the stdlib export, split by stability tier. Additive: existing
+# suites keep their imports.
 {
   lib,
   ...
 }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
-  oldProject = import ../../../modules/lib/project.nix { inherit lib; };
-  oldVersions = import ../../../modules/languages/versions-lib.nix { inherit lib; };
-  oldDebtmap = import ../../../modules/debtmap/lib.nix { inherit lib; };
-  oldCatalog = import ../../../modules/non-nix/lib.nix { inherit lib; };
 
   sort = lib.sort (a: b: a < b);
 
@@ -39,7 +36,271 @@ let
     ++ names "ci.backends" stdlib.ci.backends
     ++ names "ci.backends.github_actions" stdlib.ci.backends.github_actions
     ++ names "versions" (stdlib.versions { })
+    ++ names "binary" stdlib.binary
+    ++ names "devenvSupported" stdlib.devenvSupported
   );
+
+  # A path with listed children is a namespace. Tiers apply to the rest.
+  isNamespace = path: lib.any (other: lib.hasPrefix "${path}." other) apiPaths;
+  leafPaths = lib.filter (path: !(isNamespace path)) apiPaths;
+
+  # Kept through the major version. Changing one needs a major bump.
+  stablePaths = [
+    "apiVersion"
+    "binary.fromGithubRelease"
+    "binary.fromZipRelease"
+    "devenv.load"
+    "generate.ensureTrailingNewline"
+    "generate.mkEnsureTrailingNewlineExec"
+    "generate.mkSyncFileExec"
+    "log.debug"
+    "log.debug'"
+    "log.info"
+    "log.info'"
+    "log.trace"
+    "log.trace'"
+    "log.warn"
+    "log.warn'"
+    "log.warnIf"
+    "version"
+  ];
+
+  # Exported and snapshotted. May change in a minor version, with a line in
+  # the migration notes. A path moves to stablePaths when its PRD promotes it.
+  experimentalPaths = [
+    "binary.githubStylePlatform"
+    "catalog.binName"
+    "catalog.catalog"
+    "catalog.catalogFile"
+    "catalog.dockerImages"
+    "catalog.entryByName"
+    "catalog.filterScope"
+    "catalog.imageRef"
+    "catalog.local"
+    "catalog.localCatalogFile"
+    "catalog.miseCli"
+    "catalog.nixPackages"
+    "catalog.resolve"
+    "catalog.resolveOne"
+    "catalog.resolvedByName"
+    "catalog.shipped"
+    "catalog.toMiseToml"
+    "categories.cardinalities"
+    "categories.cardinalityViolation"
+    "categories.paths"
+    "categories.resolve"
+    "categories.supported"
+    "categories.tree"
+    "categoryPolicy.anyOfLanguageGroups"
+    "categoryPolicy.bindPreset"
+    "categoryPolicy.forCategoryNode"
+    "categoryPolicy.forId"
+    "categoryPolicy.forPresetPath"
+    "categoryPolicy.forToolCategory"
+    "categoryPolicy.inheritedWhen"
+    "categoryPolicy.languageAvailable"
+    "categoryPolicy.mkAnyLanguagePolicy"
+    "categoryPolicy.mkLanguagePolicy"
+    "categoryPolicy.mkServicePolicy"
+    "categoryPolicy.optionsModule"
+    "categoryPolicy.policies"
+    "categoryPolicy.policyIds"
+    "categoryPolicy.requiresOf"
+    "categoryPolicy.serviceAvailable"
+    "categoryPolicy.supported"
+    "categoryPolicy.toolAssertions"
+    "categoryWarnings.categoryHasPrefix"
+    "categoryWarnings.categoryUsed"
+    "categoryWarnings.checks"
+    "categoryWarnings.mkWarning"
+    "categoryWarnings.module"
+    "categoryWarnings.optionsModule"
+    "categoryWarnings.pathHasPrefix"
+    "categoryWarnings.siblingsOf"
+    "categoryWarnings.unusedPaths"
+    "categoryWarnings.unusedWarnings"
+    "ci.attachments.allAttachments"
+    "ci.attachments.assertSlot"
+    "ci.attachments.autoEnable"
+    "ci.attachments.bySlot"
+    "ci.attachments.emptyPlan"
+    "ci.attachments.matchesLanguage"
+    "ci.attachments.mergeLists"
+    "ci.attachments.plan"
+    "ci.attachments.report"
+    "ci.attachments.resolve"
+    "ci.attachments.select"
+    "ci.attachments.slots"
+    "ci.backends.github_actions.attachmentStepYaml"
+    "ci.backends.github_actions.emptyWorkflow"
+    "ci.backends.github_actions.ghaOs"
+    "ci.backends.github_actions.jobYaml"
+    "ci.backends.github_actions.jobsYaml"
+    "ci.backends.github_actions.matrixRow"
+    "ci.backends.github_actions.padJob"
+    "ci.backends.github_actions.render"
+    "ci.backends.github_actions.renderAttachments"
+    "ci.backends.github_actions.rowAttrs"
+    "ci.backends.github_actions.yamlScalar"
+    "ci.matrix.aarch64RunnerProfiles"
+    "ci.matrix.allRunnerProfiles"
+    "ci.matrix.cartesian"
+    "ci.matrix.currentLtsMatchAny"
+    "ci.matrix.currentLtsRunnerIds"
+    "ci.matrix.defaultExpansionProfiles"
+    "ci.matrix.defaultFixtureProfiles"
+    "ci.matrix.defaultProcessProfiles"
+    "ci.matrix.defaultRunnerProfiles"
+    "ci.matrix.defaultStrategy"
+    "ci.matrix.expand"
+    "ci.matrix.filterCells"
+    "ci.matrix.forProfile"
+    "ci.matrix.matchesPartial"
+    "ci.matrix.plan"
+    "ci.matrix.preferredRunnerOrder"
+    "ci.matrix.profileRunsOn"
+    "ci.matrix.profilesForArches"
+    "ci.matrix.report"
+    "ci.matrix.requireProviderBag"
+    "ci.matrix.runnerIds"
+    "debtmap.defaultGodObject"
+    "debtmap.godLimitsToml"
+    "debtmap.godObjectKey"
+    "debtmap.ignoreFor"
+    "debtmap.ignorePatterns"
+    "debtmap.ignoreShared"
+    "debtmap.languagesFromPresets"
+    "debtmap.official"
+    "debtmap.sample"
+    "debtmap.toToml"
+    "devenvSupported.languages"
+    "devenvSupported.services"
+    "discover"
+    "harness.cardinality"
+    "harness.category"
+    "harness.configPath"
+    "harness.installKinds"
+    "harness.knownTools"
+    "harness.multiCardinality"
+    "harness.options"
+    "harness.payloads"
+    "harness.presetPath"
+    "harness.toolPath"
+    "linters.alwaysOn"
+    "linters.alwaysOnGitHooks"
+    "linters.alwaysOnPrek"
+    "linters.alwaysOnTreefmt"
+    "linters.catalog"
+    "linters.prek"
+    "linters.treefmt"
+    "log.usingNixLog"
+    "mkTool.applyLocal"
+    "mkTool.installKinds"
+    "mkTool.meta"
+    "mkTool.normalizePath"
+    "mkTool.pathFromCategory"
+    "mkTool.pathString"
+    "mkTool.policyArgOf"
+    "mkTool.refsFromSpecs"
+    "mkTool.specs"
+    "mkTool.tasks"
+    "mkTool.upgradeKinds"
+    "nixUnit.module"
+    "nixUnit.taskId"
+    "project.alwaysOnGitHookNames"
+    "project.alwaysOnHookNames"
+    "project.alwaysOnPrekHooks"
+    "project.alwaysOnTreefmtLinters"
+    "project.debtmapFiles"
+    "project.debtmapLanguages"
+    "project.javascriptOn"
+    "project.langOn"
+    "project.languageHooks"
+    "project.lintersCatalog"
+    "project.typescriptBundlerMissing"
+    "project.typescriptBundlers"
+    "project.vscodeAlwaysRecommend"
+    "project.vscodeLanguageIds"
+    "project.vscodeRecommendations"
+    "project.vscodeUnwanted"
+    "report.enabledHookNames"
+    "report.enabledTreefmtPrograms"
+    "report.flattenPresetLeaves"
+    "report.flattenToolLeaves"
+    "report.formatGenerated"
+    "report.formatReport"
+    "report.inventory"
+    "report.logInventory"
+    "report.matrixInventory"
+    "report.mkEnterShellGeneratedCheck"
+    "report.mkEnterShellSnippet"
+    "report.mkEvalWarning"
+    "report.toolsNaviHint"
+    "tasks.compose"
+    "tasks.export"
+    "tasks.hostHasTasks"
+    "tasks.lower"
+    "tasks.mergeEdges"
+    "tasks.mkTaskRef"
+    "tasks.normalizeExport"
+    "tasks.normalizeTaskId"
+    "tasks.qualify"
+    "tasks.refsFromSpecs"
+    "tasks.resolve"
+    "tasks.select"
+    "tasks.specByName"
+    "tasks.taskId"
+    "tasks.workflows"
+    "toolchainCatalog"
+    "versions.boundProblems"
+    "versions.catalogActive"
+    "versions.cellToReportRow"
+    "versions.crossOs"
+    "versions.cycleLabel"
+    "versions.defaultRunnerIds"
+    "versions.emptyGo"
+    "versions.emptyJavascript"
+    "versions.emptyPolicy"
+    "versions.emptyPython"
+    "versions.emptyRust"
+    "versions.enumerateRange"
+    "versions.expandExplicit"
+    "versions.findRelease"
+    "versions.formatVersion"
+    "versions.goRows"
+    "versions.hasPatch"
+    "versions.inRange"
+    "versions.javascriptRows"
+    "versions.jobYaml"
+    "versions.jsRuntimes"
+    "versions.languageJobs"
+    "versions.languageMatrixPlan"
+    "versions.languageMatrixReport"
+    "versions.matchesCycle"
+    "versions.matrixRow"
+    "versions.nodePackage"
+    "versions.omitsPatch"
+    "versions.padJob"
+    "versions.parseVersion"
+    "versions.problems"
+    "versions.pythonImpls"
+    "versions.pythonRows"
+    "versions.rangeStepOk"
+    "versions.releaseUnsupported"
+    "versions.resolveFromCatalog"
+    "versions.resolvedVersions"
+    "versions.resolvedVersionsFor"
+    "versions.rustChannels"
+    "versions.rustEditionBoundProblem"
+    "versions.rustEditionSince"
+    "versions.rustEditionTooOld"
+    "versions.rustEditions"
+    "versions.rustRows"
+    "versions.rustfmtEditionArgs"
+    "versions.ubuntuLts"
+    "versions.ubuntuRunners"
+    "versions.withPolicyMin"
+  ];
 
   cardinalityOf = path: (stdlib.categories.resolve path).cardinality;
 
@@ -70,11 +331,6 @@ let
     "infra.kubernetes.cluster"
     "lang"
     "linters"
-    "mcp"
-    "mcp.code"
-    "mcp.docs"
-    "mcp.git"
-    "mcp.web"
     "monitor"
     "profilers"
     "profilers.cpu"
@@ -141,11 +397,6 @@ let
       "ide" = "any-of";
       "infra.iac" = "exactly-one";
       "infra.kubernetes.cluster" = "zero-or-one";
-      "mcp" = "any-of";
-      "mcp.code" = "any-of";
-      "mcp.docs" = "any-of";
-      "mcp.git" = "any-of";
-      "mcp.web" = "any-of";
       "release.changelog" = "zero-or-one";
       "shell.history" = "zero-or-one";
       "shell.prompt" = "zero-or-one";
@@ -166,281 +417,25 @@ in
   };
 
   testStdlibApiPaths = {
-    expr = apiPaths;
-    expected = [
-      "apiVersion"
-      "binary"
-      "catalog"
-      "catalog.binName"
-      "catalog.catalog"
-      "catalog.catalogFile"
-      "catalog.dockerImages"
-      "catalog.entryByName"
-      "catalog.filterScope"
-      "catalog.imageRef"
-      "catalog.local"
-      "catalog.localCatalogFile"
-      "catalog.miseCli"
-      "catalog.nixPackages"
-      "catalog.resolve"
-      "catalog.resolveOne"
-      "catalog.resolvedByName"
-      "catalog.shipped"
-      "catalog.toMiseToml"
-      "categories"
-      "categories.cardinalities"
-      "categories.cardinalityViolation"
-      "categories.paths"
-      "categories.resolve"
-      "categories.supported"
-      "categories.tree"
-      "categoryPolicy"
-      "categoryPolicy.anyOfLanguageGroups"
-      "categoryPolicy.bindPreset"
-      "categoryPolicy.forCategoryNode"
-      "categoryPolicy.forId"
-      "categoryPolicy.forPresetPath"
-      "categoryPolicy.forToolCategory"
-      "categoryPolicy.inheritedWhen"
-      "categoryPolicy.languageAvailable"
-      "categoryPolicy.mkAnyLanguagePolicy"
-      "categoryPolicy.mkLanguagePolicy"
-      "categoryPolicy.mkServicePolicy"
-      "categoryPolicy.optionsModule"
-      "categoryPolicy.policies"
-      "categoryPolicy.policyIds"
-      "categoryPolicy.requiresOf"
-      "categoryPolicy.serviceAvailable"
-      "categoryPolicy.supported"
-      "categoryPolicy.toolAssertions"
-      "categoryWarnings"
-      "categoryWarnings.categoryHasPrefix"
-      "categoryWarnings.categoryUsed"
-      "categoryWarnings.checks"
-      "categoryWarnings.mkWarning"
-      "categoryWarnings.module"
-      "categoryWarnings.optionsModule"
-      "categoryWarnings.pathHasPrefix"
-      "categoryWarnings.siblingsOf"
-      "categoryWarnings.unusedPaths"
-      "categoryWarnings.unusedWarnings"
-      "ci"
-      "ci.attachments"
-      "ci.attachments.allAttachments"
-      "ci.attachments.assertSlot"
-      "ci.attachments.autoEnable"
-      "ci.attachments.bySlot"
-      "ci.attachments.emptyPlan"
-      "ci.attachments.matchesLanguage"
-      "ci.attachments.mergeLists"
-      "ci.attachments.plan"
-      "ci.attachments.report"
-      "ci.attachments.resolve"
-      "ci.attachments.select"
-      "ci.attachments.slots"
-      "ci.backends"
-      "ci.backends.github_actions"
-      "ci.backends.github_actions.attachmentStepYaml"
-      "ci.backends.github_actions.emptyWorkflow"
-      "ci.backends.github_actions.ghaOs"
-      "ci.backends.github_actions.jobYaml"
-      "ci.backends.github_actions.jobsYaml"
-      "ci.backends.github_actions.matrixRow"
-      "ci.backends.github_actions.padJob"
-      "ci.backends.github_actions.render"
-      "ci.backends.github_actions.renderAttachments"
-      "ci.backends.github_actions.rowAttrs"
-      "ci.backends.github_actions.yamlScalar"
-      "ci.matrix"
-      "ci.matrix.aarch64RunnerProfiles"
-      "ci.matrix.allRunnerProfiles"
-      "ci.matrix.cartesian"
-      "ci.matrix.currentLtsMatchAny"
-      "ci.matrix.currentLtsRunnerIds"
-      "ci.matrix.defaultExpansionProfiles"
-      "ci.matrix.defaultFixtureProfiles"
-      "ci.matrix.defaultProcessProfiles"
-      "ci.matrix.defaultRunnerProfiles"
-      "ci.matrix.defaultStrategy"
-      "ci.matrix.expand"
-      "ci.matrix.filterCells"
-      "ci.matrix.forProfile"
-      "ci.matrix.matchesPartial"
-      "ci.matrix.plan"
-      "ci.matrix.preferredRunnerOrder"
-      "ci.matrix.profileRunsOn"
-      "ci.matrix.profilesForArches"
-      "ci.matrix.report"
-      "ci.matrix.requireProviderBag"
-      "ci.matrix.runnerIds"
-      "debtmap"
-      "debtmap.defaultGodObject"
-      "debtmap.godLimitsToml"
-      "debtmap.godObjectKey"
-      "debtmap.ignoreFor"
-      "debtmap.ignorePatterns"
-      "debtmap.ignoreShared"
-      "debtmap.official"
-      "debtmap.sample"
-      "debtmap.toToml"
-      "devenv"
-      "devenv.load"
-      "devenvSupported"
-      "discover"
-      "generate"
-      "generate.ensureTrailingNewline"
-      "generate.mkEnsureTrailingNewlineExec"
-      "generate.mkSyncFileExec"
-      "harness"
-      "harness.cardinality"
-      "harness.category"
-      "harness.configPath"
-      "harness.installKinds"
-      "harness.knownTools"
-      "harness.multiCardinality"
-      "harness.options"
-      "harness.payloads"
-      "harness.presetPath"
-      "harness.toolPath"
-      "ideExt"
-      "linters"
-      "linters.alwaysOn"
-      "linters.alwaysOnGitHooks"
-      "linters.alwaysOnPrek"
-      "linters.alwaysOnTreefmt"
-      "linters.catalog"
-      "linters.prek"
-      "linters.treefmt"
-      "log"
-      "log.debug"
-      "log.debug'"
-      "log.info"
-      "log.info'"
-      "log.trace"
-      "log.trace'"
-      "log.usingNixLog"
-      "log.warn"
-      "log.warn'"
-      "log.warnIf"
-      "mkTool"
-      "mkTool.applyLocal"
-      "mkTool.binaryLeaf"
-      "mkTool.installKinds"
-      "mkTool.meta"
-      "mkTool.mkRef"
-      "mkTool.nixLeaf"
-      "mkTool.normalizePath"
-      "mkTool.pathFromCategory"
-      "mkTool.pathString"
-      "mkTool.policyArgOf"
-      "mkTool.refsFromPaths"
-      "mkTool.refsFromSpecs"
-      "mkTool.specs"
-      "mkTool.tasks"
-      "mkTool.upgradeKinds"
-      "nixUnit"
-      "nixUnit.module"
-      "nixUnit.taskId"
-      "project"
-      "project.alwaysOnGitHookNames"
-      "project.alwaysOnHookNames"
-      "project.alwaysOnPrekHooks"
-      "project.alwaysOnTreefmtLinters"
-      "project.debtmapFiles"
-      "project.debtmapLanguages"
-      "project.javascriptOn"
-      "project.langOn"
-      "project.languageHooks"
-      "project.lintersCatalog"
-      "project.serenaAlwaysLanguageServers"
-      "project.serenaLanguageServers"
-      "project.typescriptBundlerMissing"
-      "project.typescriptBundlers"
-      "project.vscodeAlwaysRecommend"
-      "project.vscodeLanguageIds"
-      "project.vscodeRecommendations"
-      "project.vscodeUnwanted"
-      "report"
-      "report.enabledHookNames"
-      "report.enabledTreefmtPrograms"
-      "report.flattenPresetLeaves"
-      "report.flattenToolLeaves"
-      "report.formatGenerated"
-      "report.formatReport"
-      "report.inventory"
-      "report.logInventory"
-      "report.matrixInventory"
-      "report.mkEnterShellGeneratedCheck"
-      "report.mkEnterShellSnippet"
-      "report.mkEvalWarning"
-      "report.toolsNaviHint"
-      "tasks"
-      "tasks.compose"
-      "tasks.export"
-      "tasks.hostHasTasks"
-      "tasks.lower"
-      "tasks.mergeEdges"
-      "tasks.mkTaskRef"
-      "tasks.normalizeExport"
-      "tasks.normalizeTaskId"
-      "tasks.qualify"
-      "tasks.refsFromSpecs"
-      "tasks.resolve"
-      "tasks.select"
-      "tasks.specByName"
-      "tasks.taskId"
-      "tasks.workflows"
-      "version"
-      "versions"
-      "versions.boundProblems"
-      "versions.catalogActive"
-      "versions.cellToReportRow"
-      "versions.crossOs"
-      "versions.cycleLabel"
-      "versions.defaultRunnerIds"
-      "versions.emptyGo"
-      "versions.emptyJavascript"
-      "versions.emptyPolicy"
-      "versions.emptyPython"
-      "versions.emptyRust"
-      "versions.enumerateRange"
-      "versions.expandExplicit"
-      "versions.findRelease"
-      "versions.formatVersion"
-      "versions.goRows"
-      "versions.hasPatch"
-      "versions.inRange"
-      "versions.javascriptRows"
-      "versions.jobYaml"
-      "versions.jsRuntimes"
-      "versions.languageJobs"
-      "versions.languageMatrixPlan"
-      "versions.languageMatrixReport"
-      "versions.matchesCycle"
-      "versions.matrixRow"
-      "versions.nodePackage"
-      "versions.omitsPatch"
-      "versions.padJob"
-      "versions.parseVersion"
-      "versions.problems"
-      "versions.pythonImpls"
-      "versions.pythonRows"
-      "versions.rangeStepOk"
-      "versions.releaseUnsupported"
-      "versions.resolveFromCatalog"
-      "versions.resolvedVersions"
-      "versions.resolvedVersionsFor"
-      "versions.rustChannels"
-      "versions.rustEditionBoundProblem"
-      "versions.rustEditionSince"
-      "versions.rustEditionTooOld"
-      "versions.rustEditions"
-      "versions.rustRows"
-      "versions.rustfmtEditionArgs"
-      "versions.ubuntuLts"
-      "versions.ubuntuRunners"
-      "versions.withPolicyMin"
-    ];
+    expr = leafPaths;
+    expected = sort (stablePaths ++ experimentalPaths);
+  };
+
+  testStdlibApiTiersAreDisjoint = {
+    expr = lib.intersectLists stablePaths experimentalPaths;
+    expected = [ ];
+  };
+
+  # Each tier list is itself sorted, so a diff shows one moved line.
+  testStdlibApiTierListsAreSorted = {
+    expr = {
+      stable = stablePaths == sort stablePaths;
+      experimental = experimentalPaths == sort experimentalPaths;
+    };
+    expected = {
+      stable = true;
+      experimental = true;
+    };
   };
 
   testStdlibCategoryPaths = {
@@ -595,42 +590,23 @@ in
     expected = false;
   };
 
-  # Empty preset/tool roots still inject always-on category-policy
-  # (and later category-warnings) modules — not a fully empty list.
-  testStdlibDevenvLoadEmptyRoots = {
-    expr = (builtins.length (stdlib.devenv.load [ ])) >= 1;
-    expected = true;
+  # The catalog is the shape `versions` reads: products with release cycles.
+  testStdlibToolchainCatalogShape = {
+    expr = {
+      python = stdlib.toolchainCatalog ? python;
+      releases = lib.all (product: product ? releases) (builtins.attrValues stdlib.toolchainCatalog);
+      resolves = (stdlib.versions { catalog = stdlib.toolchainCatalog; }) ? languageMatrixPlan;
+    };
+    expected = {
+      python = true;
+      releases = true;
+      resolves = true;
+    };
   };
 
   testStdlibDiscoverSkipsUnderscore = {
     expr = map baseNameOf (stdlib.discover [ ../../fixtures/stdlib-discover ]);
     # fixtures/stdlib-discover/tests/not-a-tool.nix is skipped (tests/ dirs).
     expected = [ "leaf.nix" ];
-  };
-
-  testStdlibShimProject = {
-    expr = oldProject.debtmapLanguages {
-      rust.enable = true;
-      python.enable = true;
-    };
-    expected = stdlib.project.debtmapLanguages {
-      rust.enable = true;
-      python.enable = true;
-    };
-  };
-
-  testStdlibShimVersions = {
-    expr = oldVersions.ubuntuLts;
-    expected = (stdlib.versions { }).ubuntuLts;
-  };
-
-  testStdlibShimDebtmap = {
-    expr = oldDebtmap.godObjectKey "typescript";
-    expected = stdlib.debtmap.godObjectKey "typescript";
-  };
-
-  testStdlibShimCatalog = {
-    expr = (oldCatalog.entryByName "debtmap").name;
-    expected = (stdlib.catalog.entryByName "debtmap").name;
   };
 }

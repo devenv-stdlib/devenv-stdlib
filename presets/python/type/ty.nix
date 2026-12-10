@@ -1,8 +1,7 @@
-{ lib, tools, ... }:
+{ stdlib, tools, ... }:
 let
-  categoryPolicy = import ../../../stdlib/category-policy.nix { inherit lib; };
   # Named pythonPolicy so `tools.python…` is not shadowed by a `python` binding.
-  pythonPolicy = categoryPolicy.policies.python;
+  pythonPolicy = stdlib.categoryPolicy.policies.python;
 in
 {
   path = [

@@ -1,4 +1,4 @@
-# devenv-stdlib. External flakes use this attrset (flake output `stdlib`).
+# devenv-stdlib. External flakes use this attrset (flake output `lib`).
 # `nix-log` is a private implementation detail for stdlib.log — callers must
 # not take inputs.nix-log; use stdlib.log only.
 {
@@ -12,7 +12,7 @@ let
   log = import ./log.nix { inherit lib nix-log; };
   report = import ./report.nix { inherit lib log; };
 in
-{
+lib.fix (self: {
   inherit (versionInfo) version apiVersion;
 
   inherit log report;
@@ -26,14 +26,15 @@ in
       catalog ? { },
     }:
     import ./versions.nix { inherit lib catalog; };
+  # Release cycles per toolchain (latest patch, EOL), refreshed by
+  # includes/toolchain-latest.py. Pass it to `versions` as `catalog`.
+  toolchainCatalog =
+    let
+      file = ../modules/languages/catalog.json;
+    in
+    if builtins.pathExists file then builtins.fromJSON (builtins.readFile file) else { };
   debtmap = import ./debtmap.nix { inherit lib; };
   catalog = import ./catalog.nix { inherit lib; };
-  ideExt =
-    {
-      pkgs,
-      devenvExtensionSha256 ? null,
-    }:
-    import ./ide-ext.nix { inherit pkgs devenvExtensionSha256; };
 
   inherit categories;
   categoryPolicy = import ./category-policy.nix { inherit lib; };
@@ -46,8 +47,26 @@ in
   # linters.* via modules/linters — parallel to languages.*.
   linters = import ./linters.nix { inherit lib; };
 
-  # Public tool constructor (stdlib/tool.nix).
-  mkTool = import ./tool.nix { inherit lib; };
+  # Tool declarations (stdlib/tool.nix): the schema, and what reads it.
+  mkTool = {
+    inherit
+      (import ./tool.nix {
+        inherit lib;
+        stdlib = self;
+      })
+      meta
+      applyLocal
+      specs
+      installKinds
+      upgradeKinds
+      policyArgOf
+      normalizePath
+      pathString
+      pathFromCategory
+      refsFromSpecs
+      tasks
+      ;
+  };
   # Non-nixpkgs release fetch helpers for install.kind = binary.
   binary = import ./binary.nix { inherit lib; };
   # Tool-declared devenv tasks + preset export/compose helpers.
@@ -57,6 +76,11 @@ in
   nixUnit = import ./nix-unit.nix { inherit lib; };
 
   inherit (load) discover;
-  # Tools + presets as devenv modules: stdlib/devenv.nix.
-  devenv.load = (import ./devenv.nix { inherit lib; }).load;
-}
+  # Tools + presets as devenv modules: stdlib/devenv.nix. The loader hands
+  # this attrset to leaves and modules as `stdlib`.
+  devenv.load =
+    (import ./devenv.nix {
+      inherit lib;
+      stdlib = self;
+    }).load;
+})

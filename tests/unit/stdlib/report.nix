@@ -75,7 +75,7 @@ let
           config = extra;
         }
       ]
-      ++ devenvLoad.load mock.loadArgs;
+      ++ devenvLoad.modulesFor mock.loadArgs;
     }).config;
 
   contains = needle: haystack: lib.hasInfix needle haystack;

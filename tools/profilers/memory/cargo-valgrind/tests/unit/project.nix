@@ -3,10 +3,6 @@
 let
   devenvLoad = import <devenv4monorepo/stdlib/devenv.nix> { inherit lib; };
 
-  freeform = lib.types.submodule {
-    freeformType = lib.types.lazyAttrsOf lib.types.anything;
-  };
-
   hostOptions = {
     name = lib.mkOption {
       type = lib.types.str;
@@ -28,11 +24,6 @@ let
       type = lib.types.lines;
       default = "";
     };
-    # devenv.load always imports `lower` (writes the Serena project file).
-    files = lib.mkOption {
-      type = lib.types.attrsOf freeform;
-      default = { };
-    };
   };
 
   eval =
@@ -50,10 +41,7 @@ let
           config = extra;
         }
       ]
-      ++ devenvLoad.load {
-        presets = [ ];
-        tools = [ <devenv4monorepo/tools/profilers> ];
-      };
+      ++ devenvLoad.modulesFor { tools = [ <devenv4monorepo/tools/profilers> ]; };
     }).config;
 in
 {

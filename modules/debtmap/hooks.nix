@@ -2,12 +2,12 @@
   pkgs,
   lib,
   config,
+  stdlib,
   ...
 }:
 let
-  project = import ../lib/project.nix { inherit lib; };
-  stdlibDevenv = import ../../stdlib/devenv.nix { inherit lib; };
-  nonNix = import ../non-nix/lib.nix { inherit lib; };
+  inherit (stdlib) project;
+  nonNix = stdlib.catalog;
   debtmapEntry = nonNix.resolvedByName pkgs "debtmap";
   # binName treats missing catalog.bin as null (normalize), not e.name.
   bin =
@@ -43,7 +43,7 @@ let
       '';
   enabled =
     if config ? stdlib.lang then
-      stdlibDevenv.debtmapLanguages config.stdlib.lang
+      stdlib.debtmap.languagesFromPresets config.stdlib.lang
     else
       project.debtmapLanguages (config.languages or { });
   on = enabled != [ ];

@@ -1,9 +1,9 @@
 # Derive microsoft/PR-Metrics `code-file-extensions` from enabled languages.
 # Always includes Nix + GHA YAML; docs site tooling (or JS/TS) adds html/ts/tsx.
 # Providing this input replaces the Action's top-10 default set.
-{ lib }:
+{ lib, stdlib }:
 let
-  supported = import ../../../../stdlib/devenv-supported.nix;
+  supported = stdlib.devenvSupported;
 
   # Primary product extensions per devenv `languages.*` id (not full linguist).
   languageExtensions = {

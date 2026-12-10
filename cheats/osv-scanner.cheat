@@ -1,0 +1,13 @@
+% osv-scanner, scanners, advisories
+
+# Scan the project's lockfiles for known advisories (the scan the scheduled workflow runs)
+scan-advisories
+
+# Write .github/workflows/advisories.yml
+devenv tasks run ci:update-advisories
+
+# Turn on the scheduled scan (adds osv-scanner to the shell)
+echo "presets.ci.github_actions.advisories.enable = true;"
+
+# Skip vendored directories the project does not maintain
+echo 'presets.ci.github_actions.advisories.excludes = [ ".agents/skills" ];'

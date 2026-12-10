@@ -2,11 +2,11 @@
   pkgs,
   lib,
   config,
+  stdlib,
   ...
 }:
 let
-  project = import ../lib/project.nix { inherit lib; };
-  bundlers = project.typescriptBundlers;
+  bundlers = stdlib.project.typescriptBundlers;
 in
 {
   options = {

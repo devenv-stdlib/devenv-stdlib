@@ -86,6 +86,7 @@ export function App() {
           <strong>devenv-stdlib</strong>
           <span>Documentation</span>
         </header>
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: click only intercepts SpSidenavItem anchors that already navigate with keyboard via href */}
         <aside
           className="docs-sidebar"
           aria-label="On this page"

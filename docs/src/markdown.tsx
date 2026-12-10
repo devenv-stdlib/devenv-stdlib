@@ -53,6 +53,7 @@ function HighlightedPre({ children }: { children?: ReactNode }) {
     return (
       <div
         className="docs-code"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: Shiki HTML from a local highlighter over fenced source text we already own
         dangerouslySetInnerHTML={{
           __html: highlighter.codeToHtml(code, { lang, theme: "github-light" }),
         }}

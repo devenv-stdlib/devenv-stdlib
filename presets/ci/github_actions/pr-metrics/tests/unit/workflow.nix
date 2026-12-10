@@ -14,6 +14,7 @@ let
   inherit
     (import <devenv4monorepo/presets/ci/github_actions/pr-metrics/_code-file-extensions.nix> {
       inherit lib;
+      stdlib = import <devenv4monorepo/stdlib> { inherit lib; };
     })
     codeFileExtensions
     ;
@@ -88,8 +89,8 @@ let
           config = extra;
         }
       ]
-      ++ devenvLoad.load {
-        presets = devenvLoad.defaultRoots presetRoot;
+      ++ devenvLoad.modulesFor {
+        categoryRoots = devenvLoad.defaultRoots presetRoot;
         tools = [ toolsRoot ];
       };
     }).config;

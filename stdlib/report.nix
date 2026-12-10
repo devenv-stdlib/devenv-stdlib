@@ -167,6 +167,10 @@ let
       gitHooks ? { },
       # treefmt.config.programs attrset (first-class linters via devenv treefmt).
       treefmtPrograms ? { },
+      # treefmt.config.settings.formatter attrset: the formatters treefmt
+      # runs. It also names an entry that a leaf defines without a treefmt-nix
+      # program.
+      treefmtFormatters ? { },
       matrix ? null,
       # Dotted category paths available but unused (stdlib.categoryWarnings).
       unusedCategories ? [ ],
@@ -180,7 +184,11 @@ let
         enabled = enabledHookNames gitHooks;
       };
       treefmt = {
-        enabled = enabledTreefmtPrograms treefmtPrograms;
+        enabled = sort (
+          lib.unique (
+            enabledTreefmtPrograms treefmtPrograms ++ builtins.attrNames (asAttrs treefmtFormatters)
+          )
+        );
       };
       matrix = if matrix == null then null else matrixInventory matrix;
       unusedCategories = sort unusedCategories;
