@@ -37,8 +37,10 @@ in
     ./debtmap/hooks.nix
     ./languages
     ./debtmap
-    # Dogfood-default OpenSpec CLI (catalog → mise install + PATH wrapper; scaffold opt-in).
+    # Dogfood-default OpenSpec + Spec Kit CLIs (catalog → mise install + PATH
+    # wrappers). Scaffold tasks stay opt-in (openspec:init / speckit:init).
     ./openspec
+    ./speckit
     ./mise
     ./non-nix
     ./update

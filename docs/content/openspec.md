@@ -2,7 +2,7 @@
 
 [OpenSpec](https://openspec.dev/docs) is a spec-driven change workflow: agree on a proposal and delta specs, then implement, then archive into living specs. In dogfood the `openspec` CLI is **enabled by default** (catalog pin + `mise:install` + PATH wrapper). Scaffolding `openspec/` stays **opt-in** until `openspec:init`.
 
-Use it to break a locked megapack PRD into small brownfield change units. Pair with Spec Kit when you want stricter Spec-Driven Development phase gates — both CLIs may be installed; do not enable both scaffolds by default.
+Use it to break a locked megapack PRD into small brownfield change units. Pair with [Spec Kit](#speckit) when you want stricter Spec-Driven Development phase gates — both CLIs may be installed; do not enable both scaffolds by default.
 
 ## Dogfood vs consumers
 

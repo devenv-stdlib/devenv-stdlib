@@ -10,6 +10,7 @@ import overview from "../content/overview.md?raw";
 import reference from "../content/reference.md?raw";
 import openspec from "../content/openspec.md?raw";
 import skills from "../content/skills.md?raw";
+import speckit from "../content/speckit.md?raw";
 import tools from "../content/tools.md?raw";
 import { slug } from "./slug";
 
@@ -44,6 +45,7 @@ export const sections: DocSection[] = [
   section("bootstrap", "Bootstrap", bootstrap),
   section("tools", "Tools and CLI", tools),
   section("openspec", "OpenSpec", openspec),
+  section("speckit", "Spec Kit", speckit),
   section("skills", "Agent skills", skills),
   section("languages", "Languages and versions", languages),
   section("hooks", "Hooks and commits", hooks),

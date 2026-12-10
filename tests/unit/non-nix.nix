@@ -115,6 +115,15 @@ in
     expected = true;
   };
 
+  testNonNixProjectMiseIncludesSpecify = {
+    expr =
+      let
+        project = nonNix.filterScope "project" (nonNix.resolve pkgsMissing);
+      in
+      (fromTOML (nonNix.toMiseToml project)).tools ? "pipx:specify-cli";
+    expected = true;
+  };
+
   testNonNixTrustPolicyExcludesInToml = {
     expr =
       let
