@@ -25,15 +25,15 @@ devenv tasks run speckit:version   # or: mise exec 'pipx:specify-cli@1.5.0' -- s
 These wrap the CLI at `$DEVENV_ROOT`. They never run from `enterShell`.
 
 ```bash
-devenv tasks run speckit:init      # specify init --here --force --non-interactive --integration cursor-agent
+devenv tasks run speckit:init      # cursor-agent init, then integration install opencode
 devenv tasks run speckit:version  # specify version
 ```
 
-`speckit:init` refuses if `$DEVENV_ROOT/.specify/` already exists. For a shared trunk baseline without agent-specific files, prefer upstream `specify init --integration none` and let each developer `specify integration switch cursor-agent` locally.
+`speckit:init` refuses if `$DEVENV_ROOT/.specify/` already exists. It installs **Cursor** (`cursor-agent`, primary for this dogfood) then **OpenCode** (`specify integration install opencode`, kept for a possible later migrate; default integration stays Cursor). For a shared trunk baseline without agent-specific files, prefer upstream `specify init --integration none` and let each developer switch integrations locally.
 
-Dogfood already vendors Spec Kit SDD skills (from official `specify init --integration cursor-agent`) under `.agents/skills/speckit-*` and `.cursor/skills/speckit-*`. They are MIT Spec Kit output — not the AGPL third-party skills.sh mirror. `skills update` may warn they look deleted upstream; refresh by regenerating with `specify` and copying into both trees, then updating `skills-lock.json` hashes.
+Dogfood already vendors Spec Kit SDD skills (from official `specify init --integration cursor-agent`) under `.agents/skills/speckit-*` and `.cursor/skills/speckit-*`, plus OpenCode command files under `.opencode/commands/speckit.*.md`. They are MIT Spec Kit output — not the AGPL third-party skills.sh mirror. `skills update` may warn the `.agents` copies look deleted upstream; refresh by regenerating with `specify` and copying into the trees, then updating `skills-lock.json` hashes.
 
-Cursor’s integration key is `cursor-agent`. Invoke SDD skills in the agent as `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`, `/speckit-converge` (syntax may vary by agent mode).
+Cursor’s integration key is `cursor-agent`. Invoke SDD skills in Cursor as `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`, `/speckit-converge` (syntax may vary by agent mode). OpenCode uses the `.opencode/commands/` markdown commands.
 
 ## Layout after init
 

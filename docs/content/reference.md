@@ -21,7 +21,9 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `.cursor/rules/headroom-compress.mdc` | Call Headroom MCP only for large tool output or pastes |
 | `.cursor/rules/navi-cheatsheets.mdc` | Prefer extending `cheats/*.cheat`; navi syntax; no community-sheet copies |
 | `.agents/skills/` / `skills-lock.json` | 115 vendored Cursor skills (Vercel skills CLI + Spec Kit cursor-agent); `README.md` there lists sources and licenses |
-| `.cursor/skills/speckit-*` | Spec Kit SDD skills (same content as the `speckit-*` entries under `.agents/skills/`) |
+| `.cursor/skills/speckit-*` | Spec Kit SDD skills for Cursor (same content as the `speckit-*` entries under `.agents/skills/`) |
+| `.opencode/commands/speckit.*.md` | Spec Kit OpenCode commands (kept for a possible later migrate; Cursor remains primary) |
+| `.agents/skills/.openspec-target` | OpenSpec tools marker: `cursor` + `opencode` |
 | `cheats/` | Repo-local [navi](https://github.com/denisidoro/navi) sheets (`NAVI_PATH` in `devenv shell`) |
 | `includes/shell/` | `nix-path.sh`, `docker-rootless.sh`, `ensure-git-rerere.sh` (setup, tests, `enterShell`) |
 | `flake.nix` | Publisher flake: exposes the framework attrset as `lib` |

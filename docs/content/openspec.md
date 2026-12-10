@@ -25,12 +25,12 @@ devenv tasks run openspec:validate   # or: mise exec 'npm:@fission-ai/openspec@2
 These wrap the CLI at `$DEVENV_ROOT`. They never run from `enterShell`.
 
 ```bash
-devenv tasks run openspec:init       # openspec init --tools cursor --scope project
+devenv tasks run openspec:init       # openspec init --tools cursor,opencode --scope project
 devenv tasks run openspec:update     # refresh OpenSpec skills / instruction files
 devenv tasks run openspec:validate   # openspec validate --all
 ```
 
-`openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. Dogfood already vendors OpenSpec agent skills under `.agents/skills/openspec*` via the skills CLI (`skills add Fission-AI/OpenSpec`); refresh with `update` / `skills update -y -p` and review the diff.
+`openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. It configures **Cursor** (primary) and **OpenCode** (kept for a possible later migrate) via `--tools cursor,opencode`. Dogfood already vendors OpenSpec agent skills under `.agents/skills/openspec*` via the skills CLI (`skills add Fission-AI/OpenSpec`); `.agents/skills/.openspec-target` lists both tools. Refresh with `update` / `skills update -y -p` and review the diff.
 
 ## Layout after init
 
