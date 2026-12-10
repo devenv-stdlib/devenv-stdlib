@@ -159,7 +159,7 @@ Docker images (when present in the catalogs) and the devenv VS Code extension pi
 
 ### OpenSpec
 
-[OpenSpec](https://openspec.dev/docs) is an opt-in spec-driven change CLI (`npm:@fission-ai/openspec` in the catalog). Dogfood tasks (`openspec:init` and friends) live in this repository’s barrel only — see [OpenSpec](#openspec).
+[OpenSpec](https://openspec.dev/docs) is the brownfield spec-driven change CLI (`npm:@fission-ai/openspec` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in — see [OpenSpec](#openspec).
 
 ### Agent skills
 

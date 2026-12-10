@@ -1,6 +1,6 @@
 # OpenSpec
 
-[OpenSpec](https://openspec.dev/docs) is an **opt-in** spec-driven change workflow: agree on a proposal and delta specs, then implement, then archive into living specs. This package pins the `openspec` CLI in the non-Nix catalog; it does **not** scaffold `openspec/` or install OpenSpec skills until you ask.
+[OpenSpec](https://openspec.dev/docs) is a spec-driven change workflow: agree on a proposal and delta specs, then implement, then archive into living specs. In dogfood the `openspec` CLI is **enabled by default** (catalog pin + `mise:install` + PATH wrapper). Scaffolding `openspec/` stays **opt-in** until `openspec:init`.
 
 Use it to break a locked megapack PRD into small brownfield change units. Pair with Spec Kit when you want stricter Spec-Driven Development phase gates — both CLIs may be installed; do not enable both scaffolds by default.
 
@@ -12,7 +12,7 @@ Consumers who want the same workflow can copy the thin pattern: ship or add a ca
 
 ## Catalog pin (dogfood)
 
-`modules/non-nix/catalog.toml` ships `openspec` via `npm:@fission-ai/openspec`. After `devenv shell` / `mise:install` in this checkout, the wrappers resolve the pin through `mise exec` (the CLI is not assumed on a bare `PATH`).
+`modules/non-nix/catalog.toml` ships `openspec` via `npm:@fission-ai/openspec`. After `devenv shell` / `mise:install`, `openspec` is on PATH via the dogfood wrapper (and via `mise exec` as fallback).
 
 ```bash
 devenv tasks run openspec:validate   # or: mise exec 'npm:@fission-ai/openspec@2.3.0' -- openspec --version
@@ -47,4 +47,4 @@ Agent skills (when scoped to the project) live under `.agents/skills/openspec*` 
 
 ## Not a megapreset
 
-No `presets.*.openspec` bundle. No always-on scaffold in publisher dogfood. Compose with catalog + these tasks only.
+No `presets.*.openspec` bundle. Dogfood installs the CLI by default; it does not auto-scaffold. Compose with catalog + PATH wrapper + opt-in tasks.

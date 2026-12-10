@@ -37,7 +37,7 @@ in
     ./debtmap/hooks.nix
     ./languages
     ./debtmap
-    # Opt-in OpenSpec CLI tasks (catalog pin; no auto-scaffold).
+    # Dogfood-default OpenSpec CLI (catalog → mise install + PATH wrapper; scaffold opt-in).
     ./openspec
     ./mise
     ./non-nix
