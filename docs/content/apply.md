@@ -55,8 +55,9 @@ Optional Brave / Firecrawl keys stay in SecretSpec / gitignored `.env` (see `sec
 
 | What you type | Who owns it | What it does |
 | --- | --- | --- |
-| `nix flake update devenv-stdlib` (or edit the URL + `flake.lock`) | Nix | Moves the framework pin (tools, presets, packaging) |
-| `devenv update` | devenv CLI | Refreshes **other** flake inputs in `devenv.lock` |
+| `devenv update devenv-stdlib` | devenv CLI | Moves the framework pin in `devenv.lock` (canonical yaml input). To select another fixed tag or SHA, edit the URL in `devenv.yaml` first, then run the update |
+| `devenv update` | devenv CLI | Refreshes flake inputs in `devenv.lock`, including `devenv-stdlib` when present |
+| `nix flake update devenv-stdlib` | Nix | Only if you keep an optional separate flake (`consumer-flake.nix.example`); updates that `flake.lock`, not `devenv.lock` |
 | `update` (or `devenv run update`) | our devenv **script** | In a consumer tree without `includes/update/`: `devenv update`, then `catalog.local.toml`, then `update.local.sh`. In this publisher checkout: refresh shipped non-Nix pins only |
 
 Bump the `devenv-stdlib` input when you want newer debtmap or Aletheore pins, or newer framework presets. Do not vendor those pins from this repo into your tree and edit them by hand.

@@ -33,10 +33,11 @@ The shell banner prints `devenv4monorepo ready: <user>@<hostname>` in this check
 | Command | Purpose |
 | --- | --- |
 | `./setup.sh` | Install or update Nix, devenv, and Cachix |
-| `nix flake update devenv-stdlib` | Bump the framework pin in a consumer flake |
+| `devenv update devenv-stdlib` | Bump the framework pin in `devenv.lock` (canonical yaml input; edit the URL in `devenv.yaml` first for a new tag/SHA) |
+| `nix flake update devenv-stdlib` | Only with an optional separate flake (`consumer-flake.nix.example`); updates that `flake.lock` |
 | `update` | Our devenv script (`devenv run update`): in a consumer tree, `devenv update`, then `catalog.local.toml` (Nix or mise), then `update.local.sh`; in this publisher checkout, refresh shipped non-Nix pins. Not the devenv CLI. |
 | `non-nix:add-local` / `non-nix:remove-local` | Add or remove a team tool in `modules/non-nix/catalog.local.toml` (creates the file from root `catalog.local.toml.example` if missing). Example: `devenv tasks run non-nix:add-local -- --name example-cli --kind cli --scope project --pin 1.0.0 --mise ubi:owner/example-cli --docs 'Example CLI. Docs: https://example.com'`. |
-| `devenv update` | devenv CLI: flake inputs in `devenv.lock` only (`nixpkgs`, `git-hooks`, …) |
+| `devenv update` | devenv CLI: flake inputs in `devenv.lock` (including `devenv-stdlib` when present) |
 | `devenv shell` | Enter the project toolchain. Status report dry-runs tracked generated files; it does not write them. |
 | `ci:update-language-matrix` | Write `.github/workflows/test.yml` (`devenv tasks run ci:update-language-matrix`; `--dry-run` compares only). |
 | `ci:update-anti-slop` | Write `.github/workflows/pr-quality.yml` when `ci.github_actions.anti-slop` is enabled. |
