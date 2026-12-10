@@ -36,32 +36,32 @@ let
 
   catalog = {
     # --- treefmt-backed (formatters / file linters) ---
-    nixfmt = mkTreefmt "nixfmt" true "Format Nix with nixfmt (RFC style)." // covers [ "nix.format" ];
-    statix = mkTreefmt "statix" true "Lint Nix with statix." // covers [ "nix.lint" ];
+    nixfmt = mkTreefmt "nixfmt" false "Format Nix with nixfmt (RFC style)." // covers [ "nix.format" ];
+    statix = mkTreefmt "statix" false "Lint Nix with statix." // covers [ "nix.lint" ];
     deadnix =
-      mkTreefmt "deadnix" true "Find unused Nix bindings with deadnix." // covers [ "nix.lint" ];
+      mkTreefmt "deadnix" false "Find unused Nix bindings with deadnix." // covers [ "nix.lint" ];
     nixf-diagnose =
-      mkTreefmt "nixf-diagnose" true "Diagnose Nix with nixf-diagnose (nixd's nixf-tidy)."
+      mkTreefmt "nixf-diagnose" false "Diagnose Nix with nixf-diagnose (nixd's nixf-tidy)."
       // covers [ "nix.lint" ];
     shellcheck =
-      mkTreefmt "shellcheck" true "Lint shell scripts with ShellCheck." // covers [ "shell.lint" ];
+      mkTreefmt "shellcheck" false "Lint shell scripts with ShellCheck." // covers [ "shell.lint" ];
     shfmt =
       mkTreefmt "shfmt" false "Format shell scripts with shfmt (off by default)."
       // covers [ "shell.format" ];
-    yamlfmt = mkTreefmt "yamlfmt" true "Format YAML with yamlfmt." // covers [ "data.yaml" ];
-    typos = mkTreefmt "typos" true "Spell-check source with typos." // covers [ "text.typos" ];
+    yamlfmt = mkTreefmt "yamlfmt" false "Format YAML with yamlfmt." // covers [ "data.yaml" ];
+    typos = mkTreefmt "typos" false "Spell-check source with typos." // covers [ "text.typos" ];
     actionlint =
-      mkTreefmt "actionlint" true "Lint GitHub Actions workflows with actionlint."
+      mkTreefmt "actionlint" false "Lint GitHub Actions workflows with actionlint."
       // covers [ "actions.lint" ];
-    taplo = mkTreefmt "taplo" true "Format TOML with taplo." // covers [ "data.toml" ];
+    taplo = mkTreefmt "taplo" false "Format TOML with taplo." // covers [ "data.toml" ];
 
     # --- prek / git-hooks only (poor fit for treefmt) ---
-    commitlint = mkPrek true "Lint commit messages as Conventional Commits." {
+    commitlint = mkPrek false "Lint commit messages as Conventional Commits." {
       stages = [ "commit-msg" ];
       provides = [ "commit.message" ];
     };
-    gitleaks = mkPrek true "Detect hardcoded secrets in the staged diff." (covers [ "secrets.scan" ]);
-    proselint = mkPrek true "Lint prose in Markdown / rst / txt." {
+    gitleaks = mkPrek false "Detect hardcoded secrets in the staged diff." (covers [ "secrets.scan" ]);
+    proselint = mkPrek false "Lint prose in Markdown / rst / txt." {
       files = "\\.(md|rst|txt)$";
       provides = [ "text.prose" ];
     };
@@ -69,24 +69,24 @@ let
       files = "\\.(md|html)$";
       provides = [ "docs.link-check" ];
     };
-    check-json = mkPrek true "Reject invalid JSON." (covers [ "data.json" ]);
-    check-toml = mkPrek true "Reject invalid TOML (syntax)." (covers [ "data.toml" ]);
-    taplo-lint = mkPrek true "Lint TOML with taplo lint." (covers [ "data.toml" ]);
-    trim-trailing-whitespace = mkPrek true "Strip trailing whitespace." {
+    check-json = mkPrek false "Reject invalid JSON." (covers [ "data.json" ]);
+    check-toml = mkPrek false "Reject invalid TOML (syntax)." (covers [ "data.toml" ]);
+    taplo-lint = mkPrek false "Lint TOML with taplo lint." (covers [ "data.toml" ]);
+    trim-trailing-whitespace = mkPrek false "Strip trailing whitespace." {
       excludes = [ "^devenv\\.lock$" ];
       provides = [ "hygiene.trailing-whitespace" ];
     };
-    end-of-file-fixer = mkPrek true "Ensure a trailing newline at EOF." {
+    end-of-file-fixer = mkPrek false "Ensure a trailing newline at EOF." {
       excludes = [ "^devenv\\.lock$" ];
       provides = [ "hygiene.eof-newline" ];
     };
-    check-added-large-files = mkPrek true "Block unexpectedly large added files." (covers [
+    check-added-large-files = mkPrek false "Block unexpectedly large added files." (covers [
       "hygiene.large-files"
     ]);
-    check-case-conflicts = mkPrek true "Detect filename case conflicts." (covers [
+    check-case-conflicts = mkPrek false "Detect filename case conflicts." (covers [
       "hygiene.case-conflicts"
     ]);
-    check-merge-conflicts = mkPrek true "Detect merge conflict markers." (covers [
+    check-merge-conflicts = mkPrek false "Detect merge conflict markers." (covers [
       "hygiene.merge-conflicts"
     ]);
   };

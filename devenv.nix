@@ -24,6 +24,12 @@ _: {
   # Dogfood CI presets (pr-metrics, anti-slop, aletheore, language-matrix,
   # advisories) and catalog / language providers come from bundle/ via
   # modules/devenv.nix → stdlib.devenv.load { presets = [ ../bundle ]; }.
+  # Nothing auto-enables (decision 12): turn the composition root on here.
+  presets.project.baseline.enable = true;
+
+  # docs.link-check: lychee stays off (network flake rate). Waive until a
+  # scheduled provider lands.
+  stdlib.policy.docs.link-check.waiver = "lychee off: network flake rate in CI; revisit with a scheduled provider";
 
   enterShell = ''
     echo "devenv4monorepo ready: ''${USER:-unknown}@$(uname -n)"

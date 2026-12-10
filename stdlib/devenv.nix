@@ -37,6 +37,7 @@ let
 
   leafLib = import ./leaf.nix { inherit lib; };
   obligations = import ./obligations.nix { inherit lib; };
+  policy = import ./policy.nix { inherit lib; };
   toolLib = import ./tool.nix { inherit lib stdlib; };
   presetLib = import ./preset.nix { inherit lib toolLib; };
   tasksLib = import ./tasks.nix { inherit lib; };
@@ -293,8 +294,10 @@ let
     {
       enable = lib.mkOption {
         type = lib.types.bool;
-        # Opt-in presets set defaultEnable = false on the thin declaration.
-        default = decl.defaultEnable or true;
+        # Nothing auto-enables (decision 12): default off unless a declaration
+        # still sets defaultEnable (fixtures / migration). The field goes once
+        # callers enable explicitly.
+        default = decl.defaultEnable or false;
         description =
           "Apply the ${id} preset when its when condition holds."
           + lib.optionalString (decl ? description) " ${lib.trim decl.description}";
@@ -756,14 +759,19 @@ in
 
   # One devenv module: the framework catalog plus the caller's own
   # directories. `presets` directories hold category directories; `tools`
-  # directories hold tool files at any depth. The linter catalog
-  # (modules/linters + hooks/common) is on this path only — not on
-  # modulesFor, which mock / unit fixtures call without a devenv host
-  # (#225 minimum / decision 13).
+  # directories hold tool files at any depth. The linter catalog and
+  # fail-closed policy are on this path only — not on modulesFor, which
+  # mock / unit fixtures call without a full host (#225 / decision 12–13).
   load =
     args:
     let
       problem = loadProblem args;
+      categoryRoots = defaultRoots ../presets;
+      presetDirs = args.presets or [ ];
+      tools = [ ../tools ] ++ (args.tools or [ ]);
+      discoveredTools = toolLib.specs (loadLib.discover tools);
+      toolRefs = toolLib.refsFromSpecs discoveredTools;
+      decls = declsFromEntries (entriesOf categoryRoots ++ entriesOfDirs presetDirs) toolRefs;
     in
     if problem != null then
       throw problem
@@ -771,13 +779,16 @@ in
       {
         imports =
           (modulesFor {
-            categoryRoots = defaultRoots ../presets;
-            presetDirs = args.presets or [ ];
-            tools = [ ../tools ] ++ (args.tools or [ ]);
+            inherit categoryRoots presetDirs tools;
           })
           ++ [
             ../modules/linters
             ../modules/hooks/common.nix
+            (policy.module {
+              presetDecls = decls;
+              toolSpecs = map (found: found.spec) discoveredTools;
+              linterCatalog = stdlib.linters.catalog;
+            })
           ];
       };
 }
