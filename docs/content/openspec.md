@@ -30,7 +30,7 @@ devenv tasks run openspec:update     # refresh OpenSpec skills / instruction fil
 devenv tasks run openspec:validate   # openspec validate --all
 ```
 
-`openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. Prefer `--scope project` so Cursor skills land under `.agents/skills/` for teammates; review the diff before committing. Do not hand-vendor OpenSpec skills into the stdlib `skills-lock.json` unless you intend to publish them as framework skills.
+`openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. Dogfood already vendors OpenSpec agent skills under `.agents/skills/openspec*` via the skills CLI (`skills add Fission-AI/OpenSpec`); refresh with `update` / `skills update -y -p` and review the diff.
 
 ## Layout after init
 
@@ -43,7 +43,7 @@ openspec/
     └── archive/           # completed changes
 ```
 
-Agent skills (when scoped to the project) live under `.agents/skills/openspec*` and are invoked as `/openspec-propose`, `/openspec-apply-change`, and related names.
+Agent skills live under `.agents/skills/openspec*` (skills-lock source `Fission-AI/OpenSpec`) and are invoked as `/openspec-propose`, `/openspec-apply-change`, and related names.
 
 ## Not a megapreset
 

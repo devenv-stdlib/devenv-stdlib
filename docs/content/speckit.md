@@ -29,7 +29,9 @@ devenv tasks run speckit:init      # specify init --here --force --non-interacti
 devenv tasks run speckit:version  # specify version
 ```
 
-`speckit:init` refuses if `$DEVENV_ROOT/.specify/` already exists. Review the generated skills/commands before committing. For a shared trunk baseline without agent-specific files, prefer upstream `specify init --integration none` and let each developer `specify integration switch cursor-agent` locally.
+`speckit:init` refuses if `$DEVENV_ROOT/.specify/` already exists. For a shared trunk baseline without agent-specific files, prefer upstream `specify init --integration none` and let each developer `specify integration switch cursor-agent` locally.
+
+Dogfood already vendors Spec Kit SDD skills (from official `specify init --integration cursor-agent`) under `.agents/skills/speckit-*` and `.cursor/skills/speckit-*`. They are MIT Spec Kit output — not the AGPL third-party skills.sh mirror. `skills update` may warn they look deleted upstream; refresh by regenerating with `specify` and copying into both trees, then updating `skills-lock.json` hashes.
 
 Cursor’s integration key is `cursor-agent`. Invoke SDD skills in the agent as `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`, `/speckit-converge` (syntax may vary by agent mode).
 

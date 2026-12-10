@@ -20,7 +20,8 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `.cursor/rules/nix-module-split.mdc` | Split long or duplicated Nix modules under `modules/` |
 | `.cursor/rules/headroom-compress.mdc` | Call Headroom MCP only for large tool output or pastes |
 | `.cursor/rules/navi-cheatsheets.mdc` | Prefer extending `cheats/*.cheat`; navi syntax; no community-sheet copies |
-| `.agents/skills/` / `skills-lock.json` | 93 vendored Cursor skills (Vercel skills CLI); `README.md` there lists sources and licenses |
+| `.agents/skills/` / `skills-lock.json` | 115 vendored Cursor skills (Vercel skills CLI + Spec Kit cursor-agent); `README.md` there lists sources and licenses |
+| `.cursor/skills/speckit-*` | Spec Kit SDD skills (same content as the `speckit-*` entries under `.agents/skills/`) |
 | `cheats/` | Repo-local [navi](https://github.com/denisidoro/navi) sheets (`NAVI_PATH` in `devenv shell`) |
 | `includes/shell/` | `nix-path.sh`, `docker-rootless.sh`, `ensure-git-rerere.sh` (setup, tests, `enterShell`) |
 | `flake.nix` | Publisher flake: exposes the framework attrset as `lib` |
