@@ -1,6 +1,6 @@
 # Agent skills
 
-`.agents/skills/` ships 85 upstream Cursor skills (project scope; Cursor reads that directory natively), vendored with the [Vercel skills CLI](https://github.com/vercel-labs/skills). `skills-lock.json` records each skill's source and content hash. Only a skill's name and description sit in context until the agent decides it is relevant; bodies load on demand.
+`.agents/skills/` ships 93 upstream Cursor skills (project scope; Cursor reads that directory natively), vendored with the [Vercel skills CLI](https://github.com/vercel-labs/skills). `skills-lock.json` records each skill's source and content hash. Only a skill's name and description sit in context until the agent decides it is relevant; bodies load on demand.
 
 ## Sources
 
@@ -12,6 +12,7 @@
 | [trailofbits/skills](https://github.com/trailofbits/skills)   | Python/Rust review, property-based and mutation testing, differential review, supply chain and Actions auditors, second opinion                                                                                                     |
 | [anthropics/skills](https://github.com/anthropics/skills)     | `mcp-builder`                                                                                                                                                                                                                       |
 | [phuryn/pm-skills](https://github.com/phuryn/pm-skills)       | Release planning: `pm-execution` (PRDs, roadmaps, prioritization, pre-mortems, sprints, release notes, retros), `pm-product-discovery` (feature-request triage, assumption testing), `product-vision`, `product-strategy`            |
+| [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model) | Elephant-Goldfish Model (EGM): `egm-lite` for small PR slices; `egm-brainstorm` / `egm-draft` / `egm-review` / `egm-resolve` / `egm-review-loop` for design+Goldfish review; `egm-bootstrap` / `egm-drift-report` for README contracts. Skills-CLI install is dogfood discovery; full review still needs plugin `agents/` + `resources/` ([harnesses](https://github.com/google/elephant-goldfish-model/blob/main/docs/harnesses.md)). |
 
 The per-skill table with licenses (MIT, CC-BY-SA-4.0, Apache-2.0) is `.agents/skills/README.md`. Skills run with the agent's permissions; review the diff of every update.
 
