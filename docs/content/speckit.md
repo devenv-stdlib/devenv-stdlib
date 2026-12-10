@@ -50,6 +50,8 @@ Shared Spec Kit baseline uses `--integration none`. Constitution: `.specify/memo
 # plus agent skills/commands from the chosen integration
 ```
 
+Git hooks and treefmt skip Spec Kit scaffold under `.specify/scripts/`, `templates/`, `workflows/`, and `integrations/` (upstream text). Keep `.specify/memory/` and `specs/` in review — those are the living constitution and feature specs.
+
 ## Not a megapreset
 
 No `presets.*.speckit` bundle. Dogfood installs the CLI by default; it does not auto-scaffold. Compose with catalog + PATH wrapper + opt-in tasks.
