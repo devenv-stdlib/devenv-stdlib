@@ -1,6 +1,11 @@
-# Example consumer devenv.yaml. Copy next to consumer-devenv.nix.example
+# Canonical consumer devenv.yaml. Copy next to consumer-devenv.nix.example
 # (as devenv.yaml) when pinning devenv-stdlib. Adjust <tag-or-sha> and drop
 # inputs you do not need.
+#
+# Do not import the pin under imports: with flake: false — that pattern
+# pulls the remote's devenv.nix, which on this package is the dogfood
+# checkout, not a consumer module. Pin the flake as an input; put the
+# load call in ./devenv.nix (#214).
 #
 # yaml-language-server: $schema=https://devenv.sh/devenv.schema.json
 inputs:
@@ -43,10 +48,7 @@ inputs:
   nix-log:
     url: github:rvolosatovs/nix-log
 
-# devenv reads ./devenv.nix from this import. Put the load call there
-# (consumer-devenv.nix.example). `imports: [ "." ]` does not select
-# flake.nix devenvModules; that wiring is tracked in
-# https://github.com/devenv-stdlib/devenv-stdlib/issues/214
+# Local devenv.nix holds the load call (consumer-devenv.nix.example).
 imports:
   - ./devenv.nix
 
