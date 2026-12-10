@@ -104,9 +104,25 @@ channelTests
     expected = lib.sort (a: b: a < b) (builtins.attrNames expectedChannels);
   };
 
-  testMsgExecDisabledContainsDocsUrl = {
-    expr = lib.hasInfix docsUrl msgs.catalog."MSG-EXEC-DISABLED".template;
+  testMsgExecDisabledTemplateHasDocsUrlPlaceholder = {
+    expr = lib.hasInfix "{docsUrl}" msgs.catalog."MSG-EXEC-DISABLED".template;
     expected = true;
+  };
+
+  testMsgExecDisabledFormatInsertsDocsUrl = {
+    expr = lib.hasInfix docsUrl (
+      msgs.catalog."MSG-EXEC-DISABLED".format {
+        n = "1";
+        names = "check";
+        docsUrl = msgs.docsUrlExec;
+      }
+    );
+    expected = true;
+  };
+
+  testMsgCatalogChannelAndTemplateKeysAlign = {
+    expr = builtins.attrNames expectedChannels;
+    expected = builtins.attrNames expectedTemplates;
   };
 
   testMsgExecDisabledDocsUrlConstant = {
@@ -145,6 +161,16 @@ channelTests
   testMsgObligOpenSoftTemplate = {
     expr = msgs.catalog."MSG-OBLIG-OPEN".softTemplate;
     expected = "stdlib.policy: open obligations (warn): {ids}";
+  };
+
+  testMsgObligOpenFormatSoft = {
+    expr = msgs.catalog."MSG-OBLIG-OPEN".formatSoft { ids = "commit.message"; };
+    expected = "stdlib.policy: open obligations (warn): commit.message";
+  };
+
+  testMsgDepTopLevelAlias = {
+    expr = msgs."MSG-DEP".template;
+    expected = msgs.catalog."MSG-DEP".template;
   };
 
   testAssertMessagesExportedOnLib = {

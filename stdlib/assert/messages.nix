@@ -5,12 +5,19 @@ let
 
   substitute =
     template: placeholders:
-    lib.foldl' (
-      acc: name:
-      lib.replaceStrings [ "{${name}}" ] [
-        (if builtins.isString placeholders.${name} then placeholders.${name} else toString placeholders.${name})
-      ] acc
-    ) template (lib.sort (a: b: a < b) (builtins.attrNames placeholders));
+    let
+      names = lib.sort (a: b: a < b) (builtins.attrNames placeholders);
+      substituted =
+        lib.foldl' (
+          acc: name:
+          lib.replaceStrings [ "{${name}}" ] [
+            (if builtins.isString placeholders.${name} then placeholders.${name} else toString placeholders.${name})
+          ] acc
+        ) template names;
+    in
+    lib.assertMsg (!(lib.hasInfix "{" substituted))
+      "MSG format: unreplaced placeholder(s) in template (got: ${substituted})"
+      substituted;
 
   mk =
     {

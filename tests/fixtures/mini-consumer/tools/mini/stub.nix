@@ -4,6 +4,7 @@
   category = "shell";
   description = "Mini consumer tool stub";
   install = {
-    kind = "noop";
+    kind = "nix";
+    attr = "hello";
   };
 }
