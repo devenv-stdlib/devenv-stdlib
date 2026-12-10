@@ -756,7 +756,10 @@ in
 
   # One devenv module: the framework catalog plus the caller's own
   # directories. `presets` directories hold category directories; `tools`
-  # directories hold tool files at any depth.
+  # directories hold tool files at any depth. The linter catalog
+  # (modules/linters + hooks/common) is on this path only — not on
+  # modulesFor, which mock / unit fixtures call without a devenv host
+  # (#225 minimum / decision 13).
   load =
     args:
     let
@@ -766,10 +769,15 @@ in
       throw problem
     else
       {
-        imports = modulesFor {
-          categoryRoots = defaultRoots ../presets;
-          presetDirs = args.presets or [ ];
-          tools = [ ../tools ] ++ (args.tools or [ ]);
-        };
+        imports =
+          (modulesFor {
+            categoryRoots = defaultRoots ../presets;
+            presetDirs = args.presets or [ ];
+            tools = [ ../tools ] ++ (args.tools or [ ]);
+          })
+          ++ [
+            ../modules/linters
+            ../modules/hooks/common.nix
+          ];
       };
 }

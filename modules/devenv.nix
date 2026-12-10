@@ -15,9 +15,8 @@ in
 {
   imports = [
     ./packages
-    # First-class linters.* (treefmt + residual prek). Parallel to languages.*.
-    ./linters
-    ./hooks/common.nix
+    # linters.* and residual prek hooks ship through stdlib.devenv.load below
+    # (consumer path). Import-guard stays dogfood-only.
     ./hooks/import-guard.nix
     # Tool declarations under tools/lang/... plus thin presets under
     # presets/<lang>/<category>/ (attrpaths like python.lint.ruff) come from
@@ -42,6 +41,8 @@ in
     ./non-nix
     ./update
     ./test/devenv.nix
+    # Same entry point as consumers, plus this repository's private bundle
+    # directory (added in the dogfood-bundle rung). Catalog linters included.
     (stdlib.devenv.load { })
   ];
 }

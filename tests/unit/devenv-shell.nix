@@ -62,6 +62,11 @@ let
         type = lib.types.lazyAttrsOf lib.types.anything;
         default = { };
       };
+      # modules/linters (through load) overrides devenv:treefmt:run.
+      tasks = lib.mkOption {
+        type = lib.types.lazyAttrsOf lib.types.anything;
+        default = { };
+      };
       languages = lib.genAttrs supported.languages (_: enableOpt);
       services = lib.genAttrs supported.services (_: enableOpt);
     };

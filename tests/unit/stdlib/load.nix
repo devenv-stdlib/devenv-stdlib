@@ -54,6 +54,28 @@ in
     };
   };
 
+  # The linter catalog (modules/linters + hooks/common) ships through load, so
+  # a consumer that only imports the loader gets options.linters.* — not only
+  # this repository's modules/devenv.nix (#225 minimum / decision 13).
+  testLoadExposesTheLinterCatalog = {
+    expr =
+      let
+        inherit (eval { } { }) options;
+      in
+      {
+        nixfmt = options.linters ? nixfmt;
+        gitleaks = options.linters ? gitleaks;
+        shfmt = options.linters ? shfmt;
+        lychee = options.linters ? lychee;
+      };
+    expected = {
+      nixfmt = true;
+      gitleaks = true;
+      shfmt = true;
+      lychee = true;
+    };
+  };
+
   # The caller's directories sit beside the catalog. Its bundle includes a
   # framework preset and lists one of its own tools.
   testLoadAddsTheCallersDirectories = {
