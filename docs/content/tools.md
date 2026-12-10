@@ -163,7 +163,7 @@ Docker images (when present in the catalogs) and the devenv VS Code extension pi
 
 ### Spec Kit
 
-[Spec Kit](https://github.github.io/spec-kit/) is an opt-in Spec-Driven Development CLI (`pipx:specify-cli` → `specify` in the catalog). Scaffold with `devenv tasks run speckit:init` — see [Spec Kit](#speckit).
+[Spec Kit](https://github.github.io/spec-kit/) is an opt-in Spec-Driven Development CLI (`pipx:specify-cli` → `specify` in the catalog). Dogfood tasks (`speckit:init` and friends) live in this repository’s barrel only — see [Spec Kit](#speckit).
 
 ### Agent skills
 
