@@ -28,6 +28,14 @@ scope = "project"
 pin = "1.5.25"
 mise = "npm:skills"
 
+# Spec-driven change CLI (propose / apply / archive). Docs: https://openspec.dev/docs
+[[tool]]
+name = "openspec"
+kind = "cli"
+scope = "project"
+pin = "2.3.0"
+mise = "npm:@fission-ai/openspec"
+
 # devenv VS Code/Cursor extension (Marketplace). Docs: https://marketplace.visualstudio.com/items?itemName=datakurre.devenv
 [[tool]]
 name = "devenv-vscode"

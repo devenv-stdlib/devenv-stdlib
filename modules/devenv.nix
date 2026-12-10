@@ -37,6 +37,8 @@ in
     ./debtmap/hooks.nix
     ./languages
     ./debtmap
+    # Opt-in OpenSpec CLI tasks (catalog pin; no auto-scaffold).
+    ./openspec
     ./mise
     ./non-nix
     ./update
