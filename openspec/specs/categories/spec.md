@@ -76,6 +76,12 @@ Must-pick (empty fails) SHALL be opt-in via `stdlib.categories.mustPick` with sc
 - **WHEN** no tool is enabled in scope
 - **THEN** evaluation fails (CAT-09)
 
+#### Scenario: Must-pick one lang
+
+- **GIVEN** must-pick scoped to a single language
+- **WHEN** that language has no enabled tool and siblings may be empty
+- **THEN** only that language scope fails (CAT-10)
+
 #### Scenario: Must-pick selected set
 
 - **GIVEN** must-pick for a selected language/fixture set
@@ -85,6 +91,12 @@ Must-pick (empty fails) SHALL be opt-in via `stdlib.categories.mustPick` with sc
 ### Requirement: Unused and unrelated warnings
 
 Unused toolchain warnings SHALL honor warn/strict (CAT-13/14). Unrelated participation SHALL warn by default using a path-prefix/tree heuristic, with global and per-policy opt-out (CAT-15–17). Overlay-only unused SHALL be skipped in v1 (CAT-18).
+
+#### Scenario: Unused warn default
+
+- **GIVEN** unused paths and unused warnings enabled without `warnings.strict`
+- **WHEN** load evaluates
+- **THEN** the system warns and does not fail (CAT-13)
 
 #### Scenario: Unused strict fails
 
@@ -103,6 +115,11 @@ Unused toolchain warnings SHALL honor warn/strict (CAT-13/14). Unrelated partici
 - **WHEN** `policies.<id>.unrelatedParticipation.warn = false`
 - **THEN** that policy does not emit unrelated warnings (CAT-16)
 
+#### Scenario: Unrelated global disable
+
+- **WHEN** `warnings.unrelatedParticipation.enable = false`
+- **THEN** unrelated participation warnings are not emitted (CAT-17)
+
 #### Scenario: Overlay-only unused skipped
 
 - **WHEN** only an overlay path is unused
@@ -117,6 +134,12 @@ Category registry SHALL default to sparse `tools = []` (CAT-19) and offer opt-in
 - **WHEN** a consumer does not opt into registry census knobs
 - **THEN** empty `tools = []` remains valid (CAT-19)
 
+#### Scenario: Registry autofill opt-in
+
+- **GIVEN** `autofill = true`
+- **WHEN** load evaluates
+- **THEN** registry fill behaves per the product contract (CAT-20)
+
 #### Scenario: requireCensus mismatch fails
 
 - **GIVEN** `requireCensus` on and a census mismatch
@@ -126,6 +149,11 @@ Category registry SHALL default to sparse `tools = []` (CAT-19) and offer opt-in
 ### Requirement: Hybrid discovery
 
 Language and fixture ids SHALL use a pin snapshot for fast tests/goldens and live discovery at devenv load (CAT-22/23). Supporting a new language or fixture SHALL update `stdlib/devenv-supported.nix` and related wiring in the same change.
+
+#### Scenario: Live discovery at devenv load
+
+- **WHEN** `devenvModules` / live language modules are present at load
+- **THEN** discovery uses live ids (CAT-22)
 
 #### Scenario: Snapshot in unit tests
 

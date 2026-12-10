@@ -71,6 +71,12 @@ Soft resolution SHALL follow locked precedence: met → per-id `graceUntil` stil
 - **WHEN** the id is open
 - **THEN** resolution continues to family/global fail or warn (OBL-10 / OBL-12)
 
+#### Scenario: Global graceUntil future passes
+
+- **GIVEN** no per-id grace and a future global `graceUntil`
+- **WHEN** the id is otherwise open
+- **THEN** evaluation passes while the global grace remains valid (OBL-11)
+
 #### Scenario: Met beats grace
 
 - **GIVEN** a provider and a future grace on the same id

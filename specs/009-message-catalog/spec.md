@@ -12,7 +12,7 @@
 
 ### User Story 1 - Every MSG has a golden (Priority: P1)
 
-As a framework author, every locked MSG-* with channel error/warn has ≥1 unit/BATS case matching the stable template.
+As a framework author, every MSG-* with channel error/warn has ≥1 nix-unit golden matching the stable template.
 
 **Why this priority**: Catalog is the contract for goldens.
 

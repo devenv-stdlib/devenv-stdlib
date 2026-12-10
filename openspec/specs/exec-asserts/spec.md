@@ -72,6 +72,12 @@ When effective enable is on, a non-zero command exit SHALL fail load with **MSG-
 - **WHEN** a command exits non-zero
 - **THEN** load fails with MSG-EXEC-FAIL (EXE-07)
 
+#### Scenario: Successful argv passes
+
+- **GIVEN** effective enable on
+- **WHEN** a command exits 0
+- **THEN** load passes (EXE-08)
+
 ### Requirement: Argv only and no network in v1
 
 Commands SHALL be argv lists (no shell strings). Missing/empty argv fails with MSG-EXEC-ARGV (EXE-09). v1 SHALL NOT allow network in the exec sandbox (EXE-12).
@@ -80,3 +86,8 @@ Commands SHALL be argv lists (no shell strings). Missing/empty argv fails with M
 
 - **WHEN** a consumer attempts a shell-string command field or empty argv
 - **THEN** evaluation fails with MSG-EXEC-ARGV (EXE-09)
+
+#### Scenario: Network disallowed in v1
+
+- **WHEN** an enabled exec argv requires network access
+- **THEN** the sandbox fails closed without network (MSG-EXEC-FAIL or sandbox denial) (EXE-12)

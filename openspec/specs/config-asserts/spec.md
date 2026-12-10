@@ -19,6 +19,12 @@ Fail-loud devops policy over project files via parse + expect/predicate during l
 
 JSON and TOML config asserts SHALL use Nix-native `fromJSON` / `fromTOML` after `readFile` (CFG-02–05).
 
+#### Scenario: JSON expect pass
+
+- **GIVEN** a JSON assert with `expect` for a key
+- **WHEN** the file value matches
+- **THEN** load passes (CFG-02)
+
 #### Scenario: JSON expect mismatch fails load
 
 - **GIVEN** a JSON assert with `expect` for a key
@@ -30,6 +36,11 @@ JSON and TOML config asserts SHALL use Nix-native `fromJSON` / `fromTOML` after 
 - **WHEN** `pred` returns false
 - **THEN** load fails with MSG-CFG-PRED and optional consumer message suffix (CFG-04)
 
+#### Scenario: TOML native parse
+
+- **WHEN** format is `toml` (or auto-detected)
+- **THEN** parsing uses Nix-native `fromTOML` and expect/pred apply as for JSON (CFG-05)
+
 ### Requirement: YAML via yq-go IFD
 
 YAML config asserts SHALL convert via IFD `yq-go` → JSON → `fromJSON` (CFG-06/07). Pure-Nix YAML is not the default.
@@ -37,7 +48,7 @@ YAML config asserts SHALL convert via IFD `yq-go` → JSON → `fromJSON` (CFG-0
 #### Scenario: YAML assert uses yq-go path
 
 - **WHEN** format is `yaml` (or auto-detected as YAML)
-- **THEN** parsing goes through the locked yq-go IFD path (CFG-06)
+- **THEN** parsing goes through the yq-go IFD path (CFG-06)
 
 #### Scenario: Broken YAML parse fails
 
@@ -90,6 +101,16 @@ Every Augeas invocation SHALL set root to `$DEVENV_ROOT` / project root (`augtoo
 
 - **WHEN** an Augeas assert would run with library default root `/`
 - **THEN** load fails with MSG-CFG-AUGEAS-ROOT (CFG-13)
+
+#### Scenario: Augeas always uses project root argv or env
+
+- **WHEN** an Augeas assert runs under a valid project root
+- **THEN** `AUGEAS_ROOT` and/or `augtool -r` equal `$DEVENV_ROOT` / project root (CFG-14)
+
+#### Scenario: Custom lens file rejected in v1
+
+- **WHEN** a consumer points at a custom `.lns` file path
+- **THEN** v1 rejects or treats it as unsupported (stock lens names only) (CFG-15)
 
 ### Requirement: Prefer config over exec
 

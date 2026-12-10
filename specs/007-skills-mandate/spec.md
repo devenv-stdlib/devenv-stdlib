@@ -67,4 +67,4 @@ As a consumer, skills failures do not invent category/obligation noise.
 ### Measurable Outcomes
 
 - SKL-01–SKL-10 goldens or tracked IDs.
-- BATS skills-lock remains separate (#9).
+- Skills-lock tree integrity remains INV-09 (separate from SKL-*).

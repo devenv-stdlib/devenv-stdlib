@@ -46,8 +46,9 @@ As CI, import guard, skills-lock, and lib-only flake goldens fail when violated.
 
 **Acceptance Scenarios**:
 
-1. **Given** forbidden relative stdlib import, **When** import-guard runs, **Then** MSG-IMPORT-GUARD.
-2. **Given** non-lib flake output, **When** packaging golden runs, **Then** fail.
+1. **Given** forbidden relative stdlib import, **When** import-guard runs, **Then** the script rejects and MSG-IMPORT-GUARD matches.
+2. **Given** skills-lock ↔ tree mismatch, **When** integrity checks run, **Then** checks fail and MSG-SKILLS-LOCK matches.
+3. **Given** non-lib flake output, **When** packaging golden runs, **Then** fail.
 
 ### Edge Cases
 
@@ -59,11 +60,12 @@ As CI, import guard, skills-lock, and lib-only flake goldens fail when violated.
 
 ### Functional Requirements
 
-- **FR-001**: Inventory 1,2,4–9 enforced as locked.
+- **FR-001**: Inventory 1,2,4–9 enforced.
 - **FR-002**: Catalog/pkgs on consumer path.
 - **FR-003**: Loader dup/includes/overlay/oblig clash MSG-LOAD-*.
 - **FR-004**: Import guard + skills-lock + lib-only goldens.
-- **FR-005**: Leave inventory #3 deferred.
+- **FR-005**: Inventory #3 out of scope.
+- **FR-006**: BATS covers install/shell/CLI/hook script mechanics; nix-unit covers MSG-* and load-time product goldens.
 
 ## Success Criteria *(mandatory)*
 

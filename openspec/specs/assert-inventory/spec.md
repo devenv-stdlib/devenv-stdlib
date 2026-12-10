@@ -2,7 +2,7 @@
 
 ## Purpose
 
-First-class assert surface locked as inventory items 1, 2, 4, 5, 6, 7, 8, and 9 — shared by pin consumers, overlays, and dogfood (#203). E2E INV-01–INV-10. Leaf shape (#3) remains deferred under #216.
+First-class assert surface for inventory items 1, 2, 4, 5, 6, 7, 8, and 9 — shared by pin consumers, overlays, and dogfood. E2E INV-01–INV-10. Leaf shape (#3) is out of scope here.
 
 ## Requirements
 
@@ -18,7 +18,7 @@ Inventory **#1**: preset `requires` plus `presets.strict` / per-preset `strict` 
 
 ### Requirement: Tool dependsOn assert
 
-Inventory **#2**: tool `dependsOn` SHALL fail closed when a dependency is missing at enable time using locked MSG-DEP text `tools.{a}.enable requires tools.{b}.enable`.
+Inventory **#2**: tool `dependsOn` SHALL fail closed when a dependency is missing at enable time using MSG-DEP text `tools.{a}.enable requires tools.{b}.enable`.
 
 #### Scenario: Missing dependency fails
 
@@ -79,14 +79,31 @@ Inventory **#9**: import guard (I8 / MSG-IMPORT-GUARD), skills-lock ↔ `.agents
 #### Scenario: Forbidden relative import fails CI
 
 - **WHEN** a relative `stdlib` import is outside the allowlist
-- **THEN** import-guard fails with MSG-IMPORT-GUARD (INV-08)
+- **THEN** the import-guard script rejects the tree
+- **AND** failures match MSG-IMPORT-GUARD (INV-08)
 
 #### Scenario: Skills-lock mismatch fails
 
 - **WHEN** `skills-lock.json` disagrees with `.agents/skills/`
-- **THEN** CI/BATS fails with MSG-SKILLS-LOCK (INV-09)
+- **THEN** tree-integrity checks fail
+- **AND** failures match MSG-SKILLS-LOCK (INV-09)
+- **AND** skills-lock integrity stays separate from SKL-* skills mandate presence
 
 #### Scenario: Non-lib flake output fails golden
 
 - **WHEN** the flake exports something other than `lib` as a public output
-- **THEN** packaging goldens / CI integrity asserts fail (INV-10)
+- **THEN** packaging / CI integrity asserts fail (INV-10)
+
+### Requirement: Test harness ownership
+
+BATS SHALL cover installation and shell/CLI/hook **script** mechanics (`setup.sh`, shell includes, update/edit-catalog, tag-hook, import-guard.py behavior, skills-lock tree↔JSON). nix-unit or generate-time fixtures SHALL cover MSG templates and load-time product rows (INV/OBL/SKL/CAT/VER/CFG/EXE/CI), keyed to e2e IDs.
+
+#### Scenario: Install scripts use BATS
+
+- **WHEN** covering `setup.sh`, shell includes, update/edit-catalog CLIs, tag-hook git wiring, or junit-report tooling
+- **THEN** those suites are BATS and do not assert MSG-* catalog templates
+
+#### Scenario: Product e2e rows use unit or generate fixtures
+
+- **WHEN** covering INV/OBL/SKL/CAT/VER/CFG/EXE/CI product rows
+- **THEN** goldens are nix-unit or `tests/ci/` generate fixtures keyed to e2e IDs

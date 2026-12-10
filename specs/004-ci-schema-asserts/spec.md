@@ -67,6 +67,6 @@ As generator owner, no-op / always-skipped steps fail at generate-time (#298).
 
 ### Measurable Outcomes
 
-- Unit/BATS for each locked row.
+- nix-unit / generate fixtures for each required row (CI-01–CI-12).
 - Parked rows documented as parked in docs/ci.md or asserts docs.
 - No accidental enable of park catalog in dogfood defaults.

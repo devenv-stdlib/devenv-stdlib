@@ -12,8 +12,8 @@ Assert and policy failures/warns SHALL emit locked catalog ids with stable non-p
 
 #### Scenario: Golden matches locked template
 
-- **WHEN** a unit/BATS golden asserts an error or warn message
-- **THEN** it matches the locked template for that MSG id (substring or full equality)
+- **WHEN** a nix-unit golden asserts an error or warn message
+- **THEN** it matches the catalog template for that MSG id (substring or full equality)
 
 ### Requirement: Config MSG family
 
