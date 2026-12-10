@@ -35,6 +35,10 @@ Dogfood already vendors Spec Kit SDD skills (from official `specify init --integ
 
 Cursor’s integration key is `cursor-agent`. Invoke SDD skills in Cursor as `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`, `/speckit-converge` (syntax may vary by agent mode). OpenCode uses the `.opencode/commands/` markdown commands.
 
+## Feature specs (dogfood)
+
+Shared Spec Kit baseline uses `--integration none`. SDD feature specs for stricter megapack slices live under `specs/001-config-asserts`, `002-exec-asserts`, `003-tool-version-gates`, and `004-ci-schema-asserts`. Constitution: `.specify/memory/constitution.md`.
+
 ## Layout after init
 
 ```text

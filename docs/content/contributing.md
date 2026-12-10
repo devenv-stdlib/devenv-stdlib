@@ -37,6 +37,8 @@ devenv update git-hooks      # refresh only the git-hooks lock input
 
 Do not edit `.devenv/` or other generated files. User-facing Nix is `devenv.nix`, `devenv.yaml`, `flake.nix`, and `modules/`.
 
+Product behavior locks for the #203 megapack live as OpenSpec living specs under `openspec/specs/` (brownfield) and Spec Kit SDD feature specs under `specs/` plus `.specify/memory/constitution.md` (stricter gates). See [OpenSpec](#openspec) and [Spec Kit](#speckit).
+
 `modules/` is topical: devenv (`hooks/`, `languages/`, `ides/`, `debtmap/`, `openspec/`, `speckit/`, `packages/`, `update/`, `test/`, `lib/`). `modules/devenv.nix` is the devenv barrel (`devenv.yaml` imports it explicitly). Prefer small focused files over growing grab-bags; the Cursor rule `.cursor/rules/nix-module-split.mdc` requires a split when a module mixes concerns, grows past ~100 lines, or duplicates patterns in the same directory. Obvious cuts land in the same change; large ambiguous moves need a proposed tree first.
 
 ## Maintainer workflow
