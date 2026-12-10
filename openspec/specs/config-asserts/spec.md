@@ -41,7 +41,7 @@ YAML config asserts SHALL convert via IFD `yq-go` → JSON → `fromJSON` (Q10 /
 
 #### Scenario: Broken YAML parse fails
 
-- **WHEN** YAML is unparseable
+- **WHEN** YAML is unparsable
 - **THEN** load fails with MSG-CFG-PARSE (CFG-07)
 
 ### Requirement: HCL via hcl2json
@@ -99,4 +99,3 @@ When a check is expressible as a config assert, docs and examples SHALL prefer c
 
 - **WHEN** the same check can be expressed as config assert or exec
 - **THEN** docs and examples use the config assert path (CFG-16)
-

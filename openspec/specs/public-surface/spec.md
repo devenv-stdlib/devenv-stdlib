@@ -26,7 +26,7 @@ Loader internals such as `defaultRoots` / `mkRef` SHALL remain private and SHALL
 
 ### Requirement: Import guard
 
-Import guard SHALL restrict framework tree imports to the framework tree and named tests (I8 / inventory #9).
+The guard SHALL restrict framework tree imports to the framework tree and named tests (I8 / inventory #9).
 
 #### Scenario: Illegal import fails CI
 

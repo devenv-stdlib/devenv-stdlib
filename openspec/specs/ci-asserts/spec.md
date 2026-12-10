@@ -24,9 +24,9 @@ Assert J1: workflow jobs SHALL have `runs-on` present / resolvable from runner p
 - **WHEN** a generated or asserted job lacks resolvable `runs-on`
 - **THEN** the CI assert fails closed
 
-### Requirement: OS profile assert
+### Requirement: OS profile check
 
-Assert J2 (#300): OS / distro / release / arch SHALL be asserted via runner profile → `runs-on` because GHA has no native `os` key. Mismatch fails with MSG-CI-OS (CI-04/05).
+J2 (#300): OS / distro / release / arch SHALL be asserted via runner profile → `runs-on` because GHA has no native `os` key. Mismatch fails with MSG-CI-OS (CI-04/05).
 
 #### Scenario: Profile OS mismatch fails
 
