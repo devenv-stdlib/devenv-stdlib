@@ -19,13 +19,11 @@ let
     pkgs.coreutils
   ];
   # Resolve the pinned catalog tool through mise (same idea as aletheore).
-  run =
-    args:
-    ''
-      export PATH=${lib.escapeShellArg toolPath}:$PATH
-      export MISE_PIPX_UVX=1
-      exec ${miseBin} exec ${lib.escapeShellArg "${miseKey}@${pin}"} -- ${lib.escapeShellArg bin} ${args}
-    '';
+  run = args: ''
+    export PATH=${lib.escapeShellArg toolPath}:$PATH
+    export MISE_PIPX_UVX=1
+    exec ${miseBin} exec ${lib.escapeShellArg "${miseKey}@${pin}"} -- ${lib.escapeShellArg bin} ${args}
+  '';
 in
 {
   scripts = {
