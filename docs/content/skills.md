@@ -26,7 +26,7 @@ skills remove <name>
 skills list
 ```
 
-`skills` is a project-scope mise tool from `modules/non-nix/catalog.toml`. After adding one, list its source in `.agents/skills/README.md`; `tests/skills.bats` checks the directory, `skills-lock.json`, and attributions agree. In this publisher checkout, `update` runs `includes/update/skills.sh` (`skills update -y -p` after project `mise install`). Consumers receive skill changes by bumping `devenv-stdlib`. Git hooks skip `.agents/skills/` (vendored text).
+`skills` is a project-scope mise tool from `modules/non-nix/catalog.toml`. After adding one, list its source in `.agents/skills/README.md`; `tests/skills.bats` checks the directory, `skills-lock.json`, and attributions agree. In this publisher checkout, `update` runs `includes/update/skills.sh` (`skills update -y -p` after project `mise install`). Consumers receive skill changes by bumping `devenv-stdlib`. Git hooks skip `.agents/skills/`, `.cursor/skills/`, and `.opencode/` (vendored agent text).
 
 ## Not vendored
 
