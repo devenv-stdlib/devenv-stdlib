@@ -1,7 +1,7 @@
 # Locked MSG-* template goldens (message-catalog / Spec Kit 009).
 { lib, stdlib, ... }:
 let
-  msgs = stdlib.assert.messages;
+  msgs = stdlib."assert".messages;
   docsUrl = "https://devenv-stdlib.github.io/devenv-stdlib/#exec-asserts-and-tempered-codebases";
 
   ids = lib.sort (a: b: a < b) (builtins.attrNames msgs.catalog);
@@ -174,7 +174,7 @@ channelTests
   };
 
   testAssertMessagesExportedOnLib = {
-    expr = builtins.hasAttr "messages" stdlib.assert;
+    expr = builtins.hasAttr "messages" stdlib."assert";
     expected = true;
   };
 }

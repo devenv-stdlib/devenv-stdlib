@@ -7,17 +7,24 @@ let
     template: placeholders:
     let
       names = lib.sort (a: b: a < b) (builtins.attrNames placeholders);
-      substituted =
-        lib.foldl' (
-          acc: name:
-          lib.replaceStrings [ "{${name}}" ] [
-            (if builtins.isString placeholders.${name} then placeholders.${name} else toString placeholders.${name})
-          ] acc
-        ) template names;
+      substituted = lib.foldl' (
+        acc: name:
+        lib.replaceStrings
+          [ "{${name}}" ]
+          [
+            (
+              if builtins.isString placeholders.${name} then
+                placeholders.${name}
+              else
+                toString placeholders.${name}
+            )
+          ]
+          acc
+      ) template names;
     in
-    lib.assertMsg (!(lib.hasInfix "{" substituted))
-      "MSG format: unreplaced placeholder(s) in template (got: ${substituted})"
-      substituted;
+    lib.assertMsg (
+      !(lib.hasInfix "{" substituted)
+    ) "MSG format: unreplaced placeholder(s) in template (got: ${substituted})" substituted;
 
   mk =
     {
@@ -193,11 +200,13 @@ let
     formatSoft = placeholders: substitute softObligTemplate placeholders;
   };
 
-  catalogWithOblig = catalog // { MSG-OBLIG-OPEN = obligOpen; };
+  catalogWithOblig = catalog // {
+    MSG-OBLIG-OPEN = obligOpen;
+  };
 in
 {
   inherit docsUrlExec;
   catalog = catalogWithOblig;
-  # Alias fire sites: stdlib.assert.messages.MSG-DEP → same as catalog.MSG-DEP
+  # Alias fire sites: stdlib."assert".messages.MSG-DEP → same as catalog.MSG-DEP
 }
 // catalogWithOblig
