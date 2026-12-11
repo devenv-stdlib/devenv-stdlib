@@ -299,8 +299,8 @@ in
         says = needle: arg: lib.hasInfix needle (problemOf arg);
       in
       {
-        unknownPolicy = says "rnd.lab names categoryPolicy rl-trainin" {
-          tree.rnd.lab.categoryPolicy = "rl-trainin";
+        unknownPolicy = says "rnd.lab names categoryPolicy rl-unknown" {
+          tree.rnd.lab.categoryPolicy = "rl-unknown";
         };
         notConstructed = says "policies.rl must come from stdlib.categories.policy.mkOverlayPolicy" {
           policies.rl = {
@@ -411,7 +411,7 @@ in
 
   testMkOverlayPolicyRejectsBadFields = {
     expr = map (args: (builtins.tryEval (mkOverlayPolicy args)).success) [
-      { mesage = "x"; }
+      { label = "x"; }
       { available = true; }
       { message = 1; }
     ];
