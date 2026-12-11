@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Build this devenv as a Docker image.
+# Build this devenv as a Docker image and (optionally) push it.
 #
 # The image is pkgs.dockerTools.buildLayeredImage over the dev-shell profile
 # (modules/container/image.nix): layers are ordered by store-path popularity,
 # so Nix substitutes unchanged store paths and Docker reuses their layers -
 # the Nix cache and the Docker layer cache agree. The image label
-# org.opencontainers.image.revision is the current commit.
+# org.opencontainers.image.revision is the current commit, so pushing refuses
+# to run when the working tree is dirty.
 #
-# Sourced by tests/container.bats; run as `container.sh build` by the
-# container:build task, which bakes the environment below:
+# Sourced by tests/container.bats; run as `container.sh build|push` by the
+# container:build / container:push tasks, which bake the environment below:
 #   CONTAINER_PKGS        nixpkgs to import (pkgs.path)
 #   CONTAINER_IMAGE_NAME  image repository name
+#   CONTAINER_REGISTRY    registry prefix for push (empty = disabled)
 #   CONTAINER_IMAGE_TAG   optional tag override (default: the commit)
 #   DEVENV_ROOT           repository root
 #   DEVENV_PROFILE        dev-shell profile to put in the image
@@ -59,6 +61,25 @@ container_build() {
   fi
 }
 
+container_push() {
+  local registry=${CONTAINER_REGISTRY:-}
+  local revision image dest
+  if [[ -z $registry ]]; then
+    echo "container:push: container.registry is empty; set it (for example ghcr.io/owner) to enable pushing" >&2
+    return 1
+  fi
+  if container_is_dirty; then
+    echo "container:push: refusing to push: the working tree is dirty and the image label claims a commit" >&2
+    git -C "$(container_root)" status --porcelain >&2
+    return 1
+  fi
+  revision=$(container_revision)
+  registry=${registry%/}
+  dest="docker://$registry/${CONTAINER_IMAGE_NAME}:$revision"
+  image=$(container_build_image "$revision")
+  skopeo copy "docker-archive:$image" "$dest"
+}
+
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   set -euo pipefail
   case "${1:-}" in
@@ -66,8 +87,12 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     shift
     container_build "$@"
     ;;
+  push)
+    shift
+    container_push "$@"
+    ;;
   *)
-    echo "usage: $(basename "$0") build" >&2
+    echo "usage: $(basename "$0") {build|push}" >&2
     exit 2
     ;;
   esac

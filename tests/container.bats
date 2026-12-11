@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
-# modules/container/container.sh: image build. Stubs git, nix-build and
-# docker - no daemon, registry or network.
+# modules/container/container.sh: image build / registry push. Stubs git,
+# nix-build, skopeo and docker - no daemon, registry or network.
 
 bats_require_minimum_version 1.5.0
 
@@ -13,6 +13,7 @@ setup() {
   export DEVENV_ROOT="$FIXTURE"
   export CONTAINER_PKGS="$FIXTURE/nixpkgs"
   export CONTAINER_IMAGE_NAME="devenv4monorepo"
+  export CONTAINER_REGISTRY=""
   export DEVENV_PROFILE="$FIXTURE/profile"
   unset CONTAINER_IMAGE_TAG
 }
@@ -135,6 +136,44 @@ source_container() {
   run container_build
   [ "$status" -eq 0 ]
   [[ $output == *"docker not found"* ]]
+}
+
+@test "container_push refuses an empty registry" {
+  export STUB_LOG="$FIXTURE/log"
+  write_git_stub
+  PATH="$BIN:$PATH"
+  source_container
+  run container_push
+  [ "$status" -eq 1 ]
+  [[ $output == *"container.registry is empty"* ]]
+}
+
+@test "container_push refuses a dirty tree and lists the changes" {
+  export STUB_LOG="$FIXTURE/log"
+  export CONTAINER_REGISTRY="ghcr.io/devenv-stdlib"
+  write_git_stub
+  stub skopeo 0
+  PATH="$BIN:$PATH"
+  source_container
+  GIT_STATUS=" M devenv.nix
+" run container_push
+  [ "$status" -eq 1 ]
+  [[ $output == *"refusing to push"* ]]
+  [[ $output == *"M devenv.nix"* ]]
+  ! grep -q "^skopeo:" "$STUB_LOG"
+}
+
+@test "container_push copies the image to registry/name:commit when clean" {
+  export STUB_LOG="$FIXTURE/log"
+  export CONTAINER_REGISTRY="ghcr.io/devenv-stdlib/"
+  write_git_stub
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  stub skopeo 0
+  PATH="$BIN:$PATH"
+  source_container
+  run container_push
+  [ "$status" -eq 0 ]
+  grep -qx "skopeo:copy docker-archive:$FIXTURE/image.tar.gz docker://ghcr.io/devenv-stdlib/devenv4monorepo:0123456789abcdef0123456789abcdef01234567" "$STUB_LOG"
 }
 
 @test "the command dispatches build and rejects unknown verbs" {

@@ -50,6 +50,7 @@ Language tool presets (`presets/<lang>/<category>/*.nix`, loaded by `stdlib.deve
 
 - `devenv tasks run container:build` builds the image and loads it with `docker load`. The image is `pkgs.dockerTools.buildLayeredImage` over `DEVENV_PROFILE`, so layers are ordered by store-path popularity: an unchanged store path keeps its layer digest, Nix substitutes it, and Docker reuses that layer. The Nix cache and Docker's layer cache therefore agree, and an image rebuild only pulls or pushes the layers that changed.
 - The image label `org.opencontainers.image.revision` is the current commit (`git rev-parse HEAD`), and the tag defaults to it.
+- Set `container.registry` (for example `ghcr.io/devenv-stdlib`) and run `devenv tasks run container:push` to copy the image to `<registry>/<container.imageName>:<commit>` with `skopeo` (no Docker daemon needed). Because the label claims a commit, push refuses to run when `git status --porcelain` is non-empty; a dirty build still succeeds but warns.
 
 devenv's own `containers.*` support (`devenv container build/copy/run`) is not used here: it needs the `mk-shell-bin` input, which this lockfile does not pin.
 
