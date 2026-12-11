@@ -694,7 +694,8 @@ let
     ++ existing (root + "/ci")
     ++ existing (root + "/fixtures")
     ++ existing (root + "/cache")
-    ++ existing (root + "/vcs");
+    ++ existing (root + "/vcs")
+    ++ existing (root + "/durability");
   # Ordinary modules loaded beside the catalog can name `stdlib` too.
   stdlibArgModule = {
     _module.args.stdlib = stdlib;

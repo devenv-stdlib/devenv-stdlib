@@ -47,6 +47,7 @@ let
       sem.enable = true;
       weave.enable = true;
     };
+    presets.durability.dura.enable = true;
   };
 
   # Public option paths: no host options, no internal options, and none of
@@ -152,6 +153,8 @@ in
       "presets.ci.github_actions.pr-metrics.strict"
       "presets.ci.github_actions.pr-metrics.testFactor"
       "presets.ci.github_actions.pr-metrics.testMatchingPatterns"
+      "presets.durability.dura.enable"
+      "presets.durability.dura.strict"
       "presets.fixtures.postgres.enable"
       "presets.fixtures.postgres.strict"
       "presets.fixtures.processes.enable"
@@ -406,6 +409,7 @@ in
       "tools.check-python.enable"
       "tools.clippy.enable"
       "tools.debug-statements.enable"
+      "tools.dura.enable"
       "tools.gofmt.enable"
       "tools.golangci-lint.enable"
       "tools.inspect.enable"
@@ -451,6 +455,7 @@ in
       "ci:update-aletheore"
       "ci:update-anti-slop"
       "ci:update-pr-metrics"
+      "dura:status"
       "mr-boxington:doctor"
       "mr-boxington:gc"
       "mr-boxington:setup"

@@ -112,6 +112,7 @@ let
       n "any-of" "Debuggers. Language presets attach them; they are not copied under lang/."
         { };
     docs = n "bundle" "Docs and diagram CLIs." { };
+    durability = n "bundle" "Background snapshot daemons that protect uncommitted work." { };
     harness =
       n "exactly-one" "One coding harness. A multi-harness preset may switch this node to any-of."
         {
