@@ -108,21 +108,31 @@ let
       ) grouped
     );
 
+  # Tool ref path: the reserved `_ref` payload wins over the top-level field,
+  # which a nested tool can shadow (#184).
+  refPath =
+    item:
+    toolLib.normalizePath (
+      if builtins.isAttrs item && item ? _ref && item._ref ? path then item._ref.path else item.path
+    );
+
   # tools= takes tool attrpath refs (same nesting as categories / presets),
   # never bare string literals like "pyright".
   normalizeTool =
     item:
     if builtins.isAttrs item && item._type or null == "tool-ref" then
       let
-        path = toolLib.normalizePath item.path;
+        path = refPath item;
       in
       {
         inherit path;
         name = lib.last path;
       }
-    else if builtins.isAttrs item && item ? path && !(item ? name && item ? category) then
+    else if
+      builtins.isAttrs item && (item ? _ref || item ? path) && !(item ? name && item ? category)
+    then
       let
-        path = toolLib.normalizePath item.path;
+        path = refPath item;
       in
       {
         inherit path;

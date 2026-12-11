@@ -250,6 +250,193 @@ in
     expected = "mbx:gc";
   };
 
+  # #184: a nested tool named `tasks` (or `name` / `path`) must not leak into
+  # the parent's exported leaves. The `_ref` payload is one attr per ref.
+  testRefsFromSpecsKeepsParentPayloadWithTasksChild = {
+    expr =
+      let
+        parent = {
+          spec = {
+            name = "cpu";
+            path = [
+              "profilers"
+              "cpu"
+            ];
+            tasks.sample.exec = "parent-sample";
+          };
+        };
+        child = {
+          spec = {
+            name = "tasks";
+            path = [
+              "profilers"
+              "cpu"
+              "tasks"
+            ];
+            tasks.child.exec = "child-run";
+          };
+        };
+        read =
+          order:
+          let
+            refs = toolLib.refsFromSpecs order;
+          in
+          {
+            parentLeaves = builtins.attrNames refs.profilers.cpu._ref.tasks;
+            childName = refs.profilers.cpu.tasks._ref.name;
+            exported = tasks.export {
+              items = [ refs.profilers.cpu ];
+              discovered = [ ];
+              moduleArgs = { };
+            };
+          };
+      in
+      {
+        parentFirst = read [
+          parent
+          child
+        ];
+        childFirst = read [
+          child
+          parent
+        ];
+      };
+    expected = {
+      parentFirst = {
+        parentLeaves = [ "sample" ];
+        childName = "tasks";
+        exported."cpu:sample".exec = "parent-sample";
+      };
+      childFirst = {
+        parentLeaves = [ "sample" ];
+        childName = "tasks";
+        exported."cpu:sample".exec = "parent-sample";
+      };
+    };
+  };
+
+  # `_ref` is reserved: a tool cannot shadow the payload.
+  testRefsFromSpecsRejectsReservedRefSegment = {
+    expr =
+      (builtins.tryEval (
+        toolLib.refsFromSpecs [
+          {
+            spec = {
+              name = "_ref";
+              path = [
+                "profilers"
+                "cpu"
+                "_ref"
+              ];
+              tasks = { };
+            };
+          }
+        ]
+      )).success;
+    expected = false;
+  };
+
+  # A category ref holds tools, not a task body: exporting it is an error that
+  # names the leaves to export instead.
+  testExportCategoryRefIsRejected = {
+    expr =
+      let
+        refs = toolLib.refsFromSpecs discovered;
+        try =
+          item:
+          (builtins.tryEval (
+            tasks.export {
+              items = [ item ];
+              discovered = [ ];
+              moduleArgs = { };
+            }
+          )).success;
+      in
+      {
+        direct = try refs.profilers.cpu;
+        viaTool = try { tool = refs.profilers.cpu; };
+      };
+    expected = {
+      direct = false;
+      viaTool = false;
+    };
+  };
+
+  testExportUnknownToolIsRejected = {
+    expr =
+      (builtins.tryEval (
+        tasks.export {
+          items = [ "no-such-tool" ];
+          discovered = [ ];
+          moduleArgs = { };
+        }
+      )).success;
+    expected = false;
+  };
+
+  # Accepted export item shapes lower to the same normalized record.
+  testNormalizeExportShapes = {
+    expr = map tasks.normalizeExport [
+      {
+        _type = "tool-ref";
+        path = [
+          "demo"
+          "leaf"
+        ];
+      }
+      {
+        tool = "mock-cpu";
+        only = [ "sample" ];
+      }
+      {
+        name = "mock-cpu";
+        only = [ "report" ];
+      }
+      "mock-cpu"
+    ];
+    expected = [
+      {
+        name = "leaf";
+        only = null;
+        tasks = null;
+      }
+      {
+        name = "mock-cpu";
+        only = [ "sample" ];
+        tasks = null;
+      }
+      {
+        name = "mock-cpu";
+        only = [ "report" ];
+        tasks = null;
+      }
+      {
+        name = "mock-cpu";
+        only = null;
+        tasks = null;
+      }
+    ];
+  };
+
+  testExportOnlyWithoutMatchIsEmpty = {
+    expr = tasks.export {
+      items = [
+        {
+          name = "mock-cpu";
+          only = [ "no-such-leaf" ];
+        }
+      ];
+      inherit discovered;
+      moduleArgs = { };
+    };
+    expected = { };
+  };
+
+  testWorkflowsEmptyIsEmpty = {
+    expr = tasks.workflows [ ];
+    expected = { };
+  };
+
   # Lowering must not run until the host declares options.tasks. A declaration
   # that reads that option would throw on hosts that omit it.
   testApplyLocalSkipsTaskLowerWithoutHostTasks = {

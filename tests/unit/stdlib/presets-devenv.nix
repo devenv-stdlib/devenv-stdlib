@@ -80,6 +80,7 @@ let
         {
           _module.args.pkgs = {
             usql = "usql-fixture";
+            hello = "hello-fixture";
           };
         }
         {
@@ -563,6 +564,47 @@ in
       sampleBefore = [ "demo:build" ];
       reportAfter = [ "demo:build" ];
       sampleExec = "echo mock-cpu-sample";
+    };
+  };
+
+  # #180: a preset that enables a tool and exports it has one body source. The
+  # tool's lowered exec wins over the exported default, and the workflow edge
+  # still lands exactly once.
+  testMockExportAndEnableShareOneTaskBody = {
+    expr =
+      let
+        both = eval {
+          presets.demo.task-workflow.enable = true;
+          tools.mock-cpu.enable = true;
+        };
+        exported = eval { presets.demo.task-workflow.enable = true; };
+        sample = both.tasks."mock-cpu:sample";
+      in
+      {
+        exec = sample.exec;
+        before = sample.before or [ ];
+        exportedExec = exported.tasks."mock-cpu:sample".exec;
+        exportedBefore = exported.tasks."mock-cpu:sample".before or [ ];
+      };
+    expected = {
+      exec = "echo mock-cpu-sample";
+      before = [ "demo:build" ];
+      exportedExec = "echo mock-cpu-sample";
+      exportedBefore = [ "demo:build" ];
+    };
+  };
+
+  # #180: an export that overrides a field the enabled tool also defines used
+  # to be a conflicting definition. The tool body is the one definition.
+  testMockExportOverrideYieldsToEnabledTool = {
+    expr =
+      let
+        cfg = eval { presets.demo.task-override.enable = true; };
+      in
+      builtins.tryEval cfg.tasks."mock-cpu:sample".exec;
+    expected = {
+      success = true;
+      value = "echo mock-cpu-sample";
     };
   };
 }
