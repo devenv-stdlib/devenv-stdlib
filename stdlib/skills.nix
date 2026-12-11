@@ -1,0 +1,589 @@
+# Skill declarations: the schema, the catalog reader, lock checks, and the
+# shell for the skills:install / skills:update tasks.
+#
+# A skill is a first-class entity beside tools and presets: it comes from an
+# external git repository, is declared in a skills directory, and is pinned in
+# skills.lock.json. Tools may require skills (mkTool `requiresSkills`).
+#
+# The Vercel skills CLI installs flat `.agents/skills/<name>` and has no
+# namespacing. We install into `<root>/<namespace>/<name>/`, the namespace
+# defaulting to the source owner, which groups skills by source and keeps
+# their trees apart. Agents key a skill by its leaf directory name, so leaf
+# names must still be globally unique (the catalog rejects duplicates).
+{
+  lib,
+  stdlib ? null,
+}:
+let
+  leafLib = import ./leaf.nix { inherit lib; };
+
+  declarationFields = [
+    "name"
+    "source"
+    "path"
+    "namespace"
+    "description"
+    "defaultEnable"
+  ];
+
+  # Option names the loader also declares under stdlib.skills; a skill may not
+  # take one of them.
+  reservedNames = [
+    "root"
+    "lockFile"
+  ];
+
+  require = cond: message: if cond then true else throw message;
+
+  isUrl = source: lib.hasInfix "://" source || lib.hasPrefix "git@" source;
+
+  # Last two path segments of a URL, without a .git suffix. scp-style
+  # git@host:owner/repo is cut after the colon.
+  ownerRepoOfUrl =
+    url:
+    let
+      withoutGit = lib.removeSuffix "/" (lib.removeSuffix ".git" url);
+      trimmed =
+        if lib.hasPrefix "git@" withoutGit && lib.hasInfix ":" withoutGit then
+          lib.last (lib.splitString ":" withoutGit)
+        else
+          withoutGit;
+      parts = lib.splitString "/" trimmed;
+      count = builtins.length parts;
+    in
+    if count >= 2 then
+      [
+        (builtins.elemAt parts (count - 2))
+        (builtins.elemAt parts (count - 1))
+      ]
+    else
+      [
+        "skills"
+        (lib.last parts)
+      ];
+
+  # owner/repo shorthand or a git URL, normalized to the fields the lock and
+  # the tasks need.
+  sourceOf =
+    source:
+    if !(builtins.isString source) || source == "" then
+      throw "mkSkill: source is required (owner/repo or a git URL)"
+    else if isUrl source then
+      let
+        ownerRepo = ownerRepoOfUrl source;
+      in
+      {
+        key = source;
+        url = source;
+        owner = builtins.head ownerRepo;
+        repo = lib.last ownerRepo;
+      }
+    else
+      let
+        parts = lib.splitString "/" source;
+      in
+      if builtins.length parts != 2 || lib.any (part: part == "") parts then
+        throw "mkSkill: source ${source} is not owner/repo or a git URL"
+      else
+        {
+          key = source;
+          url = "https://github.com/${source}";
+          owner = builtins.head parts;
+          repo = lib.last parts;
+        };
+
+  # One path segment: lowercase alphanumerics, '-' between runs.
+  sanitize =
+    text:
+    let
+      parts = lib.filter (part: part != "") (
+        builtins.filter builtins.isString (builtins.split "[^a-z0-9]+" (lib.toLower text))
+      );
+    in
+    if parts == [ ] then
+      throw "mkSkill: cannot derive a namespace from ${text}"
+    else
+      lib.concatStringsSep "-" parts;
+
+  # Relative directory inside the source repo that holds SKILL.md.
+  normalizePath =
+    path:
+    if !(builtins.isString path) || path == "" then
+      throw "mkSkill: path is required (the directory in the source that holds SKILL.md)"
+    else
+      let
+        trimmed = lib.removeSuffix "/" path;
+        segments = lib.splitString "/" trimmed;
+      in
+      if
+        lib.hasPrefix "/" path || lib.hasInfix "\\" path || lib.any (segment: segment == "..") segments
+      then
+        throw "mkSkill: path ${path} must be relative and stay inside the source repository"
+      else if trimmed == "" then
+        "."
+      else
+        trimmed;
+
+  safeName = name: lib.match "[A-Za-z0-9][A-Za-z0-9._-]*" name != null;
+
+  # Check one declaration and fill the derived fields.
+  meta =
+    spec:
+    let
+      name = spec.name or (throw "mkSkill: name is required");
+      source = sourceOf (spec.source or (throw "mkSkill ${name}: source is required"));
+      path = normalizePath (spec.path or (throw "mkSkill ${name}: path is required"));
+      rawNamespace = spec.namespace or null;
+      namespace = sanitize (
+        if rawNamespace == null then
+          source.owner
+        else if !(builtins.isString rawNamespace) || rawNamespace == "" then
+          throw "mkSkill ${name}: namespace must be a non-empty string"
+        else
+          rawNamespace
+      );
+    in
+    assert require (
+      builtins.isString name && safeName name
+    ) "mkSkill: name ${toString name} must be one path segment ([A-Za-z0-9._-])";
+    assert require (
+      !(builtins.elem name reservedNames)
+    ) "mkSkill ${name}: name ${name} is reserved (stdlib.skills.${name})";
+    assert require (
+      (spec ? description) -> builtins.isString spec.description
+    ) "mkSkill ${name}: description must be a string";
+    assert require (
+      (spec ? defaultEnable) -> builtins.isBool spec.defaultEnable
+    ) "mkSkill ${name}: defaultEnable must be a bool";
+    {
+      inherit name path namespace;
+      inherit (source) owner repo url;
+      source = source.key;
+      id = "${namespace}/${name}";
+      installPath = [
+        namespace
+        name
+      ];
+      relativePath = "${namespace}/${name}";
+      description = spec.description or null;
+      defaultEnable = spec.defaultEnable or false;
+    };
+
+  # Returns the checked spec, or throws when the declaration has a field the
+  # loader would ignore. `file` names it in error messages.
+  fromDeclaration =
+    file: decl:
+    if !(builtins.isAttrs decl) then
+      throw "skill ${toString file}: expected a declaration (an attrset), got ${builtins.typeOf decl}"
+    else
+      meta (
+        leafLib.checkFields {
+          what = "skill";
+          inherit file;
+          known = declarationFields;
+        } decl
+      );
+
+  # One file may declare one skill, a list of them, or a function returning
+  # either. Functions may name `lib` and `stdlib`.
+  declarationOf =
+    file:
+    let
+      raw = import file;
+      named = if builtins.isFunction raw then builtins.functionArgs raw else { };
+      always = { inherit lib; };
+      extra = {
+        inherit lib;
+      }
+      // lib.optionalAttrs (stdlib != null) { inherit stdlib; };
+      value = if builtins.isFunction raw then leafLib.call raw always extra else raw;
+      items = if builtins.isList value then value else [ value ];
+    in
+    if named ? config || named ? pkgs || named ? options then
+      throw ''
+        skill ${toString file}: this file is written as a devenv module (it names config, pkgs or options).
+        A skill declaration file returns an attrset, a list of attrsets, or a function that returns either:
+        { name = …; source = "owner/repo"; path = "skills/<name>"; }''
+    else
+      map (decl: {
+        inherit file;
+        spec = fromDeclaration file decl;
+      }) items;
+
+  # Read skill declarations without evaluating any devenv module.
+  specs =
+    files:
+    let
+      discovered = lib.concatMap declarationOf files;
+      names = map (d: d.spec.name) discovered;
+      dupNames = lib.unique (lib.filter (name: lib.count (x: x == name) names > 1) names);
+    in
+    if dupNames != [ ] then
+      throw "mkSkill: duplicate skill name(s): ${toString dupNames}"
+    else
+      discovered;
+
+  byName = discovered: lib.listToAttrs (map (d: lib.nameValuePair d.spec.name d.spec) discovered);
+
+  # Nested refs so tools write `requiresSkills = [ skills.egm-lite ]`.
+  refsFromSpecs =
+    discovered:
+    lib.foldl' (
+      tree: d:
+      let
+        inherit (d.spec) name;
+      in
+      lib.recursiveUpdate tree (
+        lib.setAttrByPath [ name ] {
+          _type = "skill-ref";
+          inherit name;
+          inherit (d.spec)
+            source
+            path
+            namespace
+            id
+            ;
+        }
+      )
+    ) { } discovered;
+
+  sourcesOf = discovered: lib.sort (a: b: a < b) (lib.unique (map (d: d.spec.source) discovered));
+
+  # The lock file: pinned sources plus one content hash per installed skill.
+  readLock =
+    file:
+    if builtins.pathExists file then
+      builtins.fromJSON (builtins.readFile file)
+    else
+      throw "stdlib.skills: no lock file at ${toString file}";
+
+  # Every disagreement between a lock and the declarations, as messages.
+  # Empty means the lock describes exactly the declared skills.
+  checkLock =
+    { lock, discovered }:
+    let
+      declared = byName discovered;
+      declaredNames = builtins.attrNames declared;
+      lockSkills = lock.skills or { };
+      lockSources = lock.sources or { };
+      usedSources = sourcesOf discovered;
+      fieldsOf =
+        name:
+        let
+          spec = declared.${name};
+          entry = lockSkills.${name} or null;
+        in
+        if entry == null then
+          [ "missing lock entry for skill ${name}" ]
+        else
+          let
+            field =
+              key: expected: actual:
+              if actual == expected then
+                [ ]
+              else
+                [ "skill ${name}: lock ${key} is ${toString actual}, declaration is ${toString expected}" ];
+          in
+          field "source" spec.source (entry.source or null)
+          ++ field "path" spec.path (entry.path or null)
+          ++ field "namespace" spec.namespace (entry.namespace or null)
+          ++ lib.optional ((entry.hash or null) == null) "skill ${name}: lock has no hash";
+      undeclared = lib.subtractLists declaredNames (builtins.attrNames lockSkills);
+      unknownSources = lib.concatMap (
+        name:
+        let
+          source = lockSkills.${name}.source or null;
+        in
+        if source == null then
+          [ "skill ${name}: lock entry has no source" ]
+        else if lockSources ? ${source} then
+          [ ]
+        else
+          [ "skill ${name}: lock names source ${source}, which is not under sources" ]
+      ) (lib.intersectLists declaredNames (builtins.attrNames lockSkills));
+      unusedSources = lib.subtractLists usedSources (builtins.attrNames lockSources);
+      pinProblems = lib.concatMap (
+        source:
+        let
+          pin = lockSources.${source} or { };
+          url = pin.url or null;
+          rev = pin.rev or null;
+          nar = pin.narHash or null;
+        in
+        lib.optional (url == null || url == "") "source ${source}: lock has no url"
+        ++ lib.optional (
+          rev == null || rev == "" || !(builtins.isString rev)
+        ) "source ${source}: lock rev must be a pinned string (run ${taskIds.update})"
+        ++ lib.optional (
+          nar == null || nar == "" || !(builtins.isString nar)
+        ) "source ${source}: lock narHash must be a pinned string (run ${taskIds.update})"
+      ) usedSources;
+    in
+    lib.sort (a: b: a < b) (
+      lib.optional ((lock.version or null) != 1)
+        "lock version is ${toString (lock.version or null)}, expected 1"
+      ++ lib.concatMap fieldsOf declaredNames
+      ++ map (name: "lock has skill ${name} that is not declared") undeclared
+      ++ unknownSources
+      ++ map (source: "lock has source ${source} that no skill uses") unusedSources
+      ++ pinProblems
+    );
+
+  taskIds = {
+    install = "skills:install";
+    update = "skills:update";
+  };
+
+  scriptTools = tools: {
+    git = tools.git or "git";
+    jq = tools.jq or "jq";
+    nix = tools.nix or "nix";
+    sha256sum = tools.sha256sum or "sha256sum";
+  };
+
+  # Folder hash: sha256 over each file's relative path then content, sorted by
+  # path. Same algorithm as the Vercel lock, so existing hashes stay valid.
+  skillHashSnippet =
+    {
+      tools ? { },
+    }:
+    let
+      t = scriptTools tools;
+    in
+    ''
+      # Folder hash: sha256 over each file's relative path then content,
+      # sorted by path (the hash the Vercel skills lock used).
+      skill_hash() (
+        cd "$1" || { echo "skills: no such directory: $1" >&2; return 1; }
+        find . -type f | sed 's#^\./##' | LC_ALL=C sort | while IFS= read -r file; do
+          printf '%s' "$file"
+          cat "$file"
+        done | ${t.sha256sum} | cut -d' ' -f1
+      )
+    '';
+
+  shellCommands = t: [
+    t.git
+    t.jq
+    t.nix
+    t.sha256sum
+    "find"
+    "sort"
+    "sed"
+    "cat"
+    "mktemp"
+    "cp"
+    "cut"
+    "rm"
+    "mkdir"
+    "dirname"
+    "mv"
+  ];
+
+  commandCheck = t: ''
+    for cmd in ${lib.concatStringsSep " " (lib.unique (shellCommands t))}; do
+      command -v "$cmd" >/dev/null 2>&1 || { echo "skills: missing $cmd on PATH" >&2; exit 1; }
+    done
+  '';
+
+  # Sources in a stable order with a scratch directory each. The work
+  # directory never embeds the source string: a URL may contain "..".
+  indexedSources =
+    skills:
+    lib.imap0 (index: source: {
+      inherit index source;
+      dir = "$work/src.${toString index}";
+    }) (lib.sort (a: b: a < b) (lib.unique (map (spec: spec.source) skills)));
+
+  # Materialize the given skills from their pinned sources into
+  # <DEVENV_ROOT>/<root>/<namespace>/<name>, and drop managed skills that are
+  # no longer enabled. The lock is read at run time so `skills:update`
+  # followed by `skills:install` sees the new pins.
+  installScript =
+    {
+      skills,
+      root ? ".agents/skills",
+      lockFile ? "skills.lock.json",
+      tools ? { },
+    }:
+    let
+      t = scriptTools tools;
+      sources = indexedSources skills;
+      wantedJson = builtins.toJSON (map (spec: spec.name) skills);
+      quote = lib.escapeShellArg;
+      specsOf = source: lib.filter (spec: spec.source == source) skills;
+      linesOf =
+        item:
+        "fetch ${quote item.source} ${item.dir}\n"
+        + lib.concatMapStrings (
+          spec:
+          "install_skill ${quote spec.name} ${quote spec.source} ${item.dir} ${quote spec.path} ${quote spec.namespace}\n"
+        ) (specsOf item.source);
+    in
+    ''
+      set -euo pipefail
+      # Generated from the skill catalog by stdlib.skills. Do not edit.
+      root="''${DEVENV_ROOT:?DEVENV_ROOT is not set}"
+      lock="$root"/${quote lockFile}
+      skills_root="$root"/${quote root}
+      [ -f "$lock" ] || { echo "skills: no $lock; run ${taskIds.update}" >&2; exit 1; }
+      ${commandCheck t}
+      work="$(mktemp -d)"
+      trap 'rm -rf "$work"' EXIT
+
+      ${skillHashSnippet { inherit tools; }}
+
+      source_field() { ${t.jq} -r --arg s "$1" --arg f "$2" '.sources[$s][$f] // empty' "$lock"; }
+      skill_field() { ${t.jq} -r --arg s "$1" --arg f "$2" '.skills[$s][$f] // empty' "$lock"; }
+
+      fetch() {
+        local source="$1" dir="$2" url rev nar actual
+        url="$(source_field "$source" url)"
+        rev="$(source_field "$source" rev)"
+        nar="$(source_field "$source" narHash)"
+        [ -n "$url" ] || { echo "skills: $source has no url in $lock" >&2; exit 1; }
+        [ -n "$rev" ] || { echo "skills: $source is unpinned; run ${taskIds.update}" >&2; exit 1; }
+        mkdir -p "$dir"
+        ${t.git} -C "$dir" init -q
+        ${t.git} -C "$dir" remote add origin "$url"
+        ${t.git} -C "$dir" fetch -q --depth 1 origin "$rev"
+        ${t.git} -C "$dir" checkout -q FETCH_HEAD
+        rm -rf "$dir/.git"
+        if [ -n "$nar" ]; then
+          actual="$(${t.nix} --extra-experimental-features nix-command hash path --sri "$dir")"
+          [ "$actual" = "$nar" ] || { echo "skills: $source narHash mismatch (lock $nar, source $actual); run ${taskIds.update}" >&2; exit 1; }
+        else
+          echo "skills: warning: $source has no narHash; content is not verified" >&2
+        fi
+      }
+
+      install_skill() {
+        local name="$1" source="$2" srcdir="$3" path="$4" namespace="$5" src dest want got
+        src="$srcdir/$path"
+        dest="$skills_root/$namespace/$name"
+        [ -f "$src/SKILL.md" ] || { echo "skills: $name: $source has no $path/SKILL.md" >&2; exit 1; }
+        want="$(skill_field "$name" hash)"
+        [ -n "$want" ] || { echo "skills: $name has no hash in $lock; run ${taskIds.update}" >&2; exit 1; }
+        got="$(skill_hash "$src")"
+        if [ "$want" != "$got" ]; then
+          echo "skills: $name content mismatch (lock $want, source $got); run ${taskIds.update}" >&2
+          exit 1
+        fi
+        rm -rf "$dest"
+        mkdir -p "$(dirname "$dest")"
+        cp -R "$src" "$dest"
+        echo "skills: installed $namespace/$name"
+      }
+
+      ${lib.concatMapStrings linesOf sources}
+
+      # Managed skills that are no longer enabled or declared leave the tree.
+      wanted=${quote wantedJson}
+      ${t.jq} -r --argjson wanted "$wanted" '.skills | to_entries[] | select(.key as $k | $wanted | index($k) | not) | "\(.value.namespace)/\(.key)"' "$lock" |
+        while IFS= read -r rel; do
+          if [ -n "$rel" ] && [ -d "$skills_root/$rel" ]; then
+            rm -rf "$skills_root/$rel"
+            echo "skills: removed $rel"
+          fi
+        done
+    '';
+
+  # Re-pin every source at upstream HEAD and refresh the per-skill hashes.
+  # Entries the declarations no longer name are pruned.
+  updateScript =
+    {
+      skills,
+      lockFile ? "skills.lock.json",
+      tools ? { },
+    }:
+    let
+      t = scriptTools tools;
+      sources = indexedSources skills;
+      sourceJson = builtins.toJSON (map (item: item.source) sources);
+      skillJson = builtins.toJSON (map (spec: spec.name) skills);
+      quote = lib.escapeShellArg;
+      specsOf = source: lib.filter (spec: spec.source == source) skills;
+    in
+    ''
+      set -euo pipefail
+      # Generated from the skill catalog by stdlib.skills. Do not edit.
+      root="''${DEVENV_ROOT:?DEVENV_ROOT is not set}"
+      lock="$root"/${quote lockFile}
+      [ -f "$lock" ] || printf '{\n  "version": 1,\n  "sources": {},\n  "skills": {}\n}\n' > "$lock"
+      ${commandCheck t}
+      work="$(mktemp -d)"
+      trap 'rm -rf "$work"' EXIT
+
+      ${skillHashSnippet { inherit tools; }}
+
+      write_lock() {
+        local tmp="$lock.tmp.$$"
+        if ${t.jq} --sort-keys --indent 2 "$@" "$lock" > "$tmp"; then
+          mv "$tmp" "$lock"
+        else
+          rm -f "$tmp"
+          return 1
+        fi
+      }
+
+      update_source() {
+        local source="$1" url="$2" dir="$3" rev nar
+        rev="$(${t.git} ls-remote "$url" HEAD | cut -f1)"
+        [ -n "$rev" ] || { echo "skills: could not resolve HEAD of $url" >&2; exit 1; }
+        mkdir -p "$dir"
+        ${t.git} -C "$dir" init -q
+        ${t.git} -C "$dir" remote add origin "$url"
+        ${t.git} -C "$dir" fetch -q --depth 1 origin "$rev"
+        ${t.git} -C "$dir" checkout -q FETCH_HEAD
+        rm -rf "$dir/.git"
+        nar="$(${t.nix} --extra-experimental-features nix-command hash path --sri "$dir")"
+        write_lock --arg s "$source" --arg u "$url" --arg r "$rev" --arg h "$nar" \
+          '.sources[$s] = { url: $u, rev: $r, narHash: $h }'
+        echo "skills: pinned $source at $rev"
+      }
+
+      update_skill() {
+        local name="$1" source="$2" srcdir="$3" path="$4" namespace="$5" hash
+        [ -f "$srcdir/$path/SKILL.md" ] || { echo "skills: $name: $source has no $path/SKILL.md" >&2; exit 1; }
+        hash="$(skill_hash "$srcdir/$path")"
+        write_lock --arg n "$name" --arg s "$source" --arg p "$path" --arg ns "$namespace" --arg h "$hash" \
+          '.skills[$n] = { source: $s, path: $p, namespace: $ns, hash: $h }'
+      }
+
+      ${lib.concatMapStrings (
+        item:
+        "update_source ${quote item.source} ${quote (builtins.head (specsOf item.source)).url} ${item.dir}\n"
+        + lib.concatMapStrings (
+          spec:
+          "update_skill ${quote spec.name} ${quote spec.source} ${item.dir} ${quote spec.path} ${quote spec.namespace}\n"
+        ) (specsOf item.source)
+      ) sources}
+      write_lock --argjson skills ${quote skillJson} --argjson sources ${quote sourceJson} \
+        '.skills |= with_entries(select(.key as $k | $skills | index($k))) | .sources |= with_entries(select(.key as $k | $sources | index($k)))'
+
+      echo "skills: updated $lock"
+      echo "skills: run ${taskIds.install} to refresh the installed tree"
+    '';
+
+in
+{
+  inherit
+    declarationFields
+    reservedNames
+    sourceOf
+    sanitize
+    normalizePath
+    meta
+    fromDeclaration
+    specs
+    byName
+    refsFromSpecs
+    sourcesOf
+    readLock
+    checkLock
+    taskIds
+    skillHashSnippet
+    installScript
+    updateScript
+    ;
+}

@@ -55,6 +55,9 @@ in
     (stdlib.devenv.load {
       presets = [ ../bundle ];
       devenvModules = inputs.devenv or null;
+      # Agent skills: declarations under skills/, installed from pinned
+      # sources by the skills:install task (skills.lock.json).
+      skills = [ ../skills ];
     })
   ];
 }
