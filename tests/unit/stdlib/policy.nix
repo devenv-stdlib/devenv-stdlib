@@ -189,14 +189,16 @@ in
     };
   };
 
-  # Global strict = false: every open id warns, nothing fails.
+  # Global strict = false: every open id warns, nothing fails. Other loader
+  # modules also add passing assertions (registry census, cardinality), so
+  # compare failures only.
   testPolicyGlobalSoftWarns = {
     expr =
       let
         e = eval { stdlib.policy.strict = false; };
       in
       {
-        assertions = e.config.assertions;
+        assertions = failedMessages e;
         warns = warns e "docs.link-check";
         allSoft = lib.all (w: lib.hasInfix "(stdlib.policy is soft: warning, not error)" w) (
           obligationWarnings e
@@ -252,7 +254,8 @@ in
     };
   };
 
-  # A valid global grace clears every open id.
+  # A valid global grace clears every open id. Passing assertions from other
+  # loader modules are not policy failures, so compare failures only.
   testPolicyGlobalGracePasses = {
     expr =
       let
@@ -262,7 +265,7 @@ in
         };
       in
       {
-        assertions = e.config.assertions;
+        assertions = failedMessages e;
         warnings = obligationWarnings e;
       };
     expected = {
