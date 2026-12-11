@@ -145,6 +145,60 @@ Shared JS/TS presets under `javascript.*` (`javascript.lint.prettier`) set `cate
 
 To add another language after a devenv bump: append the id to `stdlib/devenv-supported.nix` and add the matching `tools/lang/<id>/` + `presets/<id>/` README scaffolds. Policies and `lang.<id>` nodes are generated from that list.
 
+**Mode:** every policy id, pin or overlay, has `stdlib.categories.policies.<id>.mode`. `"auto"` (the default) follows the availability rules above. `"on"` forces the policy available and `"off"` forces it unavailable, for presets, tools and `languageAvailable` / `serviceAvailable` alike. `stdlib.categories.policy.effectiveAvailable id auto cfg` applies the same rule to your own predicate, and `mkPolicy` builds a policy record whose `available` honors mode.
+
+```nix
+stdlib.categories.policies.python.mode = "off"; # python leaves fail even with languages.python.enable
+```
+
+## Category overlays
+
+The pin tree is closed. A repository adds its own paths and policies with the `categories` argument of `stdlib.devenv.load`: a path to a `.nix` file (a function receives `lib` and `stdlib`), or an attrset.
+
+**Form A** is a tree. It adds private paths under the pin. A path under `lang.<id>` inherits that language's policy.
+
+```nix
+# categories-overlay.nix
+{
+  lang.python.spikes.lab.description = "Python spike tools.";
+}
+```
+
+A tool with `category = "lang.python.spikes.lab"` loads, and needs python available like any other `lang.python.*` tool.
+
+**Form B** is `{ tree, policies }`. It also adds overlay-local policy ids, built with `stdlib.categories.policy.mkOverlayPolicy`, and attaches them to nodes with `categoryPolicy`:
+
+```nix
+{ stdlib }:
+{
+  tree.rnd.lab.categoryPolicy = "rl-training";
+  policies.rl-training = stdlib.categories.policy.mkOverlayPolicy {
+    message = "RL training env required";
+    available = cfg: cfg.myProject.rlLab.enable or false;
+  };
+}
+```
+
+An overlay policy is available when its `available` predicate holds (omitted means never) or `stdlib.categories.policies.<id>.available = true`. `mode` applies on top: `stdlib.categories.policies.rl-training.mode = "on";`. Overlay policy ids cannot contain a dot.
+
+| Overlay node | Meaning |
+| --- | --- |
+| `cardinality` | One of the pin cardinalities. Default `bundle`. |
+| `description` | Free text. |
+| `categoryPolicy` | A pin or overlay policy id. |
+| any other attribute | A child node. |
+
+A tool binds every `categoryPolicy` on its category path. A Form B policy nested under `lang.<id>` (for example `tree.lang.python.lab.categoryPolicy = "py-lab"`) therefore needs both python and `py-lab`. A tool's own `categoryPolicy` still wins, and `categoryPolicy = false` leaves it unbound. Presets may name an overlay id in `categoryPolicy`.
+
+**Collisions fail load.** An overlay passes through pin nodes only to add children. A path that ends at a pin node (`lang.python = { };`) or sets a field on one (`harness.cardinality = "any-of";`), and a policy id the pin already defines (`policies.python`), throw:
+
+```text
+stdlib.assert.loader: categories overlay collision: path lang.python is a pin category; an overlay may only add child paths under it
+stdlib.assert.loader: categories overlay collision: policy id python is a pin policy
+```
+
+An unknown `categoryPolicy` id, a bad cardinality, or a `policies` value not built by `mkOverlayPolicy` also fail load. A Form A root named `tree` or `policies` must be written as Form B. Overlay-only paths are not reported as unused categories. Leaf files still receive the pin `stdlib.categories`; only the loader resolves against the merged tree.
+
 ## Unused category warnings
 
 `stdlib/category-warnings.nix` (exported as `stdlib.categories.warnings`) warns when a language or service category is **available** but **unused**: no enabled tool under that category prefix and no applied preset under the matching attrpath.
@@ -181,7 +235,7 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
 
-`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one devenv module: the framework catalog plus the caller's own directories. Both arguments are optional; with none, the module is the framework catalog.
+`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one devenv module: the framework catalog plus the caller's own directories. Both arguments are optional; with none, the module is the framework catalog. An optional `categories` argument adds a Form A or Form B overlay to the category tree — see [Category overlays](#stdlib-category-overlays).
 
 - A `presets` directory holds one directory per category: `presets/acme/baseline.nix` is `presets.acme.baseline`, and `presets/acme/default.nix` is `presets.acme`. A preset file directly in a `presets` directory has no category and is an error — the same diagnostic when a category directory that contains such a file is passed where the presets directory belongs. A category directory that only has nested leaves (for example `presets/acme/type/pyright.nix` with no `path`) does not trip that check and loads under names that omit the category; pass `./presets`, not one category.
 - A `tools` directory holds tool files at any depth.
