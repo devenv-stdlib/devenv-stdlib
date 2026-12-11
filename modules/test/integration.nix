@@ -157,7 +157,9 @@ _: {
     while IFS= read -r suite; do
       [ -n "$suite" ] || continue
       rel="''${suite#"$DEVENV_ROOT"/}"
-      slug="$(printf '%s' "''${rel%/tests/integration/default.nix}" | tr '/' '-')"
+      # `--` for `/`, the same slug as nix-unit.nix: tools/a-b and tools/a/b
+      # must not share a log file.
+      slug="$(printf '%s' "''${rel%/tests/integration/default.nix}" | sed 's|/|--|g')"
       echo "==> nix-build ($rel)"
       owner_log="$junit_dir/integration-$slug.log"
       if nix-build -j "$nix_jobs" --no-out-link "$suite" >"$owner_log" 2>&1; then
