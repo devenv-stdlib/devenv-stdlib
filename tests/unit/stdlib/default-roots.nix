@@ -39,6 +39,7 @@ in
       "ci"
       "fixtures"
       "cache"
+      "vcs"
     ];
   };
 }

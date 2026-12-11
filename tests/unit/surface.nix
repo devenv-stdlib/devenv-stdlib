@@ -42,6 +42,11 @@ let
       build-cleaner.enable = true;
       mr-boxington.enable = true;
     };
+    presets.vcs = {
+      inspect.enable = true;
+      sem.enable = true;
+      weave.enable = true;
+    };
   };
 
   # Public option paths: no host options, no internal options, and none of
@@ -200,6 +205,12 @@ in
       "presets.typescript.debtmap.strict"
       "presets.typescript.type.tsc.enable"
       "presets.typescript.type.tsc.strict"
+      "presets.vcs.inspect.enable"
+      "presets.vcs.inspect.strict"
+      "presets.vcs.sem.enable"
+      "presets.vcs.sem.strict"
+      "presets.vcs.weave.enable"
+      "presets.vcs.weave.strict"
       "stdlib.categories.categoryRegistry.autofill"
       "stdlib.categories.categoryRegistry.nodes"
       "stdlib.categories.categoryRegistry.requireCensus"
@@ -397,6 +408,7 @@ in
       "tools.debug-statements.enable"
       "tools.gofmt.enable"
       "tools.golangci-lint.enable"
+      "tools.inspect.enable"
       "tools.mr-boxington.enable"
       "tools.osv-scanner.enable"
       "tools.pprof.enable"
@@ -406,10 +418,12 @@ in
       "tools.ruff.enable"
       "tools.rustfmt.enable"
       "tools.samply.enable"
+      "tools.sem.enable"
       "tools.sort-requirements-txt.enable"
       "tools.tsc.enable"
       "tools.ty.enable"
       "tools.valgrind.enable"
+      "tools.weave.enable"
     ];
   };
 
