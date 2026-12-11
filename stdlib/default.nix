@@ -84,6 +84,12 @@ lib.fix (self: {
       tasks
       ;
   };
+  # Version-gate helpers (#216): parse/satisfies/assertMin + the minVersion gate.
+  tool.version =
+    (import ./tool.nix {
+      inherit lib;
+      stdlib = self;
+    }).version;
   # Non-nixpkgs release fetch helpers for install.kind = binary.
   binary = import ./binary.nix { inherit lib; };
   # Tool-declared devenv tasks + preset export/compose helpers.

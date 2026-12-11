@@ -28,6 +28,15 @@ scope = "project"
 pin = "1.10.1"
 mise = "npm:skills"
 
+# AI commit message generator; use `-t conventional` so commitlint accepts
+# its output. Docs: https://github.com/Nutlope/aicommits
+[[tool]]
+name = "aicommits"
+kind = "cli"
+scope = "project"
+pin = "5.0.1"
+mise = "npm:aicommits"
+
 # Spec-driven change CLI (propose / apply / archive). Docs: https://openspec.dev/docs
 [[tool]]
 name = "openspec"

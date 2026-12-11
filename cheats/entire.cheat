@@ -1,0 +1,39 @@
+% entire, vcs, forge
+
+# Show CLI help and agent-oriented help
+entire --help
+entire agent-help
+
+# Enable Entire in this repository and check status
+entire enable
+entire status
+
+# Log in to your Entire account
+entire login
+
+# Create or clone a repository on Entire (entire://<cluster>/et/<project>/<repo>)
+entire repo create web --project acme
+entire repo clone gh/acme/web --nearest
+
+# Mirror repositories across Entire clusters (GitHub mirrors keep GitHub as source of truth)
+entire repo mirror add
+
+# Work with Trails (Entire's replacement for pull requests)
+entire trail create
+entire trail list --project et/acme
+entire trail show
+entire trail merge
+
+# Inspect checkpoints captured from agent sessions
+entire checkpoint list
+entire checkpoint explain
+
+# Resume an agent session
+entire session resume
+
+# Call the Entire API the way `gh api` calls GitHub's
+entire api /api/v1/me
+
+# Enable for this repository (devenv.local.nix), then re-enter the shell:
+#   presets.vcs.entire.enable = true;
+devenv shell

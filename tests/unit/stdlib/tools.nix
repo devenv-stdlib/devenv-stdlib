@@ -401,6 +401,7 @@ in
       "categoryPolicy"
       "options"
       "imports"
+      "minVersion"
     ];
   };
 
