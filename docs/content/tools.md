@@ -161,9 +161,12 @@ Rules that follow from the matrix:
 
 The table is the contract from [devenv-stdlib#336](https://github.com/devenv-stdlib/devenv-stdlib/issues/336); `tests/unit/vcs-stack-matrix.nix` pins it, so changing a verdict fails the unit suite. Load-time assertions for the EXCLUSIVE pairs land with that work.
 
-#### Upstream tracking: jj hooks
+#### Upstream tracking
 
-Jujutsu (`jj`) does not run git hooks, so Entire checkpoint linking and git-hook based linters do not fire under a jj checkout. The upstream issue to watch is [jj-vcs/jj#3577: FR: Generalized hook support](https://github.com/jj-vcs/jj/issues/3577); this repo tracks it and does not add a local workaround. When it lands, Entire checkpoints can link under jj and the git-hook based linters and guards (`prek`, `treefmt`, the tag guard) can run there too.
+- **jj hooks** ([jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577), FR: Generalized hook support): Jujutsu (`jj`) does not run git hooks, so Entire checkpoint linking and git-hook based linters do not fire under a jj checkout. This repo tracks it and does not add a local workaround. When it lands, Entire checkpoints can link under jj and the git-hook based linters and guards (`prek`, `treefmt`, the tag guard) can run there too. Related: `jj git push` does not run git's `pre-push` hook (verified on jj 0.48.0; a plain `git push` from the same colocated repo does), so an Entire checkpoint sync cannot fire from a jj push either.
+- **N-sided merges for weave** ([Ataraxy-Labs/weave#241](https://github.com/Ataraxy-Labs/weave/issues/241), task #341): jj can hand a merge tool more than two sides. The implementation PR is [Ataraxy-Labs/weave#243](https://github.com/Ataraxy-Labs/weave/pull/243) (3+ sides accepted, `--reduce-sides` pairwise fold, tests), open upstream.
+- **Entire under jj** ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), task #342): native jj support. The implementation PR is [entireio/cli#3348](https://github.com/entireio/cli/pull/3348) (jj workspace detection, `checkpoint create --commit`, docs, tests), open upstream.
+- **Optional LLM last resort** ([Ataraxy-Labs/weave#242](https://github.com/Ataraxy-Labs/weave/issues/242), task #344): an LLM fallback for conflicts weave cannot resolve. Not in v1; it lands in a later optional PR.
 
 ### jj and lane
 
@@ -178,7 +181,7 @@ jj and lane cannot share a working copy: a lane tree is a git worktree, and jj r
 
 ### Entire and jj
 
-Entire checkpoints attach through git hooks, and jj does not run git hooks, so Entire and jj are exclusive until upstream support ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577)). Enabling both fails at load. Use Entire from a Git spine (or a lane worktree), never a jj checkout.
+Entire checkpoints attach through git hooks, and jj does not run git hooks, so Entire and jj are exclusive until upstream support ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577)). Enabling both fails at load. Use Entire from a Git spine (or a lane worktree), never a jj checkout. `jj git push` does not run git's `pre-push` hook either (verified on jj 0.48.0), so a checkpoint sync cannot fire from a jj push.
 
 ### jq, ripgrep, fd
 
