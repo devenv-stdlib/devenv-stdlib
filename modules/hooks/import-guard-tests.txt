@@ -12,6 +12,7 @@ tests/integration/eval.nix
 tests/integration/matrix-shapes.nix
 tests/integration/workflows.nix
 tests/lib/harness.nix
+tests/unit/categories-cardinality.nix
 tests/unit/categories-form-ab.nix
 tests/unit/devenv-shell.nix
 tests/unit/problems.nix
