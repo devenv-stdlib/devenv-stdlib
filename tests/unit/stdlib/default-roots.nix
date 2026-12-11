@@ -38,7 +38,6 @@ in
       "services"
       "ci"
       "fixtures"
-      "vcs"
       "scanners"
       "cache"
     ];
