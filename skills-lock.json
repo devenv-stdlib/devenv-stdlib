@@ -91,6 +91,72 @@
       "skillPath": "cursor-team-kit/skills/deslop/SKILL.md",
       "computedHash": "8883a7d459c07a0b2ee06972e79baa634009aa3bab969a6650acbefac394ad41"
     },
+    "devenv-authoring": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-authoring/SKILL.md",
+      "computedHash": "f4940798358dd25fc44a3b696dd76100ed070c98db69cacab492cf8cf528b651"
+    },
+    "devenv-ci": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-ci/SKILL.md",
+      "computedHash": "2b62433bc3983e273a5e3eda57f427e9e0f48c84fc7dc6dca172ef6a3b38cb47"
+    },
+    "devenv-hooks": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-hooks/SKILL.md",
+      "computedHash": "031e0214b0497a8d39b0c89b84f790b413fec1a164e3993ec82f852854913c75"
+    },
+    "devenv-interview": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-interview/SKILL.md",
+      "computedHash": "dbe8550f188eb1a7bc17e46c83a7bebe9b86fa71420ab13fecc2aab1b37fa8be"
+    },
+    "devenv-languages": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-languages/SKILL.md",
+      "computedHash": "fdd9b8f80934750689b81b3a80164b4ae1a46b092fd37051e627df34940f70db"
+    },
+    "devenv-maintainer": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-maintainer/SKILL.md",
+      "computedHash": "880a99f394468cb0aaa5b8f468f65821c0f02d4a0de1f1b16031f8657571a5fa"
+    },
+    "devenv-migrate": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-migrate/SKILL.md",
+      "computedHash": "1eed258bbd2cfd12ab80148dad81c528311f5163c7045ded27d3b8d6799709c0"
+    },
+    "devenv-non-nix-catalog": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-non-nix-catalog/SKILL.md",
+      "computedHash": "194630fbab9ab809a6e32455555da29a1f67b40842fd05a55b2d0c670dce50e5"
+    },
+    "devenv-policy-waivers": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-policy-waivers/SKILL.md",
+      "computedHash": "1e042acfbfca283b511eab36663a00446d52ea026db025be9c5e8ddf4c874d51"
+    },
+    "devenv-setup": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-setup/SKILL.md",
+      "computedHash": "7af8f67af5426a67c44a5b629499d19508897612c088a8d088c63f89bf2690d8"
+    },
+    "devenv-troubleshooting": {
+      "source": "devenv-stdlib/devenv-skills",
+      "sourceType": "github",
+      "skillPath": "skills/devenv-troubleshooting/SKILL.md",
+      "computedHash": "7829f96a3d41c07fad5ad9cff56ce0eab07fe8d2b2b5a6f29c977c3f999b09bd"
+    },
     "differential-review": {
       "source": "trailofbits/skills",
       "sourceType": "github",
