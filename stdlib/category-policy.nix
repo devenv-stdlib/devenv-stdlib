@@ -7,7 +7,7 @@
 #
 # Each language id (python, rust, …) must be available via
 # `languages.<id>.enable` or an explicit override
-# `stdlib.categoryPolicies.<id>.available = true`.
+# `stdlib.categories.policies.<id>.available = true`.
 #
 # Service policy ids are `services.<id>` (matching the category annotation).
 #
@@ -17,19 +17,18 @@
 let
   supported = import ./devenv-supported.nix;
 
+  policyOverride = cfg: id: ((cfg.stdlib.categories.policies or { }).${id} or { }).available or false;
+
   # Flexible "toolchain available somehow" for a devenv language id.
   languageAvailable =
-    lang: cfg:
-    ((cfg.languages.${lang} or { }).enable or false)
-    || ((cfg.stdlib.categoryPolicies.${lang} or { }).available or false);
+    lang: cfg: ((cfg.languages.${lang} or { }).enable or false) || (policyOverride cfg lang);
 
   serviceAvailable =
     svc: cfg:
     let
       policyId = "services.${svc}";
     in
-    ((cfg.services.${svc} or { }).enable or false)
-    || ((cfg.stdlib.categoryPolicies.${policyId} or { }).available or false);
+    ((cfg.services.${svc} or { }).enable or false) || (policyOverride cfg policyId);
 
   mkLanguagePolicy = lang: {
     id = lang;
@@ -39,7 +38,7 @@ let
     toolCategoryPrefix = "lang.${lang}";
     available = languageAvailable lang;
     message = ''
-      category ${lang}: ${lang} must be available (set languages.${lang}.enable or stdlib.categoryPolicies.${lang}.available = true)
+      category ${lang}: ${lang} must be available (set languages.${lang}.enable or stdlib.categories.policies.${lang}.available = true)
     '';
   };
 
@@ -49,7 +48,7 @@ let
     toolCategoryPrefix = "services.${svc}";
     available = serviceAvailable svc;
     message = ''
-      category services.${svc}: ${svc} must be available (set services.${svc}.enable or stdlib.categoryPolicies."services.${svc}".available = true)
+      category services.${svc}: ${svc} must be available (set services.${svc}.enable or stdlib.categories.policies."services.${svc}".available = true)
     '';
   };
 
@@ -68,7 +67,7 @@ let
     let
       id = lib.concatStringsSep "-or-" langs;
       listed = lib.concatStringsSep " / " (
-        map (lang: "languages.${lang}.enable or stdlib.categoryPolicies.${lang}.available") langs
+        map (lang: "languages.${lang}.enable or stdlib.categories.policies.${lang}.available") langs
       );
     in
     {
@@ -209,7 +208,7 @@ let
   optionsModule =
     { lib, ... }:
     {
-      options.stdlib.categoryPolicies = lib.mkOption {
+      options.stdlib.categories.policies = lib.mkOption {
         type = lib.types.attrsOf (
           lib.types.submodule {
             options.available = lib.mkOption {
@@ -229,7 +228,7 @@ let
           Per-category policy overrides. Enabling any preset under <id>.* or
           tool under lang.<id>.* (or services.<id>.*) requires the category
           to be available (languages.<id>.enable / services.<id>.enable or
-          categoryPolicies.<id>.available).
+          stdlib.categories.policies.<id>.available).
         '';
       };
     };

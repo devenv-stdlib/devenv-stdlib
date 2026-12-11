@@ -2,7 +2,8 @@
 { lib, ... }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
-  inherit (stdlib) categoryWarnings;
+  # Private helpers (unusedPaths / unusedWarnings) — not on public lib.categories.warnings.
+  categoryWarnings = import ../../../stdlib/category-warnings.nix { inherit lib; };
 
   warnFor =
     {
@@ -20,11 +21,17 @@ in
 {
   testCategoryWarningsApiExport = {
     expr = {
-      hasUnused = stdlib ? categoryWarnings && stdlib.categoryWarnings ? unusedWarnings;
+      nested = stdlib.categories ? warnings;
+      flatGone = !(stdlib ? categoryWarnings);
+      publicHidesUnused = !(stdlib.categories.warnings ? unusedWarnings);
+      privateHasUnused = categoryWarnings ? unusedWarnings;
       nChecks = builtins.length categoryWarnings.checks;
     };
     expected = {
-      hasUnused = true;
+      nested = true;
+      flatGone = true;
+      publicHidesUnused = true;
+      privateHasUnused = true;
       # 58 langs × 2 (lang + linters) + 43 services
       nChecks = 159;
     };
@@ -296,7 +303,7 @@ in
         };
         off = eval {
           languages.zig.enable = true;
-          stdlib.categoryWarnings.enable = false;
+          stdlib.categories.warnings.enable = false;
         };
       in
       {

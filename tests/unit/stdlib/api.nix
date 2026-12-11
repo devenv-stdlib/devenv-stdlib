@@ -6,6 +6,7 @@
 }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
+  cardinalityViolation = import ../../../stdlib/private/cardinality-violation.nix;
 
   sort = lib.sort (a: b: a < b);
 
@@ -19,8 +20,8 @@ let
     ++ names "debtmap" stdlib.debtmap
     ++ names "catalog" stdlib.catalog
     ++ names "categories" stdlib.categories
-    ++ names "categoryPolicy" stdlib.categoryPolicy
-    ++ names "categoryWarnings" stdlib.categoryWarnings
+    ++ names "categories.policy" stdlib.categories.policy
+    ++ names "categories.warnings" stdlib.categories.warnings
     ++ names "harness" stdlib.harness
     ++ names "linters" stdlib.linters
     ++ names "log" stdlib.log
@@ -120,39 +121,33 @@ let
     "catalog.shipped"
     "catalog.toMiseToml"
     "categories.cardinalities"
-    "categories.cardinalityViolation"
     "categories.paths"
+    "categories.policy.anyOfLanguageGroups"
+    "categories.policy.bindPreset"
+    "categories.policy.forCategoryNode"
+    "categories.policy.forId"
+    "categories.policy.forPresetPath"
+    "categories.policy.forToolCategory"
+    "categories.policy.inheritedWhen"
+    "categories.policy.languageAvailable"
+    "categories.policy.mkAnyLanguagePolicy"
+    "categories.policy.mkLanguagePolicy"
+    "categories.policy.mkServicePolicy"
+    "categories.policy.optionsModule"
+    "categories.policy.policies"
+    "categories.policy.policyIds"
+    "categories.policy.requiresOf"
+    "categories.policy.serviceAvailable"
+    "categories.policy.supported"
+    "categories.policy.toolAssertions"
     "categories.resolve"
     "categories.supported"
     "categories.tree"
-    "categoryPolicy.anyOfLanguageGroups"
-    "categoryPolicy.bindPreset"
-    "categoryPolicy.forCategoryNode"
-    "categoryPolicy.forId"
-    "categoryPolicy.forPresetPath"
-    "categoryPolicy.forToolCategory"
-    "categoryPolicy.inheritedWhen"
-    "categoryPolicy.languageAvailable"
-    "categoryPolicy.mkAnyLanguagePolicy"
-    "categoryPolicy.mkLanguagePolicy"
-    "categoryPolicy.mkServicePolicy"
-    "categoryPolicy.optionsModule"
-    "categoryPolicy.policies"
-    "categoryPolicy.policyIds"
-    "categoryPolicy.requiresOf"
-    "categoryPolicy.serviceAvailable"
-    "categoryPolicy.supported"
-    "categoryPolicy.toolAssertions"
-    "categoryWarnings.categoryHasPrefix"
-    "categoryWarnings.categoryUsed"
-    "categoryWarnings.checks"
-    "categoryWarnings.mkWarning"
-    "categoryWarnings.module"
-    "categoryWarnings.optionsModule"
-    "categoryWarnings.pathHasPrefix"
-    "categoryWarnings.siblingsOf"
-    "categoryWarnings.unusedPaths"
-    "categoryWarnings.unusedWarnings"
+    "categories.warnings.categoryUsed"
+    "categories.warnings.checks"
+    "categories.warnings.mkWarning"
+    "categories.warnings.module"
+    "categories.warnings.optionsModule"
     "ci.attachments.allAttachments"
     "ci.attachments.assertSlot"
     "ci.attachments.autoEnable"
@@ -544,18 +539,46 @@ in
     expected = false;
   };
 
+  # Flat categoryPolicy / categoryWarnings are gone; private helpers stay off lib.
+  testStdlibCategoriesNestSurface = {
+    expr = {
+      hasPolicy = stdlib.categories ? policy;
+      hasWarnings = stdlib.categories ? warnings;
+      flatPolicy = stdlib ? categoryPolicy;
+      flatWarnings = stdlib ? categoryWarnings;
+      publicCardinality = stdlib.categories ? cardinalityViolation;
+      publicUnusedPaths = stdlib.categories.warnings ? unusedPaths;
+      publicUnusedWarnings = stdlib.categories.warnings ? unusedWarnings;
+      publicWalkHelpers = lib.any (name: stdlib.categories.warnings ? ${name}) [
+        "categoryHasPrefix"
+        "pathHasPrefix"
+        "siblingsOf"
+      ];
+    };
+    expected = {
+      hasPolicy = true;
+      hasWarnings = true;
+      flatPolicy = false;
+      flatWarnings = false;
+      publicCardinality = false;
+      publicUnusedPaths = false;
+      publicUnusedWarnings = false;
+      publicWalkHelpers = false;
+    };
+  };
+
   testStdlibExactlyOneViolation = {
-    expr = stdlib.categories.cardinalityViolation (stdlib.categories.resolve "terminal") [ ];
+    expr = cardinalityViolation (stdlib.categories.resolve "terminal") [ ];
     expected = "exactly-one node requires one enabled tool (got 0)";
   };
 
   testStdlibBundleAllowsEmpty = {
-    expr = stdlib.categories.cardinalityViolation (stdlib.categories.resolve "profilers") [ ];
+    expr = cardinalityViolation (stdlib.categories.resolve "profilers") [ ];
     expected = null;
   };
 
   testStdlibZeroOrOneViolation = {
-    expr = stdlib.categories.cardinalityViolation (stdlib.categories.resolve "shell.prompt") [
+    expr = cardinalityViolation (stdlib.categories.resolve "shell.prompt") [
       "starship"
       "other"
     ];
