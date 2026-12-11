@@ -279,6 +279,12 @@ let
               dest="$DEVENV_ROOT/${g.path}"
               if [ ! -f "$dest" ] || [ ! -s "$dest" ] || [ "$(tail -c1 "$dest" | tr -d '\n' | wc -c)" -ne 0 ]; then
             ''
+          else if (g.mode or "copy") == "block" then
+            # The writer owns the splice: its --dry-run compares the managed
+            # section and preserves everything outside it, so no cmp here.
+            ''
+              if ! ${g.script} --dry-run >/dev/null 2>&1; then
+            ''
           else
             ''
               if ! cmp -s ${lib.escapeShellArg (toString g.source)} "$DEVENV_ROOT/${g.path}" 2>/dev/null; then

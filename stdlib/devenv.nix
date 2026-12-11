@@ -43,6 +43,7 @@ let
   tasksLib = import ./tasks.nix { inherit lib; };
   loadLib = import ./load.nix { inherit lib; };
   categoryPolicy = import ./category-policy.nix { inherit lib; };
+  gitignore = import ./gitignore.nix { inherit lib; };
   inherit (stdlib) log report;
   categoryWarnings = import ./category-warnings.nix { inherit lib; };
 
@@ -69,11 +70,15 @@ let
         type = lib.types.enum [
           "copy"
           "ensure-newline"
+          "block"
         ];
         default = "copy";
         description = ''
           copy: replace the file with source bytes.
           ensure-newline: leave contents in place; only add a trailing newline.
+          block: source is a managed section the writer splices into the file
+          (everything outside it is preserved). Staleness is the writer's own
+          --dry-run, not a cmp against source.
         '';
       };
     };
@@ -124,6 +129,7 @@ let
     "defaultEnable"
     "categoryPolicy"
     "extraOptions"
+    "gitignore"
   ];
 
   # A preset file is a declaration: an attrset, or a function that returns
@@ -168,6 +174,13 @@ let
           inherit (entry) path;
           inherit provides;
           name = presetLib.pathString entry.path;
+          gitignore =
+            if decl.gitignore or [ ] == [ ] then
+              [ ]
+            else if builtins.isList decl.gitignore && lib.all builtins.isString decl.gitignore then
+              decl.gitignore
+            else
+              throw "stdlib.devenv.load: ${toString entry.file} gitignore must be a list of strings";
         }
       );
 
@@ -482,6 +495,20 @@ let
           {
             tasks = merged;
           };
+      # An applied preset contributes its gitignore lines to the managed
+      # section (stdlib/gitignore.nix). Only when the host declares the option.
+      gitignoreConfig =
+        if (moduleArgs.options.stdlib or { }) ? gitignore && (decl.gitignore or [ ]) != [ ] then
+          {
+            stdlib.gitignore.declarations = [
+              {
+                inherit (decl) name;
+                entries = decl.gitignore;
+              }
+            ];
+          }
+        else
+          { };
     in
     {
       imports = lib.optional (decl ? module && decl.module != null) decl.module;
@@ -494,6 +521,7 @@ let
         # so tools.* merges do not re-enter realize via mkIf logged.applied.
         (lib.mkIf logged.applied projectConfig)
         (lib.mkIf logged.applied taskConfig)
+        (lib.mkIf logged.applied gitignoreConfig)
       ];
     };
 
@@ -693,6 +721,7 @@ let
       stdlibArgModule
       categoryPolicy.optionsModule
       categoryWarnings.optionsModule
+      gitignore.optionsModule
       (presetOptions decls)
     ]
     # One devenv module per discovered tool declaration.
@@ -702,6 +731,7 @@ let
     ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
     ++ [
       categoryWarnings.module
+      gitignore.module
       generatedTasksModule
       reportModule
       (import ./nix-unit.nix { inherit lib; }).module

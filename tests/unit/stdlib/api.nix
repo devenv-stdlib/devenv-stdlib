@@ -21,6 +21,7 @@ let
     ++ names "categories" stdlib.categories
     ++ names "categoryPolicy" stdlib.categoryPolicy
     ++ names "categoryWarnings" stdlib.categoryWarnings
+    ++ names "gitignore" stdlib.gitignore
     ++ names "harness" stdlib.harness
     ++ names "linters" stdlib.linters
     ++ names "log" stdlib.log
@@ -194,6 +195,15 @@ let
     "devenvSupported.languages"
     "devenvSupported.services"
     "discover"
+    "gitignore.beginMarker"
+    "gitignore.catalog"
+    "gitignore.defaults"
+    "gitignore.endMarker"
+    "gitignore.entries"
+    "gitignore.module"
+    "gitignore.optionsModule"
+    "gitignore.renderBlock"
+    "gitignore.templateLines"
     "harness.cardinality"
     "harness.category"
     "harness.configPath"

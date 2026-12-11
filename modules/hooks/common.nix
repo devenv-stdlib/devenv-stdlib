@@ -25,11 +25,13 @@ in
   # .cursor/skills: Spec Kit cursor-agent skills
   # .opencode: Spec Kit OpenCode commands (kept for migrate)
   # .specify/{scripts,templates,workflows,integrations}: Spec Kit upstream scaffold
+  # stdlib/gitignore/templates: github/gitignore data, copied verbatim
   git-hooks.excludes = [
     "^\\.agents/skills/"
     "^\\.cursor/skills/"
     "^\\.opencode/"
     "^\\.specify/(scripts|templates|workflows|integrations)/"
+    "^stdlib/gitignore/templates/"
   ];
 
   assertions = lib.flatten [

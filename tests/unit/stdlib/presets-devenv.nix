@@ -434,6 +434,7 @@ in
       "defaultEnable"
       "categoryPolicy"
       "extraOptions"
+      "gitignore"
     ];
   };
 

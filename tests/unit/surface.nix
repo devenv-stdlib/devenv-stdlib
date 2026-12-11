@@ -43,6 +43,7 @@ let
       mr-boxington.enable = true;
     };
     presets.vcs.entire.enable = true;
+    stdlib.gitignore.enable = true;
   };
 
   # Public option paths: no host options, no internal options, and none of
@@ -266,6 +267,11 @@ in
       "stdlib.generated.*.script"
       "stdlib.generated.*.source"
       "stdlib.generated.*.task"
+      "stdlib.gitignore.enable"
+      "stdlib.gitignore.extra"
+      "stdlib.gitignore.languages"
+      "stdlib.gitignore.path"
+      "stdlib.gitignore.services"
       "stdlib.lang"
       "stdlib.lang.<name>.ciMatrix"
       "stdlib.lang.<name>.debtmap"
@@ -559,6 +565,7 @@ in
       "mr-boxington:gc"
       "mr-boxington:setup"
       "mr-boxington:stats"
+      "stdlib:update-gitignore"
     ];
   };
 
@@ -571,6 +578,7 @@ in
       "sync-advisories-workflow"
       "sync-aletheore-workflow"
       "sync-anti-slop-workflow"
+      "sync-gitignore"
       "sync-pr-metrics-workflow"
     ];
   };
