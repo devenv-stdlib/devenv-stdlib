@@ -31,8 +31,9 @@ let
     inherit revision tag;
     profile = profilePath;
   };
-  # Non-root user matching the published devcontainer (uid/gid 1000), so
-  # `docker run --user` and volume permissions behave predictably.
+  # Passwd/group entry for uid/gid 1000 matching the published devcontainer,
+  # so `docker run --user 1000` resolves the name. The image still runs as
+  # root by default (no User is set, /workspace is created root-owned).
   fakeNss = dockerTools.fakeNss.override {
     extraPasswdLines = [ "devenv:x:1000:1000:devenv:/home/devenv:/bin/bash" ];
     extraGroupLines = [ "devenv:x:1000:" ];

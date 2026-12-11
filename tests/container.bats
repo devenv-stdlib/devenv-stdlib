@@ -11,10 +11,12 @@ setup() {
   BIN=$(mktemp -d)
   ORIG_PATH=$PATH
   export DEVENV_ROOT="$FIXTURE"
+  export DEVENV_DOTFILE="$FIXTURE/.devenv"
   export CONTAINER_PKGS="$FIXTURE/nixpkgs"
   export CONTAINER_IMAGE_NAME="devenv4monorepo"
   export CONTAINER_REGISTRY=""
   export DEVENV_PROFILE="$FIXTURE/profile"
+  mkdir -p "$DEVENV_DOTFILE"
 }
 
 teardown() {
@@ -34,13 +36,24 @@ EOF
   chmod +x "$BIN/$name"
 }
 
-# git stub: rev-parse prints the revision, status prints $GIT_STATUS.
+# git stub: rev-parse prints the revision; status prints $GIT_STATUS, or
+# $GIT_IGNORED for the --ignored query over local override paths.
 write_git_stub() {
   stub git 0 "[[ \$1 == -C ]] && shift 2
 case \"\$1\" in
   rev-parse) printf '%s\n' '0123456789abcdef0123456789abcdef01234567' ;;
-  status) printf '%s' \"\${GIT_STATUS:-}\" ;;
+  status)
+    case \"\$*\" in
+      *--ignored*) printf '%s' \"\${GIT_IGNORED:-}\" ;;
+      *) printf '%s' \"\${GIT_STATUS:-}\" ;;
+    esac
+    ;;
 esac"
+}
+
+# The revision recorded at shell entry (modules/container/default.nix).
+write_profile_revision() {
+  printf '%s\n' "$1" >"$DEVENV_DOTFILE/container-profile-revision"
 }
 
 source_container() {
@@ -72,6 +85,34 @@ source_container() {
   grep -q "git:-C $FIXTURE status --porcelain --untracked-files=normal" "$STUB_LOG"
 }
 
+@test "container_local_overrides only asks git about ignored profile inputs" {
+  export STUB_LOG="$FIXTURE/log"
+  export GIT_IGNORED="!! devenv.local.nix
+"
+  write_git_stub
+  PATH="$BIN:$PATH"
+  source_container
+  run container_local_overrides
+  [ "$status" -eq 0 ]
+  [ "$output" = "!! devenv.local.nix" ]
+  grep -q "git:-C $FIXTURE status --porcelain --ignored --untracked-files=normal -- devenv.local.nix devenv.local.yaml modules/non-nix/catalog.local.toml" "$STUB_LOG"
+}
+
+@test "container_profile_is_stale compares the recorded revision with HEAD" {
+  export STUB_LOG="$FIXTURE/log"
+  write_git_stub
+  PATH="$BIN:$PATH"
+  source_container
+  run container_profile_is_stale
+  [ "$status" -eq 1 ]
+  write_profile_revision 0123456789abcdef0123456789abcdef01234567
+  run container_profile_is_stale
+  [ "$status" -eq 1 ]
+  write_profile_revision deadbeef
+  run container_profile_is_stale
+  [ "$status" -eq 0 ]
+}
+
 @test "container_build_image nix-builds image.nix with the revision" {
   export STUB_LOG="$FIXTURE/log"
   stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
@@ -100,7 +141,7 @@ source_container() {
   grep -q -- "--argstr profile $FIXTURE/real-profile" "$STUB_LOG"
 }
 
-@test "container_build warns on a dirty tree, builds, and loads into docker" {
+@test "container_build warns on a dirty tree, builds, loads and prints the tag" {
   export STUB_LOG="$FIXTURE/log"
   write_git_stub
   stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
@@ -112,7 +153,25 @@ source_container() {
   [ "$status" -eq 0 ]
   [[ $output == *"working tree is dirty"* ]]
   [[ $output == *"image at $FIXTURE/image.tar.gz"* ]]
+  [[ $output == *"tag devenv4monorepo:0123456789abcdef0123456789abcdef01234567"* ]]
   grep -qx "docker:load --input $FIXTURE/image.tar.gz" "$STUB_LOG"
+}
+
+@test "container_build warns about local overrides and a stale profile" {
+  export STUB_LOG="$FIXTURE/log"
+  export GIT_IGNORED="!! devenv.local.nix
+"
+  write_git_stub
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  stub docker 0
+  PATH="$BIN:$PATH"
+  source_container
+  write_profile_revision deadbeef
+  run container_build
+  [ "$status" -eq 0 ]
+  [[ $output == *"local overrides are baked into the image"* ]]
+  [[ $output == *"!! devenv.local.nix"* ]]
+  [[ $output == *"the shell profile was built at deadbeef"* ]]
 }
 
 @test "container_build skips docker load when docker is absent" {
@@ -128,7 +187,21 @@ source_container() {
   run container_build
   [ "$status" -eq 0 ]
   [[ $output == *"image at $FIXTURE/image.tar.gz"* ]]
-  [[ $output == *"docker not found"* ]]
+  [[ $output == *"docker is not available"* ]]
+}
+
+@test "container_build skips docker load when the daemon is unreachable" {
+  export STUB_LOG="$FIXTURE/log"
+  write_git_stub
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  stub docker 0 '[[ $1 == info ]] && exit 1'
+  PATH="$BIN:$PATH"
+  source_container
+  run container_build
+  [ "$status" -eq 0 ]
+  [[ $output == *"docker is not available"* ]]
+  grep -qx "docker:info" "$STUB_LOG"
+  ! grep -q "^docker:load" "$STUB_LOG"
 }
 
 @test "container_push refuses an empty registry" {
@@ -156,6 +229,37 @@ source_container() {
   ! grep -q "^skopeo:" "$STUB_LOG"
 }
 
+@test "container_push refuses local overrides" {
+  export STUB_LOG="$FIXTURE/log"
+  export CONTAINER_REGISTRY="ghcr.io/devenv-stdlib"
+  export GIT_IGNORED="!! devenv.local.nix
+"
+  write_git_stub
+  stub skopeo 0
+  PATH="$BIN:$PATH"
+  source_container
+  run container_push
+  [ "$status" -eq 1 ]
+  [[ $output == *"local overrides are baked into the image"* ]]
+  [[ $output == *"devenv.local.nix"* ]]
+  ! grep -q "^skopeo:" "$STUB_LOG"
+}
+
+@test "container_push refuses a profile that predates HEAD" {
+  export STUB_LOG="$FIXTURE/log"
+  export CONTAINER_REGISTRY="ghcr.io/devenv-stdlib"
+  write_git_stub
+  stub skopeo 0
+  PATH="$BIN:$PATH"
+  source_container
+  write_profile_revision deadbeef
+  run container_push
+  [ "$status" -eq 1 ]
+  [[ $output == *"the shell profile was built at deadbeef"* ]]
+  [[ $output == *"re-enter the shell after committing"* ]]
+  ! grep -q "^skopeo:" "$STUB_LOG"
+}
+
 @test "container_push copies the image to registry/name:commit when clean" {
   export STUB_LOG="$FIXTURE/log"
   export CONTAINER_REGISTRY="ghcr.io/devenv-stdlib/"
@@ -164,9 +268,25 @@ source_container() {
   stub skopeo 0
   PATH="$BIN:$PATH"
   source_container
+  write_profile_revision 0123456789abcdef0123456789abcdef01234567
   run container_push
   [ "$status" -eq 0 ]
+  [[ $output != *"warning"* ]]
   grep -qx "skopeo:--insecure-policy copy docker-archive:$FIXTURE/image.tar.gz docker://ghcr.io/devenv-stdlib/devenv4monorepo:0123456789abcdef0123456789abcdef01234567" "$STUB_LOG"
+}
+
+@test "container_push warns when no profile revision was recorded" {
+  export STUB_LOG="$FIXTURE/log"
+  export CONTAINER_REGISTRY="ghcr.io/devenv-stdlib"
+  write_git_stub
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  stub skopeo 0
+  PATH="$BIN:$PATH"
+  source_container
+  run container_push
+  [ "$status" -eq 0 ]
+  [[ $output == *"no profile revision recorded"* ]]
+  grep -q "^skopeo:" "$STUB_LOG"
 }
 
 @test "image-config labels the revision, defaults the tag and sets the environment" {
