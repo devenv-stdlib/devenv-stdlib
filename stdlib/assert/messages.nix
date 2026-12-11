@@ -22,8 +22,9 @@ let
           acc
       ) template names;
     in
-    assert lib.assertMsg (!(lib.hasInfix "{" substituted))
-      "MSG format: unreplaced placeholder(s) in template (got: ${substituted})";
+    assert lib.assertMsg (
+      !(lib.hasInfix "{" substituted)
+    ) "MSG format: unreplaced placeholder(s) in template (got: ${substituted})";
     substituted;
 
   mk =
