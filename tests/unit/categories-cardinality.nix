@@ -573,7 +573,8 @@ in
 
   # CAT-22: with devenvModules, load discovers language/service ids live
   # (files and directories with default.nix), merged with the snapshot.
-  # default.nix, _*.nix, dotted and non-.nix entries are not ids.
+  # default.nix, _*.nix, dotted files and directories (dotted.nix/) and
+  # non-.nix entries are not ids.
   testCat22HybridDiscoveryLive = {
     expr =
       let
