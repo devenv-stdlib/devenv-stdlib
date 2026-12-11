@@ -1,6 +1,8 @@
 # Layout reference
 
-Paths in **this package repository** (publisher / dogfood checkout). Consumer trees pin the flake and keep a thinner local layout — see [Consume the package](#apply).
+Paths in **this package repository** (publisher / dogfood checkout). Consumer trees pin the flake and keep a thinner local layout; see [Consume the package](#apply).
+
+## Paths
 
 | Path | Role |
 | --- | --- |
@@ -11,7 +13,7 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `devenv.local.nix.example` | Extra options to append (debtmap, packages, `supported.*.max`) |
 | `consumer-devenv.yaml.example` | Canonical consumer `devenv.yaml` (pin + inputs; imports `./devenv.nix`) |
 | `consumer-devenv.nix.example` | Canonical consumer `devenv.nix` with `lib.devenv.load` and `devenv.latestVersion` |
-| `consumer-flake.nix.example` | Optional consumer `flake.nix` — pin + `nixpkgs.follows` only (`lib` is the pin's sole output) |
+| `consumer-flake.nix.example` | Optional consumer `flake.nix`: pin + `nixpkgs.follows` only (`lib` is the pin's sole output) |
 | `examples/starter-presets/starter/` | Copyable starter composition that meets the 2.0 obligations |
 | `update.local.sh` | Gitignored consumer hook; `update` runs it after local-catalog refresh |
 | `catalog.local.toml.example` | Template for team tools; copy to `modules/non-nix/catalog.local.toml` |
@@ -20,7 +22,7 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `.cursor/rules/nix-module-split.mdc` | Split long or duplicated Nix modules under `modules/` |
 | `.cursor/rules/headroom-compress.mdc` | Call Headroom MCP only for large tool output or pastes |
 | `.cursor/rules/navi-cheatsheets.mdc` | Prefer extending `cheats/*.cheat`; navi syntax; no community-sheet copies |
-| `.agents/skills/` / `skills-lock.json` | 115 vendored Cursor skills (Vercel skills CLI + Spec Kit cursor-agent); `README.md` there lists sources and licenses |
+| `.agents/skills/` / `skills-lock.json` | 121 vendored Cursor skills (Vercel skills CLI + Spec Kit cursor-agent); `README.md` there lists sources and licenses |
 | `.cursor/skills/speckit-*` | Spec Kit SDD skills for Cursor (same content as the `speckit-*` entries under `.agents/skills/`) |
 | `.opencode/commands/speckit.*.md` | Spec Kit OpenCode commands (kept for a possible later migrate; Cursor remains primary) |
 | `.agents/skills/.openspec-target` | OpenSpec tools marker: `cursor` + `opencode` |
