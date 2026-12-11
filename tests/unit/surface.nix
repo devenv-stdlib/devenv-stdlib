@@ -441,7 +441,7 @@ in
       "tools.ty.enable"
       "tools.valgrind.enable"
       "tools.weave.enable"
-];
+    ];
   };
 
   testSurfaceTaskNames = {
