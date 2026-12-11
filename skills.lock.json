@@ -1,0 +1,1183 @@
+{
+  "skills": {
+    "academy-guide": {
+      "hash": "07075be5acc7c54fd6b06a1e7636608fa195b83eb98cbddb02e61b9ac1356889",
+      "namespace": "anthropics",
+      "path": "skills/academy-guide",
+      "source": "anthropics/skills"
+    },
+    "add-community-extension": {
+      "hash": "586700342e893fb547bbb37abaaea9cb873baba54bf12234846002f5033e580a",
+      "namespace": "github",
+      "path": ".github/skills/add-community-extension",
+      "source": "github/spec-kit"
+    },
+    "agentic-actions-auditor": {
+      "hash": "22dd60b7e5598bb96b57426190a39d2a53963e9b95a4dce33792f3cd8bf85049",
+      "namespace": "trailofbits",
+      "path": "plugins/agentic-actions-auditor/skills/agentic-actions-auditor",
+      "source": "trailofbits/skills"
+    },
+    "algorithmic-art": {
+      "hash": "b2ca295de7f9c86c444f1fa21239e22e0eb7013ced1c652169b9402cc96ff744",
+      "namespace": "anthropics",
+      "path": "skills/algorithmic-art",
+      "source": "anthropics/skills"
+    },
+    "analyze-feature-requests": {
+      "hash": "c0c1815f750b4a0ff6dccd5accdec50659ddc4015de80a4dc51e0608b6d71587",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/analyze-feature-requests",
+      "source": "phuryn/pm-skills"
+    },
+    "ask-matt": {
+      "hash": "ee0b5188537fdb97802cd3c435be73d235ffcc2664aeaf0da1ce9992d756fb9a",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/ask-matt",
+      "source": "mattpocock/skills"
+    },
+    "blast-radius": {
+      "hash": "2d3a5300788bfd4e4dd2ffde5b2904e97cfa0d350e67f4e3a632f5920221dcc1",
+      "namespace": "cursor",
+      "path": "pstack/skills/blast-radius",
+      "source": "cursor/plugins"
+    },
+    "brainstorm-experiments-existing": {
+      "hash": "0dc5c020f11b04efc82e303a880e998c9a2622a80e889ff3a55b197b2d1cce24",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/brainstorm-experiments-existing",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorm-experiments-new": {
+      "hash": "368ea29bee623228b631f2e7d9c3e8f8a130e35976dc5e90aac831583383d17e",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/brainstorm-experiments-new",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorm-ideas-existing": {
+      "hash": "32644235ef2da3916692b0b817aca226309bcc8c4b5007c892d41226fa7a0fd9",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/brainstorm-ideas-existing",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorm-ideas-new": {
+      "hash": "d996451909bfe18cce853f1838d640505ee00d564fdf8818e3563b790ad8b492",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/brainstorm-ideas-new",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorm-okrs": {
+      "hash": "fe967be0462ec0fc3b8ccea1922e9eda1ecf08bdda14f5db5ae37d499467109d",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/brainstorm-okrs",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorming": {
+      "hash": "a6dca5258b3d3e753f4d5dc1208cf34eaf0e3a7ece1066cdc38426e7338a61ce",
+      "namespace": "obra",
+      "path": "skills/brainstorming",
+      "source": "obra/superpowers"
+    },
+    "brand-guidelines": {
+      "hash": "e48840db6ea772ceecdb68b4e50f8cc77e2534b7580aeaf4a6fe6ee7bd845d7d",
+      "namespace": "anthropics",
+      "path": "skills/brand-guidelines",
+      "source": "anthropics/skills"
+    },
+    "canvas-design": {
+      "hash": "1f0341e58d0b1cfcd6b1bb86219ed6702027e6356aec952e6240b7bc85a1fe73",
+      "namespace": "anthropics",
+      "path": "skills/canvas-design",
+      "source": "anthropics/skills"
+    },
+    "check-compiler-errors": {
+      "hash": "74ccecb5589d6802133748fc00a6475c00a6b9e1a5cbdb9639d65150ecd709d2",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/check-compiler-errors",
+      "source": "cursor/plugins"
+    },
+    "chief-of-staff": {
+      "hash": "c49585a56555a7de71843eb89f095665cf3d624bec99ceab0f246e0b5842cfda",
+      "namespace": "mattpocock",
+      "path": "skills/in-progress/chief-of-staff",
+      "source": "mattpocock/skills"
+    },
+    "claude-api": {
+      "hash": "50e1aaab898e846c11194d967141c22068dda44d5c3b5ccfbe60e77f1aefa023",
+      "namespace": "anthropics",
+      "path": "skills/claude-api",
+      "source": "anthropics/skills"
+    },
+    "claude-handoff": {
+      "hash": "ec7518441dc3c8d3d1858ebb50885cdb36c982d94770c1d7645d02679c5d3f2a",
+      "namespace": "mattpocock",
+      "path": "skills/in-progress/claude-handoff",
+      "source": "mattpocock/skills"
+    },
+    "cli-for-agents": {
+      "hash": "d7fd8ae391a78becc5096d18c8dd6dde9567d2087390d450c19712db39f481e0",
+      "namespace": "cursor",
+      "path": "cli-for-agent/skills/cli-for-agents",
+      "source": "cursor/plugins"
+    },
+    "code-review": {
+      "hash": "933548d34fe4ce56377e6583980c32c10bc7351b64dda45582b5dc12c38c728f",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/code-review",
+      "source": "mattpocock/skills"
+    },
+    "codebase-design": {
+      "hash": "667012327c54634ddc0fea22ccdf5d43c797b97038a6d4aadc09de29d50d0185",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/codebase-design",
+      "source": "mattpocock/skills"
+    },
+    "create-prd": {
+      "hash": "d2601bab05668d84ee1c03865ffcd8f5b95ff0dd8e369161d89e73dd2f567718",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/create-prd",
+      "source": "phuryn/pm-skills"
+    },
+    "deslop": {
+      "hash": "8883a7d459c07a0b2ee06972e79baa634009aa3bab969a6650acbefac394ad41",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/deslop",
+      "source": "cursor/plugins"
+    },
+    "devenv-authoring": {
+      "hash": "df879a9b491d820ddbfcce5f907e2770b9035bacda547d8d37ac345c1408b0ca",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-authoring",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-ci": {
+      "hash": "532503cf449e09b4ca1388eb73cbab182a1471b8fae1b94cb8fddb87859610d6",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-ci",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-hooks": {
+      "hash": "0ce6c75270fdb03cef0b68fe6847fb43b98759e4ef7a3705fde8308b08a2281c",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-hooks",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-interview": {
+      "hash": "12bff69df73dc94da82e97b7b1e964971d69c9101915455a2d882d94ed26bff2",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-interview",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-languages": {
+      "hash": "ce3b84a0017aed026462a0b1131a624baa594b8a3f904d37fb4190c48b499f21",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-languages",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-maintainer": {
+      "hash": "a21b49921865eaf4c5c971a981426854fc34a2aac7086d174e598f1292d14bd4",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-maintainer",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-migrate": {
+      "hash": "1b4702cb0c8ba9887e8b7190144769d4120e73e032a25d64793991b7ebcfb56b",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-migrate",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-non-nix-catalog": {
+      "hash": "6fdde3be1c685d4e989371eaa69a65aba407d34c27f0d4df508ec184988cae44",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-non-nix-catalog",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-policy-waivers": {
+      "hash": "7f323f957e2c4aeaa863efc05f28e770573fb4d9951a5341985f5956cba7388d",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-policy-waivers",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-setup": {
+      "hash": "6034a929b2fc17c4f9bbf1e2ecd752ced1a6734610057d08d511e6e1fd5b6c85",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-setup",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-troubleshooting": {
+      "hash": "cb669368aeaf1e9a78accf268a5eb433f2f97aecb0653b997865370653198317",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-troubleshooting",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "diagnosing-bugs": {
+      "hash": "9b24ecaf15dd8d5594f973c590c6904d90dd3b50f8853fefd2341b7fd4a156bf",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/diagnosing-bugs",
+      "source": "mattpocock/skills"
+    },
+    "diagnosing-superpowers": {
+      "hash": "1cacd71c7f168ae5fb70ad5070dc7a688a88b53766164c3d7ef65cb78cf82361",
+      "namespace": "obra",
+      "path": "skills/diagnosing-superpowers",
+      "source": "obra/superpowers"
+    },
+    "differential-review": {
+      "hash": "72af2635c694f922436d2ffa2bd2fdc19f9ca731a1d007cfe71ac9b586e93acc",
+      "namespace": "trailofbits",
+      "path": "plugins/differential-review/skills/differential-review",
+      "source": "trailofbits/skills"
+    },
+    "discernment-nudge": {
+      "hash": "fbe8fab770e8e106623525caa342bd2a4c84992cb840377cb57d4365be599be8",
+      "namespace": "anthropics",
+      "path": "skills/discernment-nudge",
+      "source": "anthropics/skills"
+    },
+    "dispatching-parallel-agents": {
+      "hash": "b011107f17188e0b2898bb1856b5bac8b49537cc86e737c82126558a235bd62a",
+      "namespace": "obra",
+      "path": "skills/dispatching-parallel-agents",
+      "source": "obra/superpowers"
+    },
+    "doc-coauthoring": {
+      "hash": "b964e4c3ffe13f66f76dd7919073e60c7aec622cd8a8363bb36323188100cf8e",
+      "namespace": "anthropics",
+      "path": "skills/doc-coauthoring",
+      "source": "anthropics/skills"
+    },
+    "docx": {
+      "hash": "9c9b45fea97b9f094465ee03ce3c5ac2fd1d82aa319edbdc57bfd639e1dd3a06",
+      "namespace": "anthropics",
+      "path": "skills/docx",
+      "source": "anthropics/skills"
+    },
+    "domain-modeling": {
+      "hash": "d9e4127fb2da954d16dc9e4e36e834e627bc0f084652d4da7c73b6b82bf8a6e5",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/domain-modeling",
+      "source": "mattpocock/skills"
+    },
+    "dummy-dataset": {
+      "hash": "1354aa148920680d38cf78eb49c258a100cccd344d751ad445f419ba6dc436e4",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/dummy-dataset",
+      "source": "phuryn/pm-skills"
+    },
+    "egm-bootstrap": {
+      "hash": "4a310b9a818d1be2b43a025a4c68246eb768d32ad67c5de4e93a60e5a991b78f",
+      "namespace": "google",
+      "path": "skills/egm-bootstrap",
+      "source": "google/elephant-goldfish-model"
+    },
+    "egm-brainstorm": {
+      "hash": "64c4a96f27fb51313397ef95b15091567dd4b4e0b59036fd21b64f264d995ea7",
+      "namespace": "google",
+      "path": "skills/egm-brainstorm",
+      "source": "google/elephant-goldfish-model"
+    },
+    "egm-draft": {
+      "hash": "e14b75ff4218412f09a2bbb3c6481b2b45b7f5b6729122bd14ea81a754144036",
+      "namespace": "google",
+      "path": "skills/egm-draft",
+      "source": "google/elephant-goldfish-model"
+    },
+    "egm-drift-report": {
+      "hash": "a309b184fba99e6a0f689143f073cd529cf493fbffe902648e75943e62d7fae8",
+      "namespace": "google",
+      "path": "skills/egm-drift-report",
+      "source": "google/elephant-goldfish-model"
+    },
+    "egm-lite": {
+      "hash": "5e0585c69361e418d22123697227f5d7fa19f5839a44f81d029be81a4417a999",
+      "namespace": "google",
+      "path": "skills/egm-lite",
+      "source": "google/elephant-goldfish-model"
+    },
+    "egm-resolve": {
+      "hash": "2a08a93c2061e928d4debe9369483aadc8900cf65eaa7942a0f389fa65a6f49d",
+      "namespace": "google",
+      "path": "skills/egm-resolve",
+      "source": "google/elephant-goldfish-model"
+    },
+    "egm-review": {
+      "hash": "29f833646c7c68ac960c6e94a8207165d9ba76752b7ac4d9ee5a195d5459b33c",
+      "namespace": "google",
+      "path": "skills/egm-review",
+      "source": "google/elephant-goldfish-model"
+    },
+    "egm-review-loop": {
+      "hash": "2af7ba6ecbeaaa257beff7c3e081cefb797681f5ade75a2a010bb4ea2f6d053d",
+      "namespace": "google",
+      "path": "skills/egm-review-loop",
+      "source": "google/elephant-goldfish-model"
+    },
+    "entire": {
+      "hash": "adec720614fed1ac6ac36e227a791c159766eb942774c5e3236d96cfda048e9c",
+      "namespace": "devenv-stdlib",
+      "path": "skills/entire",
+      "source": "devenv-stdlib/vcs-agent-kit"
+    },
+    "executing-plans": {
+      "hash": "9b972fedd6b6d97319a0b1ccfb8b491a69da5417894232948359645f65a5ec74",
+      "namespace": "obra",
+      "path": "skills/executing-plans",
+      "source": "obra/superpowers"
+    },
+    "finishing-a-development-branch": {
+      "hash": "4f571e7befb8b0946d9d7770232c818812412e9ab1dfb811f847edfba1fc6275",
+      "namespace": "obra",
+      "path": "skills/finishing-a-development-branch",
+      "source": "obra/superpowers"
+    },
+    "fix-ci": {
+      "hash": "4fd612543072facaaf7193c3a28cef12507ba6826d3a533836b1c9cc1c511e53",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/fix-ci",
+      "source": "cursor/plugins"
+    },
+    "fix-merge-conflicts": {
+      "hash": "8404e1b711c7da7a35049ecb6e722af7da64af849ff61d6b1ebcaac046f3f35e",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/fix-merge-conflicts",
+      "source": "cursor/plugins"
+    },
+    "fp-check": {
+      "hash": "3593c7fa9aba2a37d50e9b88c0f5a81b0bedb0e9fac580445af9d240a34c3df1",
+      "namespace": "trailofbits",
+      "path": "plugins/fp-check/skills/fp-check",
+      "source": "trailofbits/skills"
+    },
+    "frontend-design": {
+      "hash": "89496d5dd00f4810205f351759594fc2742bf8eea85a2f2b2d1de59f4bd91576",
+      "namespace": "anthropics",
+      "path": "skills/frontend-design",
+      "source": "anthropics/skills"
+    },
+    "get-pr-comments": {
+      "hash": "598f4df0600f25edbafb5a15933869ae967d35c5d2309279f1c3755cbbf78667",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/get-pr-comments",
+      "source": "cursor/plugins"
+    },
+    "gh-cli": {
+      "hash": "f380286c49ca0fa234d162fb24035a1e7e159930f4b176c76e07adc4476fdd77",
+      "namespace": "trailofbits",
+      "path": "plugins/gh-cli/skills/gh-cli",
+      "source": "trailofbits/skills"
+    },
+    "git-guardrails-claude-code": {
+      "hash": "92c1c7a61a0edc6c3c6a35e5301da9f422c2226a6f15ce9215cc9b4bba2b098e",
+      "namespace": "mattpocock",
+      "path": "skills/misc/git-guardrails-claude-code",
+      "source": "mattpocock/skills"
+    },
+    "grill-me": {
+      "hash": "fe33aaa8e8dcd606107b1bfe3109f257b4a7e0f4907afd6506b62ccfb73cd1d3",
+      "namespace": "mattpocock",
+      "path": "skills/productivity/grill-me",
+      "source": "mattpocock/skills"
+    },
+    "grill-with-docs": {
+      "hash": "9e8f732b806727978f1ad8d2fb9ce4467da68f7482d63c4bb5a73f2b1a0c797c",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/grill-with-docs",
+      "source": "mattpocock/skills"
+    },
+    "grilling": {
+      "hash": "fd6f19e13f4a70c94eeb742ca51759295eaecdd08e4a5d56dc4e3e5fd65a7cd6",
+      "namespace": "mattpocock",
+      "path": "skills/productivity/grilling",
+      "source": "mattpocock/skills"
+    },
+    "handoff": {
+      "hash": "a5500619e14c9aa9284ac47f636d907f9a86de79cedf3f50d55b9251bad7b036",
+      "namespace": "mattpocock",
+      "path": "skills/productivity/handoff",
+      "source": "mattpocock/skills"
+    },
+    "identify-assumptions-existing": {
+      "hash": "157566069c0d49a600abef80e05549f6d0c62a19e39fd2814e18392597b55ccc",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/identify-assumptions-existing",
+      "source": "phuryn/pm-skills"
+    },
+    "identify-assumptions-new": {
+      "hash": "863667c0d27c925650ebf43fbb755e0f5586ea804bc051eedbf6e92f6785df28",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/identify-assumptions-new",
+      "source": "phuryn/pm-skills"
+    },
+    "implement": {
+      "hash": "2ce6f502349d4de46a43468639a39db594e3617d6888db0c3231b609af8a5a17",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/implement",
+      "source": "mattpocock/skills"
+    },
+    "implement-spec": {
+      "hash": "96b61a066a442480282db846242f8aea8e49ac5fe36d5c384d80fdabc7239977",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/implement-spec",
+      "source": "mattpocock/skills"
+    },
+    "improve-codebase-architecture": {
+      "hash": "c746cdc7cb3cb31083d624d0a5247497c9b242e88a7d18f66296c309dda3faa4",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/improve-codebase-architecture",
+      "source": "mattpocock/skills"
+    },
+    "inspect": {
+      "hash": "240acbedc59ff2410257359a3b5e392baf897cd1694d7fb4b7aea83052d6b5d0",
+      "namespace": "devenv-stdlib",
+      "path": "skills/inspect",
+      "source": "devenv-stdlib/vcs-agent-kit"
+    },
+    "internal-comms": {
+      "hash": "1bd16f3a211585bc3acdab080da1e3e642453033ec1120d042b0c33e668403c0",
+      "namespace": "anthropics",
+      "path": "skills/internal-comms",
+      "source": "anthropics/skills"
+    },
+    "interview-script": {
+      "hash": "867f90ce30998d6a3120f689dcccbd56d38204da679a0c7f35a3b60d5fcc5bfb",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/interview-script",
+      "source": "phuryn/pm-skills"
+    },
+    "jj": {
+      "hash": "38d2d79da0386ce86426a9457d314cfda71ad9f7c20d0963d9de3e57c9377ddc",
+      "namespace": "devenv-stdlib",
+      "path": "skills/jj",
+      "source": "devenv-stdlib/jj-agent-kit"
+    },
+    "job-stories": {
+      "hash": "8b4a0d96bffd81266981e7ed0ed979d415995f6734d65e3cf6293cd28399d3a3",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/job-stories",
+      "source": "phuryn/pm-skills"
+    },
+    "lane": {
+      "hash": "827a422de3204b1e478fc1c31502fab577d8d87a78c96e898ad343cf0df172c5",
+      "namespace": "devenv-stdlib",
+      "path": "skills/lane",
+      "source": "devenv-stdlib/vcs-agent-kit"
+    },
+    "loop-me": {
+      "hash": "dd7234d5df5170f9776b7f3a896a96395ad52e961514b5fa94c9984506f0d1b2",
+      "namespace": "mattpocock",
+      "path": "skills/in-progress/loop-me",
+      "source": "mattpocock/skills"
+    },
+    "loop-on-ci": {
+      "hash": "2d6eaadbe66bf8c3fc872c74f08e867e3a1f51c2f5948f71a77a90b2cc12d4cd",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/loop-on-ci",
+      "source": "cursor/plugins"
+    },
+    "make-pr-easy-to-review": {
+      "hash": "8b3e62ce5609388731966d66725a0962e6d6c249bf384b84e131eb24de3c2b27",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/make-pr-easy-to-review",
+      "source": "cursor/plugins"
+    },
+    "mattpocock-retro": {
+      "hash": "7461cf24204d98b57d2e84307f178c61bfd2eeec02eb8f98ebfb56acf4b34655",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/retro",
+      "source": "mattpocock/skills"
+    },
+    "mcp-builder": {
+      "hash": "49a831f7e8273d623be25d8fffdd1401e096961319feda8800808c0d78acbfd1",
+      "namespace": "anthropics",
+      "path": "skills/mcp-builder",
+      "source": "anthropics/skills"
+    },
+    "metrics-dashboard": {
+      "hash": "23943ae9700288342b146c60664107bd5533918348ea3888b7ae96b5e4e1fe7e",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/metrics-dashboard",
+      "source": "phuryn/pm-skills"
+    },
+    "migrate-to-shoehorn": {
+      "hash": "be9b2a0f6e0cd5186997e1eee2b92a7b9ed5e98f9f4b6b19a05edc67542f7f06",
+      "namespace": "mattpocock",
+      "path": "skills/misc/migrate-to-shoehorn",
+      "source": "mattpocock/skills"
+    },
+    "modern-python": {
+      "hash": "3fbae401503c0f6b5caca44437984f45a495be5bf85572165331f06df832e3d6",
+      "namespace": "trailofbits",
+      "path": "plugins/modern-python/skills/modern-python",
+      "source": "trailofbits/skills"
+    },
+    "mutation-testing": {
+      "hash": "1e7de91c2ff99a7cfe63582ad439562b8bc433851c7337b88a5a9ce339010def",
+      "namespace": "trailofbits",
+      "path": "plugins/mutation-testing/skills/mutation-testing",
+      "source": "trailofbits/skills"
+    },
+    "new-branch-and-pr": {
+      "hash": "fee5edaa9344c396b11f3899f04a962784987b9940635c287ac51c96c5d2f403",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/new-branch-and-pr",
+      "source": "cursor/plugins"
+    },
+    "no-comments": {
+      "hash": "990102b5f8433d3cffd4626ad90736ad543e77b8165e69e47082544b7df84c77",
+      "namespace": "cursor",
+      "path": "pstack/skills/no-comments",
+      "source": "cursor/plugins"
+    },
+    "openspec": {
+      "hash": "d421bc27ee69ffabbdae32b0d5e205e386b473558b94134a66e050bf775cda6d",
+      "namespace": "fission-ai",
+      "path": "skills/openspec",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-apply-change": {
+      "hash": "728acc616d8ad23a94f0e4b9300bcedfd94a985a59781def280f3a7ce7b3af62",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-apply-change",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-archive-change": {
+      "hash": "e31c31e3cdb46def20c76c90db90589cde13862c064ee8442ca81af747d5b977",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-archive-change",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-bulk-archive-change": {
+      "hash": "d0cc96cf71591c3eeb4485a40a6b2fbc85b4095db787394d6fa098d377ea9be8",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-bulk-archive-change",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-continue-change": {
+      "hash": "d0caa4d61adc4d826a3defdfb9b1bf558215850e8e57484034c25a3a962b160f",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-continue-change",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-explore": {
+      "hash": "6ca5a6e6edd5ba98c55a1aedfa6ca4a16aa953b1f1964dab4c928673337dfaa3",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-explore",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-ff-change": {
+      "hash": "83366345c664763d6fcee87ec65a28759ce6392c379babd121b73351f8950df7",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-ff-change",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-new-change": {
+      "hash": "85ead79d22282cea137feeb5fabd2a8b3805593aa1c0400c50cc9cfe530d9c75",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-new-change",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-onboard": {
+      "hash": "c87c42eb1ab447233ec8070c3965812cb4af5513dab6e26f3640b597fb5f1464",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-onboard",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-propose": {
+      "hash": "ebdda43f78b7b662fdcd946bea4ecc2d4f737bc27cd75ba26e244d3fb18d3760",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-propose",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-sync-specs": {
+      "hash": "bd661dd6862b8f5b021761da333fb817416dfb64fa11e48a960067ca92136cc4",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-sync-specs",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-update-change": {
+      "hash": "e30142ca52fa66ac927047b0f38fd8875f8a5107a73c348f16271c7514cde848",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-update-change",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "openspec-verify-change": {
+      "hash": "899e54bf1cc5c934de355e4f7f2d697c24400ab998bd9be0171675405a3a739b",
+      "namespace": "fission-ai",
+      "path": "skills/openspec-verify-change",
+      "source": "Fission-AI/OpenSpec"
+    },
+    "opportunity-solution-tree": {
+      "hash": "0bbc9c2da81f4e6143d17de9e34fa9b275a6c408bf5f351ccc0a76c9ea50b11e",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/opportunity-solution-tree",
+      "source": "phuryn/pm-skills"
+    },
+    "outcome-roadmap": {
+      "hash": "12abd68e440a17578d5dce8d9e80fbaadfb603134ec58ce38f622da7075ef668",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/outcome-roadmap",
+      "source": "phuryn/pm-skills"
+    },
+    "pdf": {
+      "hash": "497a959da9488ad7e05ca032c4c36db183cde6548c9c0014d87137827d30f2e5",
+      "namespace": "anthropics",
+      "path": "skills/pdf",
+      "source": "anthropics/skills"
+    },
+    "perfect-docs": {
+      "hash": "996cbad04bed8ecb750199b477a30b82fbdb230984e81727101a2a6b3809c468",
+      "namespace": "mattpocock",
+      "path": "skills/in-progress/perfect-docs",
+      "source": "mattpocock/skills"
+    },
+    "pptx": {
+      "hash": "a1566e9e5a4e4189796a48311d88648dc2c197b8ab0754f35e578660286c8bf9",
+      "namespace": "anthropics",
+      "path": "skills/pptx",
+      "source": "anthropics/skills"
+    },
+    "pr": {
+      "hash": "e6edd6e5d192d995ed3dd25cd279efa6c8be860b3d24aa7f0c5d5e51a0cd2d52",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/pr",
+      "source": "mattpocock/skills"
+    },
+    "pre-mortem": {
+      "hash": "04aa318230f7e69745fb5304523b4b165b4cd90d1b75697f59c811d90e1abd9f",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/pre-mortem",
+      "source": "phuryn/pm-skills"
+    },
+    "principle-fix-root-causes": {
+      "hash": "8765301148b527f0273c0d041019cc1b64ab61b44567c95d4c8936726a5ecb82",
+      "namespace": "cursor",
+      "path": "pstack/skills/principle-fix-root-causes",
+      "source": "cursor/plugins"
+    },
+    "principle-prove-it-works": {
+      "hash": "188868e9d4d1f12009d8b0aa80d2190607f9795acc8dcaad8fa46c3d78f838f4",
+      "namespace": "cursor",
+      "path": "pstack/skills/principle-prove-it-works",
+      "source": "cursor/plugins"
+    },
+    "principle-subtract-before-you-add": {
+      "hash": "93ef4445c6dc6c71256f4c5d3e965097dccd037019041468298095670c112fe7",
+      "namespace": "cursor",
+      "path": "pstack/skills/principle-subtract-before-you-add",
+      "source": "cursor/plugins"
+    },
+    "prioritization-frameworks": {
+      "hash": "61d9986cec6cd5a221a430a45e19fd2a566b8fa7232b45eac05ccf761b1fa494",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/prioritization-frameworks",
+      "source": "phuryn/pm-skills"
+    },
+    "prioritize-assumptions": {
+      "hash": "189b8e88c6654505d91a4b068144197a39c4f8fccf8f5e1ba91952f2ca85e7e3",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/prioritize-assumptions",
+      "source": "phuryn/pm-skills"
+    },
+    "prioritize-features": {
+      "hash": "0cd2f0bf0a1440b12aec601470c30d86dafd1bb0f8a507d7caced94f4bc8a2f8",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/prioritize-features",
+      "source": "phuryn/pm-skills"
+    },
+    "product-strategy": {
+      "hash": "3c3caf28c064bdd863027fb7737133e6efd545682c82ba21beaf85ac9b21da81",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/product-strategy",
+      "source": "phuryn/pm-skills"
+    },
+    "product-vision": {
+      "hash": "6db8717df816928ce4f77e54fc42467f35892967aae84ab0eec8ca5f9edd2c88",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/product-vision",
+      "source": "phuryn/pm-skills"
+    },
+    "property-based-testing": {
+      "hash": "dc32d4a49a758d1263316b04c223d446acf4d7991f4c41e9d31b7632550cc1f5",
+      "namespace": "trailofbits",
+      "path": "plugins/property-based-testing/skills/property-based-testing",
+      "source": "trailofbits/skills"
+    },
+    "prototype": {
+      "hash": "a3fa05790b6a2826aa9c0ef7c79ce4008bf11eb8a95f8e7c12f24232395e58e5",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/prototype",
+      "source": "mattpocock/skills"
+    },
+    "receiving-code-review": {
+      "hash": "59361179fc9225173e0c145ffd9bafbf9fdbf8b43ce3dc308497a0b4f83a6063",
+      "namespace": "obra",
+      "path": "skills/receiving-code-review",
+      "source": "obra/superpowers"
+    },
+    "release-notes": {
+      "hash": "375e01b5114d4ec892db0129cfb4cb3788fbfa9f2ff0262cdfd2166d77b3108a",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/release-notes",
+      "source": "phuryn/pm-skills"
+    },
+    "requesting-code-review": {
+      "hash": "b8c84276d8a91c48f55840d4c5d09d060cc6c4b106cb50fe621aa8fca8c11c58",
+      "namespace": "obra",
+      "path": "skills/requesting-code-review",
+      "source": "obra/superpowers"
+    },
+    "research": {
+      "hash": "34a7c3808288b05ea422affe978ee4d301239817d822f4f50687f1957c17cf9a",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/research",
+      "source": "mattpocock/skills"
+    },
+    "retro": {
+      "hash": "a00e2682d1ea2f4b4063081314c7710ec34eb1789af2328000eaa9a499292593",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/retro",
+      "source": "phuryn/pm-skills"
+    },
+    "review-and-ship": {
+      "hash": "8d6a4b696b9c89ee19a8aebdcc3a624d092911a7233273039b00ededd14de187",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/review-and-ship",
+      "source": "cursor/plugins"
+    },
+    "run-smoke-tests": {
+      "hash": "3e44933b5ad6439c42d5163a24f31515988ade894e000d9252e402ede1c23b47",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/run-smoke-tests",
+      "source": "cursor/plugins"
+    },
+    "rust-review": {
+      "hash": "3de2fb6f09a8d57d4f5c3ea2e94871af222b960f5da444115ad4119af6fb38a4",
+      "namespace": "trailofbits",
+      "path": "plugins/rust-review/skills/rust-review",
+      "source": "trailofbits/skills"
+    },
+    "scaffold-exercises": {
+      "hash": "aa52a864ead89a2c03a84b0a74a899599f1d6fd5efc0af51ff31a30d667fa9f8",
+      "namespace": "mattpocock",
+      "path": "skills/misc/scaffold-exercises",
+      "source": "mattpocock/skills"
+    },
+    "second-opinion": {
+      "hash": "7afc87fb017b08680906629ac804a8d02874eb14f3b7e5c406277cf0788a99b3",
+      "namespace": "trailofbits",
+      "path": "plugins/second-opinion/skills/second-opinion",
+      "source": "trailofbits/skills"
+    },
+    "sem": {
+      "hash": "249894bfd0d1d2767fc7d8677decf2736c4f692d18dd492115629aa84925659c",
+      "namespace": "devenv-stdlib",
+      "path": "skills/sem",
+      "source": "devenv-stdlib/vcs-agent-kit"
+    },
+    "setup-matt-pocock-skills": {
+      "hash": "56e91363476b02ca28584bf4c847ed746eeb29fc3be1603362dda2b03f697836",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/setup-matt-pocock-skills",
+      "source": "mattpocock/skills"
+    },
+    "setup-pre-commit": {
+      "hash": "b7455a91310ae0aa9b02b2642533fe60f17a1443d45bc0b455cc3136f2d85c8b",
+      "namespace": "mattpocock",
+      "path": "skills/misc/setup-pre-commit",
+      "source": "mattpocock/skills"
+    },
+    "setup-ts-deep-modules": {
+      "hash": "13584f439e885ad5266cd9062d7849f661424aa738c5507952125b4526dc457c",
+      "namespace": "mattpocock",
+      "path": "skills/in-progress/setup-ts-deep-modules",
+      "source": "mattpocock/skills"
+    },
+    "sharp-edges": {
+      "hash": "d3cc56ab3b9dddc97f487f7faba3aabf9666b05c3789d321eabf27dd304665fc",
+      "namespace": "trailofbits",
+      "path": "plugins/sharp-edges/skills/sharp-edges",
+      "source": "trailofbits/skills"
+    },
+    "skill-creator": {
+      "hash": "b2bfe91d69ca99994c0566baede889e7d2b9bb8791c6b6106c5d387392f717f6",
+      "namespace": "anthropics",
+      "path": "skills/skill-creator",
+      "source": "anthropics/skills"
+    },
+    "slack-gif-creator": {
+      "hash": "1aec3adac439874d75d3f61e988b4f1e8756ea11ad1bf9947491fa638f64de74",
+      "namespace": "anthropics",
+      "path": "skills/slack-gif-creator",
+      "source": "anthropics/skills"
+    },
+    "software-factory": {
+      "hash": "fc98d67f42e17597434b7d950f992395c1a545ca7b5001485d7d060d28838a6b",
+      "namespace": "mattpocock",
+      "path": "skills/in-progress/software-factory",
+      "source": "mattpocock/skills"
+    },
+    "spec-kit-code-review": {
+      "hash": "33910d244c413cb856fa4448899ce7ea98b040b63c8488bd7768fb831e239624",
+      "namespace": "github",
+      "path": ".github/skills/code-review",
+      "source": "github/spec-kit"
+    },
+    "speckit-analyze": {
+      "hash": "72d5096281154c46645cd14bad409c9fceca872f74e8c79f8708fa4dfd09ae12",
+      "namespace": "github",
+      "path": "generated/cursor-agent/speckit-analyze",
+      "source": "github/spec-kit"
+    },
+    "speckit-checklist": {
+      "hash": "204087074900ba0710b416005e50d2ceba3e7e93d5a9a0ab38ebbf64b0e4eb1c",
+      "namespace": "github",
+      "path": "generated/cursor-agent/speckit-checklist",
+      "source": "github/spec-kit"
+    },
+    "speckit-clarify": {
+      "hash": "3b614078699df7e22886996fe131e8d087265edb1fae6985cf027287ff37e801",
+      "namespace": "github",
+      "path": "generated/cursor-agent/speckit-clarify",
+      "source": "github/spec-kit"
+    },
+    "speckit-constitution": {
+      "hash": "31b703c4f125950c5f44cefc863a64b549b813d661649d9415bb8fb8508c29b3",
+      "namespace": "github",
+      "path": "generated/cursor-agent/speckit-constitution",
+      "source": "github/spec-kit"
+    },
+    "speckit-converge": {
+      "hash": "f3c7d4cd0c5faddf2b58eb487c629cfd814a3430800d435a90e4796c6fc115f8",
+      "namespace": "github",
+      "path": "generated/cursor-agent/speckit-converge",
+      "source": "github/spec-kit"
+    },
+    "speckit-implement": {
+      "hash": "940034101f3307ab16405d1d8a1a72274dc2d20c45e0230edc97eab691d89d99",
+      "namespace": "github",
+      "path": "generated/cursor-agent/speckit-implement",
+      "source": "github/spec-kit"
+    },
+    "speckit-plan": {
+      "hash": "3f2ffe52dfc43432a1c05bcd09798e9c844cc572c37a20e913c4735b3936b98b",
+      "namespace": "github",
+      "path": "generated/cursor-agent/speckit-plan",
+      "source": "github/spec-kit"
+    },
+    "speckit-specify": {
+      "hash": "42d58303b29632a1ddb782d4d08935ae5db6d060b0f647566cfef9b2ecc80cf9",
+      "namespace": "github",
+      "path": "generated/cursor-agent/speckit-specify",
+      "source": "github/spec-kit"
+    },
+    "speckit-tasks": {
+      "hash": "c5430bf1ed4b633c2e4a0f02052a1784cc8da73d7c31ed43b7343e5a9fc7407e",
+      "namespace": "github",
+      "path": "generated/cursor-agent/speckit-tasks",
+      "source": "github/spec-kit"
+    },
+    "sprint-plan": {
+      "hash": "c24b2cef87ecf404548da46dc8f6d473f7b1fc3e2477edc9de7b1e8ab04adad7",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/sprint-plan",
+      "source": "phuryn/pm-skills"
+    },
+    "stakeholder-map": {
+      "hash": "e54effb4d7ec7b1c5d8d9c3615f13692653da3ef4e9794ed868acca7acc5822e",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/stakeholder-map",
+      "source": "phuryn/pm-skills"
+    },
+    "strategy-red-team": {
+      "hash": "1e3dca0eb964bf63fd72b15efc0f7a574855412f8901b07288ea96a7386e36fd",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/strategy-red-team",
+      "source": "phuryn/pm-skills"
+    },
+    "subagent-driven-development": {
+      "hash": "b067b711c4e2dd006bcadf926ac7eadb0cff26f51a21297410189370b1770403",
+      "namespace": "obra",
+      "path": "skills/subagent-driven-development",
+      "source": "obra/superpowers"
+    },
+    "summarize-interview": {
+      "hash": "4ff332927f929257cda8d6b030a541bb086493b9409ace146cad2973bd874e47",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/summarize-interview",
+      "source": "phuryn/pm-skills"
+    },
+    "summarize-meeting": {
+      "hash": "505e6223ea9bcb274bde412e6b4d1d0e4ff8597e688d43ab5f3789c19ac05860",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/summarize-meeting",
+      "source": "phuryn/pm-skills"
+    },
+    "supply-chain-risk-auditor": {
+      "hash": "ead8f706d6f848fe703f5e51bde051db9edfb4f0ce9e2fa8f32419d2175b3b59",
+      "namespace": "trailofbits",
+      "path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor",
+      "source": "trailofbits/skills"
+    },
+    "systematic-debugging": {
+      "hash": "9357c267a1f6597275e07b1b6513ee2530501e81018064e518e446b642bc2d88",
+      "namespace": "obra",
+      "path": "skills/systematic-debugging",
+      "source": "obra/superpowers"
+    },
+    "tdd": {
+      "hash": "ef3cbb31aa8b1f8a3f9b6a042c230dc9312019e84cdc6337f60890f177fd5764",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/tdd",
+      "source": "mattpocock/skills"
+    },
+    "teach": {
+      "hash": "e518e2a4d96bfb05c950dfc3a52d41734aaa0d062d72a9c9922d3e2f583a9207",
+      "namespace": "mattpocock",
+      "path": "skills/productivity/teach",
+      "source": "mattpocock/skills"
+    },
+    "technical-writing": {
+      "hash": "7af3499f2e7214684bce1e66bf4022772cef94c8cbbdbe401069a16bd8392caf",
+      "namespace": "cursor",
+      "path": "pstack/skills/technical-writing",
+      "source": "cursor/plugins"
+    },
+    "template-skill": {
+      "hash": "38c88f722b574a922311d334a70c2008a2a5b896f06eaa75516d716e5725b26f",
+      "namespace": "anthropics",
+      "path": "template",
+      "source": "anthropics/skills"
+    },
+    "test-driven-development": {
+      "hash": "3cfe4ebb6fa7288f668d87880d279c8e48f7a92b63415e296857060f5ce22e05",
+      "namespace": "obra",
+      "path": "skills/test-driven-development",
+      "source": "obra/superpowers"
+    },
+    "test-scenarios": {
+      "hash": "a65c9547fb66a7383323ba6986b18f682a3fa010d6b0b030abc4e68ccb56a54e",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/test-scenarios",
+      "source": "phuryn/pm-skills"
+    },
+    "theme-factory": {
+      "hash": "598ddfa9784ae2a8c55be5dbb047b98564d875dea6f4669168a87ae1ea1a4ed3",
+      "namespace": "anthropics",
+      "path": "skills/theme-factory",
+      "source": "anthropics/skills"
+    },
+    "to-questionnaire": {
+      "hash": "619879fbd0e99ffacb9ae4a23a8c44393a37cb6d90b59a5ce8f5ace1be5baae0",
+      "namespace": "mattpocock",
+      "path": "skills/productivity/to-questionnaire",
+      "source": "mattpocock/skills"
+    },
+    "to-spec": {
+      "hash": "cc5d718c2f810f4c9b081ea888af3ad3eb73bb8db6fc9fa92c3b1729637b7d56",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/to-spec",
+      "source": "mattpocock/skills"
+    },
+    "to-tickets": {
+      "hash": "f83c438df6a1bd955f0154ca741b772ca677e654e48fa4acd0fd10e2088caac0",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/to-tickets",
+      "source": "mattpocock/skills"
+    },
+    "triage": {
+      "hash": "bf09f37fa24ab64324497772a25a1e0a9b22d06ccb238fefd0cfb12eee473c3d",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/triage",
+      "source": "mattpocock/skills"
+    },
+    "typescript-best-practices": {
+      "hash": "001e91905e4d0aa27d35b3b14eb7bac3de61957205a78709ebe3053c520eb5ba",
+      "namespace": "cursor",
+      "path": "pstack/skills/typescript-best-practices",
+      "source": "cursor/plugins"
+    },
+    "unslop": {
+      "hash": "9bace43ba8cc2c76bfd18ce3f508381f490013cac2116d747553cfcd5cb44c88",
+      "namespace": "cursor",
+      "path": "pstack/skills/unslop",
+      "source": "cursor/plugins"
+    },
+    "user-stories": {
+      "hash": "b9ba16cb7178e3e71b84cfb6d8e8226244bd04c1a7a957cf41cb793e567dd0d5",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/user-stories",
+      "source": "phuryn/pm-skills"
+    },
+    "using-git-worktrees": {
+      "hash": "48c8a1040e378e0cb7208107294e3afa9067b9370c3f33b49a443eb6b7528b0d",
+      "namespace": "obra",
+      "path": "skills/using-git-worktrees",
+      "source": "obra/superpowers"
+    },
+    "using-superpowers": {
+      "hash": "0b78e28dc7e74e990e1236fee094db82f507bbbde99bef379d4766958732974f",
+      "namespace": "obra",
+      "path": "skills/using-superpowers",
+      "source": "obra/superpowers"
+    },
+    "verification-before-completion": {
+      "hash": "b529822bdac4b197b180fe12225cff86b930b65910435103c10622df7f041651",
+      "namespace": "obra",
+      "path": "skills/verification-before-completion",
+      "source": "obra/superpowers"
+    },
+    "verify-this": {
+      "hash": "d5e6d36b7309f27675e3235562af587872faf2eb595a4c71de611f83fc97931e",
+      "namespace": "cursor",
+      "path": "cursor-team-kit/skills/verify-this",
+      "source": "cursor/plugins"
+    },
+    "wait-what": {
+      "hash": "aeda379d44a811ede92435e0af812ba599c3f3fb617c208a7ed3d0226072ba8d",
+      "namespace": "mattpocock",
+      "path": "skills/productivity/wait-what",
+      "source": "mattpocock/skills"
+    },
+    "wayfinder": {
+      "hash": "fcb9c7f7698a044a196d93b10fc901ec8cc0efe10f5ce2ae4b278d8c9590ca3e",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/wayfinder",
+      "source": "mattpocock/skills"
+    },
+    "weave": {
+      "hash": "0d5d9375734409d7c791461d4a48c114e41867cb0fc60f3f5207c3d19db5a9a9",
+      "namespace": "devenv-stdlib",
+      "path": "skills/weave",
+      "source": "devenv-stdlib/vcs-agent-kit"
+    },
+    "web-artifacts-builder": {
+      "hash": "4e532be18d3769b8e5249c0158c6f365f81f93be48f1b69cb5170231615836c7",
+      "namespace": "anthropics",
+      "path": "skills/web-artifacts-builder",
+      "source": "anthropics/skills"
+    },
+    "webapp-testing": {
+      "hash": "8320d78c856340fa2f09a3ffb79b91de9427945abc18d36b6d7e9204120dad0a",
+      "namespace": "anthropics",
+      "path": "skills/webapp-testing",
+      "source": "anthropics/skills"
+    },
+    "wizard": {
+      "hash": "0a6a166e2c0676946cd67f73fd93c35d7044d8d8cbcae44eaaf39b7ef32fb863",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/wizard",
+      "source": "mattpocock/skills"
+    },
+    "writing-beats": {
+      "hash": "2d88df09b259b44de35dd6a34e49a6464e0ed8e5a78f69adde31f46091d95532",
+      "namespace": "mattpocock",
+      "path": "skills/in-progress/writing-beats",
+      "source": "mattpocock/skills"
+    },
+    "writing-for-agents": {
+      "hash": "8365ebe1d0c343d3d46970526f30fcf7c5e0c5e49fd39a3c882977024626ff3c",
+      "namespace": "mattpocock",
+      "path": "skills/productivity/writing-for-agents",
+      "source": "mattpocock/skills"
+    },
+    "writing-fragments": {
+      "hash": "2b62de60d975d5b75f63f9b8ea696eaed00cf7951f90b6feca651724c98a877d",
+      "namespace": "mattpocock",
+      "path": "skills/in-progress/writing-fragments",
+      "source": "mattpocock/skills"
+    },
+    "writing-plans": {
+      "hash": "c2647b5bf067be353a893e5a39a632cbbeb7ad81e61fa5ae227ece5490029073",
+      "namespace": "obra",
+      "path": "skills/writing-plans",
+      "source": "obra/superpowers"
+    },
+    "writing-shape": {
+      "hash": "728c2618f3e8be481c34f659c6351861c0e640d5a77a6f5a692b081fd287065f",
+      "namespace": "mattpocock",
+      "path": "skills/in-progress/writing-shape",
+      "source": "mattpocock/skills"
+    },
+    "writing-skills": {
+      "hash": "043b01f74b644203a7f14cd3d9b28034cd6e474b914adb5f2df60c3c69350f5a",
+      "namespace": "obra",
+      "path": "skills/writing-skills",
+      "source": "obra/superpowers"
+    },
+    "wwas": {
+      "hash": "962c1ff4d5d9d5affc9bf6c3f30baa156de85dec71f8379f92de1a256995a4f8",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/wwas",
+      "source": "phuryn/pm-skills"
+    },
+    "xlsx": {
+      "hash": "e63cb12c78d73d0962941e9a912c9e75a5a90ca3250b7ab4a6cb8ed839017118",
+      "namespace": "anthropics",
+      "path": "skills/xlsx",
+      "source": "anthropics/skills"
+    }
+  },
+  "sources": {
+    "Fission-AI/OpenSpec": {
+      "narHash": null,
+      "rev": "4c2da48f1e439ebb8666a2c13c96f7252a3b1cfb",
+      "url": "https://github.com/Fission-AI/OpenSpec"
+    },
+    "anthropics/skills": {
+      "narHash": null,
+      "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "url": "https://github.com/anthropics/skills"
+    },
+    "cursor/plugins": {
+      "narHash": null,
+      "rev": "8b41f6814e682e6c9614ab8537724a0dc72bdc3a",
+      "url": "https://github.com/cursor/plugins"
+    },
+    "devenv-stdlib/devenv-skills": {
+      "narHash": null,
+      "rev": "842bf12dee00c01077fd9becb1c805ca4d033365",
+      "url": "https://github.com/devenv-stdlib/devenv-skills"
+    },
+    "devenv-stdlib/jj-agent-kit": {
+      "narHash": null,
+      "rev": null,
+      "url": "https://github.com/devenv-stdlib/jj-agent-kit"
+    },
+    "devenv-stdlib/vcs-agent-kit": {
+      "narHash": "sha256-uH/9Qa8Xf/aOXKvOZTJ9OJ1LvygyjI20MTo/JJvlMq8=",
+      "rev": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "url": "https://github.com/devenv-stdlib/vcs-agent-kit"
+    },
+    "github/spec-kit": {
+      "narHash": null,
+      "rev": "b10918fb7769002c678cfdd1c0f18de8b5f4b26e",
+      "url": "https://github.com/github/spec-kit"
+    },
+    "google/elephant-goldfish-model": {
+      "narHash": null,
+      "rev": "239a763c596f45c9365de702320c29ddf9ab71fd",
+      "url": "https://github.com/google/elephant-goldfish-model"
+    },
+    "mattpocock/skills": {
+      "narHash": null,
+      "rev": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+      "url": "https://github.com/mattpocock/skills"
+    },
+    "obra/superpowers": {
+      "narHash": null,
+      "rev": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "url": "https://github.com/obra/superpowers"
+    },
+    "phuryn/pm-skills": {
+      "narHash": null,
+      "rev": "9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef",
+      "url": "https://github.com/phuryn/pm-skills"
+    },
+    "trailofbits/skills": {
+      "narHash": null,
+      "rev": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+      "url": "https://github.com/trailofbits/skills"
+    }
+  },
+  "version": 1
+}

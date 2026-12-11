@@ -20,7 +20,8 @@ mise = "github:iepathos/debtmap"
 nixAttr = ["debtmap"]
 homepageContains = "iepathos/debtmap"
 
-# Vercel skills CLI for vendored .agents/skills. Docs: https://skills.sh/
+# Vercel skills CLI for ad-hoc skill discovery (skills find). The repo tree
+# installs through the skills:install task, not this CLI. Docs: https://skills.sh/
 [[tool]]
 name = "skills"
 kind = "cli"
