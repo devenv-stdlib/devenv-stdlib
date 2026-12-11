@@ -1,4 +1,4 @@
-# Minimal tool for #203 slice load fixtures (tools.mini).
+# Minimal tool for #203 slice load fixtures (tools.shell.mini-stub).
 {
   name = "mini-stub";
   category = "shell";
