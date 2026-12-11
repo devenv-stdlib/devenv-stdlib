@@ -211,6 +211,11 @@ let
         inherit (bound) when;
         inherit (bound) requires;
         tools = decl.tools or [ ];
+        # The registry in preset.nix only knows the framework tools; the
+        # caller's own tools (consumer dirs) are discovered here.
+        registeredTools = map (found: {
+          inherit (found.spec) name category;
+        }) discoveredTools;
         cfg = config;
         enable = if enable == null then true else enable;
         strict = if strict == null then true else strict;

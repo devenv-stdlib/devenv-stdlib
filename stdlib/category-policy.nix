@@ -300,7 +300,10 @@ let
         if policy == false then
           null
         else if builtins.isString policy then
-          forId policy
+          if forId policy == null then
+            throw "categoryPolicy: unknown policy id ${builtins.toJSON policy} for preset ${lib.concatStringsSep "." path}; known ids are in stdlib.categoryPolicy.policyIds"
+          else
+            forId policy
         else
           forPresetPath path;
     in

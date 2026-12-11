@@ -71,7 +71,9 @@ let
         else
           raw;
       # The file location is the preset's identity, so `path` is optional. A
-      # declared path must match it.
+      # declared path must match it. Normalizing the location too rejects a
+      # file name whose stem is empty or holds a dot: one segment is one level.
+      location = presetLib.normalizePath entry.path;
       declared = presetLib.normalizePath decl.path;
       # Obligation ids this preset covers while it is applied.
       provides = obligations.checkProvides {
@@ -97,9 +99,9 @@ let
           known = presetFields;
         } decl
         // {
-          inherit (entry) path;
+          path = location;
           inherit provides;
-          name = presetLib.pathString entry.path;
+          name = presetLib.pathString location;
           gitignore =
             if decl.gitignore or [ ] == [ ] then
               [ ]
