@@ -698,6 +698,48 @@
       "sourceType": "github",
       "skillPath": "pm-execution/skills/wwas/SKILL.md",
       "computedHash": "962c1ff4d5d9d5affc9bf6c3f30baa156de85dec71f8379f92de1a256995a4f8"
+    },
+    "entire": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "9c8cc091c1fd25c3a4707f24ab8d33a0e9787503266ca3cdc228274e5b949d96",
+      "skillPath": "skills/entire/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
+      "sourceType": "github"
+    },
+    "inspect": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "885e6dcabcdc260e73d2391c35775947a181d77437e65e524f4c7fb44558421f",
+      "skillPath": "skills/inspect/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
+      "sourceType": "github"
+    },
+    "jj": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "e8bcb53708aed9b54020c6d3aff1f235c633827aed85cddffe803ff72dab1c2e",
+      "skillPath": "skills/jj/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
+      "sourceType": "github"
+    },
+    "lane": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "047324fce4aa64425bbd3e8bd8ef257482d3b9f26ec917e2c0bbf6475257a805",
+      "skillPath": "skills/lane/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
+      "sourceType": "github"
+    },
+    "sem": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "e0d80cbbf2868fb02b344d64fa425077a569bf15b4fb9870d2c99804033bb6e6",
+      "skillPath": "skills/sem/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
+      "sourceType": "github"
+    },
+    "weave": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "52bab0ce12284aff184e781d6c20e93517d314f4bfdcc5375d9de5b5c6a4b275",
+      "skillPath": "skills/weave/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
+      "sourceType": "github"
     }
   }
 }
