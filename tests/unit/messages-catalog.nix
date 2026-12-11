@@ -162,6 +162,25 @@ channelTests
     expected = "stdlib.assert.config: cfg.json: predicate failed — bad value";
   };
 
+  testMsgCfgParseFormatDoesNotSubstituteInsideDetail = {
+    expr = msgs.catalog."MSG-CFG-PARSE".format {
+      format = "json";
+      path = "cfg.json";
+      detail = "unexpected {path}";
+    };
+    expected = "stdlib.assert.config: failed to parse json file cfg.json: unexpected {path}";
+  };
+
+  testMsgCfgExpectFormatAllowsBracesInActual = {
+    expr = msgs.catalog."MSG-CFG-EXPECT".format {
+      path = "cfg.json";
+      key = "settings";
+      expected = "[]";
+      actual = "{}";
+    };
+    expected = "stdlib.assert.config: cfg.json: expected settings = [], got {}";
+  };
+
   testMsgObligOpenSoftTemplate = {
     expr = msgs.catalog."MSG-OBLIG-OPEN".softTemplate;
     expected = "stdlib.policy: open obligations (warn): {ids}";
