@@ -127,6 +127,21 @@ entire checkpoint list
 - Docs: [entireio/cli](https://github.com/entireio/cli) · [entire.com](https://entire.com)
 - Note: `entire://` remotes go through the `git-remote-entire` helper, which ships alongside `entire` in this package and in upstream installers.
 
+### jj and lane
+
+[Jujutsu (`jj`)](https://jj-vcs.github.io/jj/) is a VCS with automatic working-copy snapshots, first-class conflicts and an operation log; [lane](https://lane.lukeed.com) manages copy-on-write git worktrees with persistent memory notes. Both are opt-in presets:
+
+```nix
+presets.vcs.jj.enable = true;
+presets.vcs.lane.enable = true;
+```
+
+jj and lane cannot share a working copy: a lane tree is a git worktree, and jj run inside it snapshots the parent workspace instead of the lane's. Enabling both fails at load. Use `jj workspace add` for parallel jj work and keep lane for plain git checkouts. lane's pin lives in the non-nix catalog (`modules/non-nix/catalog.local.toml`).
+
+### Entire and jj
+
+Entire checkpoints attach through git hooks, and jj does not run git hooks, so Entire and jj are exclusive until upstream support ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577)). Enabling both fails at load. Use Entire from a Git spine (or a lane worktree), never a jj checkout.
+
 ### jq, ripgrep, fd
 
 JSON, search, and find. `rg` respects `.gitignore`. `fd` is the `find` replacement.
