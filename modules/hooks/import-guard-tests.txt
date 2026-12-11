@@ -39,6 +39,7 @@ tests/unit/stdlib/tool-version-gates.nix
 tests/unit/stdlib/tool-version.nix
 tests/unit/stdlib/tools.nix
 tests/unit/surface.nix
+tests/unit/vcs-jj-weave.nix
 tests/unit/versions.nix
 tools/cache/build-cleaner/tests/unit/meta.nix
 tools/cache/mr-boxington/tests/unit/meta.nix
