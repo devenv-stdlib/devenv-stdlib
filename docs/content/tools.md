@@ -144,9 +144,9 @@ Six version-control agent tools overlap: `sem`, `weave`, `inspect`, [Entire](#to
 | sem + weave | COEXIST | `weave land --check sem` delegates final-tree correctness to sem. |
 | sem + jj | COEXIST, with a rule | Colocated workspace only (`jj git init --colocate`). Pass bookmarks or SHAs, never `HEAD`: in jj, `HEAD` is the parent of `@`. |
 | inspect + jj | COEXIST, with a rule | Same rule. `inspect pr` additionally needs a GitHub remote. |
-| weave + jj | WIRE | `presets.vcs.jj-weave` writes the `[merge-tools.weave]` block into jj's repo config; resolve with `jj resolve --tool weave`. `weave setup` (`.gitattributes`) is inert under jj and must not be used there. |
+| weave + jj | WIRE | `presets.vcs.jj-weave` writes the `[merge-tools.weave]` block into jj's repo config; resolve with `jj resolve --tool weave`. `weave setup` (`.gitattributes`) is inert when jj performs the merge; use `jj-weave` there. For git-driven merges in a colocated repo, `weave setup` still applies. |
 | weave + Entire | COEXIST | Entire never merges locally; resolve with weave before pushing. |
-| sem/inspect/weave + non-colocated jj | EXCLUSIVE | No discoverable `.git`. Require `jj git init --colocate`. |
+| sem/inspect/weave + non-colocated jj | EXCLUSIVE | No discoverable `.git` for sem/inspect. Require `jj git init --colocate`. Exception: weave through `presets.vcs.jj-weave` is jj-side and needs no `.git`. |
 | Entire + jj | EXCLUSIVE until upstream | jj does not run git hooks, so checkpoints cannot link. Upstream: [entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577). Use a Git spine or a lane worktree. |
 | jj + lane | EXCLUSIVE (verified) | lane is a git-worktree tool; do not nest it in a jj repo. Tested: `jj` inside `.lane/trees/<x>` resolves to the parent workspace root and snapshots the parent's working copy. Use `jj workspace add`. |
 | Entire + lane | WIRE (verified) | lane worktrees share the common git hooks dir, so Entire's hooks fire; `entire checkpoint list` runs in a lane and shows the lane branch. Checkpoint capture still needs an agent session. |
@@ -155,7 +155,7 @@ Pairs not listed (lane + sem/inspect/weave, Entire + sem/inspect) are COEXIST: t
 
 Rules that follow from the matrix:
 
-- **jj work:** colocated repos only, explicit bookmarks/SHAs in sem and inspect, and `weave setup` skipped in favor of the jj merge tool (`presets.vcs.jj-weave`).
+- **jj work:** colocated repos for sem and inspect (weave via `presets.vcs.jj-weave` is jj-side and works in a non-colocated repo), explicit bookmarks/SHAs in sem and inspect, and `weave setup` skipped in favor of the jj merge tool (`presets.vcs.jj-weave`).
 - **Entire work:** from a Git spine or a lane worktree, never a jj checkout, until [entireio/cli#3346](https://github.com/entireio/cli/issues/3346) lands.
 - **Parallel work:** lane for git worktrees, `jj workspace add` for jj workspaces. Do not nest one in the other.
 
@@ -189,7 +189,7 @@ presets.vcs.weave.enable = true;
 presets.vcs.jj-weave.enable = true;
 ```
 
-At shell entry `presets.vcs.jj-weave` writes the `[merge-tools.weave]` block into jj's repo config (`jj config set --repo`): `program = "weave-driver"`, the `merge-args` jj substitutes, `merge-conflict-exit-codes = [1]` and `merge-tool-edits-conflict-markers = true` so jj parses weave's git-style conflict markers when weave cannot resolve a hunk, `conflict-marker-style = "git"`, and `ui.merge-editor = "weave"`. Resolve with `jj resolve --tool weave`. `weave setup` is still the right command for plain git checkouts (including a colocated jj repo used through git); under `jj resolve` the merge tool replaces it.
+At shell entry `presets.vcs.jj-weave` writes the `[merge-tools.weave]` block into jj's repo config (`jj config set --repo`): `program = "weave-driver"`, the `merge-args` jj substitutes, `merge-conflict-exit-codes = [1]` and `merge-tool-edits-conflict-markers = true` so jj parses weave's git-style conflict markers when weave cannot resolve a hunk, `conflict-marker-style = "git"`, and `ui.merge-editor = "weave"`. Resolve with `jj resolve --tool weave`. weave merges two sides, so for conflicts with more than two sides use `jj resolve --tool :editor` until [weave#243](https://github.com/Ataraxy-Labs/weave/pull/243) lands. `weave setup` is still the right command for plain git checkouts (including a colocated jj repo used through git); under `jj resolve` the merge tool replaces it.
 
 ### Entire and jj
 

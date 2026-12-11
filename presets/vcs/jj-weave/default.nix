@@ -7,7 +7,8 @@
 #
 # This preset is active only when BOTH presets.vcs.jj and presets.vcs.weave are
 # enabled (`requires`). It then points jj's merge tool at weave-driver in the
-# repo's jj config. With only one of the two enabled nothing is written.
+# repo's jj config. With only one of the two enabled the preset is inert with
+# `strict = false` and fails evaluation with the default `strict = true`.
 #
 # merge-conflict-exit-codes (plural, a list) and merge-tool-edits-conflict-
 # markers are what let jj parse weave's conflict markers when weave cannot
@@ -35,7 +36,8 @@ _: {
   ];
   project = _: {
     enterShell = ''
-      # `.jj` is a directory in a colocated repo and a file in a jj workspace.
+      # `.jj` is a directory in both colocated repos and jj workspaces (in a
+      # workspace `.jj/repo` is a file pointing at the shared repo).
       if command -v jj >/dev/null 2>&1 && [ -e "$DEVENV_ROOT/.jj" ]; then
         if cfg=$(jj config path --repo); then
           mkdir -p "$(dirname "$cfg")"
