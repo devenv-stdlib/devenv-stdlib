@@ -50,5 +50,6 @@ tools/scanners/aletheore/tests/unit/meta.nix
 tools/scanners/opengrep/tests/unit/meta.nix
 tools/vcs/entire/tests/unit/meta.nix
 tools/vcs/inspect/tests/unit/meta.nix
+tools/vcs/jj/tests/unit/project.nix
 tools/vcs/sem/tests/unit/meta.nix
 tools/vcs/weave/tests/unit/meta.nix

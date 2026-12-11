@@ -18,8 +18,14 @@
     attr = "jujutsu";
   };
   project =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
       packages = [ pkgs.jujutsu ];
+      assertions = [
+        {
+          assertion = !(config.tools.lane.enable or false);
+          message = "lane and jj cannot share a working copy; use `jj workspace add` instead of lane under jj";
+        }
+      ];
     };
 }
