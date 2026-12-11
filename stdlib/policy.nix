@@ -1,9 +1,17 @@
 # Fail-closed obligations (decision 12). Private helpers + the devenv module
-# that declares stdlib.policy.<family>.<capability>.{providedBy,waiver} and
-# asserts every applicable obligation is met, providedBy, or waived.
+# that declares stdlib.policy.* and resolves every applicable obligation:
+# met, waived, softened by a family mode or grace date, or failed (#225).
 { lib }:
 let
   obligations = import ./obligations.nix { inherit lib; };
+
+  # ISO calendar date. Dates in this shape also compare correctly as strings.
+  dateType = lib.types.strMatching "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])";
+  modeType = lib.types.enum [
+    "strict"
+    "warn"
+    "off"
+  ];
 
   splitId =
     id:
@@ -20,7 +28,45 @@ let
     lib.groupBy (e: (splitId e.id).family) obligations.all
   );
 
-  obligationSubmodule = lib.types.submodule {
+  # Civil date from days since 1970-01-01 (Hinnant's civil_from_days). Nix
+  # division truncates toward zero, which is what the algorithm expects.
+  civilFromDays =
+    days:
+    let
+      z = days + 719468;
+      era = (if z >= 0 then z else z - 146096) / 146097;
+      doe = z - era * 146097;
+      yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+      y = yoe + era * 400;
+      doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+      mp = (5 * doy + 2) / 153;
+      d = doy - (153 * mp + 2) / 5 + 1;
+      m = if mp < 10 then mp + 3 else mp - 9;
+      pad = width: n: lib.fixedWidthString width "0" (toString n);
+    in
+    "${pad 4 (if m <= 2 then y + 1 else y)}-${pad 2 m}-${pad 2 d}";
+
+  # The date grace is compared against. Pinning `today` keeps checks
+  # reproducible; DEVENV_STDLIB_TODAY serves scripts. In pure evaluation,
+  # builtins.currentTime does not exist, so grace is inactive and the policy
+  # stays deterministic (fail closed).
+  todayOf =
+    policy:
+    if (policy.today or null) != null then
+      policy.today
+    else if builtins.getEnv "DEVENV_STDLIB_TODAY" != "" then
+      builtins.getEnv "DEVENV_STDLIB_TODAY"
+    else if builtins ? currentTime then
+      civilFromDays (builtins.currentTime / 86400)
+    else
+      null;
+
+  # Grace holds through its last day. Without a known date it is inactive.
+  graceActive =
+    { now, graceUntil }:
+    graceUntil != null && now != null && graceUntil >= now;
+
+  capabilitySubmodule = lib.types.submodule {
     options = {
       providedBy = lib.mkOption {
         type = lib.types.listOf lib.types.nonEmptyStr;
@@ -32,28 +78,74 @@ let
         default = null;
         description = "Why this obligation does not apply here.";
       };
+      graceUntil = lib.mkOption {
+        type = lib.types.nullOr dateType;
+        default = null;
+        description = "Last day (YYYY-MM-DD) this obligation may stay open.";
+      };
     };
   };
 
   familySubmodule =
     caps:
     lib.types.submodule {
-      options = lib.genAttrs caps (
+      options = {
+        mode = lib.mkOption {
+          type = lib.types.nullOr modeType;
+          default = null;
+          description = "How open obligations in this family resolve; null inherits.";
+        };
+        strict = lib.mkOption {
+          type = lib.types.nullOr lib.types.bool;
+          default = null;
+          description = "Shorthand for mode when mode is null: false = warn, true = strict.";
+        };
+      }
+      // lib.genAttrs caps (
         _cap:
         lib.mkOption {
-          type = obligationSubmodule;
+          type = capabilitySubmodule;
           default = { };
         }
       );
     };
 
-  policyOptions = lib.mapAttrs (
-    _family: caps:
-    lib.mkOption {
-      type = familySubmodule caps;
-      default = { };
-    }
-  ) families;
+  globalOptions = {
+    strict = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether open obligations fail; false warns instead.";
+    };
+    graceUntil = lib.mkOption {
+      type = lib.types.nullOr dateType;
+      default = null;
+      description = "Global last day (YYYY-MM-DD) open obligations may stay open.";
+    };
+    today = lib.mkOption {
+      type = lib.types.nullOr dateType;
+      default = null;
+      description = "Date grace is compared against; defaults to DEVENV_STDLIB_TODAY or the clock.";
+    };
+  };
+
+  # The option tree: global knobs beside one subtree per obligation family.
+  # A family may not take a global option's name.
+  policyOptions =
+    let
+      reserved = builtins.attrNames globalOptions;
+      clashes = lib.intersectLists (builtins.attrNames families) reserved;
+    in
+    if clashes != [ ] then
+      throw "stdlib.policy: obligation family name(s) collide with global options: ${lib.concatStringsSep ", " clashes}"
+    else
+      globalOptions
+      // lib.mapAttrs (
+        _family: caps:
+        lib.mkOption {
+          type = familySubmodule caps;
+          default = { };
+        }
+      ) families;
 
   # Read stdlib.policy.<family>.<capability> for one id.
   policyOf =
@@ -64,7 +156,24 @@ let
     (cfg.${family} or { }).${capability} or {
       providedBy = [ ];
       waiver = null;
+      graceUntil = null;
     };
+
+  # Effective mode of a family: explicit mode, then the strict shorthand, then
+  # the global strict switch.
+  modeOf =
+    policy: family:
+    let
+      fam = policy.${family} or { };
+    in
+    if (fam.mode or null) != null then
+      fam.mode
+    else if (fam.strict or null) != null then
+      (if fam.strict then "strict" else "warn")
+    else if policy.strict or true then
+      "strict"
+    else
+      "warn";
 
   # Leaf labels that currently cover an id: applied presets, enabled tools,
   # enabled catalog linters.
@@ -122,12 +231,8 @@ let
       {
         held = false;
         by = "";
-        providers = coveringLeaves (
-          args
-          // {
-            # List every loaded leaf that *can* provide it, for the message.
-          }
-        ) entry.id;
+        # Every loaded leaf that *can* provide it, for the message.
+        providers = coveringLeaves args entry.id;
       };
 
   # Providers to suggest in the failure message: all loaded leaves that list
@@ -154,6 +259,7 @@ let
     {
       open,
       suggest,
+      soft ? false,
     }:
     let
       n = lib.length open;
@@ -167,10 +273,14 @@ let
             if providers == [ ] then "(no framework provider)" else lib.concatStringsSep ", " providers
           }"
       ) open;
+      header =
+        "devenv-stdlib: ${toString n} obligation${if n == 1 then " is" else "s are"} open"
+        + lib.optionalString soft " (stdlib.policy is soft: warning, not error)"
+        + ".";
     in
     lib.concatStringsSep "\n" (
       [
-        "devenv-stdlib: ${toString n} obligation${if n == 1 then " is" else "s are"} open."
+        header
         "Enable a provider for each from a preset of your own, or waive it."
         ""
       ]
@@ -181,6 +291,51 @@ let
         "Does not apply here:     stdlib.policy.<family>.<capability>.waiver = \"<reason>\";"
       ]
     );
+
+  # Resolve one applicable obligation: met, then per-id grace, then the family
+  # mode, then global grace before failing. `now` pins the date for tests.
+  resolve =
+    args: entry:
+    let
+      policy = args.config.stdlib.policy;
+      # `now` is a resolve-only input; statusOf/coveringLeaves see the rest.
+      base = removeAttrs args [ "now" ];
+      status = statusOf base entry;
+      idPolicy = policyOf policy entry.id;
+      perIdGrace = idPolicy.graceUntil or null;
+      globalGrace = policy.graceUntil or null;
+      now = if (args.now or null) != null then args.now else todayOf policy;
+      familyMode = modeOf policy (splitId entry.id).family;
+      outcome =
+        if status.held then
+          "met"
+        else if
+          graceActive {
+            inherit now;
+            graceUntil = perIdGrace;
+          }
+        then
+          "grace"
+        else if familyMode == "off" then
+          "off"
+        else if familyMode == "warn" then
+          "warn"
+        else if
+          graceActive {
+            inherit now;
+            graceUntil = globalGrace;
+          }
+        then
+          "grace"
+        else
+          "fail";
+    in
+    {
+      id = entry.id;
+      inherit (status) held by;
+      mode = familyMode;
+      inherit outcome;
+    };
 
   # Devenv module. presetDecls / toolSpecs are the loaded catalog (+ caller).
   module =
@@ -196,19 +351,16 @@ let
     }:
     let
       args = {
-        inherit
-          config
-          presetDecls
-          toolSpecs
-          linterCatalog
-          ;
+        inherit config;
+        inherit presetDecls toolSpecs linterCatalog;
       };
-      applicable = obligations.applicable config;
-      statuses = map (entry: {
+      resolved = map (entry: {
         inherit entry;
-        status = statusOf args entry;
-      }) applicable;
-      open = map (s: s.entry) (lib.filter (s: !s.status.held) statuses);
+        resolution = resolve args entry;
+      }) (obligations.applicable config);
+      withOutcome = outcome: map (r: r.entry) (lib.filter (r: r.resolution.outcome == outcome) resolved);
+      fails = withOutcome "fail";
+      warns = withOutcome "warn";
       suggest = suggestProviders {
         inherit presetDecls toolSpecs linterCatalog;
       };
@@ -220,16 +372,26 @@ let
         };
         default = { };
         description = ''
-          Obligations this project must meet. Each holds when an applied preset,
-          enabled tool, or enabled catalog linter provides it, when providedBy
-          names coverage outside devenv, or when waived with a reason.
+          Obligations this project must meet. Each holds when a leaf provides it,
+          providedBy names coverage outside devenv, or it is waived with a reason.
+          Open ones fail unless a family mode, grace date or the global strict
+          switch softens them.
         '';
       };
 
-      config.assertions = lib.optional (open != [ ]) {
+      config.assertions = lib.optional (fails != [ ]) {
         assertion = false;
-        message = openMessage { inherit open suggest; };
+        message = openMessage {
+          open = fails;
+          inherit suggest;
+        };
       };
+
+      config.warnings = lib.optional (warns != [ ]) (openMessage {
+        open = warns;
+        inherit suggest;
+        soft = true;
+      });
     };
 in
 {
@@ -240,6 +402,9 @@ in
     statusOf
     suggestProviders
     openMessage
+    resolve
+    todayOf
+    graceActive
     module
     ;
 }
