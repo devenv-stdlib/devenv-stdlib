@@ -28,3 +28,13 @@ docs: document JUnit reports, act, and Nix store caching
 ```
 
 If a file spans topics, stage only the hunks that belong in that commit. Commit only when asked.
+
+## AI-generated commit messages (aicommits)
+
+`aicommits` (or `aic`) may draft a message, but its output is a suggestion, not a commit. Always pass the Conventional Commits format and review the result before committing:
+
+```
+aicommits -t conventional      # or: aic -t conventional
+```
+
+Never commit an aicommits message that fails `commitlint`: keep one topic, a known type, an imperative summary, and the 100-character body wrap. Rewrite or split the commit instead of widening the rule.
