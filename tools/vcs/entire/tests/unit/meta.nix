@@ -12,7 +12,7 @@ let
     lib.sort (a: b: a < b) (builtins.attrNames resolved);
 in
 {
-  testStdlibEntireIsNixTool = {
+  testStdlibEntireIsGithubReleaseTool = {
     expr = {
       inherit (entire)
         category
@@ -20,17 +20,16 @@ in
         defaultEnable
         path
         ;
-      inherit (entire.install) kind attr;
+      inherit (entire.install) kind;
       packageIsFn = builtins.isFunction entire.install.package or null;
       inherit taskLeaves;
     };
     expected = {
       category = "vcs";
-      upgrade = "flake";
+      upgrade = "self";
       defaultEnable = false;
-      kind = "nix";
-      attr = "entire";
-      packageIsFn = false;
+      kind = "binary";
+      packageIsFn = true;
       path = [
         "vcs"
         "entire"

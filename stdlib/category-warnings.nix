@@ -1,7 +1,7 @@
 # Unused-category warnings for language and service category trees.
 #
 # When a category's toolchain is available (languages.<id>.enable /
-# services.<id>.enable or categoryPolicies override) but nothing uses it —
+# services.<id>.enable or categories.policies override) but nothing uses it —
 # no enabled tool under that category prefix and no applied preset under the
 # matching attrpath — emit a user-facing warning string.
 #
@@ -15,23 +15,27 @@
 # (javascript-or-typescript) counts for lang.typescript.linters too — e.g. the
 # docs site enables TypeScript only and is formatted by shared Prettier.
 #
-# Opt out with stdlib.categoryWarnings.enable = false.
-# Optional tool inventory: stdlib.categoryWarnings.toolIndex
-#   ([ { name, category, enable } ]) so enabled tools count as usage.
-{ lib }:
+# Opt out with stdlib.categories.warnings.enable = false;
+# stdlib.categories.warnings.strict = true fails evaluation instead.
+# Tools the loader discovered count as usage while enabled; the optional
+# stdlib.categories.warnings.toolIndex ([ { name, category, enable } ]) adds
+# more. Overlay-only paths are never checked.
+#
+# Unrelated-participation warnings come from stdlib/category-unrelated.nix and
+# share enable; stdlib.categories.warnings.unrelatedParticipation.enable = false
+# turns only them off. They stay warnings under strict.
+#
+# `categoryPolicy` is the loader's policy lib (overlay and discovered ids).
+{
+  lib,
+  categoryPolicy ? import ./category-policy.nix { inherit lib; },
+}:
 let
-  supported = import ./devenv-supported.nix;
-  categoryPolicy = import ./category-policy.nix { inherit lib; };
+  inherit (categoryPolicy) supported;
   report = import ./report.nix { inherit lib; };
 
-  pathHasPrefix =
-    prefix: path:
-    let
-      plen = builtins.length prefix;
-    in
-    builtins.length path >= plen && lib.take plen path == prefix;
-
-  categoryHasPrefix = prefix: category: category == prefix || lib.hasPrefix "${prefix}." category;
+  inherit (import ./private/category-prefix.nix { inherit lib; }) pathHasPrefix categoryHasPrefix;
+  inherit (import ./category-unrelated.nix { inherit lib categoryPolicy; }) unrelatedWarnings;
 
   enabledToolsUnder =
     tools: prefix:
@@ -120,18 +124,46 @@ let
 
   unusedWarnings = args: map mkWarning (unusedPaths args);
 
+  # toolIndex plus the loader's discovered tool specs (enable read from config).
+  usageTools =
+    config: toolSpecs:
+    config.stdlib.categories.warnings.toolIndex
+    ++ map (spec: {
+      inherit (spec) name category;
+      enable = config.tools.${spec.name}.enable or false;
+    }) toolSpecs;
+
   optionsModule =
     { lib, ... }:
     {
-      options.stdlib.categoryWarnings = {
+      options.stdlib.categories.warnings = {
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
           description = ''
             When true, warn about language/service categories that are
-            available (languages.* / services.* / categoryPolicies) but have
+            available (languages.* / services.* / categories.policies) but have
             no enabled tool and no applied preset underneath. Shared any-of
             groups (javascript-or-typescript) count sibling lint/tool usage.
+            Also gates unrelated-participation warnings.
+          '';
+        };
+        strict = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            Fail evaluation for each available but unused category instead of
+            warning. Has no effect while enable is false.
+          '';
+        };
+        unrelatedParticipation.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Warn when an enabled tool or applied preset names a policy in
+            categoryPolicy but its category / attrpath lies outside that
+            policy's paths. Opt out per policy with
+            stdlib.categories.policies.<id>.unrelatedParticipation.warn.
           '';
         };
         toolIndex = lib.mkOption {
@@ -149,39 +181,63 @@ let
           );
           default = [ ];
           description = ''
-            Optional tool inventory used when deciding if a category is in use.
-            Each entry is { name, category, enable }. Empty by default; a
-            caller may fill it from discovered mkTool specs.
+            Extra tool inventory used when deciding if a category is in use.
+            Each entry is { name, category, enable }. Tools the loader
+            discovered already count while enabled.
           '';
         };
       };
     };
 
-  module =
+  # The loader passes its discovered tool specs and preset declarations.
+  moduleFor =
     {
-      config,
-      lib,
-      ...
+      toolSpecs ? [ ],
+      presetDecls ? [ ],
     }:
+    { config, options, ... }:
     let
-      args = {
+      cfg = config.stdlib.categories.warnings;
+      unused = unusedWarnings {
         inherit config;
-        tools = config.stdlib.categoryWarnings.toolIndex;
+        tools = usageTools config toolSpecs;
         presets = config.presets or { };
       };
     in
     {
-      config = lib.mkIf config.stdlib.categoryWarnings.enable {
-        warnings = unusedWarnings args;
-      };
+      config = lib.mkIf cfg.enable (
+        {
+          # Hosts without `assertions` (warnings-only fixtures) cannot be strict.
+          warnings =
+            if cfg.strict && !(options ? assertions) then
+              throw "stdlib.categories.warnings.strict needs a host with an `assertions` option"
+            else
+              lib.optionals (!cfg.strict) unused
+              ++ lib.optionals cfg.unrelatedParticipation.enable (unrelatedWarnings {
+                inherit config toolSpecs presetDecls;
+              });
+        }
+        // lib.optionalAttrs (options ? assertions) {
+          assertions = lib.optionals cfg.strict (
+            map (message: {
+              assertion = false;
+              message = lib.trim message;
+            }) unused
+          );
+        }
+      );
     };
+
+  module = moduleFor { };
 in
 {
   inherit
     checks
     unusedPaths
     unusedWarnings
+    usageTools
     optionsModule
+    moduleFor
     module
     mkWarning
     pathHasPrefix

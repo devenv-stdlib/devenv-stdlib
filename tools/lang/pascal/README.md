@@ -3,5 +3,5 @@
 Scaffold for devenv `languages.pascal`.
 
 - Category: `lang.pascal` / `lang.pascal.linters`
-- Policy: `stdlib.categoryPolicies.pascal` (or `languages.pascal.enable`)
+- Policy: `stdlib.categories.policies.pascal` (or `languages.pascal.enable`)
 - Add tool modules as `*.nix` here or under `linters/` (names must not start with `_`).

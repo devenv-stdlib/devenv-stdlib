@@ -6,6 +6,7 @@
   categoryPolicy = false;
   when = _: true;
   includes = [
+    presets.durability.dura
     presets.quality.linters
     presets.languages.matrix-cells
     presets.ci.dogfood

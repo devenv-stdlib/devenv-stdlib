@@ -1,6 +1,9 @@
 # Languages and services from devenv (cachix/devenv v2.4.0 modules).
 # Used to scaffold category trees, policies, and empty preset/tool homes.
 # Keep in sync when bumping the devenv input in devenv.yaml / devenv.lock.
+# stdlib.devenv.load { devenvModules = …; } unions these with the ids found
+# in that devenv tree (stdlib/category-discovery.nix); without it, this
+# snapshot is the whole list.
 {
   # `src/modules/languages/*.nix` (one module file per language id).
   languages = [

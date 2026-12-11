@@ -39,7 +39,9 @@ in
       "ci"
       "fixtures"
       "vcs"
+      "scanners"
       "cache"
+      "durability"
       "docs"
     ];
   };

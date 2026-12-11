@@ -45,7 +45,12 @@ in
     ./test/devenv.nix
     # Same entry point as consumers, plus this repository's private bundle
     # outside presets/ (#219). Catalog linters, debtmap policy and the
-    # fail-closed policy ship through load (#225).
-    (stdlib.devenv.load { presets = [ ../bundle ]; })
+    # fail-closed policy ship through load (#225). devenvModules adds
+    # language/service ids from the pinned devenv input to the
+    # stdlib/devenv-supported.nix snapshot.
+    (stdlib.devenv.load {
+      presets = [ ../bundle ];
+      devenvModules = inputs.devenv or null;
+    })
   ];
 }
