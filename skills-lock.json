@@ -538,6 +538,14 @@
       "source": "cursor/plugins",
       "sourceType": "github"
     },
+    "mattpocock-retro": {
+      "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+      "computedHash": "f7949719e5a9749e2e11b2c297496a86b2ebe36762e32b538450230c218f6575",
+      "skillName": "retro",
+      "skillPath": "skills/engineering/retro/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "mcp-builder": {
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
       "computedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285",
@@ -914,6 +922,14 @@
       "computedHash": "2b1ea5b8cd7d5c122f1503c71326a231791908d4f0aa107f1cec57bb6255e118",
       "skillPath": "skills/in-progress/software-factory/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "spec-kit-code-review": {
+      "commit": "b10918fb7769002c678cfdd1c0f18de8b5f4b26e",
+      "computedHash": "4f0b9c02a7edf1168943211744be17535d7381410f302b7216b768707ca295b4",
+      "skillName": "code-review",
+      "skillPath": ".github/skills/code-review/SKILL.md",
+      "source": "github/spec-kit",
       "sourceType": "github"
     },
     "speckit-analyze": {
