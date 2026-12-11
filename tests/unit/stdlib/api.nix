@@ -558,9 +558,13 @@ in
     expected = [ ];
   };
 
-  testStdlibVcsRegistersEntire = {
+  testStdlibVcsRegistersVcsTools = {
     expr = (stdlib.categories.resolve "vcs").tools;
-    expected = [ "entire" ];
+    expected = [
+      "entire"
+      "jj"
+      "lane"
+    ];
   };
 
   testStdlibUnknownCategoryThrows = {
