@@ -3,7 +3,13 @@
 # Profilers are not flat: cpu and memory are separate nodes (Omer, 2026-10-03).
 # `lang.*` and `services.*` mirror every devenv language/service id
 # (stdlib/devenv-supported.nix).
-{ lib }:
+#
+# `overlayTree` holds node-shaped children merged under the pin
+# (stdlib/category-overlay.nix validates and builds it for load.categories).
+{
+  lib,
+  overlayTree ? { },
+}:
 let
   supported = import ./devenv-supported.nix;
 
@@ -71,7 +77,21 @@ let
     }) supported.services
   );
 
-  tree = {
+  # New overlay nodes are added; pin nodes keep their fields and gain children.
+  mergeChildren =
+    pinKids: extraKids:
+    pinKids
+    // lib.mapAttrs (
+      name: extra:
+      if pinKids ? ${name} then
+        pinKids.${name} // { children = mergeChildren pinKids.${name}.children extra.children; }
+      else
+        extra
+    ) extraKids;
+
+  tree = mergeChildren pinTree overlayTree;
+
+  pinTree = {
     ai-gateways = n "zero-or-one" "Local model router. Both leaves are shelved." {
       shelved = [
         "9router"
