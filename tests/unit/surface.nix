@@ -202,6 +202,7 @@ in
       "presets.typescript.type.tsc.strict"
       "stdlib.categories.policies"
       "stdlib.categories.policies.<name>.available"
+      "stdlib.categories.policies.<name>.mode"
       "stdlib.categories.warnings.enable"
       "stdlib.categories.warnings.toolIndex"
       "stdlib.categories.warnings.toolIndex.*.category"
