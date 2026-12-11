@@ -9,8 +9,9 @@
 #       policies.rl-training = stdlib.categories.policy.mkOverlayPolicy { … }; }
 # A Form A root named `tree` or `policies` must be written as Form B.
 #
-# Overlay node fields are `cardinality` (default bundle), `description` and
-# `categoryPolicy`; every other attribute is a child node. Pin nodes may only
+# Overlay node fields are `cardinality` (default bundle), `description`,
+# `categoryPolicy` and `tools` (registered tool names, see
+# stdlib/category-registry.nix); every other attribute is a child node. Pin nodes may only
 # be passed through to add children: an overlay path that ends at a pin node,
 # or sets a field on one, and a policy id the pin defines both fail with
 # MSG-LOAD-OVERLAY.
@@ -23,6 +24,7 @@ let
     "cardinality"
     "description"
     "categoryPolicy"
+    "tools"
   ];
 
   # Locked MSG-LOAD-OVERLAY template (stdlib/assert/messages.nix, #203).
@@ -96,6 +98,16 @@ let
       else
         null
     )
+    (
+      if !(node ? tools) then
+        null
+      else if !(builtins.isList node.tools && lib.all builtins.isString node.tools) then
+        loadError "${path}: tools must be a list of tool names"
+      else if node.tools != lib.unique node.tools then
+        loadError "${path}: tools lists a name twice"
+      else
+        null
+    )
   ];
 
   # `pinKids` are the pin children at this level ({ } below the pin).
@@ -126,7 +138,7 @@ let
     {
       cardinality = node.cardinality or "bundle";
       description = node.description or "";
-      tools = [ ];
+      tools = node.tools or [ ];
       children = lib.mapAttrs (_: toNode) (childrenOf node);
     }
     // lib.optionalAttrs (node ? categoryPolicy) { inherit (node) categoryPolicy; };
