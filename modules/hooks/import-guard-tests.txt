@@ -46,3 +46,6 @@ tools/profilers/memory/cargo-valgrind/tests/unit/project.nix
 tools/profilers/memory/valgrind/tests/unit/meta.nix
 tools/scanners/aletheore/tests/unit/meta.nix
 tools/scanners/opengrep/tests/unit/meta.nix
+tools/vcs/inspect/tests/unit/meta.nix
+tools/vcs/sem/tests/unit/meta.nix
+tools/vcs/weave/tests/unit/meta.nix
