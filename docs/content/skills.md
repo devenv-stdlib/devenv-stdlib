@@ -26,10 +26,14 @@ skills remove <name>
 skills list
 ```
 
-`skills` is a project-scope mise tool from `modules/non-nix/catalog.toml`. After adding one, list its source in `.agents/skills/README.md`; `tests/skills.bats` checks the directory, `skills-lock.json`, and attributions agree. In this publisher checkout, `update` runs `includes/update/skills.sh` (`skills update -y -p` after project `mise install`). Consumers receive skill changes by bumping `devenv-stdlib`. Git hooks skip `.agents/skills/`, `.cursor/skills/`, and `.opencode/` (vendored agent text).
+`skills` is a project-scope mise tool from `modules/non-nix/catalog.toml`. After adding one, list its source in `.agents/skills/README.md`; `tests/skills.bats` checks the directory, `skills-lock.json`, and attributions agree. Skills that are not vendored upstream copies (such as the repository-local `lane` and `dura` skills) are attributed in the README but deliberately absent from `skills-lock.json`, since the lock tracks the skills CLI's upstream sources. In this publisher checkout, `update` runs `includes/update/skills.sh` (`skills update -y -p` after project `mise install`). Consumers receive skill changes by bumping `devenv-stdlib`. Git hooks skip `.agents/skills/`, `.cursor/skills/`, and `.opencode/` (vendored agent text).
 
 ## Not vendored
 
 Excluded on purpose: duplicate TDD/debugging skills, Claude-Code-only bootstrap and subagent skills, hook-driven plugins (`ralph-loop`, `advisor`, `continual-learning`), Anthropic document/Claude-API skills, vendor-product skills, smart-contract and fuzzing suites, and rule bundles such as awesome-cursorrules (always-apply, stale). The rest of pm-skills (go-to-market, marketing, market research, analytics, toolkit, AI shipping) is tracked in [#194](https://github.com/devenv-stdlib/devenv-stdlib/issues/194).
+
+## Repository-local skills
+
+`lane` and `dura` are written for this repository rather than vendored from a skills registry: `lane` from `lane install skill` (lane owns the file), and `dura` maintained here (it teaches recovery from dura snapshots). Both live under `.agents/skills/<name>/SKILL.md` and are attributed in the README table without `skills-lock.json` entries.
 
 - Docs: [Cursor skills](https://cursor.com/docs/skills), [agentskills.io](https://agentskills.io), [skills.sh](https://skills.sh/)
