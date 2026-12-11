@@ -1,26 +1,36 @@
 # Layered Docker image of this devenv's shell profile.
 #
 # buildLayeredImage (not buildImage) is the Nix-cache / Docker-cache bridge:
-# the closure is split into layers ordered by store-path popularity, so an
-# unchanged store path keeps its layer digest. Nix substitutes it, Docker
-# reuses the layer - only changed layers are pulled or pushed.
+# the closure is split into layers by nixpkgs' auto-layer heuristic (largest
+# store paths get their own layers, shared dependencies common ones), so an
+# unchanged part of the closure usually keeps its layer digest. Nix
+# substitutes the unchanged store paths, Docker reuses those layers, and only
+# the layers that changed are transferred.
 #
 # Called by modules/container/container.sh through nix-build with:
 #   pkgsPath   nixpkgs to import (baked as pkgs.path by the module)
-#   profile    the dev-shell profile (DEVENV_PROFILE)
+#   profile    the dev-shell profile (DEVENV_PROFILE), a store path string
 #   revision   current commit; the image label claims it (push checks clean)
 #   imageName  repository name (modules/container/default.nix)
-#   tag        image tag (default: the revision)
+#   tag        optional image tag (default: the revision)
 {
   pkgsPath,
   profile,
   revision,
   imageName,
-  tag ? revision,
+  tag ? null,
 }:
 let
   pkgs = import pkgsPath { };
   inherit (pkgs) dockerTools;
+  # storePath keeps the profile path as-is: interpolating a path into a
+  # string ("PATH=${profile}/bin") would copy the whole profile to a second
+  # store path, and the image would carry both copies.
+  profilePath = builtins.storePath profile;
+  image = import ./image-config.nix {
+    inherit revision tag;
+    profile = profilePath;
+  };
   # Non-root user matching the published devcontainer (uid/gid 1000), so
   # `docker run --user` and volume permissions behave predictably.
   fakeNss = dockerTools.fakeNss.override {
@@ -30,28 +40,13 @@ let
 in
 dockerTools.buildLayeredImage {
   name = imageName;
-  inherit tag;
+  inherit (image) tag config;
 
   contents = [
-    profile
+    profilePath
     dockerTools.binSh
     dockerTools.usrBinEnv
     dockerTools.caCertificates
     fakeNss
   ];
-
-  config = {
-    Cmd = [
-      "/bin/bash"
-      "-l"
-    ];
-    WorkingDir = "/workspace";
-    Env = [
-      "PATH=${profile}/bin:/usr/local/bin:/usr/bin:/bin"
-      "LANG=C.UTF-8"
-    ];
-    Labels = {
-      "org.opencontainers.image.revision" = revision;
-    };
-  };
 }

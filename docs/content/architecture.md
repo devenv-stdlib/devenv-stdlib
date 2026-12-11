@@ -48,7 +48,7 @@ Language tool presets (`presets/<lang>/<category>/*.nix`, loaded by `stdlib.deve
 
 `modules/container` (dogfood-only, imported by `modules/devenv.nix`) packages this dev environment as a Docker image:
 
-- `devenv tasks run container:build` builds the image and loads it with `docker load`. The image is `pkgs.dockerTools.buildLayeredImage` over `DEVENV_PROFILE`, so layers are ordered by store-path popularity: an unchanged store path keeps its layer digest, Nix substitutes it, and Docker reuses that layer. The Nix cache and Docker's layer cache therefore agree, and an image rebuild only pulls or pushes the layers that changed.
+- `devenv tasks run container:build` builds the image and loads it into Docker when Docker is available. The image is `pkgs.dockerTools.buildLayeredImage` over `DEVENV_PROFILE`: nixpkgs' auto-layer heuristic splits the closure into layers (largest store paths in their own layers, shared dependencies in common ones), so an unchanged part of the closure usually keeps its layer digest. Nix substitutes the unchanged store paths, Docker reuses those layers, and a rebuild only transfers the layers that changed.
 - The image label `org.opencontainers.image.revision` is the current commit (`git rev-parse HEAD`), and the tag defaults to it.
 - Set `container.registry` (for example `ghcr.io/devenv-stdlib`) and run `devenv tasks run container:push` to copy the image to `<registry>/<container.imageName>:<commit>` with `skopeo` (no Docker daemon needed). Because the label claims a commit, push refuses to run when `git status --porcelain` is non-empty; a dirty build still succeeds but warns.
 

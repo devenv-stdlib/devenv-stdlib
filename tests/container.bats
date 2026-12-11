@@ -15,7 +15,6 @@ setup() {
   export CONTAINER_IMAGE_NAME="devenv4monorepo"
   export CONTAINER_REGISTRY=""
   export DEVENV_PROFILE="$FIXTURE/profile"
-  unset CONTAINER_IMAGE_TAG
 }
 
 teardown() {
@@ -70,9 +69,10 @@ source_container() {
   GIT_STATUS=" M modules/container/default.nix
 " run container_is_dirty
   [ "$status" -eq 0 ]
+  grep -q "git:-C $FIXTURE status --porcelain --untracked-files=normal" "$STUB_LOG"
 }
 
-@test "container_build_image nix-builds image.nix with the revision and tag" {
+@test "container_build_image nix-builds image.nix with the revision" {
   export STUB_LOG="$FIXTURE/log"
   stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
   PATH="$BIN:$PATH"
@@ -82,10 +82,9 @@ source_container() {
   [ "$output" = "$FIXTURE/image.tar.gz" ]
   grep -q "nix-build:--no-out-link" "$STUB_LOG"
   grep -q -- "--argstr pkgsPath $FIXTURE/nixpkgs" "$STUB_LOG"
-  grep -q -- "--arg profile $FIXTURE/profile" "$STUB_LOG"
+  grep -q -- "--argstr profile $FIXTURE/profile" "$STUB_LOG"
   grep -q -- "--argstr revision abc123" "$STUB_LOG"
   grep -q -- "--argstr imageName devenv4monorepo" "$STUB_LOG"
-  grep -q -- "--argstr tag abc123" "$STUB_LOG"
   grep -q "$FIXTURE/modules/container/image.nix" "$STUB_LOG"
 }
 
@@ -98,18 +97,7 @@ source_container() {
   source_container
   run container_build_image abc123
   [ "$status" -eq 0 ]
-  grep -q -- "--arg profile $FIXTURE/real-profile" "$STUB_LOG"
-}
-
-@test "container_build_image honors CONTAINER_IMAGE_TAG" {
-  export STUB_LOG="$FIXTURE/log"
-  export CONTAINER_IMAGE_TAG=latest
-  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
-  PATH="$BIN:$PATH"
-  source_container
-  run container_build_image abc123
-  [ "$status" -eq 0 ]
-  grep -q -- "--argstr tag latest" "$STUB_LOG"
+  grep -q -- "--argstr profile $FIXTURE/real-profile" "$STUB_LOG"
 }
 
 @test "container_build warns on a dirty tree, builds, and loads into docker" {
@@ -131,10 +119,15 @@ source_container() {
   export STUB_LOG="$FIXTURE/log"
   write_git_stub
   stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
-  PATH="$BIN:$PATH"
+  stub readlink 0 "printf '%s\n' '$FIXTURE/profile'"
+  # No docker and no host commands: the absence must not depend on the machine.
+  # The stubs need bash themselves, so put only bash in the restricted PATH.
+  ln -s "$(command -v bash)" "$BIN/bash"
+  PATH="$BIN"
   source_container
   run container_build
   [ "$status" -eq 0 ]
+  [[ $output == *"image at $FIXTURE/image.tar.gz"* ]]
   [[ $output == *"docker not found"* ]]
 }
 
@@ -173,13 +166,35 @@ source_container() {
   source_container
   run container_push
   [ "$status" -eq 0 ]
-  grep -qx "skopeo:copy docker-archive:$FIXTURE/image.tar.gz docker://ghcr.io/devenv-stdlib/devenv4monorepo:0123456789abcdef0123456789abcdef01234567" "$STUB_LOG"
+  grep -qx "skopeo:--insecure-policy copy docker-archive:$FIXTURE/image.tar.gz docker://ghcr.io/devenv-stdlib/devenv4monorepo:0123456789abcdef0123456789abcdef01234567" "$STUB_LOG"
+}
+
+@test "image-config labels the revision, defaults the tag and sets the environment" {
+  command -v nix-instantiate >/dev/null || skip "nix-instantiate not installed"
+  run nix-instantiate --eval --strict --json \
+    "$REPO_DIR/modules/container/image-config.nix" \
+    --argstr revision abc123 \
+    --argstr profile /nix/store/p-profile
+  [ "$status" -eq 0 ]
+  [ "$output" = '{"config":{"Cmd":["/bin/bash","-l"],"Env":["PATH=/nix/store/p-profile/bin:/usr/local/bin:/usr/bin:/bin","LANG=C.UTF-8"],"Labels":{"org.opencontainers.image.revision":"abc123"},"WorkingDir":"/workspace"},"tag":"abc123"}' ]
+}
+
+@test "image-config honors an explicit tag" {
+  command -v nix-instantiate >/dev/null || skip "nix-instantiate not installed"
+  run nix-instantiate --eval --strict --json \
+    "$REPO_DIR/modules/container/image-config.nix" \
+    --argstr revision abc123 \
+    --argstr profile /nix/store/p-profile \
+    --argstr tag latest
+  [ "$status" -eq 0 ]
+  [[ $output == *'"tag":"latest"'* ]]
 }
 
 @test "the command dispatches build and rejects unknown verbs" {
   export STUB_LOG="$FIXTURE/log"
   write_git_stub
   stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  stub docker 0
   PATH="$BIN:$PATH"
   run bash "$CONTAINER_SH" build
   [ "$status" -eq 0 ]
