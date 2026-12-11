@@ -196,14 +196,14 @@ in
         e = eval { stdlib.policy.strict = false; };
       in
       {
-        assertions = e.config.assertions;
+        failedAssertions = lib.filter (a: !a.assertion) e.config.assertions;
         warns = warns e "docs.link-check";
         allSoft = lib.all (w: lib.hasInfix "(stdlib.policy is soft: warning, not error)" w) (
           obligationWarnings e
         );
       };
     expected = {
-      assertions = [ ];
+      failedAssertions = [ ];
       warns = true;
       allSoft = true;
     };
@@ -262,11 +262,11 @@ in
         };
       in
       {
-        assertions = e.config.assertions;
+        failedAssertions = lib.filter (a: !a.assertion) e.config.assertions;
         warnings = obligationWarnings e;
       };
     expected = {
-      assertions = [ ];
+      failedAssertions = [ ];
       warnings = [ ];
     };
   };
