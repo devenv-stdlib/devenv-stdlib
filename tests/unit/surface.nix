@@ -43,6 +43,13 @@ let
       mr-boxington.enable = true;
     };
     presets.vcs.entire.enable = true;
+    presets.vcs = {
+      inspect.enable = true;
+      sem.enable = true;
+      weave.enable = true;
+    };
+    presets.durability.dura.enable = true;
+    presets.scanners.opengrep.enable = true;
   };
 
   # Public option paths: no host options, no internal options, and none of
@@ -68,6 +75,7 @@ in
   testSurfaceOptionPaths = {
     expr = optionPaths;
     expected = [
+      "\"assert\".exec.enable"
       "debtmap.constructors.maxCognitive"
       "debtmap.constructors.maxCyclomatic"
       "debtmap.constructors.maxLength"
@@ -190,6 +198,8 @@ in
       "presets.ci.github_actions.pr-metrics.strict"
       "presets.ci.github_actions.pr-metrics.testFactor"
       "presets.ci.github_actions.pr-metrics.testMatchingPatterns"
+      "presets.durability.dura.enable"
+      "presets.durability.dura.strict"
       "presets.fixtures.postgres.enable"
       "presets.fixtures.postgres.strict"
       "presets.fixtures.processes.enable"
@@ -236,6 +246,8 @@ in
       "presets.rust.lint.rustfmt.strict"
       "presets.rust.supported.enable"
       "presets.rust.supported.strict"
+      "presets.scanners.opengrep.enable"
+      "presets.scanners.opengrep.strict"
       "presets.strict"
       "presets.typescript.bundler.enable"
       "presets.typescript.bundler.strict"
@@ -247,13 +259,28 @@ in
       "presets.typescript.type.tsc.strict"
       "presets.vcs.entire.enable"
       "presets.vcs.entire.strict"
-      "stdlib.categoryPolicies"
-      "stdlib.categoryPolicies.<name>.available"
-      "stdlib.categoryWarnings.enable"
-      "stdlib.categoryWarnings.toolIndex"
-      "stdlib.categoryWarnings.toolIndex.*.category"
-      "stdlib.categoryWarnings.toolIndex.*.enable"
-      "stdlib.categoryWarnings.toolIndex.*.name"
+      "presets.vcs.inspect.enable"
+      "presets.vcs.inspect.strict"
+      "presets.vcs.sem.enable"
+      "presets.vcs.sem.strict"
+      "presets.vcs.weave.enable"
+      "presets.vcs.weave.strict"
+      "stdlib.categories.categoryRegistry.autofill"
+      "stdlib.categories.categoryRegistry.nodes"
+      "stdlib.categories.categoryRegistry.requireCensus"
+      "stdlib.categories.mustPick.fixtures"
+      "stdlib.categories.mustPick.languages"
+      "stdlib.categories.policies"
+      "stdlib.categories.policies.<name>.available"
+      "stdlib.categories.policies.<name>.mode"
+      "stdlib.categories.policies.<name>.unrelatedParticipation.warn"
+      "stdlib.categories.warnings.enable"
+      "stdlib.categories.warnings.strict"
+      "stdlib.categories.warnings.toolIndex"
+      "stdlib.categories.warnings.toolIndex.*.category"
+      "stdlib.categories.warnings.toolIndex.*.enable"
+      "stdlib.categories.warnings.toolIndex.*.name"
+      "stdlib.categories.warnings.unrelatedParticipation.enable"
       "stdlib.generated"
       "stdlib.generated.*.mode"
       "stdlib.generated.*.path"
@@ -504,11 +531,14 @@ in
       "tools.check-python.enable"
       "tools.clippy.enable"
       "tools.debug-statements.enable"
+      "tools.dura.enable"
       "tools.entire.enable"
       "tools.forge.enable"
       "tools.gofmt.enable"
       "tools.golangci-lint.enable"
+      "tools.inspect.enable"
       "tools.mr-boxington.enable"
+      "tools.opengrep.enable"
       "tools.osv-scanner.enable"
       "tools.pprof.enable"
       "tools.prettier.enable"
@@ -517,11 +547,13 @@ in
       "tools.ruff.enable"
       "tools.rustfmt.enable"
       "tools.samply.enable"
+      "tools.sem.enable"
       "tools.sort-requirements-txt.enable"
       "tools.tsc.enable"
       "tools.ty.enable"
       "tools.valgrind.enable"
-    ];
+      "tools.weave.enable"
+];
   };
 
   testSurfaceTaskNames = {
@@ -548,6 +580,7 @@ in
       "ci:update-aletheore"
       "ci:update-anti-slop"
       "ci:update-pr-metrics"
+      "dura:status"
       "mr-boxington:doctor"
       "mr-boxington:gc"
       "mr-boxington:setup"

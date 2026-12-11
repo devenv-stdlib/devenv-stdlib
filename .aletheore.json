@@ -7,6 +7,30 @@
       "path": ".agents/skills/mcp-builder/reference/evaluation.md",
       "pattern": "generic_credential_assignment",
       "match_preview": "sha256:766deb6ead1d"
+    },
+    {
+      "path": ".agents/skills/claude-api/shared/managed-agents-environments.md",
+      "pattern": "generic_credential_assignment",
+      "match_preview": "sha256:e6f3db33e3db",
+      "note": "vendored upstream skill doc placeholder, not a real credential"
+    },
+    {
+      "path": ".agents/skills/claude-api/ruby/managed-agents/README.md",
+      "pattern": "generic_credential_assignment",
+      "match_preview": "sha256:700d0679e8d3",
+      "note": "vendored upstream skill doc placeholder, not a real credential"
+    },
+    {
+      "path": ".agents/skills/claude-api/ruby/managed-agents/README.md",
+      "pattern": "generic_credential_assignment",
+      "match_preview": "sha256:840ce38e286a",
+      "note": "vendored upstream skill doc placeholder, not a real credential"
+    },
+    {
+      "path": ".agents/skills/claude-api/typescript/managed-agents/README.md",
+      "pattern": "generic_credential_assignment",
+      "match_preview": "sha256:a2504e49402c",
+      "note": "vendored upstream skill doc placeholder, not a real credential"
     }
   ]
 }

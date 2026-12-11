@@ -3,5 +3,5 @@
 Scaffold for devenv `languages.ruby`.
 
 - Category: `lang.ruby` / `lang.ruby.linters`
-- Policy: `stdlib.categoryPolicies.ruby` (or `languages.ruby.enable`)
+- Policy: `stdlib.categories.policies.ruby` (or `languages.ruby.enable`)
 - Add tool modules as `*.nix` here or under `linters/` (names must not start with `_`).
