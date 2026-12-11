@@ -91,6 +91,20 @@
     ];
   };
 
+  testRustCompilers = {
+    expr = {
+      known = versions.rustCompilers;
+      default = versions.emptyRust.compilers;
+    };
+    expected = {
+      known = [
+        "cargo"
+        "forge"
+      ];
+      default = [ "cargo" ];
+    };
+  };
+
   testGoRows = {
     expr = versions.goRows (
       versions.emptyGo

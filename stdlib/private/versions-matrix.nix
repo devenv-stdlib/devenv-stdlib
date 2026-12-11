@@ -35,6 +35,13 @@ let
     "nightly"
   ];
 
+  # Rust build frontends. cargo (rustc) is the default; forge is Foundry's
+  # frontend and can be selected beside it.
+  rustCompilers = [
+    "cargo"
+    "forge"
+  ];
+
   rustEditions = [
     "2015"
     "2018"
@@ -86,6 +93,7 @@ let
 
   emptyRust = emptyPolicy // {
     channels = [ "stable" ];
+    compilers = [ "cargo" ];
     edition = null;
   };
 
@@ -138,6 +146,9 @@ let
       (lib.optional (
         rustOn && !(lib.elem "stable" rust.channels)
       ) "supported.rust.channels must include stable")
+      (lib.optional (
+        rustOn && (rust.compilers or emptyRust.compilers) == [ ]
+      ) "supported.rust.compilers must include cargo and/or forge")
       (lib.optionals rustOn (boundProblems "rust" "supported.rust" rust))
 
       (lib.optional (goOn && go.min == null) "languages.go.enable requires supported.go.min")
@@ -398,6 +409,7 @@ in
     jsRuntimes
     pythonImpls
     rustChannels
+    rustCompilers
     rustEditions
     rustEditionSince
     rustfmtEditionArgs

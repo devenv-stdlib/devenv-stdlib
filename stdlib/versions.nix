@@ -38,6 +38,7 @@ in
     jsRuntimes
     pythonImpls
     rustChannels
+    rustCompilers
     rustEditions
     rustEditionSince
     rustfmtEditionArgs

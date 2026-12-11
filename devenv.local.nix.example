@@ -18,6 +18,7 @@
   # supported.rust.max = "1.98.0";
   # supported.rust.unsupported = [ "1.86.0" ];
   # supported.rust.channels = [ "stable" "beta" ];
+  # supported.rust.compilers = [ "cargo" "forge" ]; # forge from Foundry beside cargo
   # supported.rust.edition = "2024"; # rustfmt + rust-analyzer; 2024 needs rustc 1.85+
 
   # mr-boxington (mbx) Cargo build cache for this repository.

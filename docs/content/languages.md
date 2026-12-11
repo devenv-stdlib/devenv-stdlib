@@ -21,11 +21,22 @@ Optional `supported.rust.edition` (`2015`, `2018`, `2021`, `2024`) is the worksp
 
 Rust always includes `stable` and may add `beta` / `nightly`.
 
+## Rust compilers
+
+`supported.rust.compilers` selects the Rust build frontends: `cargo` (the default; the rustc driver `languages.rust` installs) and `forge` (Foundry's forge for Solidity/EVM builds). The list is additive, so both can be on at once:
+
+```nix
+supported.rust.compilers = [ "cargo" "forge" ];
+presets.rust.forge.enable = true;
+```
+
+`forge` installs nixpkgs `foundry` (it also ships `cast`, `anvil`, and `chisel`); the `presets.rust.forge` preset wires it when `languages.rust` is available and the list contains `forge`. Selecting `forge` alone is allowed (`[ "forge" ]`); the list must not be empty. The default stays `[ "cargo" ]`, so nothing changes until you opt in.
+
 ## Other languages
 
 - JavaScript or TypeScript must pick at least one of `nodejs`, `bun`, or `deno`.
 - Python is 3+ only, with `cpython` and/or `pypy`.
-- A repeated entry in `supported.javascript.runtimes`, `supported.python.implementations`, or `supported.rust.channels` is included once, in first-seen order. Nix list options concatenate, so setting the same list in `devenv.nix` and `devenv.local.nix` does not double those matrix jobs. A new selectable list (for example C/C++ compilers) uses `uniqueListOf` from `presets/_shared/unique-list.nix` at the option declaration.
+- A repeated entry in `supported.javascript.runtimes`, `supported.python.implementations`, `supported.rust.channels`, or `supported.rust.compilers` is included once, in first-seen order. Nix list options concatenate, so setting the same list in `devenv.nix` and `devenv.local.nix` does not double those matrix jobs. A new selectable list (for example C/C++ compilers) uses `uniqueListOf` from `presets/_shared/unique-list.nix` at the option declaration.
 - Pinning `languages.python.version` (including the generated per-version `test.yml` matrix) needs the `nixpkgs-python` input in `devenv.yaml` (this package already includes it).
 - `python.extensionToolchain` puts `cc`, `c++`, `make`, `pkg-config`, `rustc`, and `cargo` on PATH for pip/uv source builds. It does not enable `languages.c` or `languages.rust`.
 - Rust channels other than `nixpkgs` (stable/beta/nightly in the matrix) need a `rust-overlay` input; add it when you enable Rust version matrices.
