@@ -149,7 +149,7 @@ The enterShell snippet SHALL print the summary inside single quotes and escape e
 
 ### Requirement: Unused-category warnings
 
-A category warning SHALL be emitted only for an available language/service category that has no enabled tool under its category prefix and no applied preset under the matching attrpath prefix. Any-of language siblings SHALL count as usage. `stdlib.categoryWarnings.enable = false` SHALL clear the module warnings (REP-12).
+A category warning SHALL be emitted only for an available language/service category that has no enabled tool under its category prefix and no applied preset under the matching attrpath prefix. Any-of language siblings SHALL count as usage. `stdlib.categories.warnings.enable = false` SHALL clear the module warnings (REP-12).
 
 #### Scenario: Available and unused
 
@@ -186,17 +186,17 @@ Prefix matching SHALL be segment-wise: `lang.python` matches `lang.python` and `
 
 ### Requirement: Obligation open message
 
-`openMessage` SHALL render the header `devenv-stdlib: <n> obligation(s) is/are open.` (singular at 1), the soft suffix `(stdlib.policy is soft: warning, not error)` exactly once when soft, one row per open id (`  <id padded>  <providers>` or `(no framework provider)`), and the action hints (REP-15).
+`openMessage` SHALL render the header `devenv-stdlib: <n> obligation(s) is/are open.` (singular at 1), one row per open id (two spaces, the id right-aligned in a 32-column field, then the providers - one separating space when the id is 32+ chars - or `(no framework provider)`), and the action hints (REP-15). The soft variant is locked by #203 (MSG-OBLIG-OPEN) but this lineage has no soft-knob implementation, so it is not specified here.
 
 #### Scenario: One open id
 
 - **WHEN** one id is open
 - **THEN** the header says `1 obligation is open` (REP-15)
 
-#### Scenario: Soft wrap once
+#### Scenario: Provider list
 
-- **WHEN** the message is soft
-- **THEN** the soft suffix appears exactly once (REP-15)
+- **GIVEN** `suggest` returns the loaded leaves
+- **THEN** each row lists them after the aligned id field (REP-15)
 
 #### Scenario: No provider
 
@@ -209,7 +209,7 @@ Prefix matching SHALL be segment-wise: `lang.python` matches `lang.python` and `
 
 #### Scenario: Long consumer id
 
-- **GIVEN** a 42-char consumer extra id
+- **GIVEN** a consumer extra id longer than 32 characters
 - **WHEN** the message is rendered
 - **THEN** evaluation succeeds and the id is followed by a space (REP-16)
 

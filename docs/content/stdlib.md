@@ -118,7 +118,7 @@ An obligation holds when one of these is true:
 
 Copy `examples/starter-presets/starter/` to your `presets/starter/` for a composition that meets every id when the matching languages are on. See [Consume the package](#apply).
 
-The open-obligation message (`stdlib.policy.openMessage`) names each unmet id, the loaded leaves that can provide it (or `(no framework provider)`), and the `providedBy` / `waiver` hint lines. Ids are aligned in a 32-column field; a consumer extra id longer than that renders with one separating space instead of failing the message.
+The open-obligation message names each unmet id, the loaded leaves that can provide it (or `(no framework provider)`), and the `providedBy` / `waiver` hint lines. Ids are aligned in a 32-column field; a consumer extra id longer than that renders with one separating space instead of failing the message.
 
 ## Categories
 

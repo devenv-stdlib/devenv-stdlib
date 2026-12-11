@@ -16,7 +16,7 @@ let
     writeShellScriptBin = name: _: "/${name}";
   };
 
-  policy = stdlib.policy;
+  policy = import ../../../stdlib/policy.nix { inherit lib; };
 
   eval =
     extra:

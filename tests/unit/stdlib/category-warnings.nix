@@ -388,7 +388,7 @@ in
       inherit
         ((lib.evalModules {
           modules = [ categoryWarnings.optionsModule ];
-        }).config.stdlib.categoryWarnings
+        }).config.stdlib.categories.warnings
         )
         enable
         toolIndex

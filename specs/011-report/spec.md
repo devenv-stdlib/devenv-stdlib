@@ -46,12 +46,12 @@ As an overlay author, a long obligation id still gives me a readable failure mes
 
 **Why this priority**: the message is the product when evaluation fails.
 
-**Independent Test**: render `openMessage` with a 42-char id and a 32-char id; evaluate `mkWarning`.
+**Independent Test**: render `openMessage` with a consumer id longer than 32 characters and a 32-char id; evaluate `mkWarning`.
 
 **Acceptance Scenarios**:
 
-1. **Given** a 42-char consumer id, **Then** `openMessage` does not throw and keeps a space before the providers (REP-16).
-2. **Given** one open id, **Then** the header is singular and the soft suffix appears once when soft (REP-15).
+1. **Given** a consumer id longer than 32 characters, **Then** `openMessage` does not throw and keeps a space before the providers (REP-16).
+2. **Given** one open id, **Then** the header is singular and the row aligns the id in its 32-column field (REP-15).
 3. **Given** `mkWarning "lang.zig"`, **Then** it is exactly one line with no trailing newline (REP-13).
 
 ### User Story 4 - Category warnings only for available, unused categories (Priority: P2)
@@ -67,7 +67,7 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 1. **Given** `languages.zig.enable = true` and nothing under it, **Then** `lang.zig` and `lang.zig.linters` warn (REP-12).
 2. **Given** an applied `python.lint.ruff`, **Then** neither python path warns (REP-12).
 3. **Given** `languages.typescript.enable = true` and applied `javascript.lint.prettier`, **Then** `lang.typescript.linters` is clear (REP-12).
-4. **Given** `stdlib.categoryWarnings.enable = false`, **Then** the module warnings are empty (REP-12).
+4. **Given** `stdlib.categories.warnings.enable = false`, **Then** the module warnings are empty (REP-12).
 
 ### Edge Cases
 
@@ -77,7 +77,7 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 - A generated entry with defaults (`script = null`, `source = ""`, `mode = "copy"`).
 - A summary containing a single quote (escaped in the enterShell printf).
 - An obligation id longer than the 32-column padding.
-- `stdlib.report` helpers stay experimental; `stdlib.policy.*` and `stdlib.log.*` stay stable.
+- `stdlib.report` helpers stay experimental; the `stdlib.policy.*` options and `stdlib.log.*` stay; the policy helper module is private.
 
 ## Requirements *(mandatory)*
 
@@ -97,7 +97,7 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 - **FR-012**: category warnings SHALL fire only for available, unused categories, counting sibling usage, and SHALL honor the opt-out (REP-12).
 - **FR-013**: the warning SHALL be one exact line with no trailing newline (REP-13).
 - **FR-014**: prefix matching SHALL be segment-wise (REP-14).
-- **FR-015**: `openMessage` SHALL keep the locked MSG-OBLIG-OPEN body: singular/plural header, one soft suffix, aligned rows, provider fallback, hints (REP-15).
+- **FR-015**: `openMessage` SHALL keep the locked MSG-OBLIG-OPEN body: singular/plural header, aligned rows, provider fallback, hints (REP-15). The soft variant is #203-locked but not implemented in this lineage.
 - **FR-016**: `openMessage` SHALL be total over id lengths and keep a separator at 32 chars (REP-16).
 - **FR-017**: `stdlib.log` SHALL stay the only logging API with the offline fallback surface (REP-17).
 
@@ -106,6 +106,6 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 ### Measurable Outcomes
 
 - REP-01-REP-17 are each covered by a named nix-unit test; the mapping is in `docs/prd-224-report-and-status.md`.
-- The main suite is green (397 tests on a tree that has the uncommitted `vcs/weave` files the surface golden expects).
+- The main suite passes: ALL 544 PASS on the rebuilt lane (`origin/main` @ `59740bc` plus this slice).
 - No exported API path is added or removed (`tests/unit/stdlib/api.nix` unchanged), and no option path changes (`tests/unit/surface.nix` unchanged).
 - The report path writes nothing at evaluation or shell entry (REP-09 pins the dry-run text).
