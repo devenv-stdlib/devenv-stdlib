@@ -369,7 +369,7 @@ in
         };
         noHash = goodLock // {
           skills = goodLock.skills // {
-            beta = builtins.removeAttrs goodLock.skills.beta [ "hash" ];
+            beta = removeAttrs goodLock.skills.beta [ "hash" ];
           };
         };
         unusedSource = goodLock // {
