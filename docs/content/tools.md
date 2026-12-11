@@ -222,7 +222,7 @@ Subjects must be [Conventional Commits](https://www.conventionalcommits.org/) (`
 
 ### Formatters, linters, and secrets
 
-Catalog via `linters.*` → treefmt (every entry defaults off; enable what you need): [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
+Catalog via `linters.*` → treefmt (every entry defaults off; enable what you need): [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Prose linters [vale](https://vale.sh/) and [harper](https://writewithharper.com/) are also prek hooks, off until `linters.vale.enable` / `linters.harper.enable` (the `docs.lint` preset turns them on for docs projects); harper runs `harper-cli lint`. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
 
 Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), and a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`). See [Hooks](hooks.md).
 
@@ -230,6 +230,8 @@ Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell s
 - ShellCheck: [shellcheck.net](https://www.shellcheck.net/)
 - Gitleaks: [gitleaks.io](https://gitleaks.io/)
 - lychee: [lychee.cli.rs](https://lychee.cli.rs/)
+- vale: [vale.sh](https://vale.sh/)
+- harper: [writewithharper.com](https://writewithharper.com/) · [Automattic/harper](https://github.com/Automattic/harper)
 - shfmt: [mvdan/sh](https://github.com/mvdan/sh) · Donate: [mvdan](https://github.com/sponsors/mvdan)
 - Biome: [biomejs.dev](https://biomejs.dev/) · Donate: [Open Collective](https://opencollective.com/biome) · [GitHub Sponsors](https://github.com/sponsors/biomejs)
 - tsc: [TypeScript compiler options](https://www.typescriptlang.org/docs/handbook/compiler-options.html)

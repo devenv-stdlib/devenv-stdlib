@@ -122,6 +122,7 @@ in
       "linters.deadnix.settings"
       "linters.end-of-file-fixer.enable"
       "linters.gitleaks.enable"
+      "linters.harper.enable"
       "linters.lychee.enable"
       "linters.nixf-diagnose.enable"
       "linters.nixf-diagnose.settings"
@@ -140,6 +141,7 @@ in
       "linters.trim-trailing-whitespace.enable"
       "linters.typos.enable"
       "linters.typos.settings"
+      "linters.vale.enable"
       "linters.yamlfmt.enable"
       "linters.yamlfmt.settings"
       "presets.cache.build-cleaner.enable"
@@ -190,6 +192,8 @@ in
       "presets.ci.github_actions.pr-metrics.strict"
       "presets.ci.github_actions.pr-metrics.testFactor"
       "presets.ci.github_actions.pr-metrics.testMatchingPatterns"
+      "presets.docs.lint.enable"
+      "presets.docs.lint.strict"
       "presets.fixtures.postgres.enable"
       "presets.fixtures.postgres.strict"
       "presets.fixtures.processes.enable"
@@ -247,6 +251,8 @@ in
       "presets.typescript.type.tsc.strict"
       "presets.vcs.entire.enable"
       "presets.vcs.entire.strict"
+      "presets.vcs.weave.enable"
+      "presets.vcs.weave.strict"
       "stdlib.categoryPolicies"
       "stdlib.categoryPolicies.<name>.available"
       "stdlib.categoryWarnings.enable"
@@ -521,6 +527,7 @@ in
       "tools.tsc.enable"
       "tools.ty.enable"
       "tools.valgrind.enable"
+      "tools.weave.enable"
     ];
   };
 

@@ -40,6 +40,7 @@ in
       "fixtures"
       "vcs"
       "cache"
+      "docs"
     ];
   };
 }

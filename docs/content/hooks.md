@@ -7,9 +7,11 @@ Linting is first-class under `linters.*` (parallel to `languages.*`). Most forma
 | Backend | Catalog entries | Role |
 | --- | --- | --- |
 | **treefmt** | `nixfmt`, `statix`, `deadnix`, `nixf-diagnose`, `shellcheck`, `shfmt`, `yamlfmt`, `typos`, `actionlint`, `taplo` | Format / lint files via one `treefmt` config and one git-hooks entry (`treefmt`) |
-| **prek** | `commitlint`, `gitleaks`, `proselint`, `lychee`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, links, JSON/TOML syntax, hygiene |
+| **prek** | `commitlint`, `gitleaks`, `proselint`, `lychee`, `vale`, `harper`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, links, JSON/TOML syntax, hygiene |
 
 Every catalog entry defaults off (`defaultEnable = false`): nothing auto-enables (decision 12). Toggle one with `linters.<name>.enable` in `devenv.local.nix` (or `devenv.nix`), or include a preset that does it (the starter bundle, this repository's private bundle, or `docs.lint` for the prose linters). Catalog and backends live in `stdlib/linters.nix`; wiring is `modules/linters` (treefmt) + `modules/hooks/common.nix` (prek residual). Both modules ship through `stdlib.devenv.load`, so a consumer that only imports the loader gets `linters.*` — the same path this repository uses. `trim-trailing-whitespace` and `end-of-file-fixer` skip `devenv.lock` so lock refreshes are not rewritten by the hygiene fixers.
+
+`vale` and `harper` are opt-in prose linters (both provide `text.prose`, like `proselint`) that the `docs.lint` preset turns on when a project has docs. `harper` runs `harper-cli lint` from the harper package; harper's config file (`.harper.toml`) is read by `harper-ls`, not `harper-cli`, so a hook run uses harper's default rules and its user dictionary at `~/.config/harper-ls/dictionary.txt`.
 
 `shfmt` formats `*.sh`, `*.bash` and `.envrc` files with two-space indentation, the treefmt-nix default. Change the style with `linters.shfmt.settings`: `indent_size = 4;`, or `useEditorConfig = true;` to take it from `.editorconfig`.
 
@@ -19,7 +21,7 @@ Every catalog entry defaults off (`defaultEnable = false`): nothing auto-enables
 
 Language-gated formatters are still thin tool presets (`presets/<lang>/lint/…` → `tools/lang/…/linters/`). When applied they enable **treefmt programs** (not separate git-hooks entries):
 
-| `languages.*`                | Treefmt programs              | Still on prek                                                                        |
+| `languages.*`                | treefmt programs              | Still on prek                                                                        |
 | ---------------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
 | `rust`                       | `rustfmt`                     | `clippy`                                                                             |
 | `go`                         | `gofmt`                       | `golangci-lint`                                                                      |
@@ -65,7 +67,7 @@ Alongside hooks, enable `presets.ci.github_actions.anti-slop` and run `devenv ta
 
 `aletheore.yml` (preset `ci.github_actions.aletheore`; refresh with `devenv tasks run ci:update-aletheore`) runs [Aletheore](https://www.aletheore.com) ([Marketplace Action](https://github.com/marketplace/actions/aletheore)) on `pull_request`. That check is also GitHub Actions–only (evidence-grounded secrets / vulnerability / layer diffs); paid Aletheore AIR plans are on [aletheore.com](https://www.aletheore.com).
 
-Autofixes (including PRs from forks) are pushed by [pre-commit.ci lite](https://pre-commit.ci/lite.html), not by `GITHUB_TOKEN`. Install the [pre-commit-ci-lite](https://github.com/apps/pre-commit-ci-lite) GitHub App on the repository. The Action job only has `contents: read`; the App applies the diff from outside the runner, which is how [pre-commit.ci](https://pre-commit.ci/) can write a fork branch. A fork `pull_request` workflow cannot do that itself: GitHub issues a read-only token and withholds repository secrets.
+Autofixes (including PRs from forks) are pushed by [pre-commit.ci lite](https://pre-commit.ci/lite.html), not by `GITHUB_TOKEN`. Install the [pre-commit-ci-lite](https://github.com/apps/pre-commit-ci-lite) GitHub App on the repository. The Action job only has `contents: read`; the App applies the diff from outside the runner, which is what lets [pre-commit.ci](https://pre-commit.ci/) write a fork branch. A fork `pull_request` workflow cannot do that itself: GitHub issues a read-only token and withholds repository secrets.
 
 ## Conventional Commits
 

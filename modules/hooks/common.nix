@@ -41,6 +41,14 @@ in
       assertion = false;
       message = "linters.proselint.enable requires pkgs.proselint";
     })
+    (lib.optional (cfg.vale.enable && !hasPkg "vale") {
+      assertion = false;
+      message = "linters.vale.enable requires pkgs.vale";
+    })
+    (lib.optional (cfg.harper.enable && !hasPkg "harper") {
+      assertion = false;
+      message = "linters.harper.enable requires pkgs.harper";
+    })
     (lib.optional (cfg."taplo-lint".enable && !hasPkg "taplo") {
       assertion = false;
       message = "linters.taplo-lint.enable requires pkgs.taplo";
@@ -70,6 +78,28 @@ in
       files = "\\.(md|rst|txt)$";
       # git-hooks.nix still calls `proselint FILE`; 0.16 needs `check`.
       entry = "${pkgs.proselint}/bin/proselint check";
+    };
+
+    # vale and harper are prose linters for docs projects (presets/docs/lint.nix
+    # turns them on when a docs/ directory, README, AGENTS.md, ... is present).
+    # They are CLI linters that print findings per file, not formatters, so they
+    # stay on prek like proselint. Both read their config from the repo root.
+    vale = lib.mkIf (cfg.vale.enable && hasPkg "vale") {
+      enable = true;
+      files = "\\.(md|mdx)$";
+      # TokenIgnores in .vale.ini only silences findings inside a file; the
+      # vendored trees must not be passed to vale at all, hence --glob.
+      entry = "${pkgs.vale}/bin/vale --glob='!{.agents/skills,.cursor/skills,.opencode,.specify}/**'";
+    };
+
+    harper = lib.mkIf (cfg.harper.enable && hasPkg "harper") {
+      enable = true;
+      files = "\\.(md|mdx)$";
+      # harper's mainProgram is the harper-ls language server, not the CLI:
+      # name the linter binary explicitly. harper-cli does not read
+      # .harper.toml (harper-ls config), so this runs the default rules plus
+      # the repo dictionary of product names and identifiers.
+      entry = "${pkgs.harper}/bin/harper-cli lint -u .harper-dictionary.txt";
     };
 
     lychee = lib.mkIf (cfg.lychee.enable && hasPkg "lychee" && pkgs ? writeShellScriptBin) (

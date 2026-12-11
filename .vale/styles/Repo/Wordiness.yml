@@ -1,0 +1,16 @@
+# Wordy phrases have a shorter equivalent in docs.
+extends: substitution
+message: "Use '%s' instead of '%s'."
+level: error
+ignorecase: true
+swap:
+  in order to: to
+  utilize: use
+  utilizes: uses
+  leveraged: used
+  leverages: uses
+  prior to: before
+  in the event that: if
+  a number of: some
+  is able to: can
+  are able to: can
