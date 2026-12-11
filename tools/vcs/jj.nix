@@ -26,6 +26,10 @@
           assertion = !(config.tools.lane.enable or false);
           message = "lane and jj cannot share a working copy; use `jj workspace add` instead of lane under jj";
         }
+        {
+          assertion = !(config.tools.entire.enable or false);
+          message = "Entire and jj are exclusive until upstream support (entireio/cli#3346, jj-vcs/jj#3577); use a Git spine or lane worktree for Entire";
+        }
       ];
     };
 }

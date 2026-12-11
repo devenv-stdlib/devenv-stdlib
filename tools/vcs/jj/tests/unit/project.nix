@@ -1,6 +1,6 @@
-# devenv loader coverage for the jj exclusivity assertions: jj + lane fails
-# at load, each tool alone loads clean, and a WIRE pair (Entire + lane) still
-# coexists.
+# devenv loader coverage for the jj exclusivity assertions: jj + lane and
+# jj + Entire fail at load, each tool alone loads clean, and a WIRE pair
+# (Entire + lane) still coexists.
 { lib, ... }:
 let
   devenvLoad = import <devenv4monorepo/stdlib/devenv.nix> { inherit lib; };
@@ -102,6 +102,28 @@ in
       in
       lib.any (contains "cannot share a working copy") messages;
     expected = true;
+  };
+
+  testVcsJjAndEntireExclusive = {
+    expr =
+      let
+        messages = failedMessages (eval {
+          presets.vcs.jj.enable = true;
+          presets.vcs.entire.enable = true;
+        });
+      in
+      {
+        count = builtins.length messages;
+        linksEntire = lib.any (contains "entireio/cli#3346") messages;
+        linksJj = lib.any (contains "jj-vcs/jj#3577") messages;
+        suggestsGitSpine = lib.any (contains "Git spine") messages;
+      };
+    expected = {
+      count = 1;
+      linksEntire = true;
+      linksJj = true;
+      suggestsGitSpine = true;
+    };
   };
 
   testVcsJjAloneLoadsClean = {
