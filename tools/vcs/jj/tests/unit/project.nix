@@ -54,6 +54,8 @@ let
           options = fixtureOptions;
           config = extra;
         }
+        # The status summary would append its own enterShell snippet.
+        { stdlib.report.enable = false; }
       ]
       ++ devenvLoad.modulesFor {
         categoryRoots = [ <devenv4monorepo/presets/vcs> ];
@@ -64,6 +66,23 @@ let
   failedMessages = cfg: map (a: a.message) (lib.filter (a: !a.assertion) cfg.assertions);
 
   contains = needle: haystack: lib.hasInfix needle haystack;
+
+  # jj snapshots every unignored file, so companion VCS artifacts are excluded
+  # through .git/info/exclude at shell entry (sorted, deduplicated, idempotent).
+  snippet = entries: ''
+    _exclude="$DEVENV_ROOT/.git/info/exclude"
+    if [ -d "$DEVENV_ROOT/.git" ]; then
+      mkdir -p "$(dirname "$_exclude")"
+      touch "$_exclude"
+      for _entry in ${entries}; do
+        grep -qxF "$_entry" "$_exclude" || printf '%s\n' "$_entry" >> "$_exclude"
+      done
+      unset _entry
+    fi
+    unset _exclude
+  '';
+
+  enterShell = extra: (eval extra).enterShell;
 
   enabled =
     cfg: names:
@@ -210,5 +229,43 @@ in
         "lane"
       ];
     };
+  };
+
+  testVcsJjIgnoresNothingAlone = {
+    expr = enterShell { tools.jj.enable = true; };
+    expected = "";
+  };
+
+  testVcsJjIgnoresSemArtifacts = {
+    expr = enterShell {
+      tools.jj.enable = true;
+      tools.sem.enable = true;
+    };
+    expected = snippet "land.json view.html";
+  };
+
+  testVcsJjIgnoresInspectArtifacts = {
+    expr = enterShell {
+      tools.jj.enable = true;
+      tools.inspect.enable = true;
+    };
+    expected = snippet "inspect.json land.json";
+  };
+
+  testVcsJjIgnoresAllStackArtifacts = {
+    expr = enterShell {
+      tools.jj.enable = true;
+      tools.sem.enable = true;
+      tools.inspect.enable = true;
+    };
+    expected = snippet "inspect.json land.json view.html";
+  };
+
+  testVcsJjIgnoresNothingWhenJjOff = {
+    expr = enterShell {
+      tools.sem.enable = true;
+      tools.inspect.enable = true;
+    };
+    expected = "";
   };
 }
