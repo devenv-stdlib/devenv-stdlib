@@ -44,7 +44,9 @@ let
     expected = expectedChannels.${id};
   };
 
-  channelTests = lib.mapAttrs' (id: _: lib.nameValuePair "testMsgChannel_${id}" (mkChannelTest id)) expectedChannels;
+  channelTests = lib.mapAttrs' (
+    id: _: lib.nameValuePair "testMsgChannel_${id}" (mkChannelTest id)
+  ) expectedChannels;
 
   expectedTemplates = {
     "MSG-CFG-MISSING" = "stdlib.assert.config: file not found: {path}";
@@ -92,8 +94,9 @@ let
     expected = expectedTemplates.${id};
   };
 
-  templateTests =
-    lib.mapAttrs' (id: _: lib.nameValuePair "testMsgTemplate_${id}" (mkTemplateTest id)) expectedTemplates;
+  templateTests = lib.mapAttrs' (
+    id: _: lib.nameValuePair "testMsgTemplate_${id}" (mkTemplateTest id)
+  ) expectedTemplates;
 
 in
 channelTests
@@ -136,25 +139,26 @@ channelTests
   };
 
   testMsgDepFormatExample = {
-    expr = msgs.catalog."MSG-DEP".format { a = "foo"; b = "bar"; };
+    expr = msgs.catalog."MSG-DEP".format {
+      a = "foo";
+      b = "bar";
+    };
     expected = "tools.foo.enable requires tools.bar.enable";
   };
 
   testMsgCfgPredFormatOptionalSuffixEmpty = {
-    expr =
-      msgs.catalog."MSG-CFG-PRED".format {
-        path = "cfg.json";
-        optionalSuffix = "";
-      };
+    expr = msgs.catalog."MSG-CFG-PRED".format {
+      path = "cfg.json";
+      optionalSuffix = "";
+    };
     expected = "stdlib.assert.config: cfg.json: predicate failed";
   };
 
   testMsgCfgPredFormatOptionalSuffixSet = {
-    expr =
-      msgs.catalog."MSG-CFG-PRED".format {
-        path = "cfg.json";
-        optionalSuffix = " — bad value";
-      };
+    expr = msgs.catalog."MSG-CFG-PRED".format {
+      path = "cfg.json";
+      optionalSuffix = " — bad value";
+    };
     expected = "stdlib.assert.config: cfg.json: predicate failed — bad value";
   };
 
