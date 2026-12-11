@@ -19,14 +19,15 @@
 # predicate, "on" forces it available, "off" forces it unavailable.
 #
 # `categories` / `overlayPolicies` come from a load.categories overlay
-# (stdlib/category-overlay.nix); the defaults are the pin.
+# (stdlib/category-overlay.nix); the defaults are the pin. Language and
+# service ids are `categories.supported`.
 {
   lib,
   categories ? import ./categories.nix { inherit lib; },
   overlayPolicies ? { },
 }:
 let
-  supported = import ./devenv-supported.nix;
+  inherit (categories) supported;
 
   policyCfg = cfg: id: (cfg.stdlib.categories.policies or { }).${id} or { };
   policyOverride = cfg: id: (policyCfg cfg id).available or false;
