@@ -255,7 +255,12 @@ in
         formatListsComposite = contains "stdlib:update-generated" text;
         enterHasCmp = contains "cmp -s" enter;
         enterHasStaleHint = contains "is stale — run: devenv tasks run ci:update-language-matrix" enter;
-        enterHasComposite = contains "devenv tasks run stdlib:update-generated" enter;
+        enterHasComposite = contains "Regenerate all with: devenv tasks run stdlib:update-generated" enter;
+        enterHasCompositeOnce =
+          builtins.length (
+            lib.splitString "Regenerate all with: devenv tasks run stdlib:update-generated" enter
+          )
+          - 1 == 1;
         enterHasUpToDate = contains "Generated files: up to date" enter;
       };
     expected = {
@@ -269,6 +274,7 @@ in
       enterHasCmp = true;
       enterHasStaleHint = true;
       enterHasComposite = true;
+      enterHasCompositeOnce = true;
       enterHasUpToDate = true;
     };
   };
@@ -417,9 +423,11 @@ in
       in
       {
         reportWarning = lib.any (w: lib.hasInfix "stdlib status:" w) cfg.warnings;
+        enterShellClear = !(lib.hasInfix "stdlib status:" cfg.enterShell);
       };
     expected = {
       reportWarning = false;
+      enterShellClear = true;
     };
   };
 
@@ -496,6 +504,13 @@ in
         treefmtFormatters = {
           biome-lint = { };
         };
+        generated = [
+          {
+            path = ".github/workflows/test.yml";
+            task = "ci:update-language-matrix";
+            source = "/nix/store/ssssssssssssssssssssssssssssssss-test.yml";
+          }
+        ];
       }
     );
     expected = lib.concatStringsSep "\n" [
@@ -516,6 +531,8 @@ in
       "  - ruff"
       "Unused available categories: (none)"
       "Build matrix: (not available in this evaluator)"
+      "Generated files (devenv tasks run stdlib:update-generated):"
+      "  - .github/workflows/test.yml ← ci:update-language-matrix"
     ];
   };
 
