@@ -163,7 +163,7 @@ namespaces
 namespace
 composable
 parseable
-unparseable
+unparsable
 unparsable
 prepends
 worktrees

@@ -557,7 +557,7 @@ in
       "tools.ty.enable"
       "tools.valgrind.enable"
       "tools.weave.enable"
-];
+    ];
   };
 
   testSurfaceTaskNames = {
@@ -572,7 +572,7 @@ in
     expr = builtins.attrNames base.config.scripts;
     expected = [
       "nix-unit-test"
-];
+    ];
   };
 
   testSurfaceOptInTaskNames = {
@@ -589,7 +589,7 @@ in
       "mr-boxington:gc"
       "mr-boxington:setup"
       "mr-boxington:stats"
-];
+    ];
   };
 
   testSurfaceOptInScriptNames = {
