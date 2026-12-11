@@ -80,7 +80,7 @@ container_push() {
   skopeo --insecure-policy copy "docker-archive:$image" "$dest"
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   set -euo pipefail
   case "${1:-}" in
   build)
