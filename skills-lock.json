@@ -5,7 +5,7 @@
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/agentic-actions-auditor/skills/agentic-actions-auditor/SKILL.md",
-      "computedHash": "fd250af84db06c1c0848976e4221aef164ec99ab827a8652644243eb0d10416d"
+      "computedHash": "475ce6ea0ee0929b60e76468678ffea02765245f0ad8f9d5d8d77b11096f38b9"
     },
     "analyze-feature-requests": {
       "source": "phuryn/pm-skills",
@@ -53,7 +53,7 @@
       "source": "obra/superpowers",
       "sourceType": "github",
       "skillPath": "skills/brainstorming/SKILL.md",
-      "computedHash": "b58d55b64742ecd37923985ec7bdfbe678ffbcb9895562abd28c0a32dcacd7fb"
+      "computedHash": "b344a85378eb5e5da192bceb0f9c0c15a4820a3ee8b5ad867e3a70ef3c691e3d"
     },
     "check-compiler-errors": {
       "source": "cursor/plugins",
@@ -71,13 +71,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/code-review/SKILL.md",
-      "computedHash": "caa9a086baaf9e0f7cd71f64edfa83da6821c05e826b083221f3d02e3d6a1905"
+      "computedHash": "e32ce26a240e92feab8e5fd84df0f8f332a56edeba3b501cc7118ecf63d127bc"
     },
     "codebase-design": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
-      "computedHash": "5a17552cc1482f1a40124bf4e6c9dbd90ac0dbb47e71c07d47369f9e5f2ae3b5"
+      "computedHash": "aa11a96c08451f4ff86052d5da94004a8c97bb4ea41b2ac8a4300c189f66c89c"
     },
     "create-prd": {
       "source": "phuryn/pm-skills",
@@ -95,79 +95,79 @@
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-authoring/SKILL.md",
-      "computedHash": "f4940798358dd25fc44a3b696dd76100ed070c98db69cacab492cf8cf528b651"
+      "computedHash": "14a99781f33256a886fe622b547e6f3e5793efeb877e09c598a8bc9694fdc539"
     },
     "devenv-ci": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-ci/SKILL.md",
-      "computedHash": "2b62433bc3983e273a5e3eda57f427e9e0f48c84fc7dc6dca172ef6a3b38cb47"
+      "computedHash": "532503cf449e09b4ca1388eb73cbab182a1471b8fae1b94cb8fddb87859610d6"
     },
     "devenv-hooks": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-hooks/SKILL.md",
-      "computedHash": "031e0214b0497a8d39b0c89b84f790b413fec1a164e3993ec82f852854913c75"
+      "computedHash": "0ce6c75270fdb03cef0b68fe6847fb43b98759e4ef7a3705fde8308b08a2281c"
     },
     "devenv-interview": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-interview/SKILL.md",
-      "computedHash": "dbe8550f188eb1a7bc17e46c83a7bebe9b86fa71420ab13fecc2aab1b37fa8be"
+      "computedHash": "b3d77fb9d63b05d5cd1f895ba2f155dedc8513b9598a75dcb954f6a1c5dd909f"
     },
     "devenv-languages": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-languages/SKILL.md",
-      "computedHash": "fdd9b8f80934750689b81b3a80164b4ae1a46b092fd37051e627df34940f70db"
+      "computedHash": "ce3b84a0017aed026462a0b1131a624baa594b8a3f904d37fb4190c48b499f21"
     },
     "devenv-maintainer": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-maintainer/SKILL.md",
-      "computedHash": "880a99f394468cb0aaa5b8f468f65821c0f02d4a0de1f1b16031f8657571a5fa"
+      "computedHash": "a21b49921865eaf4c5c971a981426854fc34a2aac7086d174e598f1292d14bd4"
     },
     "devenv-migrate": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-migrate/SKILL.md",
-      "computedHash": "1eed258bbd2cfd12ab80148dad81c528311f5163c7045ded27d3b8d6799709c0"
+      "computedHash": "1b4702cb0c8ba9887e8b7190144769d4120e73e032a25d64793991b7ebcfb56b"
     },
     "devenv-non-nix-catalog": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-non-nix-catalog/SKILL.md",
-      "computedHash": "194630fbab9ab809a6e32455555da29a1f67b40842fd05a55b2d0c670dce50e5"
+      "computedHash": "6fdde3be1c685d4e989371eaa69a65aba407d34c27f0d4df508ec184988cae44"
     },
     "devenv-policy-waivers": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-policy-waivers/SKILL.md",
-      "computedHash": "1e042acfbfca283b511eab36663a00446d52ea026db025be9c5e8ddf4c874d51"
+      "computedHash": "7f323f957e2c4aeaa863efc05f28e770573fb4d9951a5341985f5956cba7388d"
     },
     "devenv-setup": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-setup/SKILL.md",
-      "computedHash": "7af8f67af5426a67c44a5b629499d19508897612c088a8d088c63f89bf2690d8"
+      "computedHash": "6034a929b2fc17c4f9bbf1e2ecd752ced1a6734610057d08d511e6e1fd5b6c85"
     },
     "devenv-troubleshooting": {
       "source": "devenv-stdlib/devenv-skills",
       "sourceType": "github",
       "skillPath": "skills/devenv-troubleshooting/SKILL.md",
-      "computedHash": "7829f96a3d41c07fad5ad9cff56ce0eab07fe8d2b2b5a6f29c977c3f999b09bd"
+      "computedHash": "cb669368aeaf1e9a78accf268a5eb433f2f97aecb0653b997865370653198317"
     },
     "differential-review": {
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/differential-review/skills/differential-review/SKILL.md",
-      "computedHash": "deb285f46103f8f088b3d5e383bba497c28ef8839f1b18f9ce3196e93f8eed2b"
+      "computedHash": "3c330b7d8e2a7a6bba9ff9c7f9971d3b6c17fef84b9382efdd325abdd481371c"
     },
     "domain-modeling": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": "a11713c0ff7870efa3c331b2e273f09116158485246edc89ae5088eefd1b0b48"
+      "computedHash": "5eee729e76933b1d8c6d6fcab9a9fd5f9a78b7187c5e29adb7787a0ce38f03a4"
     },
     "dummy-dataset": {
       "source": "phuryn/pm-skills",
@@ -179,63 +179,55 @@
       "source": "google/elephant-goldfish-model",
       "sourceType": "github",
       "skillPath": "skills/egm-bootstrap/SKILL.md",
-      "computedHash": "0f495eda225f9fbdc085762b356ba71537ffbf3f6f8c93acd9972093c66378e5",
-      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+      "computedHash": "25b930722793d543f79c85fdc09a5725b6d34fdee17330881f094eb9aa3ae357"
     },
     "egm-brainstorm": {
       "source": "google/elephant-goldfish-model",
       "sourceType": "github",
       "skillPath": "skills/egm-brainstorm/SKILL.md",
-      "computedHash": "d243bd80686928bdfbbed725edc772bb22d671d1ab2cd7f4428e4a3c391560cc",
-      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+      "computedHash": "b132f2c2a0eb230918efd7045f05e6da4aeeccac73c713d1f4907bffc7ab51f9"
     },
     "egm-draft": {
       "source": "google/elephant-goldfish-model",
       "sourceType": "github",
       "skillPath": "skills/egm-draft/SKILL.md",
-      "computedHash": "d5b2330947791790516ec0656893c4901d8b8fa12b8a05e3ddafa138f4680c3e",
-      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+      "computedHash": "a72c5e229e663abc0dcd44dd103db270f8aee5d8867adef1f5b9aa29ac35bb6f"
     },
     "egm-drift-report": {
       "source": "google/elephant-goldfish-model",
       "sourceType": "github",
       "skillPath": "skills/egm-drift-report/SKILL.md",
-      "computedHash": "399bb3d08cb975a183f0973480d395ab8658bee8103918ea95b89d38aa80e39d",
-      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+      "computedHash": "c0dfcc5b3983ca954306f9fdb8123bb22db616903b51e72a51d495156e284946"
     },
     "egm-lite": {
       "source": "google/elephant-goldfish-model",
       "sourceType": "github",
       "skillPath": "skills/egm-lite/SKILL.md",
-      "computedHash": "df58bc38e3f0e49720880ffbfb6f75abf874563e1b3b93dbccdc245fd06ae6cc",
-      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+      "computedHash": "14e4225e98fa62308c25e2537f86584d438808bf869c6b92315fa695556fe231"
     },
     "egm-resolve": {
       "source": "google/elephant-goldfish-model",
       "sourceType": "github",
       "skillPath": "skills/egm-resolve/SKILL.md",
-      "computedHash": "1691c950d1228981bf3af84f55376421b9e971b716b6652f8a87c466dd431f99",
-      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+      "computedHash": "b4b59b49aa6ec71174fd69f3bdb3a4b805b7b1ea2501736854620c304df0ea72"
     },
     "egm-review": {
       "source": "google/elephant-goldfish-model",
       "sourceType": "github",
       "skillPath": "skills/egm-review/SKILL.md",
-      "computedHash": "b2abee2a7dcd84559ed2894a5681a9e0d779d7300a5127d00183f60c35fcccfb",
-      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+      "computedHash": "3ce60bd4b1d674594cbc020ce12e6eebe7393c479508ca4c3cc9738a6c960490"
     },
     "egm-review-loop": {
       "source": "google/elephant-goldfish-model",
       "sourceType": "github",
       "skillPath": "skills/egm-review-loop/SKILL.md",
-      "computedHash": "f6dfcff537b9e6803b6c3116e2601fbf6f28db9168615c080b3a9f297bb5d5cc",
-      "commit": "8f9c3b61b96185c461006e6916085a9027f7de5c"
+      "computedHash": "5b6fd6a7cb0e9bcecbb3a60be0dec1e954efb89167a73bbf467d48b7f51530a4"
     },
     "executing-plans": {
       "source": "obra/superpowers",
       "sourceType": "github",
       "skillPath": "skills/executing-plans/SKILL.md",
-      "computedHash": "78a07800ee99a5861ae10be59d79fad085fdca10444e8aaeb2691597e357cff8"
+      "computedHash": "f695ccea105b04a4827dc3bcabb8ee88c4fc868ce853c00193ea30aaa352e1b5"
     },
     "finishing-a-development-branch": {
       "source": "obra/superpowers",
@@ -259,7 +251,7 @@
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/fp-check/skills/fp-check/SKILL.md",
-      "computedHash": "f66f363433a1e9784afd7f10b66602b260583af047f798663a72ade9845c0ec5"
+      "computedHash": "b84703ecb023c8bfc77f08d79b932a5f4baf0a3d716550117dcbd7b0e48c81a6"
     },
     "get-pr-comments": {
       "source": "cursor/plugins",
@@ -271,7 +263,7 @@
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/gh-cli/skills/gh-cli/SKILL.md",
-      "computedHash": "6dfc8c3797fdfedb651de5c9ecda0110564e8d09d185a81d38667e8b489d36fb"
+      "computedHash": "8aad3f430fa7174eb40a26782fec400f8c621ab5e31a2302c723bebf9542ab33"
     },
     "grill-me": {
       "source": "mattpocock/skills",
@@ -283,7 +275,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/productivity/handoff/SKILL.md",
-      "computedHash": "20e5f4afdef502637510bc5c64d27645d3c85c88df9cb006824bbb0980166319"
+      "computedHash": "81d73eb4ca50100609ff091154ff1e5916dc7c5b8a4b63d4c26b19d57a121f28"
     },
     "identify-assumptions-existing": {
       "source": "phuryn/pm-skills",
@@ -301,13 +293,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/implement/SKILL.md",
-      "computedHash": "2139cfedf24791adbc839aaab6019cff158af1e28bfead020ec6e0ce01b3e74d"
+      "computedHash": "ec7c38b8543b1bfd13b30add7179c775a91b57e77e0bf4ed2f2a95977477a593"
     },
     "improve-codebase-architecture": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "computedHash": "2449db6ab1ded9581f69fcc56c1f64818112d05e271fd4c5da23c6523f9d3d9d"
+      "computedHash": "bca6ea129419dc2c27afb72d290ed392517d84c6820cb6667367725f81d68111"
     },
     "interview-script": {
       "source": "phuryn/pm-skills",
@@ -343,7 +335,7 @@
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/mcp-builder/SKILL.md",
-      "computedHash": "826e46adf81e1372282e205c34e1a2ee876e72148007726e4a2512599d2fef7b"
+      "computedHash": "863dfe94bc38b62389884e78fee7f0a9c31bd74a6032f602eb84a66f4b8315c9"
     },
     "metrics-dashboard": {
       "source": "phuryn/pm-skills",
@@ -355,13 +347,13 @@
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/modern-python/skills/modern-python/SKILL.md",
-      "computedHash": "9d30ad6831ecc4b0ba267a20fddd5414c0bc8016a6c533352833b40016396b7b"
+      "computedHash": "ed7e08dc6f4b06456cbd07db3d4d4e52a1f239b552a29614c76e7d602a440d70"
     },
     "mutation-testing": {
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/mutation-testing/skills/mutation-testing/SKILL.md",
-      "computedHash": "ee91802178c04e766e589b5cd98205cda1ef891f540ed88eb2664134ae170400"
+      "computedHash": "1d96eca66128acdc042480f81b1fe1654307f0007d3b49fb51660fbf9607c1c6"
     },
     "new-branch-and-pr": {
       "source": "cursor/plugins",
@@ -469,7 +461,7 @@
       "source": "phuryn/pm-skills",
       "sourceType": "github",
       "skillPath": "pm-execution/skills/pre-mortem/SKILL.md",
-      "computedHash": "19ae048852f8e0ea4009e519e6ad6d0627e4c051858ddd31cb229deb64eea68f"
+      "computedHash": "04aa318230f7e69745fb5304523b4b165b4cd90d1b75697f59c811d90e1abd9f"
     },
     "principle-fix-root-causes": {
       "source": "cursor/plugins",
@@ -493,7 +485,7 @@
       "source": "phuryn/pm-skills",
       "sourceType": "github",
       "skillPath": "pm-execution/skills/prioritization-frameworks/SKILL.md",
-      "computedHash": "c3a9efeb0aff02df481fc5c624b91709e6b21de167b2867e93a2d08bb4b4fa84"
+      "computedHash": "61d9986cec6cd5a221a430a45e19fd2a566b8fa7232b45eac05ccf761b1fa494"
     },
     "prioritize-assumptions": {
       "source": "phuryn/pm-skills",
@@ -523,7 +515,7 @@
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/property-based-testing/skills/property-based-testing/SKILL.md",
-      "computedHash": "ddde371888a75d492f6b296c3f33c0aa92e7722c82b547acbf53369f64b97449"
+      "computedHash": "c754807c7113dfb2e8c2de64e19a6612f87282b621da8b1e50e2a7137d8bbe8c"
     },
     "receiving-code-review": {
       "source": "obra/superpowers",
@@ -541,13 +533,13 @@
       "source": "obra/superpowers",
       "sourceType": "github",
       "skillPath": "skills/requesting-code-review/SKILL.md",
-      "computedHash": "004f340ae65811095d6a9bb0a759c87d0a8085c5e705dbb019b011626293d2e9"
+      "computedHash": "b095ac8c980339436b41de9989328f3f288f2e2a70452df28452bbeb6531d604"
     },
     "retro": {
       "source": "phuryn/pm-skills",
       "sourceType": "github",
       "skillPath": "pm-execution/skills/retro/SKILL.md",
-      "computedHash": "7f71997df63d73af6d0e732148b524fa6c314dacaaf0d383dc0da3e34523dc81"
+      "computedHash": "a00e2682d1ea2f4b4063081314c7710ec34eb1789af2328000eaa9a499292593"
     },
     "review-and-ship": {
       "source": "cursor/plugins",
@@ -571,13 +563,13 @@
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/second-opinion/skills/second-opinion/SKILL.md",
-      "computedHash": "733bb0b1decd86c92ae9b2eb62fdfef6e42445229c27af6070066bb2c33caf3e"
+      "computedHash": "b2507ce5463c23fd19bdc031f2ba1dcd6049a2b48ac2d183155f6f28dd3b11c8"
     },
     "sharp-edges": {
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/sharp-edges/skills/sharp-edges/SKILL.md",
-      "computedHash": "8aa5c8ad250215a5b8f40c4e386dcd045b4a7a31c67952d1685d906aa7571843"
+      "computedHash": "63318ab9403b975a63fc0310540a14b632079f63f61414b711305860337a54b6"
     },
     "speckit-analyze": {
       "source": "github/spec-kit",
@@ -643,7 +635,7 @@
       "source": "phuryn/pm-skills",
       "sourceType": "github",
       "skillPath": "pm-execution/skills/stakeholder-map/SKILL.md",
-      "computedHash": "a721f2737863b48f26cd1d6cc3de3150977fc7a994645d2303cd412ed3315887"
+      "computedHash": "e54effb4d7ec7b1c5d8d9c3615f13692653da3ef4e9794ed868acca7acc5822e"
     },
     "strategy-red-team": {
       "source": "phuryn/pm-skills",
@@ -667,19 +659,19 @@
       "source": "trailofbits/skills",
       "sourceType": "github",
       "skillPath": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/SKILL.md",
-      "computedHash": "99a6580a03a85794ef409632859a5cb158f22fd11c5ab35ddf822f73a2ed859c"
+      "computedHash": "1c8dc1f5f5e4321e26fe0d9f3eb123b915efe924f192716e7fe4781a66a4500f"
     },
     "systematic-debugging": {
       "source": "obra/superpowers",
       "sourceType": "github",
       "skillPath": "skills/systematic-debugging/SKILL.md",
-      "computedHash": "a2750dfbaed1690da73b120254892c4f926b4576cb82eb16fc877783941fe39b"
+      "computedHash": "b7b6e98c3bffe371893bdb69845ec61124a65b6a96313dc8d6a2bce4437b13eb"
     },
     "teach": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/productivity/teach/SKILL.md",
-      "computedHash": "b8a69574c7a019bed84e84313dc8bf02e1d1bf925ba43057d433217c63863206"
+      "computedHash": "1a1eb31f50d06613c9679febad7778597fac64976bc7307af4679a38c34460d3"
     },
     "technical-writing": {
       "source": "cursor/plugins",
@@ -691,7 +683,7 @@
       "source": "obra/superpowers",
       "sourceType": "github",
       "skillPath": "skills/test-driven-development/SKILL.md",
-      "computedHash": "a4126a9c5f17be3c228aa9e5755898ade283448b86099f56f40852e8c14532be"
+      "computedHash": "3cfe4ebb6fa7288f668d87880d279c8e48f7a92b63415e296857060f5ce22e05"
     },
     "test-scenarios": {
       "source": "phuryn/pm-skills",
@@ -709,13 +701,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/to-tickets/SKILL.md",
-      "computedHash": "bf5e6ebcb4f1272de0c188d5b3901f265a03d1fa9935a21a7a56938e21e2e761"
+      "computedHash": "9d7607b52196555b015a00f755a81a33aa85e225c755d766e90db7a1aaa605f8"
     },
     "triage": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/triage/SKILL.md",
-      "computedHash": "b954d74c219c805bf353d6642251a713c9b2e9cfdb11babfe588bcfe7dfd16d5"
+      "computedHash": "a683e69163e23630f39c05a50fb9d83a3795a6a6fbd317357669e082cd43a158"
     },
     "typescript-best-practices": {
       "source": "cursor/plugins",
@@ -763,7 +755,7 @@
       "source": "obra/superpowers",
       "sourceType": "github",
       "skillPath": "skills/writing-plans/SKILL.md",
-      "computedHash": "27c75044e444a4fc68798c3f799dc23eaff3a6bfabff32e6ad75bb20f881c094"
+      "computedHash": "c2647b5bf067be353a893e5a39a632cbbeb7ad81e61fa5ae227ece5490029073"
     },
     "wwas": {
       "source": "phuryn/pm-skills",
