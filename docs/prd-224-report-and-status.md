@@ -177,19 +177,16 @@ The soft variant of the obligation message (the same body plus `(stdlib.policy i
 1. `policy.openMessage` used `lib.fixedWidthString 32 " " entry.id`, which throws for an id longer than 32 chars. Consumer extra obligation ids have no length limit, so the failure message itself failed. Fixed by padding only when the id is shorter and keeping one space otherwise. The longest pin id is 27 (`hygiene.trailing-whitespace`), so pin output is unchanged.
 2. `categoryWarnings.mkWarning` ended with a newline, so every warning in the module `warnings` list carried a blank line. Fixed to one line.
 
-#### Open product questions (not implemented)
+#### Product questions (LOCKED 2026-12-12 by Omer)
 
-- **Q1 - print once.** The #213 PRD names "prints once" as the after-state. Options: (a) enterShell only, warning suppressed while `enterShell = true` (keeps the generated dry-run; recommended); (b) evaluation warning only (visible to `devenv eval`/CI, but loses the enterShell dry-run); or keep both channels (today). No choice is locked.
-- **Q3 - disabled presets.** `inventory.presets.disabled` is computed and never printed. Print it or delete the field?
-- **Q4 - `mkEvalWarning`.** It is an alias of `formatReport`; delete it (experimental path) or keep it for callers?
-- **Q5 - promotion.** Should any `stdlib.report.*` helper move to the stable tier? Proposed: no in v1 (no consumer caller).
-- **Q7 - default.** `stdlib.report.enable` stays `true` by default?
-- **Q8 - generated entry without source.** A `mode = "copy"` entry with the default `source = ""` always reports stale. Reject it at option level or skip it?
-
-Resolved by the rewritten trunk (no longer open):
-
-- **Q2 - nesting.** The warning options and helpers are nested under `stdlib.categories.warnings` (#215 landed); `unusedPaths` / `unusedWarnings` are private.
-- **Q6 - enabled-tool usage.** `usageTools` counts the loader's enabled tools, so `tools.ruff.enable = true` clears its category warning.
+- **Q1 = (a)** - enterShell only; the eval warning is suppressed while `enterShell = true`, so the report prints once and keeps the generated dry-run.
+- **Q2 = nest in #215** - the warning options stay under `stdlib.categories.warnings`; any remaining nesting cleanup is tracked in #215.
+- **Q3 = print** - `inventory.presets.disabled` gets a printed count line instead of staying dead data.
+- **Q4 = delete** - remove the `mkEvalWarning = formatReport` alias (experimental path, no callers).
+- **Q5 = no promotion** - all `stdlib.report.*` helpers stay experimental in v1.
+- **Q6 = defer to #215** - enabled-tool usage is filled by `usageTools` in #215; no duplication here.
+- **Q7 = keep `true`** - `stdlib.report.enable` keeps its default.
+- **Q8 = reject** - a `mode = "copy"` entry with empty `source` fails at option level with a clear message.
 
 ### 3. Trust boundary
 
