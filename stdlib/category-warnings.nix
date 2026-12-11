@@ -21,6 +21,10 @@
 # stdlib.categories.warnings.toolIndex ([ { name, category, enable } ]) adds
 # more. Overlay-only paths are never checked.
 #
+# Unrelated-participation warnings come from stdlib/category-unrelated.nix and
+# share enable; stdlib.categories.warnings.unrelatedParticipation.enable = false
+# turns only them off. They stay warnings under strict.
+#
 # `categoryPolicy` is the loader's policy lib (overlay and discovered ids).
 {
   lib,
@@ -30,14 +34,8 @@ let
   inherit (categoryPolicy) supported;
   report = import ./report.nix { inherit lib; };
 
-  pathHasPrefix =
-    prefix: path:
-    let
-      plen = builtins.length prefix;
-    in
-    builtins.length path >= plen && lib.take plen path == prefix;
-
-  categoryHasPrefix = prefix: category: category == prefix || lib.hasPrefix "${prefix}." category;
+  inherit (import ./private/category-prefix.nix { inherit lib; }) pathHasPrefix categoryHasPrefix;
+  inherit (import ./category-unrelated.nix { inherit lib categoryPolicy; }) unrelatedWarnings;
 
   enabledToolsUnder =
     tools: prefix:
@@ -147,6 +145,7 @@ let
             available (languages.* / services.* / categories.policies) but have
             no enabled tool and no applied preset underneath. Shared any-of
             groups (javascript-or-typescript) count sibling lint/tool usage.
+            Also gates unrelated-participation warnings.
           '';
         };
         strict = lib.mkOption {
@@ -155,6 +154,16 @@ let
           description = ''
             Fail evaluation for each available but unused category instead of
             warning. Has no effect while enable is false.
+          '';
+        };
+        unrelatedParticipation.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Warn when an enabled tool or applied preset names a policy in
+            categoryPolicy but its category / attrpath lies outside that
+            policy's paths. Opt out per policy with
+            stdlib.categories.policies.<id>.unrelatedParticipation.warn.
           '';
         };
         toolIndex = lib.mkOption {
@@ -180,10 +189,11 @@ let
       };
     };
 
-  # The loader passes its discovered tool specs.
+  # The loader passes its discovered tool specs and preset declarations.
   moduleFor =
     {
       toolSpecs ? [ ],
+      presetDecls ? [ ],
     }:
     { config, options, ... }:
     let
@@ -197,7 +207,11 @@ let
     {
       config = lib.mkIf cfg.enable (
         {
-          warnings = lib.optionals (!cfg.strict) unused;
+          warnings =
+            lib.optionals (!cfg.strict) unused
+            ++ lib.optionals cfg.unrelatedParticipation.enable (unrelatedWarnings {
+              inherit config toolSpecs presetDecls;
+            });
         }
         # Hosts without `assertions` (warnings-only fixtures) cannot be strict.
         // lib.optionalAttrs (options ? assertions) {

@@ -735,7 +735,10 @@ let
       ++ map enablePresetTools decls
       ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
       ++ [
-        (scope.categoryWarnings.moduleFor { inherit toolSpecs; })
+        (scope.categoryWarnings.moduleFor {
+          inherit toolSpecs;
+          presetDecls = decls;
+        })
         (categoryCardinality.module {
           inherit (scope) categories categoryPolicy;
           inherit toolSpecs;
