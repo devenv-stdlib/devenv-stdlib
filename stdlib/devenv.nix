@@ -39,6 +39,7 @@ let
   obligations = import ./obligations.nix { inherit lib; };
   policy = import ./policy.nix { inherit lib; };
   categoryOverlay = import ./category-overlay.nix { inherit lib; };
+  categoryCardinality = import ./category-cardinality.nix { inherit lib; };
 
   # Category tree, category policies, unused warnings and the tool lib that
   # resolves against them, for one load.categories value (null = pin) over
@@ -714,6 +715,7 @@ let
     let
       scope = scopeFor { inherit categories devenvModules; };
       discoveredTools = scope.toolLib.specs (loadLib.discover tools);
+      toolSpecs = map (found: found.spec) discoveredTools;
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
       decls = declsFromEntries (entriesOf categoryRoots ++ entriesOfDirs presetDirs) toolRefs;
     in
@@ -724,6 +726,7 @@ let
         stdlibArgModule
         scope.categoryPolicy.optionsModule
         scope.categoryWarnings.optionsModule
+        categoryCardinality.optionsModule
         (presetOptions decls)
       ]
       # One devenv module per discovered tool declaration.
@@ -733,6 +736,10 @@ let
       ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
       ++ [
         scope.categoryWarnings.module
+        (categoryCardinality.module {
+          inherit (scope) categories categoryPolicy;
+          inherit toolSpecs;
+        })
         generatedTasksModule
         (reportModule { inherit (scope) categoryWarnings; })
         (import ./nix-unit.nix { inherit lib; }).module

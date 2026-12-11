@@ -200,6 +200,8 @@ in
       "presets.typescript.debtmap.strict"
       "presets.typescript.type.tsc.enable"
       "presets.typescript.type.tsc.strict"
+      "stdlib.categories.mustPick.fixtures"
+      "stdlib.categories.mustPick.languages"
       "stdlib.categories.policies"
       "stdlib.categories.policies.<name>.available"
       "stdlib.categories.policies.<name>.mode"
