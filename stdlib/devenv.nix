@@ -40,13 +40,17 @@ let
   policy = import ./policy.nix { inherit lib; };
   categoryOverlay = import ./category-overlay.nix { inherit lib; };
 
-  # Category tree, category policies and the tool lib that resolves against
-  # them, for one load.categories value (null = pin). `problem` is the
-  # overlay error to throw, or null.
+  # Category tree, category policies, unused warnings and the tool lib that
+  # resolves against them, for one load.categories value (null = pin) over
+  # the language/service ids from devenvModules (null = snapshot). `problem`
+  # is the overlay error to throw, or null.
   scopeFor =
-    categories:
+    {
+      categories ? null,
+      devenvModules ? null,
+    }:
     let
-      scope = categoryOverlay.scope categories leafArgs;
+      scope = categoryOverlay.scopeWith devenvModules categories leafArgs;
     in
     scope
     // {
@@ -54,15 +58,18 @@ let
         inherit lib stdlib;
         inherit (scope) categories categoryPolicy;
       };
+      categoryWarnings = import ./category-warnings.nix {
+        inherit lib;
+        inherit (scope) categoryPolicy;
+      };
     };
-  pinScope = scopeFor null;
+  pinScope = scopeFor { };
 
   inherit (pinScope) toolLib;
   presetLib = import ./preset.nix { inherit lib toolLib; };
   tasksLib = import ./tasks.nix { inherit lib; };
   loadLib = import ./load.nix { inherit lib; };
   inherit (stdlib) log report;
-  categoryWarnings = import ./category-warnings.nix { inherit lib; };
 
   generatedFileType = lib.types.submodule {
     options = {
@@ -618,6 +625,7 @@ let
   # Forced summary after all presets realize. warnings = end of eval;
   # enterShell = Nix-built echo (not a wrapper script) plus generated-file dry-run.
   reportModule =
+    { categoryWarnings }:
     {
       config,
       lib,
@@ -691,17 +699,20 @@ let
   # adds the framework catalog; tests load the mock tree through this.
   # categoryRoots are category directories (presets/python → python.*).
   # presetDirs hold category directories (./presets → python.*, ci.*).
-  # `categories` is a load.categories overlay (stdlib/category-overlay.nix).
-  # `_*.nix` helpers and tests/ directories are skipped.
+  # `categories` is a load.categories overlay (stdlib/category-overlay.nix);
+  # `devenvModules` is devenv's module tree for live language/service ids
+  # (stdlib/category-discovery.nix). `_*.nix` helpers and tests/ directories
+  # are skipped.
   modulesFor =
     {
       categoryRoots ? [ ],
       presetDirs ? [ ],
       tools ? [ ],
       categories ? null,
+      devenvModules ? null,
     }:
     let
-      scope = scopeFor categories;
+      scope = scopeFor { inherit categories devenvModules; };
       discoveredTools = scope.toolLib.specs (loadLib.discover tools);
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
       decls = declsFromEntries (entriesOf categoryRoots ++ entriesOfDirs presetDirs) toolRefs;
@@ -712,7 +723,7 @@ let
       [
         stdlibArgModule
         scope.categoryPolicy.optionsModule
-        categoryWarnings.optionsModule
+        scope.categoryWarnings.optionsModule
         (presetOptions decls)
       ]
       # One devenv module per discovered tool declaration.
@@ -721,9 +732,9 @@ let
       ++ map enablePresetTools decls
       ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
       ++ [
-        categoryWarnings.module
+        scope.categoryWarnings.module
         generatedTasksModule
-        reportModule
+        (reportModule { inherit (scope) categoryWarnings; })
         (import ./nix-unit.nix { inherit lib; }).module
       ];
 
@@ -746,6 +757,7 @@ let
         "presets"
         "tools"
         "categories"
+        "devenvModules"
       ] (builtins.attrNames args);
       presets = args.presets or [ ];
       tools = args.tools or [ ];
@@ -757,7 +769,7 @@ let
         stdlib.devenv.load takes { presets = [ ./presets ]; tools = [ ./tools ]; } and returns one module, got a ${builtins.typeOf args}.
         The framework catalog is built in: pass only your own directories, and import the result as a single module.''
     else if unknown != [ ] then
-      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets, tools and categories."
+      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets, tools, categories and devenvModules."
     else if !(builtins.isList presets && builtins.isList tools) then
       "stdlib.devenv.load: presets and tools are lists of directories, for example presets = [ ./presets ];"
     else if catalogDirs != [ ] then
@@ -786,7 +798,9 @@ in
   # directories. `presets` directories hold category directories; `tools`
   # directories hold tool files at any depth. `categories` is an optional
   # Form A / Form B overlay on the pin category tree
-  # (stdlib/category-overlay.nix). The linter catalog and
+  # (stdlib/category-overlay.nix). `devenvModules` (for example
+  # inputs.devenv) adds the language/service ids devenv ships to the
+  # snapshot (stdlib/category-discovery.nix). The linter catalog and
   # fail-closed policy are on this path only — not on modulesFor, which
   # mock / unit fixtures call without a full host (#225 / decision 12–13).
   load =
@@ -794,7 +808,8 @@ in
     let
       problem = loadProblem args;
       categories = args.categories or null;
-      scope = scopeFor categories;
+      devenvModules = args.devenvModules or null;
+      scope = scopeFor { inherit categories devenvModules; };
       categoryRoots = defaultRoots ../presets;
       presetDirs = args.presets or [ ];
       tools = [ ../tools ] ++ (args.tools or [ ]);
@@ -815,6 +830,7 @@ in
               presetDirs
               tools
               categories
+              devenvModules
               ;
           })
           ++ [

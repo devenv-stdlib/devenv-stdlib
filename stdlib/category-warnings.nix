@@ -18,10 +18,14 @@
 # Opt out with stdlib.categories.warnings.enable = false.
 # Optional tool inventory: stdlib.categories.warnings.toolIndex
 #   ([ { name, category, enable } ]) so enabled tools count as usage.
-{ lib }:
+#
+# `categoryPolicy` is the loader's policy lib (overlay and discovered ids).
+{
+  lib,
+  categoryPolicy ? import ./category-policy.nix { inherit lib; },
+}:
 let
-  supported = import ./devenv-supported.nix;
-  categoryPolicy = import ./category-policy.nix { inherit lib; };
+  inherit (categoryPolicy) supported;
   report = import ./report.nix { inherit lib; };
 
   pathHasPrefix =

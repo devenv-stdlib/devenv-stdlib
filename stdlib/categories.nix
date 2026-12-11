@@ -6,12 +6,14 @@
 #
 # `overlayTree` holds node-shaped children merged under the pin
 # (stdlib/category-overlay.nix validates and builds it for load.categories).
+# `supported` is the language/service id list (stdlib/category-discovery.nix);
+# the default is the snapshot.
 {
   lib,
   overlayTree ? { },
+  supported ? import ./devenv-supported.nix,
 }:
 let
-  supported = import ./devenv-supported.nix;
 
   cardinalities = [
     "exactly-one"
