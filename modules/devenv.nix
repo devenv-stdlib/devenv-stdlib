@@ -35,6 +35,9 @@ in
     # presets/ci/github_actions/aletheore.nix
     # (attrpath ci.github_actions.aletheore → aletheore.yml).
     ./languages
+    # container:build / container:push: layered Docker image of this devenv
+    # (modules/container/image.nix explains the Nix/Docker cache bridge).
+    ./container
     # Dogfood-default OpenSpec + Spec Kit CLIs (catalog → mise install + PATH
     # wrappers). Scaffold tasks stay opt-in (openspec:init / speckit:init).
     ./openspec

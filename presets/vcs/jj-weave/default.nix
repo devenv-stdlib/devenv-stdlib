@@ -7,8 +7,14 @@
 #
 # This preset is active only when BOTH presets.vcs.jj and presets.vcs.weave are
 # enabled (`requires`). It then points jj's merge tool at weave-driver in the
-# repo's jj config and warns that `weave setup` (the git-side wiring) is
-# skipped under jj. With only one of the two enabled nothing is written.
+# repo's jj config. With only one of the two enabled the preset is inert with
+# `strict = false` and fails evaluation with the default `strict = true`.
+#
+# merge-conflict-exit-codes (plural, a list) and merge-tool-edits-conflict-
+# markers are what let jj parse weave's conflict markers when weave cannot
+# resolve a hunk: weave exits 1 and writes git-style markers. A singular
+# merge-conflict-exit-code is not a jj option and is silently ignored, which
+# makes every unresolved conflict abort the resolve.
 _: {
   path = [
     "vcs"
@@ -30,18 +36,22 @@ _: {
   ];
   project = _: {
     enterShell = ''
-      if command -v jj >/dev/null 2>&1 && [ -d "$DEVENV_ROOT/.jj" ]; then
-        cfg=$(jj config path --repo 2>/dev/null || true)
-        if [ -n "$cfg" ]; then
+      # `.jj` is a directory in both colocated repos and jj workspaces (in a
+      # workspace `.jj/repo` is a file pointing at the shared repo).
+      if command -v jj >/dev/null 2>&1 && [ -e "$DEVENV_ROOT/.jj" ]; then
+        if cfg=$(jj config path --repo); then
           mkdir -p "$(dirname "$cfg")"
           jj config set --repo merge-tools.weave.program weave-driver
           jj config set --repo merge-tools.weave.merge-args \
             '["$base", "$left", "$right", "-o", "$output", "-l", "$marker_length", "-p", "$path"]'
-          jj config set --repo merge-tools.weave.merge-conflict-exit-code 1
+          jj config set --repo merge-tools.weave.merge-conflict-exit-codes '[1]'
+          jj config set --repo merge-tools.weave.merge-tool-edits-conflict-markers true
           jj config set --repo merge-tools.weave.conflict-marker-style git
           jj config set --repo ui.merge-editor weave
+          echo "jj: weave is wired as the merge tool in $cfg; resolve with 'jj resolve --tool weave'" >&2
+        else
+          echo "jj: could not locate the repo config; weave merge tool not wired" >&2
         fi
-        echo "jj: weave is wired as the merge tool; 'weave setup' (git merge driver) is skipped under jj" >&2
       fi
     '';
   };
