@@ -42,6 +42,7 @@ let
       build-cleaner.enable = true;
       mr-boxington.enable = true;
     };
+    presets.scanners.opengrep.enable = true;
   };
 
   # Public option paths: no host options, no internal options, and none of
@@ -191,6 +192,8 @@ in
       "presets.rust.lint.rustfmt.strict"
       "presets.rust.supported.enable"
       "presets.rust.supported.strict"
+      "presets.scanners.opengrep.enable"
+      "presets.scanners.opengrep.strict"
       "presets.strict"
       "presets.typescript.bundler.enable"
       "presets.typescript.bundler.strict"
@@ -398,6 +401,7 @@ in
       "tools.gofmt.enable"
       "tools.golangci-lint.enable"
       "tools.mr-boxington.enable"
+      "tools.opengrep.enable"
       "tools.osv-scanner.enable"
       "tools.pprof.enable"
       "tools.prettier.enable"
