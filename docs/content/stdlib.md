@@ -209,6 +209,26 @@ OpenCode, Claude Code, and Codex product modules are [issue #33](https://github.
 
 The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); GHA YAML is `stdlib.ci.backends.github_actions.render` (the `versions.workflowText` and `versions.matrixReport` shims are removed). Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
 
+## Gitignore
+
+`stdlib.gitignore` (`stdlib/gitignore.nix`) keeps one managed section in `.gitignore`, between `# >>> devenv-stdlib >>>` and `# <<< devenv-stdlib <<<`. Everything outside the markers is preserved byte for byte, so hand-written entries stay. Inside the block:
+
+1. Templates for **available** languages and services (`stdlib/gitignore/templates/`, vendored from [github/gitignore](https://github.com/github/gitignore), CC0). Availability is the category policy's: `languages.<id>.enable` or `stdlib.categoryPolicies.<id>.available` (same for `services.<id>`). An id without a template contributes nothing.
+2. `gitignore` declarations of enabled tools and applied presets.
+3. `stdlib.gitignore.extra`, verbatim last (git's last match wins, so a project line can override a generated one).
+
+Plain patterns are sorted and de-duplicated; negations (`!…`) follow them in first-seen order so a re-include always wins; comments and extra lines come last. The section is a tracked generated file: `enterShell` dry-runs it and names the task when it is stale, and the task writes it.
+
+| Option | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `stdlib.gitignore.enable` | bool | `false` | Manage the section. Nothing auto-enables (decision 12). |
+| `stdlib.gitignore.path` | string | `.gitignore` | File the section is written to, relative to `DEVENV_ROOT`. |
+| `stdlib.gitignore.extra` | list of strings | `[ ]` | Lines appended verbatim after the generated patterns. Multi-line entries are split; blank lines dropped. |
+| `stdlib.gitignore.languages.<id>` | bool | unset | Set `false` to drop one language's template. |
+| `stdlib.gitignore.services.<id>` | bool | unset | Set `false` to drop one service's template. |
+
+The writer is `sync-gitignore`. Update the section with `devenv tasks run stdlib:update-gitignore` (or `stdlib:update-generated` with every other generated file), then commit `.gitignore`. The task leaves a file with no section alone when there is nothing to add, and fails when the marker pair is malformed (one marker) instead of guessing.
+
 ## Loaders
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
@@ -269,6 +289,7 @@ A tool file under `tools/` returns a declaration: an attrset, or a function of `
 | `tasks` | devenv tasks, registered as `<name>:<task>` when the tool is enabled. |
 | `dependsOn` | Names of tools that are enabled together with this one. |
 | `provides` | Ids of the [obligations](#stdlib-obligations) the tool covers while it is enabled. |
+| `gitignore` | Lines this tool adds to the managed `.gitignore` section while it is enabled (see [Gitignore](#gitignore)). |
 | `description` | Text added to the description of the enable option. |
 | `categoryPolicy`, `options`, `imports`, `defaultEnable` | Less common. `stdlib/tool.nix` documents them. |
 
@@ -286,6 +307,6 @@ A field that is not in the table is an error. The message names the file and, fo
 
 For binaries not in nixpkgs, use `install.kind = "binary"` with `install.package` as a `pkgs → derivation` function. The shared fetch helpers are `stdlib.binary.fromGithubRelease` and `stdlib.binary.fromZipRelease`; the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
 
-A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `provides`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy` and `extraOptions`. `provides` lists the ids of the [obligations](#stdlib-obligations) the preset covers while it applies. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
+A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `provides`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy`, `gitignore` and `extraOptions`. `provides` lists the ids of the [obligations](#stdlib-obligations) the preset covers while it applies. `gitignore` lists lines the preset adds to the managed `.gitignore` section while it applies (see [Gitignore](#gitignore)). Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
 
 Language support is **not** a megapreset named Python/Rust/…. Local language leaves are tool declarations under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
