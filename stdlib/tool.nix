@@ -12,13 +12,16 @@
   # The published attrset, handed to tool files that name `stdlib`.
   # stdlib/default.nix passes itself.
   stdlib ? import ./default.nix { inherit lib; },
+  # Category tree and policies that tool categories resolve against. The
+  # loader passes the pin merged with a load.categories overlay.
+  categories ? import ./categories.nix { inherit lib; },
+  categoryPolicy ? import ./category-policy.nix { inherit lib categories; },
 }:
 let
   leafLib = import ./leaf.nix { inherit lib; };
   obligations = import ./obligations.nix { inherit lib; };
-  categories = import ./categories.nix { inherit lib; };
-  categoryPolicy = import ./category-policy.nix { inherit lib; };
   tasksLib = import ./tasks.nix { inherit lib; };
+  versionLib = import ./tool-version.nix { inherit lib; };
 
   installKinds = [
     "nix"
@@ -54,6 +57,7 @@ let
     "categoryPolicy"
     "options"
     "imports"
+    "minVersion"
   ];
 
   # Arguments a tool file may name.
@@ -174,6 +178,30 @@ let
     assert require (
       lib.last path == name
     ) "mkTool ${name}: path ${pathString path} must end with the tool leaf name";
+    # Version gates (#216): minVersion must be parseable and only on kinds with
+    # a probeable CLI. The probe itself runs in applyLocal, when enabled.
+    assert require
+      (
+        !(spec ? minVersion)
+        || (
+          builtins.isString spec.minVersion
+          && spec.minVersion != ""
+          && versionLib.parse spec.minVersion != null
+        )
+      )
+      "mkTool ${name}: minVersion must be a parseable version string (e.g. \"1.2.0\"), got ${
+        toString (spec.minVersion or null)
+      }";
+    assert require
+      (
+        !(spec ? minVersion)
+        || builtins.elem kind [
+          "nix"
+          "binary"
+          "catalog"
+        ]
+      )
+      "mkTool ${name}: minVersion needs an install kind with a CLI to probe (nix, binary or catalog), not ${kind}";
     spec
     // {
       inherit
@@ -206,14 +234,16 @@ let
   # Nix `or` only falls through on null/missing, so false is preserved.
   # Otherwise only dotted tool categories (lang.* / services.*) bind — bare
   # organizational categories like "shell" must not collide with language
-  # policy ids after the devenv language scaffold.
+  # policy ids after the devenv language scaffold. A bare category binds only
+  # a `categoryPolicy` annotated on its own node (overlay nodes; pin bare
+  # nodes have none).
   policyArgOf =
     checked:
     checked.categoryPolicy or (
       if builtins.isString checked.category && lib.hasInfix "." checked.category then
         checked.category
       else
-        null
+        (checked.categoryNode or { }).categoryPolicy or null
     );
 
   # devenv module for one tool: tools.<name>.enable gates the `project` payload.
@@ -228,6 +258,16 @@ let
       rendered = if builtins.isFunction raw then raw moduleArgs else raw;
       deps = checked.dependsOn;
       policyAssertions = categoryPolicy.toolAssertions moduleArgs.config (policyArgOf checked);
+      # Exec asserts are opt-in (#216): the env path is impure, so in pure
+      # evaluation only the option enables probing.
+      execEnabled =
+        (moduleArgs.config.stdlib."assert".exec.enable or false)
+        || builtins.getEnv "STDLIB_ASSERT_EXEC_ENABLE" == "1";
+      versionAssertions = versionLib.gate {
+        inherit execEnabled;
+        pkgs = moduleArgs.pkgs or { };
+        spec = checked;
+      };
       # Static `tasks` key: mkIf pushes down attr names even when disabled, so
       # testing the lowered value here would evaluate disabled declarations.
       taskConfig =
@@ -260,7 +300,8 @@ let
                 assertion = moduleArgs.config.tools.${dep}.enable;
                 message = "tools.${checked.name}.enable requires tools.${dep}.enable";
               }) deps)
-              ++ policyAssertions;
+              ++ policyAssertions
+              ++ versionAssertions;
           }
           rendered
           taskConfig
@@ -384,6 +425,8 @@ in
     refsFromPaths
     refsFromSpecs
     ;
+  # Version-gate helpers (#216).
+  version = versionLib;
   # Re-export for callers that only import tool.nix.
   tasks = tasksLib;
 }

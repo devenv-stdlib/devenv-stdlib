@@ -1,7 +1,7 @@
 { stdlib, tools, ... }:
 let
   # Named pythonPolicy so `tools.python…` is not shadowed by a `python` binding.
-  pythonPolicy = stdlib.categoryPolicy.policies.python;
+  pythonPolicy = stdlib.categories.policy.policies.python;
 in
 {
   path = [

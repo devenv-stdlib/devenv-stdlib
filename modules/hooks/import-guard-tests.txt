@@ -8,11 +8,14 @@ presets/ci/github_actions/language-matrix/tests/unit/workflow.nix
 presets/ci/github_actions/pr-metrics/tests/unit/extensions.nix
 presets/ci/github_actions/pr-metrics/tests/unit/workflow.nix
 presets/rust/forge/tests/unit/project.nix
+presets/vcs/entire/tests/unit/project.nix
 tests/integration/default.nix
 tests/integration/eval.nix
 tests/integration/matrix-shapes.nix
 tests/integration/workflows.nix
 tests/lib/harness.nix
+tests/unit/categories-cardinality.nix
+tests/unit/categories-form-ab.nix
 tests/unit/devenv-shell.nix
 tests/unit/problems.nix
 tests/unit/stdlib/api.nix
@@ -33,6 +36,8 @@ tests/unit/stdlib/presets.nix
 tests/unit/stdlib/report.nix
 tests/unit/stdlib/starter-bundle.nix
 tests/unit/stdlib/tasks.nix
+tests/unit/stdlib/tool-version-gates.nix
+tests/unit/stdlib/tool-version.nix
 tests/unit/stdlib/tools.nix
 tests/unit/surface.nix
 tests/unit/versions.nix
@@ -43,3 +48,8 @@ tools/profilers/memory/cargo-valgrind/tests/unit/meta.nix
 tools/profilers/memory/cargo-valgrind/tests/unit/project.nix
 tools/profilers/memory/valgrind/tests/unit/meta.nix
 tools/scanners/aletheore/tests/unit/meta.nix
+tools/scanners/opengrep/tests/unit/meta.nix
+tools/vcs/entire/tests/unit/meta.nix
+tools/vcs/inspect/tests/unit/meta.nix
+tools/vcs/sem/tests/unit/meta.nix
+tools/vcs/weave/tests/unit/meta.nix
