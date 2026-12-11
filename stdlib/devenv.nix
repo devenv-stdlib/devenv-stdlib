@@ -74,7 +74,6 @@ let
   loadLib = import ./load.nix { inherit lib; };
   inherit (stdlib) log report;
 
-
   discovery = import ./private/devenv-discovery.nix {
     inherit
       lib
@@ -92,13 +91,10 @@ let
       lib
       stdlib
       leafLib
-      toolLib
-      presetLib
       tasksLib
       log
       report
       ;
-    inherit (pinScope) categoryPolicy categoryWarnings;
     inherit discovery;
   };
   # One root per devenv language dir under presets/, plus services/, ci/,
@@ -141,7 +137,9 @@ let
       discoveredTools = scope.toolLib.specs (loadLib.discover tools);
       toolSpecs = map (found: found.spec) discoveredTools;
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
-      decls = discovery.declsFromEntries (discovery.entriesOf categoryRoots ++ discovery.entriesOfDirs presetDirs) toolRefs;
+      decls = discovery.declsFromEntries (
+        discovery.entriesOf categoryRoots ++ discovery.entriesOfDirs presetDirs
+      ) toolRefs;
     in
     if scope.problem != null then
       throw scope.problem
@@ -259,7 +257,9 @@ in
       tools = [ ../tools ] ++ (args.tools or [ ]);
       discoveredTools = scope.toolLib.specs (loadLib.discover tools);
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
-      decls = discovery.declsFromEntries (discovery.entriesOf categoryRoots ++ discovery.entriesOfDirs presetDirs) toolRefs;
+      decls = discovery.declsFromEntries (
+        discovery.entriesOf categoryRoots ++ discovery.entriesOfDirs presetDirs
+      ) toolRefs;
     in
     if problem != null then
       throw problem

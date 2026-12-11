@@ -1,5 +1,13 @@
 # Preset and tool discovery for the devenv loader (see stdlib/devenv.nix).
-{ lib, stdlib, leafLib, obligations, presetLib, toolLib, loadLib }:
+{
+  lib,
+  stdlib,
+  leafLib,
+  obligations,
+  presetLib,
+  toolLib,
+  loadLib,
+}:
 let
   leafArgs = { inherit stdlib; };
   # Collect .nix files with path segments relative to `root`, prefixed by the

@@ -1,7 +1,10 @@
 # CI matrix plan for the language matrix: the MatrixPlan built from the
 # supported/on flags, the legacy report rows, and the YAML fragments. Sits on
 # stdlib.ci (MatrixPlan IR + GHA backend) and versions-policy.nix.
-{ lib, catalog ? { } }:
+{
+  lib,
+  catalog ? { },
+}:
 let
   policy = import ./versions-policy.nix { inherit lib catalog; };
   inherit (policy)
@@ -76,7 +79,6 @@ let
   ];
 
   crossOs = rows: lib.concatMap (os: map (row: { inherit os; } // row) rows) ubuntuRunners;
-
 
   emptyPython = emptyPolicy // {
     implementations = [ "cpython" ];

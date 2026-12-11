@@ -4,7 +4,10 @@
 #
 # Catalog is the release-cycle data passed by stdlib.default.nix
 # (modules/languages/catalog.json).
-{ lib, catalog ? { } }:
+{
+  lib,
+  catalog ? { },
+}:
 let
   emptyPolicy = {
     min = null;
@@ -206,7 +209,6 @@ let
         && !((active && rmin == null) || (rmin != null && rmin.eol))
       ) "${label} has no supported versions between min and max")
     ];
-
 
   # The release-cycle catalog and the resolved language rows sit in
   # versions-matrix.nix.

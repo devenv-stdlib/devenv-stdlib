@@ -14,8 +14,7 @@ let
   matrix = import ./private/versions-matrix.nix { inherit lib catalog; };
 in
 {
-  inherit
-    (policy)
+  inherit (policy)
     emptyPolicy
     parseVersion
     formatVersion
@@ -35,8 +34,7 @@ in
     inRange
     boundProblems
     ;
-  inherit
-    (matrix)
+  inherit (matrix)
     jsRuntimes
     pythonImpls
     rustChannels
@@ -60,8 +58,7 @@ in
     languageJobs
     languageMatrixReport
     ;
-  inherit
-    (matrix)
+  inherit (matrix)
     problems
     pythonRows
     rustRows
