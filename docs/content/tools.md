@@ -144,7 +144,7 @@ Six version-control agent tools overlap: `sem`, `weave`, `inspect`, [Entire](#to
 | sem + weave | COEXIST | `weave land --check sem` delegates final-tree correctness to sem. |
 | sem + jj | COEXIST, with a rule | Colocated workspace only (`jj git init --colocate`). Pass bookmarks or SHAs, never `HEAD`: in jj, `HEAD` is the parent of `@`. |
 | inspect + jj | COEXIST, with a rule | Same rule. `inspect pr` additionally needs a GitHub remote. |
-| weave + jj | WIRE | Configure `[merge-tools.weave]` in jj config and resolve with `jj resolve --tool weave`. `weave setup` (`.gitattributes`) is inert under jj and must not be used there. |
+| weave + jj | WIRE | `presets.vcs.jj-weave` writes the `[merge-tools.weave]` block into jj's repo config; resolve with `jj resolve --tool weave`. `weave setup` (`.gitattributes`) is inert under jj and must not be used there. |
 | weave + Entire | COEXIST | Entire never merges locally; resolve with weave before pushing. |
 | sem/inspect/weave + non-colocated jj | EXCLUSIVE | No discoverable `.git`. Require `jj git init --colocate`. |
 | Entire + jj | EXCLUSIVE until upstream | jj does not run git hooks, so checkpoints cannot link. Upstream: [entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577). Use a Git spine or a lane worktree. |
@@ -155,11 +155,11 @@ Pairs not listed (lane + sem/inspect/weave, Entire + sem/inspect) are COEXIST: t
 
 Rules that follow from the matrix:
 
-- **jj work:** colocated repos only, explicit bookmarks/SHAs in sem and inspect, and `weave setup` skipped in favor of the jj merge tool.
+- **jj work:** colocated repos only, explicit bookmarks/SHAs in sem and inspect, and `weave setup` skipped in favor of the jj merge tool (`presets.vcs.jj-weave`).
 - **Entire work:** from a Git spine or a lane worktree, never a jj checkout, until [entireio/cli#3346](https://github.com/entireio/cli/issues/3346) lands.
 - **Parallel work:** lane for git worktrees, `jj workspace add` for jj workspaces. Do not nest one in the other.
 
-The table is the contract from [devenv-stdlib#336](https://github.com/devenv-stdlib/devenv-stdlib/issues/336); `tests/unit/vcs-stack-matrix.nix` pins it, so changing a verdict fails the unit suite. Load-time assertions for the EXCLUSIVE pairs land with that work.
+The table is the contract from [devenv-stdlib#336](https://github.com/devenv-stdlib/devenv-stdlib/issues/336); `tests/unit/vcs-stack-matrix.nix` pins it, so changing a verdict fails the unit suite. The EXCLUSIVE pairs are enforced at load with assertions (jj + lane, Entire + jj), and the WIRE pairs are covered: `presets.vcs.jj-weave` wires jj + weave, and lane worktrees share Entire's git hooks.
 
 #### Upstream tracking
 
@@ -178,6 +178,18 @@ presets.vcs.lane.enable = true;
 ```
 
 jj and lane cannot share a working copy: a lane tree is a git worktree, and jj run inside it snapshots the parent workspace instead of the lane's. Enabling both fails at load. Use `jj workspace add` for parallel jj work and keep lane for plain git checkouts. lane's pin lives in the non-nix catalog (`modules/non-nix/catalog.local.toml`).
+
+### jj and weave
+
+[weave](#tools-ataraxy-labs-stack-sem-weave-inspect) is a git merge driver configured through `.gitattributes`, and jj does not read `.gitattributes` for merges: jj resolves conflicts with its own merge machinery or a configured merge tool. Both are opt-in presets, and the wiring is its own opt-in preset that requires both:
+
+```nix
+presets.vcs.jj.enable = true;
+presets.vcs.weave.enable = true;
+presets.vcs.jj-weave.enable = true;
+```
+
+At shell entry `presets.vcs.jj-weave` writes the `[merge-tools.weave]` block into jj's repo config (`jj config set --repo`): `program = "weave-driver"`, the `merge-args` jj substitutes, `merge-conflict-exit-codes = [1]` and `merge-tool-edits-conflict-markers = true` so jj parses weave's git-style conflict markers when weave cannot resolve a hunk, `conflict-marker-style = "git"`, and `ui.merge-editor = "weave"`. Resolve with `jj resolve --tool weave`. `weave setup` is still the right command for plain git checkouts (including a colocated jj repo used through git); under `jj resolve` the merge tool replaces it.
 
 ### Entire and jj
 
@@ -346,7 +358,7 @@ aletheore scan --help
 Three companion tools for entity-level git work, each opt-in via `presets.vcs.<name>`:
 
 - **sem** (`presets.vcs.sem`) — semantic version control: entity-level diffs, blame, and impact over git history.
-- **weave** (`presets.vcs.weave`) — entity-level merge driver; ships both `weave` and `weave-driver`, which git invokes during merges. Run `weave setup` once per clone.
+- **weave** (`presets.vcs.weave`) — entity-level merge driver; ships both `weave` and `weave-driver`, which git invokes during merges. Run `weave setup` once per clone (under jj, enable `presets.vcs.jj-weave` instead; see [jj and weave](#tools-jj-and-weave)).
 - **inspect** (`presets.vcs.inspect`) — structural risk triage and review of diffs and pull requests.
 
 Agents should reach for these before raw git when the question is semantic rather than textual:
