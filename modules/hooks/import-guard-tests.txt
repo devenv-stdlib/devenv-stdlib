@@ -7,6 +7,7 @@ presets/ci/github_actions/anti-slop/tests/unit/workflow.nix
 presets/ci/github_actions/language-matrix/tests/unit/workflow.nix
 presets/ci/github_actions/pr-metrics/tests/unit/extensions.nix
 presets/ci/github_actions/pr-metrics/tests/unit/workflow.nix
+presets/vcs/entire/tests/unit/project.nix
 tests/integration/default.nix
 tests/integration/eval.nix
 tests/integration/matrix-shapes.nix
@@ -46,6 +47,7 @@ tools/profilers/memory/cargo-valgrind/tests/unit/project.nix
 tools/profilers/memory/valgrind/tests/unit/meta.nix
 tools/scanners/aletheore/tests/unit/meta.nix
 tools/scanners/opengrep/tests/unit/meta.nix
+tools/vcs/entire/tests/unit/meta.nix
 tools/vcs/inspect/tests/unit/meta.nix
 tools/vcs/sem/tests/unit/meta.nix
 tools/vcs/weave/tests/unit/meta.nix

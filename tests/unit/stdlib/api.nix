@@ -546,6 +546,11 @@ in
     expected = [ ];
   };
 
+  testStdlibVcsRegistersEntire = {
+    expr = (stdlib.categories.resolve "vcs").tools;
+    expected = [ "entire" ];
+  };
+
   testStdlibUnknownCategoryThrows = {
     expr = (builtins.tryEval (stdlib.categories.resolve "profilers.disk")).success;
     expected = false;

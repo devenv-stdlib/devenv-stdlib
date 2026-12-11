@@ -98,7 +98,8 @@ let
     inherit discovery;
   };
   # One root per devenv language dir under presets/, plus services/, ci/,
-  # fixtures/, and cache/ (compile-cache / cleaner presets such as mr-boxington).
+  # fixtures/, cache/ (compile-cache / cleaner presets such as mr-boxington),
+  # and vcs/ (forge CLIs such as entire).
   # Missing dirs are skipped so scaffolds can land before leaves exist.
   defaultRoots =
     root:

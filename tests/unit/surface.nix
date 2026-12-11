@@ -42,6 +42,7 @@ let
       build-cleaner.enable = true;
       mr-boxington.enable = true;
     };
+    presets.vcs.entire.enable = true;
     presets.vcs = {
       inspect.enable = true;
       sem.enable = true;
@@ -212,6 +213,8 @@ in
       "presets.typescript.debtmap.strict"
       "presets.typescript.type.tsc.enable"
       "presets.typescript.type.tsc.strict"
+      "presets.vcs.entire.enable"
+      "presets.vcs.entire.strict"
       "presets.vcs.inspect.enable"
       "presets.vcs.inspect.strict"
       "presets.vcs.sem.enable"
@@ -414,6 +417,7 @@ in
       "tools.clippy.enable"
       "tools.debug-statements.enable"
       "tools.dura.enable"
+      "tools.entire.enable"
       "tools.gofmt.enable"
       "tools.golangci-lint.enable"
       "tools.inspect.enable"
