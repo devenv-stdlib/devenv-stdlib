@@ -100,6 +100,21 @@ let
     { config, ... }:
     {
       options = lib.foldl' lib.recursiveUpdate {
+        # Exec asserts are opt-in (#216, #306): running a CLI at evaluation
+        # time is off by default for security on a tempered codebase. The env
+        # escape hatch STDLIB_ASSERT_EXEC_ENABLE=1 is read impurely at the
+        # gate; there is deliberately no enableInCI.
+        "assert".exec.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            Allow asserts that execute a CLI during evaluation (tool
+            minVersion probes). Off by default; STDLIB_ASSERT_EXEC_ENABLE=1
+            also enables in impure evaluation, and devenv.local.nix may set
+            this option.
+          '';
+        };
+
         presets.strict = lib.mkOption {
           type = lib.types.bool;
           default = true;
