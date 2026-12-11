@@ -20,6 +20,15 @@ in
             default = [ "stable" ];
             description = "Rust channels. stable is required; beta and nightly are optional extras. Repeated entries are kept once, in first-seen order.";
           };
+          compilers = lib.mkOption {
+            type = uniqueListOf (lib.types.enum versions.rustCompilers);
+            default = [ "cargo" ];
+            description = ''
+              Rust build frontends. cargo (rustc) is the default; forge adds
+              Foundry's forge beside it, so both can be selected. At least one
+              is required. Repeated entries are kept once, in first-seen order.
+            '';
+          };
           edition = lib.mkOption {
             type = lib.types.nullOr (lib.types.enum versions.rustEditions);
             default = null;

@@ -152,6 +152,28 @@ in
     expected = [ "supported.rust.channels must include stable" ];
   };
 
+  testProblemsRustEmptyCompilers = {
+    expr = versions.problems {
+      rustOn = true;
+      rust = versions.emptyRust // {
+        min = "1.85.0";
+        compilers = [ ];
+      };
+    };
+    expected = [ "supported.rust.compilers must include cargo and/or forge" ];
+  };
+
+  testProblemsRustForgeAloneIsSupported = {
+    expr = versions.problems {
+      rustOn = true;
+      rust = versions.emptyRust // {
+        min = "1.85.0";
+        compilers = [ "forge" ];
+      };
+    };
+    expected = [ ];
+  };
+
   testProblemsRustMaxOlderThanMin = {
     expr = versions.problems {
       rustOn = true;

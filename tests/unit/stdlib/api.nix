@@ -291,6 +291,7 @@ let
     "versions.resolvedVersions"
     "versions.resolvedVersionsFor"
     "versions.rustChannels"
+    "versions.rustCompilers"
     "versions.rustEditionBoundProblem"
     "versions.rustEditionSince"
     "versions.rustEditionTooOld"

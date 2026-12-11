@@ -1,0 +1,13 @@
+% forge, rust, solidity
+
+# Build Solidity contracts with Foundry forge
+forge build
+
+# Run forge tests
+forge test
+
+# Select forge beside cargo (and enable the preset)
+echo 'supported.rust.compilers = [ "cargo" "forge" ]; presets.rust.forge.enable = true;'
+
+# Enable the forge tool leaf directly
+echo "tools.forge.enable = true;"

@@ -7,6 +7,7 @@ presets/ci/github_actions/anti-slop/tests/unit/workflow.nix
 presets/ci/github_actions/language-matrix/tests/unit/workflow.nix
 presets/ci/github_actions/pr-metrics/tests/unit/extensions.nix
 presets/ci/github_actions/pr-metrics/tests/unit/workflow.nix
+presets/rust/forge/tests/unit/project.nix
 tests/integration/default.nix
 tests/integration/eval.nix
 tests/integration/matrix-shapes.nix
@@ -37,6 +38,7 @@ tests/unit/surface.nix
 tests/unit/versions.nix
 tools/cache/build-cleaner/tests/unit/meta.nix
 tools/cache/mr-boxington/tests/unit/meta.nix
+tools/lang/rust/forge/tests/unit/meta.nix
 tools/profilers/memory/cargo-valgrind/tests/unit/meta.nix
 tools/profilers/memory/cargo-valgrind/tests/unit/project.nix
 tools/profilers/memory/valgrind/tests/unit/meta.nix
