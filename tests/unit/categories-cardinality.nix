@@ -653,6 +653,37 @@ in
     };
   };
 
+  # A preset naming a live-discovered tool as a mkTool attrset resolves its
+  # category against the load's scope, not the snapshot.
+  testLivePresetInlineToolResolves = {
+    expr =
+      let
+        cfg =
+          (lib.evalModules {
+            modules = [
+              { _module.args.pkgs = pkgs; }
+              host
+              newlangHost
+              {
+                config = {
+                  languages.newlang.enable = true;
+                  presets.newlang.bundle.enable = true;
+                };
+              }
+              (stdlib.devenv.load (live // { presets = [ (fixtures + "/presets-live") ]; }))
+            ];
+          }).config;
+      in
+      {
+        inherit (cfg.presets.newlang.bundle.result) applied;
+        toolEnabled = cfg.tools.newlang-lint.enable;
+      };
+    expected = {
+      applied = true;
+      toolEnabled = true;
+    };
+  };
+
   testDevenvModulesWithoutLanguagesDirFails = {
     expr = builtins.length (stdlib.devenv.load { devenvModules = fixtures + "/tools-live"; }).imports;
     expectedError.type = "ThrownError";
