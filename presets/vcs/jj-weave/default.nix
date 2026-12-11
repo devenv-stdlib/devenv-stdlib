@@ -9,8 +9,7 @@
 # enabled (`requires`). It then points jj's merge tool at weave-driver in the
 # repo's jj config and warns that `weave setup` (the git-side wiring) is
 # skipped under jj. With only one of the two enabled nothing is written.
-{ ... }:
-{
+_: {
   path = [
     "vcs"
     "jj-weave"
