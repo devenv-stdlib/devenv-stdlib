@@ -142,6 +142,20 @@ jj and lane cannot share a working copy: a lane tree is a git worktree, and jj r
 
 Entire checkpoints attach through git hooks, and jj does not run git hooks, so Entire and jj are exclusive until upstream support ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577)). Enabling both fails at load. Use Entire from a Git spine (or a lane worktree), never a jj checkout.
 
+### jj artifact ignores
+
+jj snapshots every unignored file in the working copy, so artifacts written by the companion VCS tools would become part of `@`. When `presets.vcs.jj` is enabled together with `presets.vcs.sem` and/or `presets.vcs.inspect`, `devenv shell` appends their artifact names to `.git/info/exclude` at shell entry (idempotently) - a local ignore file git and jj both read, so the tracked `.gitignore` stays untouched:
+
+| Enabled with jj | Ignored |
+| --- | --- |
+| sem | `land.json`, `view.html` |
+| inspect | `inspect.json`, `land.json` |
+| both | `inspect.json`, `land.json`, `view.html` |
+
+This assumes a colocated workspace (`jj git init --colocate`), the same rule sem and inspect follow under jj. Nothing is ignored when jj is off.
+
+- Docs: [jj-vcs.github.io/jj](https://jj-vcs.github.io/jj/) · [tutorial](https://jj-vcs.github.io/jj/latest/tutorial/)
+
 ### jq, ripgrep, fd
 
 JSON, search, and find. `rg` respects `.gitignore`. `fd` is the `find` replacement.
