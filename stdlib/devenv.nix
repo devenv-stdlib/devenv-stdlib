@@ -246,7 +246,7 @@ in
   # Form A / Form B overlay on the pin category tree
   # (stdlib/category-overlay.nix). `devenvModules` (for example
   # inputs.devenv) adds the language/service ids devenv ships to the
-  # snapshot (stdlib/category-discovery.nix). The linter catalog and
+  # snapshot (stdlib/category-discovery.nix). The linter catalog, debtmap policy and
   # fail-closed policy are on this path only — not on modulesFor, which
   # mock / unit fixtures call without a full host (#225 / decision 12–13).
   load =
@@ -284,6 +284,7 @@ in
           ++ [
             ../modules/linters
             ../modules/hooks/common.nix
+            ../modules/debtmap
             (policy.module {
               presetDecls = decls;
               toolSpecs = map (found: found.spec) discoveredTools;

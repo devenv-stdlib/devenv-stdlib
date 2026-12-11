@@ -222,7 +222,7 @@ Subjects must be [Conventional Commits](https://www.conventionalcommits.org/) (`
 
 ### Formatters, linters, and secrets
 
-Always-on via `linters.*` → treefmt: [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/) (off by default), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
+Catalog via `linters.*` → treefmt (every entry defaults off; enable what you need): [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
 
 Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`), and [Opengrep](https://opengrep.dev) runs static analysis (SAST) over the tree (`presets.scanners.opengrep.enable`). See [Hooks](hooks.md).
 
@@ -267,7 +267,7 @@ forge test
 
 ### debtmap
 
-[debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable else project mise) runs when any of rust/python/javascript/typescript/go is on. `devenv shell` writes `.debtmap.toml` (gitignored). Override thresholds in `devenv.local.nix`.
+[debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable else project mise) is opt-in per language, like the opengrep scanner: enable `presets.<lang>.debtmap` for rust, python, javascript, typescript or go, and `devenv shell` writes `.debtmap.toml` (gitignored) and turns the `debtmap` prek hook on. Nothing is written while no language opts in, unless `debtmap.enable` is forced on. Override thresholds in `devenv.local.nix`.
 
 ```bash
 debtmap --help

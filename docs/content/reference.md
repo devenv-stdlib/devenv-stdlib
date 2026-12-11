@@ -8,7 +8,7 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `devenv.nix` | Shell banner, tests, shell helpers on `enterShell` |
 | `devenv.yaml` / `devenv.lock` | Inputs and pinned lock |
 | `devenv.local.nix` | Local `name`, `languages.*`, `supported.*` (gitignored here; commit in consumers) |
-| `devenv.local.nix.example` | Extra options to append (debtmap, packages, `supported.*.max`) |
+| `devenv.local.nix.example` | Extra options to append (debtmap, policy, packages, `supported.*.max`) |
 | `consumer-devenv.yaml.example` | Canonical consumer `devenv.yaml` (pin + inputs; imports `./devenv.nix`) |
 | `consumer-devenv.nix.example` | Canonical consumer `devenv.nix` with `lib.devenv.load` and `devenv.latestVersion` |
 | `consumer-flake.nix.example` | Optional consumer `flake.nix` — pin + `nixpkgs.follows` only (`lib` is the pin's sole output) |

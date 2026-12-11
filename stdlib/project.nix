@@ -29,6 +29,9 @@ rec {
       pyright = pythonOn && pythonTypeChecker == "pyright";
       ty = pythonOn && pythonTypeChecker == "ty";
       prettier = tsOn;
+      # Language heuristic only: the debtmap hook is opt-in per language
+      # preset, so this can be true while the hook stays off
+      # (modules/debtmap/hooks.nix).
       debtmap = debtmapLanguages languages != [ ];
     };
 
