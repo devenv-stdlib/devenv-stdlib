@@ -126,6 +126,40 @@ entire checkpoint list
 
 - Docs: [entireio/cli](https://github.com/entireio/cli) · [entire.com](https://entire.com)
 - Note: `entire://` remotes go through the `git-remote-entire` helper, which ships alongside `entire` in this package and in upstream installers.
+- Mixing with other VCS tools (jj, lane, weave, sem, inspect): see [VCS agent stack interaction matrix](#tools-vcs-agent-stack-interaction-matrix) below.
+
+### VCS agent stack interaction matrix
+
+Six version-control agent tools overlap: `sem`, `weave`, `inspect`, [Entire](#tools-entire), [Jujutsu (`jj`)](https://jj-vcs.github.io/jj/) and [lane](https://lane.lukeed.com). Every pair has one verdict:
+
+| Verdict | Meaning |
+| --- | --- |
+| **COEXIST** | Both may be enabled. They touch different files or different layers, so no wiring is needed. |
+| **WIRE** | Both may be enabled, but devenv-stdlib must wire them together (config written, hooks shared). |
+| **EXCLUSIVE** | Never in one working copy. Enabling both must fail at load with a message that names the fix. |
+
+| Pair | Verdict | Why / wiring |
+| --- | --- | --- |
+| sem + inspect | COEXIST | Same entity ids; inspect ranks review risk, sem explains impact. |
+| sem + weave | COEXIST | `weave land --check sem` delegates final-tree correctness to sem. |
+| sem + jj | COEXIST, with a rule | Colocated workspace only (`jj git init --colocate`). Pass bookmarks or SHAs, never `HEAD`: in jj, `HEAD` is the parent of `@`. |
+| inspect + jj | COEXIST, with a rule | Same rule. `inspect pr` additionally needs a GitHub remote. |
+| weave + jj | WIRE | Configure `[merge-tools.weave]` in jj config and resolve with `jj resolve --tool weave`. `weave setup` (`.gitattributes`) is inert under jj and must not be used there. |
+| weave + Entire | COEXIST | Entire never merges locally; resolve with weave before pushing. |
+| sem/inspect/weave + non-colocated jj | EXCLUSIVE | No discoverable `.git`. Require `jj git init --colocate`. |
+| Entire + jj | EXCLUSIVE until upstream | jj does not run git hooks, so checkpoints cannot link. Upstream: [entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577). Use a Git spine or a lane worktree. |
+| jj + lane | EXCLUSIVE (verified) | lane is a git-worktree tool; do not nest it in a jj repo. Tested: `jj` inside `.lane/trees/<x>` resolves to the parent workspace root and snapshots the parent's working copy. Use `jj workspace add`. |
+| Entire + lane | WIRE (verified) | lane worktrees share the common git hooks dir, so Entire's hooks fire; `entire checkpoint list` runs in a lane and shows the lane branch. Checkpoint capture still needs an agent session. |
+
+Pairs not listed (lane + sem/inspect/weave, Entire + sem/inspect) are COEXIST: they touch different files or different layers.
+
+Rules that follow from the matrix:
+
+- **jj work:** colocated repos only, explicit bookmarks/SHAs in sem and inspect, and `weave setup` skipped in favor of the jj merge tool.
+- **Entire work:** from a Git spine or a lane worktree, never a jj checkout, until [entireio/cli#3346](https://github.com/entireio/cli/issues/3346) lands.
+- **Parallel work:** lane for git worktrees, `jj workspace add` for jj workspaces. Do not nest one in the other.
+
+The table is the contract from [devenv-stdlib#336](https://github.com/devenv-stdlib/devenv-stdlib/issues/336); `tests/unit/vcs-stack-matrix.nix` pins it, so changing a verdict fails the unit suite. Load-time assertions for the EXCLUSIVE pairs land with that work.
 
 ### jq, ripgrep, fd
 
