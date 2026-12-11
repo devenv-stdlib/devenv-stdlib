@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 
 export function slug(text: string): string {
   return text
@@ -15,6 +15,10 @@ export function headingText(children: ReactNode): string {
   }
   if (Array.isArray(children)) {
     return children.map(headingText).join("");
+  }
+  if (isValidElement(children)) {
+    const props = children.props as { children?: ReactNode };
+    return headingText(props.children);
   }
   return "";
 }
