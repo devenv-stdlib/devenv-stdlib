@@ -242,6 +242,21 @@ scan-advisories
 
 - Docs: [google.github.io/osv-scanner](https://google.github.io/osv-scanner/)
 
+### Tool version gates
+
+Tool leaves may declare `minVersion`. When the tool is enabled the loader compares it to the version the installed CLI reports (`--version`) and fails closed with `MSG-MINVER` if the CLI is older or its version cannot be read. The check is an **exec assert**: running the CLI during evaluation is off by default for security on a tempered codebase. Enable it with `stdlib.assert.exec.enable = true`, `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation), or `devenv.local.nix`; there is deliberately no `enableInCI` and no warn-only knob. When a gated tool is enabled with exec asserts off, one `MSG-EXEC-DISABLED` warning lists the affected tools.
+
+`minVersion` needs an install kind with a probeable CLI (`nix`, `binary` or `catalog`); `project`, `vscode-extension` and `docker-image` leaves are rejected at declaration time. The helpers behind it are public as `lib.tool.version.{parse, satisfies, assertMin}`.
+
+```nix
+# devenv.local.nix
+{
+  stdlib.assert.exec.enable = true;
+}
+```
+
+- Docs: [Exec asserts](stdlib.md#exec-asserts-and-tempered-codebases)
+
 ### BATS and act
 
 [BATS](https://bats-core.readthedocs.io/) is the shell test runner (`bats -r --jobs "$(nproc)" tests`; GNU `parallel` required for `--jobs`). [act](https://nektosact.com/) replays GitHub Actions locally; `test-devenv` builds `devenv-act:24.04` and runs `act workflow_call` on generated workflows. `.actrc` maps both `ubuntu-24.04` and `ubuntu-26.04` to that image. Local act uses the rootless Engine (`DOCKER_HOST`). `act` and `actionlint` are on PATH when running integration tests, not in the default `packages` list.
