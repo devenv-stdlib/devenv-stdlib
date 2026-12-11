@@ -13,44 +13,113 @@
 #
 # Language/service ids come from stdlib/devenv-supported.nix. Set
 # `categoryPolicy` on the matching node in categories.nix (generated there).
-{ lib }:
+#
+# Every policy id (pin or overlay) honors
+# `stdlib.categories.policies.<id>.mode`: "auto" follows the policy's own
+# predicate, "on" forces it available, "off" forces it unavailable.
+#
+# `categories` / `overlayPolicies` come from a load.categories overlay
+# (stdlib/category-overlay.nix); the defaults are the pin.
+{
+  lib,
+  categories ? import ./categories.nix { inherit lib; },
+  overlayPolicies ? { },
+}:
 let
   supported = import ./devenv-supported.nix;
 
-  policyOverride = cfg: id: ((cfg.stdlib.categories.policies or { }).${id} or { }).available or false;
+  policyCfg = cfg: id: (cfg.stdlib.categories.policies or { }).${id} or { };
+  policyOverride = cfg: id: (policyCfg cfg id).available or false;
+
+  # `auto` is the policy predicate; mode on/off overrides it.
+  effectiveAvailable =
+    id: auto: cfg:
+    let
+      mode = (policyCfg cfg id).mode or "auto";
+    in
+    if mode == "on" then
+      true
+    else if mode == "off" then
+      false
+    else
+      auto cfg;
+
+  # A policy record whose `available` honors mode. Needs `id`, `available`
+  # (cfg → bool) and `message`; other fields pass through.
+  mkPolicy =
+    spec:
+    assert lib.assertMsg (
+      spec ? id && spec ? available && spec ? message
+    ) "stdlib.categories.policy.mkPolicy: id, available and message are required";
+    spec // { available = effectiveAvailable spec.id spec.available; };
+
+  # Declaration for one `policies.<id>` entry of a Form B overlay. The id is
+  # the attribute name. Available when `available cfg` holds (default never)
+  # or stdlib.categories.policies.<id>.available = true; mode applies on top.
+  mkOverlayPolicy =
+    args:
+    let
+      unknown = lib.subtractLists [
+        "message"
+        "available"
+      ] (builtins.attrNames args);
+    in
+    if unknown != [ ] then
+      throw "stdlib.categories.policy.mkOverlayPolicy: unknown field(s): ${lib.concatStringsSep ", " unknown}. It takes message and available."
+    else if args ? available && !(builtins.isFunction args.available) then
+      throw "stdlib.categories.policy.mkOverlayPolicy: available is a function of the devenv config"
+    else if args ? message && !(builtins.isString args.message) then
+      throw "stdlib.categories.policy.mkOverlayPolicy: message is a string"
+    else
+      {
+        _type = "stdlib-overlay-policy";
+        message = args.message or null;
+        available = args.available or (_: false);
+      };
+
+  fromOverlay =
+    id: decl:
+    mkPolicy {
+      inherit id;
+      available = cfg: decl.available cfg || policyOverride cfg id;
+      message = "category ${id}: ${
+        if decl.message != null then decl.message else "${id} must be available"
+      } (set stdlib.categories.policies.${id}.mode = \"on\" or stdlib.categories.policies.${id}.available = true)";
+    };
 
   # Flexible "toolchain available somehow" for a devenv language id.
-  languageAvailable =
-    lang: cfg: ((cfg.languages.${lang} or { }).enable or false) || (policyOverride cfg lang);
+  languageAvailable = lang: (mkLanguagePolicy lang).available;
 
-  serviceAvailable =
-    svc: cfg:
+  serviceAvailable = svc: (mkServicePolicy svc).available;
+
+  mkLanguagePolicy =
+    lang:
+    mkPolicy {
+      id = lang;
+      # Preset attrpath root: python.lint.ruff → python
+      presetRoot = lang;
+      # Tool category prefix: lang.python / lang.python.linters
+      toolCategoryPrefix = "lang.${lang}";
+      available = cfg: ((cfg.languages.${lang} or { }).enable or false) || policyOverride cfg lang;
+      message = ''
+        category ${lang}: ${lang} must be available (set languages.${lang}.enable or stdlib.categories.policies.${lang}.available = true)
+      '';
+    };
+
+  mkServicePolicy =
+    svc:
     let
-      policyId = "services.${svc}";
+      id = "services.${svc}";
     in
-    ((cfg.services.${svc} or { }).enable or false) || (policyOverride cfg policyId);
-
-  mkLanguagePolicy = lang: {
-    id = lang;
-    # Preset attrpath root: python.lint.ruff → python
-    presetRoot = lang;
-    # Tool category prefix: lang.python / lang.python.linters
-    toolCategoryPrefix = "lang.${lang}";
-    available = languageAvailable lang;
-    message = ''
-      category ${lang}: ${lang} must be available (set languages.${lang}.enable or stdlib.categories.policies.${lang}.available = true)
-    '';
-  };
-
-  mkServicePolicy = svc: {
-    id = "services.${svc}";
-    presetRoot = "services";
-    toolCategoryPrefix = "services.${svc}";
-    available = serviceAvailable svc;
-    message = ''
-      category services.${svc}: ${svc} must be available (set services.${svc}.enable or stdlib.categories.policies."services.${svc}".available = true)
-    '';
-  };
+    mkPolicy {
+      inherit id;
+      presetRoot = "services";
+      toolCategoryPrefix = id;
+      available = cfg: ((cfg.services.${svc} or { }).enable or false) || policyOverride cfg id;
+      message = ''
+        category services.${svc}: ${svc} must be available (set services.${svc}.enable or stdlib.categories.policies."services.${svc}".available = true)
+      '';
+    };
 
   # Shared JS/TS presets live under javascript.* but apply when either
   # language is available. Leaves set categoryPolicy = "javascript-or-typescript".
@@ -70,7 +139,7 @@ let
         map (lang: "languages.${lang}.enable or stdlib.categories.policies.${lang}.available") langs
       );
     in
-    {
+    mkPolicy {
       inherit id;
       presetRoot = builtins.head langs;
       toolCategoryPrefix = "lang.${builtins.head langs}";
@@ -99,7 +168,8 @@ let
     // servicePolicies
     // {
       javascript-or-typescript = mkAnyLanguagePolicy (builtins.head anyOfLanguageGroups);
-    };
+    }
+    // lib.mapAttrs fromOverlay overlayPolicies;
 
   policyIds = lib.sort (a: b: a < b) (builtins.attrNames policies);
 
@@ -135,6 +205,29 @@ let
       annotated = node.categoryPolicy or null;
     in
     if annotated != null then forId annotated else fromConvention;
+
+  # Policies a tool category binds: every `categoryPolicy` annotated on its
+  # tree path, outermost first; with none, the lang.<id> / services.<id>
+  # convention. Pin paths carry at most one annotation (lang.<id> /
+  # services.<id>), so this only adds ids for overlay nodes.
+  forCategoryPath =
+    dotted:
+    let
+      walk =
+        kids: rest:
+        if rest == [ ] || !(kids ? ${lib.head rest}) then
+          [ ]
+        else
+          let
+            node = kids.${lib.head rest};
+          in
+          lib.optional (node ? categoryPolicy) node.categoryPolicy ++ walk node.children (lib.tail rest);
+      annotated = walk categories.tree (lib.splitString "." dotted);
+    in
+    if annotated == [ ] then
+      lib.filter (policy: policy != null) [ (forToolCategory dotted) ]
+    else
+      map forId annotated;
 
   inheritedWhen = policy: if policy == null then (_: true) else policy.available;
 
@@ -189,20 +282,20 @@ let
     let
       # Dotted strings are tool categories (lang.python.linters). Bare names are
       # explicit policy ids (javascript-or-typescript). null/false → unbound.
-      policy =
+      bound =
         if categoryOrPolicy == null || categoryOrPolicy == false then
-          null
+          [ ]
         else if builtins.isString categoryOrPolicy && lib.hasInfix "." categoryOrPolicy then
-          forToolCategory categoryOrPolicy
+          forCategoryPath categoryOrPolicy
         else if builtins.isString categoryOrPolicy && policies ? ${categoryOrPolicy} then
-          forId categoryOrPolicy
+          [ (forId categoryOrPolicy) ]
         else
-          null;
+          [ ];
     in
     map (req: {
       assertion = if builtins.isFunction req.assertion then req.assertion config else req.assertion;
       inherit (req) message;
-    }) (requiresOf policy);
+    }) (lib.concatMap requiresOf bound);
 
   # devenv option: explicit availability override per category id.
   optionsModule =
@@ -219,6 +312,19 @@ let
                 languages.<id>.enable (or services.<id>.enable for
                 services.* policy ids). Use when the toolchain is provided
                 outside devenv languages.* / services.*.
+              '';
+            };
+            options.mode = lib.mkOption {
+              type = lib.types.enum [
+                "auto"
+                "on"
+                "off"
+              ];
+              default = "auto";
+              description = ''
+                auto: follow the policy's availability (languages.<id>.enable,
+                services.<id>.enable, an overlay policy's predicate, or
+                `available`). on: force available. off: force unavailable.
               '';
             };
           }
@@ -240,6 +346,9 @@ in
     anyOfLanguageGroups
     languageAvailable
     serviceAvailable
+    effectiveAvailable
+    mkPolicy
+    mkOverlayPolicy
     mkLanguagePolicy
     mkServicePolicy
     mkAnyLanguagePolicy

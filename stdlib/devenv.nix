@@ -38,11 +38,29 @@ let
   leafLib = import ./leaf.nix { inherit lib; };
   obligations = import ./obligations.nix { inherit lib; };
   policy = import ./policy.nix { inherit lib; };
-  toolLib = import ./tool.nix { inherit lib stdlib; };
+  categoryOverlay = import ./category-overlay.nix { inherit lib; };
+
+  # Category tree, category policies and the tool lib that resolves against
+  # them, for one load.categories value (null = pin). `problem` is the
+  # overlay error to throw, or null.
+  scopeFor =
+    categories:
+    let
+      scope = categoryOverlay.scope categories leafArgs;
+    in
+    scope
+    // {
+      toolLib = import ./tool.nix {
+        inherit lib stdlib;
+        inherit (scope) categories categoryPolicy;
+      };
+    };
+  pinScope = scopeFor null;
+
+  inherit (pinScope) toolLib;
   presetLib = import ./preset.nix { inherit lib toolLib; };
   tasksLib = import ./tasks.nix { inherit lib; };
   loadLib = import ./load.nix { inherit lib; };
-  categoryPolicy = import ./category-policy.nix { inherit lib; };
   inherit (stdlib) log report;
   categoryWarnings = import ./category-warnings.nix { inherit lib; };
 
@@ -389,7 +407,7 @@ let
     raw != null && raw != { };
 
   applyPreset =
-    decl: discoveredTools:
+    categoryPolicy: decl: discoveredTools:
     {
       config,
       lib,
@@ -673,35 +691,41 @@ let
   # adds the framework catalog; tests load the mock tree through this.
   # categoryRoots are category directories (presets/python → python.*).
   # presetDirs hold category directories (./presets → python.*, ci.*).
+  # `categories` is a load.categories overlay (stdlib/category-overlay.nix).
   # `_*.nix` helpers and tests/ directories are skipped.
   modulesFor =
     {
       categoryRoots ? [ ],
       presetDirs ? [ ],
       tools ? [ ],
+      categories ? null,
     }:
     let
-      discoveredTools = toolLib.specs (loadLib.discover tools);
-      toolRefs = toolLib.refsFromSpecs discoveredTools;
+      scope = scopeFor categories;
+      discoveredTools = scope.toolLib.specs (loadLib.discover tools);
+      toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
       decls = declsFromEntries (entriesOf categoryRoots ++ entriesOfDirs presetDirs) toolRefs;
     in
-    [
-      stdlibArgModule
-      categoryPolicy.optionsModule
-      categoryWarnings.optionsModule
-      (presetOptions decls)
-    ]
-    # One devenv module per discovered tool declaration.
-    ++ map toolLib.moduleOf discoveredTools
-    ++ map (decl: applyPreset decl discoveredTools) decls
-    ++ map enablePresetTools decls
-    ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
-    ++ [
-      categoryWarnings.module
-      generatedTasksModule
-      reportModule
-      (import ./nix-unit.nix { inherit lib; }).module
-    ];
+    if scope.problem != null then
+      throw scope.problem
+    else
+      [
+        stdlibArgModule
+        scope.categoryPolicy.optionsModule
+        categoryWarnings.optionsModule
+        (presetOptions decls)
+      ]
+      # One devenv module per discovered tool declaration.
+      ++ map scope.toolLib.moduleOf discoveredTools
+      ++ map (decl: applyPreset scope.categoryPolicy decl discoveredTools) decls
+      ++ map enablePresetTools decls
+      ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
+      ++ [
+        categoryWarnings.module
+        generatedTasksModule
+        reportModule
+        (import ./nix-unit.nix { inherit lib; }).module
+      ];
 
   # The framework catalog's own directories. A caller never passes them.
   frameworkDirs = [
@@ -721,6 +745,7 @@ let
       unknown = leafLib.unknownFieldHints [
         "presets"
         "tools"
+        "categories"
       ] (builtins.attrNames args);
       presets = args.presets or [ ];
       tools = args.tools or [ ];
@@ -732,7 +757,7 @@ let
         stdlib.devenv.load takes { presets = [ ./presets ]; tools = [ ./tools ]; } and returns one module, got a ${builtins.typeOf args}.
         The framework catalog is built in: pass only your own directories, and import the result as a single module.''
     else if unknown != [ ] then
-      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets and tools."
+      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets, tools and categories."
     else if !(builtins.isList presets && builtins.isList tools) then
       "stdlib.devenv.load: presets and tools are lists of directories, for example presets = [ ./presets ];"
     else if catalogDirs != [ ] then
@@ -759,27 +784,38 @@ in
 
   # One devenv module: the framework catalog plus the caller's own
   # directories. `presets` directories hold category directories; `tools`
-  # directories hold tool files at any depth. The linter catalog and
+  # directories hold tool files at any depth. `categories` is an optional
+  # Form A / Form B overlay on the pin category tree
+  # (stdlib/category-overlay.nix). The linter catalog and
   # fail-closed policy are on this path only — not on modulesFor, which
   # mock / unit fixtures call without a full host (#225 / decision 12–13).
   load =
     args:
     let
       problem = loadProblem args;
+      categories = args.categories or null;
+      scope = scopeFor categories;
       categoryRoots = defaultRoots ../presets;
       presetDirs = args.presets or [ ];
       tools = [ ../tools ] ++ (args.tools or [ ]);
-      discoveredTools = toolLib.specs (loadLib.discover tools);
-      toolRefs = toolLib.refsFromSpecs discoveredTools;
+      discoveredTools = scope.toolLib.specs (loadLib.discover tools);
+      toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
       decls = declsFromEntries (entriesOf categoryRoots ++ entriesOfDirs presetDirs) toolRefs;
     in
     if problem != null then
       throw problem
+    else if scope.problem != null then
+      throw scope.problem
     else
       {
         imports =
           (modulesFor {
-            inherit categoryRoots presetDirs tools;
+            inherit
+              categoryRoots
+              presetDirs
+              tools
+              categories
+              ;
           })
           ++ [
             ../modules/linters
