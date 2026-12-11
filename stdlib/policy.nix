@@ -331,7 +331,7 @@ let
           "fail";
     in
     {
-      id = entry.id;
+      inherit (entry) id;
       inherit (status) held by;
       mode = familyMode;
       inherit outcome;

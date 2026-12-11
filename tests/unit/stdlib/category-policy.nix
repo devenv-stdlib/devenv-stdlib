@@ -4,7 +4,7 @@
 { lib, ... }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
-  inherit (stdlib) categoryPolicy;
+  categoryPolicy = stdlib.categories.policy;
   presetLib = import ../../../stdlib/preset.nix { inherit lib; };
   toolLib = import ../../../stdlib/tool.nix { inherit lib; };
 
@@ -150,7 +150,7 @@ in
         services.postgres.enable = true;
       };
       availableOverride = categoryPolicy.policies."services.postgres".available {
-        stdlib.categoryPolicies."services.postgres".available = true;
+        stdlib.categories.policies."services.postgres".available = true;
       };
     };
     expected = {
@@ -424,7 +424,7 @@ in
 
   testCategoryPolicyAvailableViaOverride = {
     expr = pythonPolicy.available {
-      stdlib.categoryPolicies.python.available = true;
+      stdlib.categories.policies.python.available = true;
     };
     expected = true;
   };
@@ -498,7 +498,7 @@ in
           "ruff"
         ];
         cfg = {
-          stdlib.categoryPolicies.python.available = true;
+          stdlib.categories.policies.python.available = true;
         };
       }).applied;
     expected = true;
@@ -569,7 +569,7 @@ in
 
   testPythonToolEnableWithOverridePasses = {
     expr = failedMessages (evalRuffTool {
-      stdlib.categoryPolicies.python.available = true;
+      stdlib.categories.policies.python.available = true;
       tools.ruff.enable = true;
     });
     expected = [ ];
@@ -598,7 +598,7 @@ in
       inheritWhenOn = true;
       nRequires = 1;
       message = ''
-        category python: python must be available (set languages.python.enable or stdlib.categoryPolicies.python.available = true)
+        category python: python must be available (set languages.python.enable or stdlib.categories.policies.python.available = true)
       '';
     };
   };

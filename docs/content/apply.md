@@ -29,7 +29,7 @@ When you have local composition, pass `presets = [ ./presets ];` and optional `t
 
 `<tag-or-sha>` should be a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer’s `devenv.lock` (and optional `flake.lock` if you keep a separate flake — see `consumer-flake.nix.example`).
 
-`outputs.lib` is the framework attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`), and the only flake output. The pin does not publish `devenvModules`. `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
+`outputs.lib` is the framework attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`), and the only flake output. The pin does not publish a `devenvModules` output; `devenvModules` is an optional `devenv.load` argument that takes your devenv input (see [Loaders](#stdlib-loaders)). `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
 
 ## Minimal consumer layout
 

@@ -138,9 +138,9 @@ in
         hook = (evalWith exePkgs { languages.python.enable = true; }).git-hooks.hooks.debtmap;
       in
       {
-        name = hook.name;
+        inherit (hook) name;
         package = toString hook.package;
-        entry = hook.entry;
+        inherit (hook) entry;
         passFilenames = hook.pass_filenames;
       };
     expected = {

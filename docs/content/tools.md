@@ -126,6 +126,59 @@ entire checkpoint list
 
 - Docs: [entireio/cli](https://github.com/entireio/cli) · [entire.com](https://entire.com)
 - Note: `entire://` remotes go through the `git-remote-entire` helper, which ships alongside `entire` in this package and in upstream installers.
+- Mixing with other VCS tools (jj, lane, weave, sem, inspect): see [VCS agent stack interaction matrix](#tools-vcs-agent-stack-interaction-matrix) below.
+
+### VCS agent stack interaction matrix
+
+Six version-control agent tools overlap: `sem`, `weave`, `inspect`, [Entire](#tools-entire), [Jujutsu (`jj`)](https://jj-vcs.github.io/jj/) and [lane](https://lane.lukeed.com). Every pair has one verdict:
+
+| Verdict | Meaning |
+| --- | --- |
+| **COEXIST** | Both may be enabled. They touch different files or different layers, so no wiring is needed. |
+| **WIRE** | Both may be enabled, but devenv-stdlib must wire them together (config written, hooks shared). |
+| **EXCLUSIVE** | Never in one working copy. Enabling both must fail at load with a message that names the fix. |
+
+| Pair | Verdict | Why / wiring |
+| --- | --- | --- |
+| sem + inspect | COEXIST | Same entity ids; inspect ranks review risk, sem explains impact. |
+| sem + weave | COEXIST | `weave land --check sem` delegates final-tree correctness to sem. |
+| sem + jj | COEXIST, with a rule | Colocated workspace only (`jj git init --colocate`). Pass bookmarks or SHAs, never `HEAD`: in jj, `HEAD` is the parent of `@`. |
+| inspect + jj | COEXIST, with a rule | Same rule. `inspect pr` additionally needs a GitHub remote. |
+| weave + jj | WIRE | Configure `[merge-tools.weave]` in jj config and resolve with `jj resolve --tool weave`. `weave setup` (`.gitattributes`) is inert under jj and must not be used there. |
+| weave + Entire | COEXIST | Entire never merges locally; resolve with weave before pushing. |
+| sem/inspect/weave + non-colocated jj | EXCLUSIVE | No discoverable `.git`. Require `jj git init --colocate`. |
+| Entire + jj | EXCLUSIVE until upstream | jj does not run git hooks, so checkpoints cannot link. Upstream: [entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577). Use a Git spine or a lane worktree. |
+| jj + lane | EXCLUSIVE (verified) | lane is a git-worktree tool; do not nest it in a jj repo. Tested: `jj` inside `.lane/trees/<x>` resolves to the parent workspace root and snapshots the parent's working copy. Use `jj workspace add`. |
+| Entire + lane | WIRE (verified) | lane worktrees share the common git hooks dir, so Entire's hooks fire; `entire checkpoint list` runs in a lane and shows the lane branch. Checkpoint capture still needs an agent session. |
+
+Pairs not listed (lane + sem/inspect/weave, Entire + sem/inspect) are COEXIST: they touch different files or different layers.
+
+Rules that follow from the matrix:
+
+- **jj work:** colocated repos only, explicit bookmarks/SHAs in sem and inspect, and `weave setup` skipped in favor of the jj merge tool.
+- **Entire work:** from a Git spine or a lane worktree, never a jj checkout, until [entireio/cli#3346](https://github.com/entireio/cli/issues/3346) lands.
+- **Parallel work:** lane for git worktrees, `jj workspace add` for jj workspaces. Do not nest one in the other.
+
+The table is the contract from [devenv-stdlib#336](https://github.com/devenv-stdlib/devenv-stdlib/issues/336); `tests/unit/vcs-stack-matrix.nix` pins it, so changing a verdict fails the unit suite. Load-time assertions for the EXCLUSIVE pairs land with that work.
+
+#### Upstream tracking: jj hooks
+
+Jujutsu (`jj`) does not run git hooks, so Entire checkpoint linking and git-hook based linters do not fire under a jj checkout. The upstream issue to watch is [jj-vcs/jj#3577: FR: Generalized hook support](https://github.com/jj-vcs/jj/issues/3577); this repo tracks it and does not add a local workaround. When it lands, Entire checkpoints can link under jj and the git-hook based linters and guards (`prek`, `treefmt`, the tag guard) can run there too.
+
+### jj and lane
+
+[Jujutsu (`jj`)](https://jj-vcs.github.io/jj/) is a VCS with automatic working-copy snapshots, first-class conflicts and an operation log; [lane](https://lane.lukeed.com) manages copy-on-write git worktrees with persistent memory notes. Both are opt-in presets:
+
+```nix
+presets.vcs.jj.enable = true;
+presets.vcs.lane.enable = true;
+```
+
+jj and lane cannot share a working copy: a lane tree is a git worktree, and jj run inside it snapshots the parent workspace instead of the lane's. Enabling both fails at load. Use `jj workspace add` for parallel jj work and keep lane for plain git checkouts. lane's pin lives in the non-nix catalog (`modules/non-nix/catalog.local.toml`).
+
+### Entire and jj
+
+Entire checkpoints attach through git hooks, and jj does not run git hooks, so Entire and jj are exclusive until upstream support ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577)). Enabling both fails at load. Use Entire from a Git spine (or a lane worktree), never a jj checkout.
 
 ### jq, ripgrep, fd
 
@@ -224,7 +277,7 @@ Subjects must be [Conventional Commits](https://www.conventionalcommits.org/) (`
 
 Catalog via `linters.*` → treefmt (every entry defaults off; enable what you need): [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Prose linters [vale](https://vale.sh/) and [harper](https://writewithharper.com/) are also prek hooks, off until `linters.vale.enable` / `linters.harper.enable` (the `docs.lint` preset turns them on for docs projects); harper runs `harper-cli lint`. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
 
-Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), and a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`). See [Hooks](hooks.md).
+Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`), and [Opengrep](https://opengrep.dev) runs static analysis (SAST) over the tree (`presets.scanners.opengrep.enable`). See [Hooks](hooks.md).
 
 - nixfmt: [NixOS/nixfmt](https://github.com/NixOS/nixfmt)
 - ShellCheck: [shellcheck.net](https://www.shellcheck.net/)
@@ -235,6 +288,37 @@ Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell s
 - shfmt: [mvdan/sh](https://github.com/mvdan/sh) · Donate: [mvdan](https://github.com/sponsors/mvdan)
 - Biome: [biomejs.dev](https://biomejs.dev/) · Donate: [Open Collective](https://opencollective.com/biome) · [GitHub Sponsors](https://github.com/sponsors/biomejs)
 - tsc: [TypeScript compiler options](https://www.typescriptlang.org/docs/handbook/compiler-options.html)
+- Opengrep: [opengrep.dev](https://opengrep.dev) · rules: [opengrep/opengrep-rules](https://github.com/opengrep/opengrep-rules)
+
+### Opengrep
+
+[Opengrep](https://opengrep.dev) is a Semgrep-compatible static analysis engine. `presets.scanners.opengrep.enable` turns on the `opengrep` prek hook, which scans the whole tree (not just changed files) with the pinned [opengrep-rules](https://github.com/opengrep/opengrep-rules) per-language directories at `ERROR` severity and fails on findings. Nix is not an Opengrep language, so Nix files are never matched. The hook is opt-in: a ruleset update can flag existing code without a code change on our side. Rules are pinned in `tools/scanners/opengrep.nix`; the publisher refreshes them with `update` (`includes/update/opengrep.sh`).
+
+```bash
+opengrep scan --config <rules>/python .   # ad hoc, against a checked-out ruleset
+prek run opengrep --all-files             # run the hook once enabled
+```
+
+### aicommits
+
+[aicommits](https://github.com/Nutlope/aicommits) (`aic` or `aicommits`, pin in `modules/non-nix/catalog.toml` as `npm:aicommits`) drafts commit messages from the staged diff. It is a suggestion, never the commit itself: use the Conventional Commits format and review the text before committing (see the commits rule).
+
+```bash
+aicommits setup                 # once: provider + API key
+aicommits -t conventional       # draft in Conventional Commits format
+aicommits -t conventional --yes # accept the draft (still editable in $EDITOR)
+```
+
+### forge (Foundry)
+
+[forge](https://getfoundry.sh/) is Foundry's Solidity/EVM build and test frontend, written in Rust. Select it beside cargo with `supported.rust.compilers = [ "cargo" "forge" ];` and `presets.rust.forge.enable = true;`; it installs nixpkgs `foundry` (forge, cast, anvil, chisel) when Rust is available. See [Languages and versions](languages.md#rust-compilers).
+
+```bash
+forge build
+forge test
+```
+
+- Docs: [getfoundry.sh](https://getfoundry.sh/) · [Foundry book](https://book.getfoundry.sh/)
 
 ### forge (Foundry)
 
@@ -267,6 +351,25 @@ aletheore scan --help
 
 - Docs: [aletheore.com](https://www.aletheore.com)
 
+### Ataraxy Labs stack (sem, weave, inspect)
+
+Three companion tools for entity-level git work, each opt-in via `presets.vcs.<name>`:
+
+- **sem** (`presets.vcs.sem`) — semantic version control: entity-level diffs, blame, and impact over git history.
+- **weave** (`presets.vcs.weave`) — entity-level merge driver; ships both `weave` and `weave-driver`, which git invokes during merges. Run `weave setup` once per clone.
+- **inspect** (`presets.vcs.inspect`) — structural risk triage and review of diffs and pull requests.
+
+Agents should reach for these before raw git when the question is semantic rather than textual:
+
+```bash
+sem impact HEAD~1                 # what does my change touch?
+sem diff main..HEAD              # entity-level diff instead of line diff
+inspect diff HEAD~1 --min-risk high   # what should a human review first?
+weave setup                      # enable the merge driver in this clone
+```
+
+- Docs: [sem](https://github.com/Ataraxy-Labs/sem) · [weave](https://github.com/Ataraxy-Labs/weave) · [inspect](https://github.com/Ataraxy-Labs/inspect) · [ataraxy-labs.com](https://ataraxy-labs.com)
+
 ### osv-scanner
 
 The opt-in preset `presets.ci.github_actions.advisories` adds [osv-scanner](https://google.github.io/osv-scanner/) to the shell, a `scan-advisories` script that checks the project's lockfiles against the OSV advisory database, and a scheduled workflow that runs the same scan. See [CI and tests](ci.md).
@@ -276,6 +379,21 @@ scan-advisories
 ```
 
 - Docs: [google.github.io/osv-scanner](https://google.github.io/osv-scanner/)
+
+### Tool version gates
+
+Tool leaves may declare `minVersion`. When the tool is enabled the loader compares it to the version the installed CLI reports (`--version`) and fails closed with `MSG-MINVER` if the CLI is older or its version cannot be read. The check is an **exec assert**: running the CLI during evaluation is off by default for security on a tempered codebase. Enable it with `stdlib.assert.exec.enable = true`, `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation), or `devenv.local.nix`; there is deliberately no `enableInCI` and no warn-only knob. When a gated tool is enabled with exec asserts off, one `MSG-EXEC-DISABLED` warning lists the affected tools.
+
+`minVersion` needs an install kind with a probeable CLI (`nix`, `binary` or `catalog`); `project`, `vscode-extension` and `docker-image` leaves are rejected at declaration time. The helpers behind the gate are public as `lib.tool.version.{parse, satisfies, assertMin}`.
+
+```nix
+# devenv.local.nix
+{
+  stdlib.assert.exec.enable = true;
+}
+```
+
+- Docs: [Exec asserts](stdlib.md#exec-asserts-and-tempered-codebases)
 
 ### BATS and act
 

@@ -3,7 +3,7 @@
 # Entries come from three places:
 #   1. Templates for available languages and services (gitignore/catalog.nix,
 #      gated by stdlib/category-policy.nix availability: languages.<id>.enable
-#      or stdlib.categoryPolicies.<id>.available, same for services.<id>).
+#      or stdlib.categories.policies.<id>.available, same for services.<id>).
 #   2. `gitignore` declarations of enabled tools and applied presets.
 #      stdlib/tool.nix and stdlib/devenv.nix lower them into
 #      stdlib.gitignore.declarations under their own mkIf.
@@ -242,7 +242,7 @@ let
           (lib.mkIf cfg.enable {
             stdlib.generated = [
               {
-                path = cfg.path;
+                inherit (cfg) path;
                 task = taskId;
                 script = "sync-gitignore";
                 source = blockFile;

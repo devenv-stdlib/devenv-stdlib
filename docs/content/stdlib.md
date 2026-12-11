@@ -59,7 +59,7 @@ The loader hands the published attrset to what it loads, as an argument named `s
 { stdlib, tools, ... }:
 {
   path = [ "acme" "type" "pyright" ];
-  when = stdlib.categoryPolicy.policies.python.available;
+  when = stdlib.categories.policy.policies.python.available;
   tools = [ tools.python.lint.pyright ];
 }
 ```
@@ -160,11 +160,48 @@ Profilers are not one flat node. `profilers.cpu` and `profilers.memory` are sepa
 
 `ai-gateways` is zero-or-one. `9router` and `litellm` are shelved and are not registered tools.
 
+## Category cardinality
+
+`stdlib.devenv.load` enforces the two exclusive cardinalities through module `assertions`. A node with the exactly one or the zero or one cardinality fails when more than one loaded tool whose `category` is that exact path is enabled. Tools on child nodes count for the child, not the parent. Any of and bundle nodes never fail.
+
+```text
+stdlib.categories: category shell.prompt: zero-or-one node allows at most one enabled tool (got 2: oh-my-posh, starship)
+```
+
+Zero enabled tools is valid for every node by default. **Must-pick** makes zero fail on exactly one nodes under the languages and fixtures you name. Fixtures are devenv `services.*` ids.
+
+```nix
+stdlib.categories.mustPick.languages = [ "python" ]; # or "all", or "python"
+stdlib.categories.mustPick.fixtures = "all";
+```
+
+Must-pick covers every exactly one node under `lang.<id>` (or `services.<id>`), and only while that language (or service) is available under its category policy. A scoped language that is off does not fail. The pin tree has no exactly one node under `lang.*` or `services.*`, so must-pick acts on nodes you add with a [category overlay](#stdlib-category-overlays). An unknown id fails load (`stdlib.categories.mustPick.languages: unknown language id(s): …`).
+
+## Category registry
+
+A category node's `tools` list names the tools registered on it, and may stay empty. Overlay nodes accept `tools` as well. Two knobs, both off by default, under `stdlib.categories.categoryRegistry`:
+
+| Option | Effect |
+| --- | --- |
+| `autofill` | Adds every loaded tool's name to its category node, after the hand-listed names. |
+| `requireCensus` | Fails load when a loaded tool's name is missing from its node's list, hand-listed or autofilled. |
+
+The read-only `stdlib.categories.categoryRegistry.nodes` holds the effective lists: an attrset from category path to tool names, for every node with at least one.
+
+The census covers every loaded tool, framework catalog included. Most catalog tools (for example `ruff` on `lang.python.linters`) are not hand-listed on their pin nodes, and an overlay cannot add `tools` to a pin node, so `requireCensus` alone fails under `stdlib.devenv.load`. Turn on both knobs together:
+
+```nix
+stdlib.categories.categoryRegistry = {
+  autofill = true;
+  requireCensus = true;
+};
+```
+
 ## Category policies
 
-`stdlib/category-policy.nix` (exported as `stdlib.categoryPolicy`) declares **category-wide** prerequisites once per namespaced language or service category. Enabling any preset under `<lang>.*` or tool under `lang.<lang>.*` requires that category’s toolchain to be available — leaves do not copy the same `when` / `requires` clause. Service categories use the same pattern with policy id `services.<id>` against `services.<id>.enable`.
+`stdlib/category-policy.nix` (exported as `stdlib.categories.policy`) declares **category-wide** prerequisites once per namespaced language or service category. Enabling any preset under `<lang>.*` or tool under `lang.<lang>.*` requires that category’s toolchain to be available — leaves do not copy the same `when` / `requires` clause. Service categories use the same pattern with policy id `services.<id>` against `services.<id>.enable`.
 
-**Wired languages and services:** every devenv `languages.*` / `services.*` id from `stdlib/devenv-supported.nix` (cachix/devenv v2.4.0 modules) has a `lang.<id>` (with `linters` child) or `services.<id>` node and a matching policy. A language is available when `languages.<id>.enable` is true **or** `stdlib.categoryPolicies.<id>.available = true`. A service is available when `services.<id>.enable` is true **or** `stdlib.categoryPolicies."services.<id>".available = true`. Descendants inherit. Leaf-specific `requires` (for example `typescript.bundler`) stay on the leaf.
+**Wired languages and services:** every devenv `languages.*` / `services.*` id from `stdlib/devenv-supported.nix` (cachix/devenv v2.4.0 modules) has a `lang.<id>` (with `linters` child) or `services.<id>` node and a matching policy. A language is available when `languages.<id>.enable` is true **or** `stdlib.categories.policies.<id>.available = true`. A service is available when `services.<id>.enable` is true **or** `stdlib.categories.policies."services.<id>".available = true`. Descendants inherit. Leaf-specific `requires` (for example `typescript.bundler`) stay on the leaf.
 
 Empty directory scaffolds live under `tools/lang/<id>/`, `presets/<id>/`, and `presets/services/<id>/` (README markers only; loaders skip `_*.nix` and non-`.nix` files). Framework tool leaves exist only for languages that already ship presets (python, rust, go, javascript, typescript, …).
 
@@ -175,21 +212,95 @@ Shared JS/TS presets under `javascript.*` (`javascript.lint.prettier`) set `cate
 | Presets (`python.lint.ruff`, `rust.lint.clippy`, `go.lint.gofmt`, …) | Omit `when` → inherit category `available` as `when`. Category `requires` are always appended (strict throw / warn+inert via existing `realize`). Optional `categoryPolicy` on a leaf overrides the path-derived policy id. |
 | Tools (`tools.ruff` under `lang.python.linters`, …) | When `tools.<name>.enable`, module `assertions` require category availability. |
 
-To add another language after a devenv bump: append the id to `stdlib/devenv-supported.nix` and add the matching `tools/lang/<id>/` + `presets/<id>/` README scaffolds. Policies and `lang.<id>` nodes are generated from that list.
+To add another language after a devenv bump: append the id to `stdlib/devenv-supported.nix` and add the matching `tools/lang/<id>/` + `presets/<id>/` README scaffolds. Policies and `lang.<id>` nodes are generated from that list. A loader given `devenvModules` also picks up new ids from that devenv tree before the snapshot is bumped — see [Loaders](#stdlib-loaders).
+
+**Mode:** every policy id, pin or overlay, has `stdlib.categories.policies.<id>.mode`. `"auto"` (the default) follows the availability rules above. `"on"` forces the policy available and `"off"` forces it unavailable, for presets, tools and `languageAvailable` / `serviceAvailable` alike. `stdlib.categories.policy.effectiveAvailable id auto cfg` applies the same rule to your own predicate, and `mkPolicy` builds a policy record whose `available` honors mode.
+
+```nix
+stdlib.categories.policies.python.mode = "off"; # python leaves fail even with languages.python.enable
+```
+
+## Category overlays
+
+The pin tree is closed. A repository adds its own paths and policies with the `categories` argument of `stdlib.devenv.load`: a path to a `.nix` file (a function receives `lib` and `stdlib`), or an attrset.
+
+**Form A** is a tree. It adds private paths under the pin. A path under `lang.<id>` inherits that language's policy.
+
+```nix
+# categories-overlay.nix
+{
+  lang.python.spikes.lab.description = "Python spike tools.";
+}
+```
+
+A tool with `category = "lang.python.spikes.lab"` loads, and needs python available like any other `lang.python.*` tool.
+
+**Form B** is `{ tree, policies }`. It also adds overlay-local policy ids, built with `stdlib.categories.policy.mkOverlayPolicy`, and attaches them to nodes with `categoryPolicy`:
+
+```nix
+{ stdlib }:
+{
+  tree.rnd.lab.categoryPolicy = "rl-training";
+  policies.rl-training = stdlib.categories.policy.mkOverlayPolicy {
+    message = "RL training env required";
+    available = cfg: cfg.myProject.rlLab.enable or false;
+  };
+}
+```
+
+An overlay policy is available when its `available` predicate holds (omitted means never) or `stdlib.categories.policies.<id>.available = true`. `mode` applies on top: `stdlib.categories.policies.rl-training.mode = "on";`. Overlay policy ids cannot contain a dot.
+
+| Overlay node | Meaning |
+| --- | --- |
+| `cardinality` | One of the cardinalities of the pin. Default `bundle`. |
+| `description` | Free text. |
+| `categoryPolicy` | A pin or overlay policy id. |
+| `tools` | Tool names registered on the node. Default `[ ]`. See [Category registry](#stdlib-category-registry). |
+| any other attribute | A child node. |
+
+A tool binds every `categoryPolicy` on its category path. A Form B policy nested under `lang.<id>` (for example `tree.lang.python.lab.categoryPolicy = "py-lab"`) therefore needs both python and `py-lab`. A tool's own `categoryPolicy` still wins, and `categoryPolicy = false` leaves it unbound. Presets may name an overlay id in `categoryPolicy`.
+
+**Collisions fail load.** An overlay passes through pin nodes only to add children. A path that ends at a pin node (`lang.python = { };`) or sets a field on one (`harness.cardinality = "any-of";`), and a policy id the pin already defines (`policies.python`), throw:
+
+```text
+stdlib.assert.loader: categories overlay collision: path lang.python is a pin category; an overlay may only add child paths under it
+stdlib.assert.loader: categories overlay collision: policy id python is a pin policy
+```
+
+An unknown `categoryPolicy` id, a bad cardinality, or a `policies` value not built by `mkOverlayPolicy` also fail load. A Form A root named `tree` or `policies` must be written as Form B. Overlay-only paths are not reported as unused categories. Leaf files still receive the pin `stdlib.categories`; only the loader resolves against the merged tree.
 
 ## Unused category warnings
 
-`stdlib/category-warnings.nix` (exported as `stdlib.categoryWarnings`) warns when a language or service category is **available** but **unused**: no enabled tool under that category prefix and no applied preset under the matching attrpath.
+`stdlib/category-warnings.nix` (exported as `stdlib.categories.warnings`) warns when a language or service category is **available** but **unused**: no enabled tool under that category prefix and no applied preset under the matching attrpath.
 
 | Category path | Preset attrpath | Availability |
 | --- | --- | --- |
-| `lang.<id>` | `<id>.*` | `languages.<id>.enable` or `categoryPolicies.<id>.available` |
+| `lang.<id>` | `<id>.*` | `languages.<id>.enable` or `categories.policies.<id>.available` |
 | `lang.<id>.linters` | `<id>.lint.*` | same as `lang.<id>` |
-| `services.<id>` | `services.<id>.*` | `services.<id>.enable` or `categoryPolicies."services.<id>".available` |
+| `services.<id>` | `services.<id>.*` | `services.<id>.enable` or `categories.policies."services.<id>".available` |
 
-**Shared any-of groups:** languages in `categoryPolicy.anyOfLanguageGroups` (today `javascript` and `typescript`) share usage. An applied preset or enabled tool under one language also counts for the other, for both `lang.<id>` and `lang.<id>.linters`. For example, the docs site enables only TypeScript and is formatted by `javascript.lint.prettier`, so `lang.typescript.linters` is not reported as unused.
+**Shared any-of groups:** languages in `stdlib.categories.policy.anyOfLanguageGroups` (today `javascript` and `typescript`) share usage. An applied preset or enabled tool under one language also counts for the other, for both `lang.<id>` and `lang.<id>.linters`. For example, the docs site enables only TypeScript and is formatted by `javascript.lint.prettier`, so `lang.typescript.linters` is not reported as unused.
 
-Warnings go through module `warnings`, `stdlib.log.warn'` during the status inventory, and the report section **Unused available categories**. Opt out with `stdlib.categoryWarnings.enable = false`. Optional tool inventory: `stdlib.categoryWarnings.toolIndex` (`[ { name, category, enable } ]`) so enabled tools count as usage.
+Warnings go through module `warnings`, `stdlib.log.warn'` during the status inventory, and the report section **Unused available categories**. Opt out with `stdlib.categories.warnings.enable = false`. Under `stdlib.devenv.load`, every loaded tool that is enabled counts as usage. Outside the loader, pass the inventory as `stdlib.categories.warnings.toolIndex` (`[ { name, category, enable } ]`).
+
+`stdlib.categories.warnings.strict = true` turns each unused-category warning into a failed assertion. `enable = false` still wins: nothing warns or fails.
+
+### Unrelated participation
+
+A tool or preset that sets `categoryPolicy` explicitly takes part in that policy from outside its usual paths. The loader warns when that leaf's own path looks unrelated to the policy:
+
+| Policy | Related tool categories | Related preset attrpaths |
+| --- | --- | --- |
+| `<lang>` | `lang.<lang>.*` | `<lang>.*` |
+| `services.<id>` | `services.<id>.*` | `services.<id>.*` |
+| any-of group (`javascript-or-typescript`) | any member language's | any member language's |
+| overlay id | overlay paths whose node sets that `categoryPolicy` | the same paths, with `lang.` dropped and `linters` as `lint` |
+
+```text
+category policy python: tool py-shell participates via categoryPolicy but its category shell looks unrelated (expected under lang.python); set stdlib.categories.policies.python.unrelatedParticipation.warn = false to silence
+```
+
+Only enabled tools and applied presets are checked. Silence one policy with `stdlib.categories.policies.<id>.unrelatedParticipation.warn = false`, or all of them with `stdlib.categories.warnings.unrelatedParticipation.enable = false`. These stay warnings under `strict`.
 
 ## Coding harnesses
 
@@ -213,7 +324,7 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 
 `stdlib.gitignore` (`stdlib/gitignore.nix`) keeps one managed section in `.gitignore`, between `# >>> devenv-stdlib >>>` and `# <<< devenv-stdlib <<<`. Everything outside the markers is preserved byte for byte, so hand-written entries stay. Inside the block:
 
-1. Templates for **available** languages and services (`stdlib/gitignore/templates/`, vendored from [github/gitignore](https://github.com/github/gitignore), CC0). Availability is the category policy's: `languages.<id>.enable` or `stdlib.categoryPolicies.<id>.available` (same for `services.<id>`). An id without a template contributes nothing.
+1. Templates for **available** languages and services (`stdlib/gitignore/templates/`, vendored from [github/gitignore](https://github.com/github/gitignore), CC0). Availability is the category policy's: `languages.<id>.enable` or `stdlib.categories.policies.<id>.available` (same for `services.<id>`). An id without a template contributes nothing.
 2. `gitignore` declarations of enabled tools and applied presets.
 3. `stdlib.gitignore.extra`, verbatim last (git's last match wins, so a project line can override a generated one).
 
@@ -228,12 +339,24 @@ Plain patterns are sorted and de-duplicated; negations (`!…`) follow them in f
 | `stdlib.gitignore.services.<id>` | bool | unset | Set `false` to drop one service's template. |
 
 The writer is `sync-gitignore`. Update the section with `devenv tasks run stdlib:update-gitignore` (or `stdlib:update-generated` with every other generated file), then commit `.gitignore`. The task leaves a file with no section alone when there is nothing to add, and fails when the marker pair is malformed (one marker) instead of guessing.
+## Exec asserts and tempered codebases
+
+Some asserts need to run a program during evaluation (today: the `minVersion` probe on a tool leaf). This repository may not be trusted, so running CLIs at evaluation time is **off by default**. `stdlib.assert.exec.enable = true`, `devenv.local.nix`, or `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation only) turns it on; there is no `enableInCI`, and `CI=true` alone does nothing. A configured check that is disabled warns once with the affected names instead of failing. Probes run in the Nix sandbox, with no network.
 
 ## Loaders
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
 
-`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one devenv module: the framework catalog plus the caller's own directories. Both arguments are optional; with none, the module is the framework catalog.
+`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one devenv module: the framework catalog plus the caller's own directories. Both arguments are optional; with none, the module is the framework catalog. An optional `categories` argument adds a Form A or Form B overlay to the category tree — see [Category overlays](#stdlib-category-overlays).
+
+An optional `devenvModules` argument is the devenv modules tree: the devenv input, or a path to its `src/modules` (a checkout root also works). The loader reads the language and service ids in its `languages/` and `services/` directories (`<id>.nix`, or `<id>/default.nix`) and adds any the `stdlib/devenv-supported.nix` snapshot lacks, with their `lang.<id>` / `services.<id>` nodes and policies. Snapshot ids always stay. Without `devenvModules`, the snapshot is the whole list.
+
+```nix
+stdlib.devenv.load {
+  presets = [ ./presets ];
+  devenvModules = inputs.devenv;
+}
+```
 
 The loader also carries the policy modules: `linters.*` (catalog formatters and residual prek hooks), `debtmap.*` (options and the generated `.debtmap.toml`) and `stdlib.policy.*` (fail-closed obligations). A consumer that imports only the loader gets all three; nothing is enabled by default.
 
@@ -242,7 +365,7 @@ The loader also carries the policy modules: `linters.*` (catalog formatters and 
 - Names starting with `_` and `tests/` directories are skipped in both.
 - A caller never passes the framework's own `presets/` or `tools/`. `load` rejects them, and it rejects the 1.x list form, with a message that shows the call to write.
 
-This repository loads the catalog the same way. `modules/devenv.nix` reads the repository's own `lib` flake output (callable `outputs`) and imports `lib.devenv.load { presets = [ ../bundle ]; }`. Consumers put that load call in their own `devenv.nix` — see [Consume the package](#apply).
+This repository loads the catalog the same way. `modules/devenv.nix` reads the repository's own `lib` flake output (callable `outputs`) and imports `lib.devenv.load { presets = [ ../bundle ]; devenvModules = inputs.devenv or null; }`. Consumers put that load call in their own `devenv.nix` — see [Consume the package](#apply).
 
 ## No compat shims (pre-release)
 
@@ -290,6 +413,7 @@ A tool file under `tools/` returns a declaration: an attrset, or a function of `
 | `dependsOn` | Names of tools that are enabled together with this one. |
 | `provides` | Ids of the [obligations](#stdlib-obligations) the tool covers while it is enabled. |
 | `gitignore` | Lines this tool adds to the managed `.gitignore` section while it is enabled (see [Gitignore](#gitignore)). |
+| `minVersion` | Fail-closed version gate: the installed CLI must report at least this version when exec asserts are enabled. Only for `nix`, `binary` and `catalog` install kinds. |
 | `description` | Text added to the description of the enable option. |
 | `categoryPolicy`, `options`, `imports`, `defaultEnable` | Less common. `stdlib/tool.nix` documents them. |
 

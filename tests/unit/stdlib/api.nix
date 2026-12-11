@@ -6,6 +6,7 @@
 }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
+  cardinalityViolation = import ../../../stdlib/private/cardinality-violation.nix;
 
   sort = lib.sort (a: b: a < b);
 
@@ -19,8 +20,8 @@ let
     ++ names "debtmap" stdlib.debtmap
     ++ names "catalog" stdlib.catalog
     ++ names "categories" stdlib.categories
-    ++ names "categoryPolicy" stdlib.categoryPolicy
-    ++ names "categoryWarnings" stdlib.categoryWarnings
+    ++ names "categories.policy" stdlib.categories.policy
+    ++ names "categories.warnings" stdlib.categories.warnings
     ++ names "gitignore" stdlib.gitignore
     ++ names "harness" stdlib.harness
     ++ names "linters" stdlib.linters
@@ -30,6 +31,7 @@ let
     ++ names "tasks" stdlib.tasks
     ++ names "nixUnit" stdlib.nixUnit
     ++ names "mkTool" stdlib.mkTool
+    ++ names "tool.version" stdlib.tool.version
     ++ names "devenv" stdlib.devenv
     ++ names "policy" stdlib.policy
     ++ names "ci" stdlib.ci
@@ -40,6 +42,8 @@ let
     ++ names "versions" (stdlib.versions { })
     ++ names "binary" stdlib.binary
     ++ names "devenvSupported" stdlib.devenvSupported
+    ++ names "assert" stdlib."assert"
+    ++ names "assert.messages" stdlib."assert".messages
   );
 
   # A path with listed children is a namespace. Tiers apply to the rest.
@@ -97,6 +101,38 @@ let
   # Exported and snapshotted. May change in a minor version, with a line in
   # the migration notes. A path moves to stablePaths when its PRD promotes it.
   experimentalPaths = [
+    "assert.messages.MSG-CATALOG-DUP"
+    "assert.messages.MSG-CFG-AUGEAS-ROOT"
+    "assert.messages.MSG-CFG-EXPECT"
+    "assert.messages.MSG-CFG-FORMAT"
+    "assert.messages.MSG-CFG-LENS"
+    "assert.messages.MSG-CFG-MISSING"
+    "assert.messages.MSG-CFG-PARSE"
+    "assert.messages.MSG-CFG-PRED"
+    "assert.messages.MSG-CI-MATRIX-EMPTY"
+    "assert.messages.MSG-CI-OS"
+    "assert.messages.MSG-CI-SIZE"
+    "assert.messages.MSG-CI-STEP-EMPTY"
+    "assert.messages.MSG-CI-STEP-INERT"
+    "assert.messages.MSG-DEP"
+    "assert.messages.MSG-EXEC-ARGV"
+    "assert.messages.MSG-EXEC-DISABLED"
+    "assert.messages.MSG-EXEC-FAIL"
+    "assert.messages.MSG-IMPORT-GUARD"
+    "assert.messages.MSG-LOAD-DUP"
+    "assert.messages.MSG-LOAD-INCLUDES"
+    "assert.messages.MSG-LOAD-OBLIG"
+    "assert.messages.MSG-LOAD-OVERLAY"
+    "assert.messages.MSG-MINVER"
+    "assert.messages.MSG-OBLIG-OPEN"
+    "assert.messages.MSG-PKGS"
+    "assert.messages.MSG-REQ"
+    "assert.messages.MSG-SKILL-MISSING"
+    "assert.messages.MSG-SKILL-PACK-MISSING"
+    "assert.messages.MSG-SKILLS-LOCK"
+    "assert.messages.MSG-SUPPORTED"
+    "assert.messages.catalog"
+    "assert.messages.docsUrlExec"
     "binary.githubStylePlatform"
     "catalog.binName"
     "catalog.catalog"
@@ -115,39 +151,36 @@ let
     "catalog.shipped"
     "catalog.toMiseToml"
     "categories.cardinalities"
-    "categories.cardinalityViolation"
     "categories.paths"
+    "categories.policy.anyOfLanguageGroups"
+    "categories.policy.bindPreset"
+    "categories.policy.effectiveAvailable"
+    "categories.policy.forCategoryNode"
+    "categories.policy.forId"
+    "categories.policy.forPresetPath"
+    "categories.policy.forToolCategory"
+    "categories.policy.inheritedWhen"
+    "categories.policy.languageAvailable"
+    "categories.policy.mkAnyLanguagePolicy"
+    "categories.policy.mkLanguagePolicy"
+    "categories.policy.mkOverlayPolicy"
+    "categories.policy.mkPolicy"
+    "categories.policy.mkServicePolicy"
+    "categories.policy.optionsModule"
+    "categories.policy.policies"
+    "categories.policy.policyIds"
+    "categories.policy.requiresOf"
+    "categories.policy.serviceAvailable"
+    "categories.policy.supported"
+    "categories.policy.toolAssertions"
     "categories.resolve"
     "categories.supported"
     "categories.tree"
-    "categoryPolicy.anyOfLanguageGroups"
-    "categoryPolicy.bindPreset"
-    "categoryPolicy.forCategoryNode"
-    "categoryPolicy.forId"
-    "categoryPolicy.forPresetPath"
-    "categoryPolicy.forToolCategory"
-    "categoryPolicy.inheritedWhen"
-    "categoryPolicy.languageAvailable"
-    "categoryPolicy.mkAnyLanguagePolicy"
-    "categoryPolicy.mkLanguagePolicy"
-    "categoryPolicy.mkServicePolicy"
-    "categoryPolicy.optionsModule"
-    "categoryPolicy.policies"
-    "categoryPolicy.policyIds"
-    "categoryPolicy.requiresOf"
-    "categoryPolicy.serviceAvailable"
-    "categoryPolicy.supported"
-    "categoryPolicy.toolAssertions"
-    "categoryWarnings.categoryHasPrefix"
-    "categoryWarnings.categoryUsed"
-    "categoryWarnings.checks"
-    "categoryWarnings.mkWarning"
-    "categoryWarnings.module"
-    "categoryWarnings.optionsModule"
-    "categoryWarnings.pathHasPrefix"
-    "categoryWarnings.siblingsOf"
-    "categoryWarnings.unusedPaths"
-    "categoryWarnings.unusedWarnings"
+    "categories.warnings.categoryUsed"
+    "categories.warnings.checks"
+    "categories.warnings.mkWarning"
+    "categories.warnings.module"
+    "categories.warnings.optionsModule"
     "ci.attachments.allAttachments"
     "ci.attachments.assertSlot"
     "ci.attachments.autoEnable"
@@ -272,6 +305,12 @@ let
     "tasks.specByName"
     "tasks.taskId"
     "tasks.workflows"
+    "tool.version.assertMin"
+    "tool.version.disabledWarning"
+    "tool.version.gate"
+    "tool.version.parse"
+    "tool.version.programOf"
+    "tool.version.satisfies"
     "toolchainCatalog"
     "versions.boundProblems"
     "versions.catalogActive"
@@ -343,6 +382,7 @@ let
     "data"
     "debuggers"
     "docs"
+    "durability"
     "harness"
     "http"
     "ide"
@@ -390,6 +430,7 @@ let
             "containers"
             "data"
             "docs"
+            "durability"
             "http"
             "infra"
             "infra.cloud"
@@ -527,9 +568,13 @@ in
     expected = [ ];
   };
 
-  testStdlibVcsRegistersEntire = {
+  testStdlibVcsRegistersVcsTools = {
     expr = (stdlib.categories.resolve "vcs").tools;
-    expected = [ "entire" ];
+    expected = [
+      "entire"
+      "jj"
+      "lane"
+    ];
   };
 
   testStdlibUnknownCategoryThrows = {
@@ -537,22 +582,100 @@ in
     expected = false;
   };
 
+  # Flat categoryPolicy / categoryWarnings are gone; private helpers stay off lib.
+  testStdlibCategoriesNestSurface = {
+    expr = {
+      hasPolicy = stdlib.categories ? policy;
+      hasWarnings = stdlib.categories ? warnings;
+      flatPolicy = stdlib ? categoryPolicy;
+      flatWarnings = stdlib ? categoryWarnings;
+      publicCardinality = stdlib.categories ? cardinalityViolation;
+      publicUnusedPaths = stdlib.categories.warnings ? unusedPaths;
+      publicUnusedWarnings = stdlib.categories.warnings ? unusedWarnings;
+      publicWalkHelpers = lib.any (name: stdlib.categories.warnings ? ${name}) [
+        "categoryHasPrefix"
+        "pathHasPrefix"
+        "siblingsOf"
+      ];
+      publicLoaderWiring =
+        lib.any (name: stdlib.categories.warnings ? ${name}) [
+          "usageTools"
+          "moduleFor"
+        ]
+        || stdlib.categories.policy ? toolPolicies;
+    };
+    expected = {
+      hasPolicy = true;
+      hasWarnings = true;
+      flatPolicy = false;
+      flatWarnings = false;
+      publicCardinality = false;
+      publicUnusedPaths = false;
+      publicUnusedWarnings = false;
+      publicWalkHelpers = false;
+      publicLoaderWiring = false;
+    };
+  };
+
+  # exactly-one allows zero (vacuous) unless must-pick; more than one fails.
   testStdlibExactlyOneViolation = {
-    expr = stdlib.categories.cardinalityViolation (stdlib.categories.resolve "terminal") [ ];
-    expected = "exactly-one node requires one enabled tool (got 0)";
+    expr =
+      let
+        node = stdlib.categories.resolve "terminal";
+      in
+      {
+        vacuous = cardinalityViolation {
+          inherit node;
+          enabled = [ ];
+        };
+        mustPick = cardinalityViolation {
+          inherit node;
+          enabled = [ ];
+          mustPick = true;
+        };
+        two = cardinalityViolation {
+          inherit node;
+          enabled = [
+            "wezterm"
+            "kitty"
+          ];
+        };
+      };
+    expected = {
+      vacuous = null;
+      mustPick = "exactly-one node requires one enabled tool (must-pick; got 0)";
+      two = "exactly-one node allows at most one enabled tool (got 2: kitty, wezterm)";
+    };
   };
 
   testStdlibBundleAllowsEmpty = {
-    expr = stdlib.categories.cardinalityViolation (stdlib.categories.resolve "profilers") [ ];
+    expr = cardinalityViolation {
+      node = stdlib.categories.resolve "profilers";
+      enabled = [ ];
+      mustPick = true;
+    };
     expected = null;
   };
 
   testStdlibZeroOrOneViolation = {
-    expr = stdlib.categories.cardinalityViolation (stdlib.categories.resolve "shell.prompt") [
-      "starship"
-      "other"
-    ];
-    expected = "zero-or-one node allows at most one enabled tool (got 2)";
+    expr = {
+      two = cardinalityViolation {
+        node = stdlib.categories.resolve "shell.prompt";
+        enabled = [
+          "starship"
+          "other"
+        ];
+      };
+      mustPickZero = cardinalityViolation {
+        node = stdlib.categories.resolve "shell.prompt";
+        enabled = [ ];
+        mustPick = true;
+      };
+    };
+    expected = {
+      two = "zero-or-one node allows at most one enabled tool (got 2: other, starship)";
+      mustPickZero = null;
+    };
   };
 
   testStdlibAiGatewaysShelved = {

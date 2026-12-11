@@ -32,7 +32,7 @@ entire checkpoint explain
 entire session resume
 
 # Call the Entire API the way `gh api` calls GitHub's
-entire api /user
+entire api /api/v1/me
 
 # Enable for this repository (devenv.local.nix), then re-enter the shell:
 #   presets.vcs.entire.enable = true;

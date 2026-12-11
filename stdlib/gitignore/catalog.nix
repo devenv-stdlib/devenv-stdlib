@@ -2,7 +2,7 @@
 # devenv language and service ids (stdlib/devenv-supported.nix).
 #
 # A language or service contributes its template only while it is available
-# (languages.<id>.enable or stdlib.categoryPolicies.<id>.available, see
+# (languages.<id>.enable or stdlib.categories.policies.<id>.available, see
 # stdlib/category-policy.nix). An id with no mapping contributes nothing.
 #
 # Template files are read with builtins.readFile at eval time. Update them by
@@ -54,7 +54,7 @@
   };
 
   # devenv service id → vendored template. Services are gated like languages
-  # (services.<id>.enable or categoryPolicies."services.<id>".available).
+  # (services.<id>.enable or categories.policies."services.<id>".available).
   services = {
     redis = "Redis";
   };

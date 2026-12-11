@@ -6,7 +6,7 @@
 }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
-  gitignore = stdlib.gitignore;
+  inherit (stdlib) gitignore;
   devenvLoad = import ../../../stdlib/devenv.nix { inherit lib; };
   toolLib = import ../../../stdlib/tool.nix { inherit lib; };
   mock = import ../../lib/mock-framework.nix { inherit lib; };
@@ -19,7 +19,7 @@ let
     {
       languages = { };
       services = { };
-      stdlib.categoryPolicies = { };
+      stdlib.categories.policies = { };
     }
     // extra;
 
@@ -192,7 +192,7 @@ in
         languages.python.enable = true;
       });
       policy = templateIds (cfgWith {
-        stdlib.categoryPolicies.python.available = true;
+        stdlib.categories.policies.python.available = true;
       });
     };
     expected = {
@@ -219,7 +219,7 @@ in
         services.redis.enable = true;
       });
       policy = templateIds (cfgWith {
-        stdlib.categoryPolicies."services.redis".available = true;
+        stdlib.categories.policies."services.redis".available = true;
       });
     };
     expected = {

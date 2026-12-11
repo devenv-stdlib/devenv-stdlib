@@ -172,7 +172,7 @@ let
       # program.
       treefmtFormatters ? { },
       matrix ? null,
-      # Dotted category paths available but unused (stdlib.categoryWarnings).
+      # Dotted category paths available but unused (stdlib.categories.warnings).
       unusedCategories ? [ ],
       # Tracked generated files: { path, task, script?, source }.
       generated ? [ ],

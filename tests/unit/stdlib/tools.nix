@@ -402,6 +402,7 @@ in
       "options"
       "imports"
       "gitignore"
+      "minVersion"
     ];
   };
 

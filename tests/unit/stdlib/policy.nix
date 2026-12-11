@@ -4,7 +4,7 @@
 { lib, ... }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
-  policy = stdlib.policy;
+  inherit (stdlib) policy;
   host = import ../../lib/devenv-host.nix { inherit lib stdlib; };
   pkgs = {
     commitlint = "/commitlint";
@@ -48,7 +48,7 @@ let
   resolveOutcome =
     now: extra: id:
     (policy.resolve {
-      config = (eval extra).config;
+      inherit ((eval extra)) config;
       presetDecls = [ ];
       toolSpecs = [ ];
       linterCatalog = { };
@@ -196,7 +196,9 @@ in
         e = eval { stdlib.policy.strict = false; };
       in
       {
-        assertions = e.config.assertions;
+        # Soft (assertion = true) entries like the category census are not
+        # failures; only a failing assertion would contradict the grace.
+        assertions = lib.filter (a: !a.assertion) e.config.assertions;
         warns = warns e "docs.link-check";
         allSoft = lib.all (w: lib.hasInfix "(stdlib.policy is soft: warning, not error)" w) (
           obligationWarnings e
@@ -262,7 +264,9 @@ in
         };
       in
       {
-        assertions = e.config.assertions;
+        # Soft (assertion = true) entries like the category census are not
+        # failures; only a failing assertion would contradict the grace.
+        assertions = lib.filter (a: !a.assertion) e.config.assertions;
         warnings = obligationWarnings e;
       };
     expected = {
@@ -281,7 +285,7 @@ in
           stdlib.policy.docs.link-check.providedBy = [ "checked by the docs team" ];
         };
         r = policy.resolve {
-          config = (eval extra).config;
+          inherit ((eval extra)) config;
           presetDecls = [ ];
           toolSpecs = [ ];
           linterCatalog = { };
@@ -419,7 +423,7 @@ in
   # `today` pins the date grace is compared against.
   testPolicyTodayOfPinned = {
     expr = {
-      pinned = policy.todayOf { today = today; };
+      pinned = policy.todayOf { inherit today; };
       other = policy.todayOf { today = past; };
     };
     expected = {

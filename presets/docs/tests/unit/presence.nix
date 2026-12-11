@@ -36,7 +36,7 @@ in
     expr = {
       files = triggers.fileNames;
       dirs = triggers.dirNames;
-      rootMarkdown = triggers.rootMarkdown;
+      inherit (triggers) rootMarkdown;
     };
     expected = {
       files = [

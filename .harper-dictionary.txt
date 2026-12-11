@@ -323,7 +323,7 @@ py
 stdout
 stderr
 typecheckers
-unparseable
+unparsable
 worktree
 worktrees
 cartesian
