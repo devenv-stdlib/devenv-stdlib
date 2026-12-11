@@ -118,11 +118,11 @@ Copy `examples/starter-presets/starter/` to your `presets/starter/` for a compos
 
 ## Categories
 
-`stdlib/categories.nix` is a tree, and each node has one cardinality: `exactly-one`, `any-of`, `zero-or-one` or `bundle`. Resolve a node with a dotted path such as `lang.python.linters` or `harness`. Sibling exclusion, when presets grow it, stays inside that node.
+`stdlib/categories.nix` is a tree, and each node has one cardinality: exactly one, any of, zero or one, or bundle. Resolve a node with a dotted path such as `lang.python.linters` or `harness`. Sibling exclusion, when presets grow it, stays inside that node.
 
 Profilers are separate nodes. `profilers.cpu` holds the CPU names (`samply`, `py-spy`, `cargo-flamegraph`, `pprof`); `profilers.memory` holds `valgrind` and `cargo-valgrind`. The tree registers names; tool modules live under `tools/`.
 
-`harness` is `exactly-one`; a multi-harness preset may switch that node to `any-of`. The registered names are `opencode`, `claude-code`, and `codex`.
+`harness` is exactly one; a multi-harness preset may switch that node to `any-of`. The registered names are `opencode`, `claude-code`, and `codex`.
 
 `ai-gateways` is `zero-or-one`. `9router` and `litellm` are shelved, with no registered tool.
 
