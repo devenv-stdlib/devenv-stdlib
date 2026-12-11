@@ -5,7 +5,7 @@
 # lane and jj are exclusive (jj asserts it: a lane tree is a git worktree and
 # jj snapshots the parent workspace from inside it). Use `jj workspace add`
 # for parallel jj work instead of nesting the two.
-{ ... }:
+_:
 {
   name = "lane";
   category = "vcs";

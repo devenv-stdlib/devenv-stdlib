@@ -8,7 +8,7 @@
 #   parent workspace instead of the lane's working copy. Use `jj workspace add`.
 # - Entire: jj does not run git hooks, so Entire checkpoints cannot link.
 #   Upstream: entireio/cli#3346 and jj-vcs/jj#3577.
-{ ... }:
+_:
 {
   name = "jj";
   category = "vcs";
