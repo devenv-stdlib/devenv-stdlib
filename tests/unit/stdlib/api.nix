@@ -38,6 +38,8 @@ let
     ++ names "versions" (stdlib.versions { })
     ++ names "binary" stdlib.binary
     ++ names "devenvSupported" stdlib.devenvSupported
+    ++ names "assert" stdlib."assert"
+    ++ names "assert.messages" stdlib."assert".messages
   );
 
   # A path with listed children is a namespace. Tiers apply to the rest.
@@ -68,6 +70,38 @@ let
   # Exported and snapshotted. May change in a minor version, with a line in
   # the migration notes. A path moves to stablePaths when its PRD promotes it.
   experimentalPaths = [
+    "assert.messages.MSG-CATALOG-DUP"
+    "assert.messages.MSG-CFG-AUGEAS-ROOT"
+    "assert.messages.MSG-CFG-EXPECT"
+    "assert.messages.MSG-CFG-FORMAT"
+    "assert.messages.MSG-CFG-LENS"
+    "assert.messages.MSG-CFG-MISSING"
+    "assert.messages.MSG-CFG-PARSE"
+    "assert.messages.MSG-CFG-PRED"
+    "assert.messages.MSG-CI-MATRIX-EMPTY"
+    "assert.messages.MSG-CI-OS"
+    "assert.messages.MSG-CI-SIZE"
+    "assert.messages.MSG-CI-STEP-EMPTY"
+    "assert.messages.MSG-CI-STEP-INERT"
+    "assert.messages.MSG-DEP"
+    "assert.messages.MSG-EXEC-ARGV"
+    "assert.messages.MSG-EXEC-DISABLED"
+    "assert.messages.MSG-EXEC-FAIL"
+    "assert.messages.MSG-IMPORT-GUARD"
+    "assert.messages.MSG-LOAD-DUP"
+    "assert.messages.MSG-LOAD-INCLUDES"
+    "assert.messages.MSG-LOAD-OBLIG"
+    "assert.messages.MSG-LOAD-OVERLAY"
+    "assert.messages.MSG-MINVER"
+    "assert.messages.MSG-OBLIG-OPEN"
+    "assert.messages.MSG-PKGS"
+    "assert.messages.MSG-REQ"
+    "assert.messages.MSG-SKILL-MISSING"
+    "assert.messages.MSG-SKILL-PACK-MISSING"
+    "assert.messages.MSG-SKILLS-LOCK"
+    "assert.messages.MSG-SUPPORTED"
+    "assert.messages.catalog"
+    "assert.messages.docsUrlExec"
     "binary.githubStylePlatform"
     "catalog.binName"
     "catalog.catalog"

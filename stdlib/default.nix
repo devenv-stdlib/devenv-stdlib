@@ -35,6 +35,10 @@ lib.fix (self: {
     if builtins.pathExists file then builtins.fromJSON (builtins.readFile file) else { };
   debtmap = import ./debtmap.nix { inherit lib; };
   catalog = import ./catalog.nix { inherit lib; };
+  # `assert` is reserved in Nix; quoted name keeps locked lib.assert.* attrpath.
+  "assert" = {
+    messages = import ./assert/messages.nix { inherit lib; };
+  };
 
   inherit categories;
   categoryPolicy = import ./category-policy.nix { inherit lib; };
