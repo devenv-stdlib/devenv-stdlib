@@ -42,10 +42,10 @@ let
   categoryCardinality = import ./category-cardinality.nix { inherit lib; };
   categoryRegistry = import ./category-registry.nix { inherit lib; };
 
-  # Category tree, category policies, unused warnings and the tool lib that
-  # resolves against them, for one load.categories value (null = pin) over
-  # the language/service ids from devenvModules (null = snapshot). `problem`
-  # is the overlay error to throw, or null.
+  # Category tree, category policies, unused warnings and the tool and
+  # preset libs that resolve against them, for one load.categories value
+  # (null = pin) over the language/service ids from devenvModules (null =
+  # snapshot). `problem` is the overlay error to throw, or null.
   scopeFor =
     {
       categories ? null,
@@ -53,13 +53,15 @@ let
     }:
     let
       scope = categoryOverlay.scopeWith devenvModules categories leafArgs;
-    in
-    scope
-    // {
       toolLib = import ./tool.nix {
         inherit lib stdlib;
         inherit (scope) categories categoryPolicy;
       };
+    in
+    scope
+    // {
+      inherit toolLib;
+      presetLib = import ./preset.nix { inherit lib toolLib; };
       categoryWarnings = import ./category-warnings.nix {
         inherit lib;
         inherit (scope) categoryPolicy;
@@ -67,8 +69,7 @@ let
     };
   pinScope = scopeFor { };
 
-  inherit (pinScope) toolLib;
-  presetLib = import ./preset.nix { inherit lib toolLib; };
+  inherit (pinScope) toolLib presetLib;
   tasksLib = import ./tasks.nix { inherit lib; };
   loadLib = import ./load.nix { inherit lib; };
   inherit (stdlib) log report;
@@ -416,7 +417,8 @@ let
     raw != null && raw != { };
 
   applyPreset =
-    categoryPolicy: decl: discoveredTools:
+    { categoryPolicy, presetLib, ... }:
+    decl: discoveredTools:
     {
       config,
       lib,
@@ -733,7 +735,7 @@ let
       ]
       # One devenv module per discovered tool declaration.
       ++ map scope.toolLib.moduleOf discoveredTools
-      ++ map (decl: applyPreset scope.categoryPolicy decl discoveredTools) decls
+      ++ map (decl: applyPreset scope decl discoveredTools) decls
       ++ map enablePresetTools decls
       ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
       ++ [

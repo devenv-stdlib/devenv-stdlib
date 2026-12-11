@@ -573,7 +573,8 @@ in
 
   # CAT-22: with devenvModules, load discovers language/service ids live
   # (files and directories with default.nix), merged with the snapshot.
-  # default.nix, _*.nix, dotted and non-.nix entries are not ids.
+  # default.nix, _*.nix, dotted files and directories (dotted.nix/) and
+  # non-.nix entries are not ids.
   testCat22HybridDiscoveryLive = {
     expr =
       let
@@ -649,6 +650,37 @@ in
         "lang.newlang.linters"
       ];
       mustPickAccepts = [ ];
+    };
+  };
+
+  # A preset naming a live-discovered tool as a mkTool attrset resolves its
+  # category against the load's scope, not the snapshot.
+  testLivePresetInlineToolResolves = {
+    expr =
+      let
+        cfg =
+          (lib.evalModules {
+            modules = [
+              { _module.args.pkgs = pkgs; }
+              host
+              newlangHost
+              {
+                config = {
+                  languages.newlang.enable = true;
+                  presets.newlang.bundle.enable = true;
+                };
+              }
+              (stdlib.devenv.load (live // { presets = [ (fixtures + "/presets-live") ]; }))
+            ];
+          }).config;
+      in
+      {
+        inherit (cfg.presets.newlang.bundle.result) applied;
+        toolEnabled = cfg.tools.newlang-lint.enable;
+      };
+    expected = {
+      applied = true;
+      toolEnabled = true;
     };
   };
 

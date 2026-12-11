@@ -21,14 +21,15 @@ let
     lib.concatLists (
       lib.mapAttrsToList (
         name: type:
-        if
-          lib.hasPrefix "_" name || name == "default.nix" || lib.hasInfix "." (lib.removeSuffix ".nix" name)
-        then
+        let
+          id = if type == "regular" then lib.removeSuffix ".nix" name else name;
+        in
+        if lib.hasPrefix "_" name || name == "default.nix" || lib.hasInfix "." id then
           [ ]
         else if type == "regular" && lib.hasSuffix ".nix" name then
-          [ (lib.removeSuffix ".nix" name) ]
+          [ id ]
         else if type == "directory" && builtins.pathExists (dir + "/${name}/default.nix") then
-          [ name ]
+          [ id ]
         else
           [ ]
       ) entries
