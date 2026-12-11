@@ -15,9 +15,11 @@
 # (javascript-or-typescript) counts for lang.typescript.linters too — e.g. the
 # docs site enables TypeScript only and is formatted by shared Prettier.
 #
-# Opt out with stdlib.categories.warnings.enable = false.
-# Optional tool inventory: stdlib.categories.warnings.toolIndex
-#   ([ { name, category, enable } ]) so enabled tools count as usage.
+# Opt out with stdlib.categories.warnings.enable = false;
+# stdlib.categories.warnings.strict = true fails evaluation instead.
+# Tools the loader discovered count as usage while enabled; the optional
+# stdlib.categories.warnings.toolIndex ([ { name, category, enable } ]) adds
+# more. Overlay-only paths are never checked.
 #
 # `categoryPolicy` is the loader's policy lib (overlay and discovered ids).
 {
@@ -124,6 +126,15 @@ let
 
   unusedWarnings = args: map mkWarning (unusedPaths args);
 
+  # toolIndex plus the loader's discovered tool specs (enable read from config).
+  usageTools =
+    config: toolSpecs:
+    config.stdlib.categories.warnings.toolIndex
+    ++ map (spec: {
+      inherit (spec) name category;
+      enable = config.tools.${spec.name}.enable or false;
+    }) toolSpecs;
+
   optionsModule =
     { lib, ... }:
     {
@@ -136,6 +147,14 @@ let
             available (languages.* / services.* / categories.policies) but have
             no enabled tool and no applied preset underneath. Shared any-of
             groups (javascript-or-typescript) count sibling lint/tool usage.
+          '';
+        };
+        strict = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            Fail evaluation for each available but unused category instead of
+            warning. Has no effect while enable is false.
           '';
         };
         toolIndex = lib.mkOption {
@@ -153,39 +172,55 @@ let
           );
           default = [ ];
           description = ''
-            Optional tool inventory used when deciding if a category is in use.
-            Each entry is { name, category, enable }. Empty by default; a
-            caller may fill it from discovered mkTool specs.
+            Extra tool inventory used when deciding if a category is in use.
+            Each entry is { name, category, enable }. Tools the loader
+            discovered already count while enabled.
           '';
         };
       };
     };
 
-  module =
+  # The loader passes its discovered tool specs.
+  moduleFor =
     {
-      config,
-      lib,
-      ...
+      toolSpecs ? [ ],
     }:
+    { config, options, ... }:
     let
-      args = {
+      cfg = config.stdlib.categories.warnings;
+      unused = unusedWarnings {
         inherit config;
-        tools = config.stdlib.categories.warnings.toolIndex;
+        tools = usageTools config toolSpecs;
         presets = config.presets or { };
       };
     in
     {
-      config = lib.mkIf config.stdlib.categories.warnings.enable {
-        warnings = unusedWarnings args;
-      };
+      config = lib.mkIf cfg.enable (
+        {
+          warnings = lib.optionals (!cfg.strict) unused;
+        }
+        # Hosts without `assertions` (warnings-only fixtures) cannot be strict.
+        // lib.optionalAttrs (options ? assertions) {
+          assertions = lib.optionals cfg.strict (
+            map (message: {
+              assertion = false;
+              message = lib.trim message;
+            }) unused
+          );
+        }
+      );
     };
+
+  module = moduleFor { };
 in
 {
   inherit
     checks
     unusedPaths
     unusedWarnings
+    usageTools
     optionsModule
+    moduleFor
     module
     mkWarning
     pathHasPrefix

@@ -626,7 +626,7 @@ let
   # Forced summary after all presets realize. warnings = end of eval;
   # enterShell = Nix-built echo (not a wrapper script) plus generated-file dry-run.
   reportModule =
-    { categoryWarnings }:
+    { categoryWarnings, toolSpecs }:
     {
       config,
       lib,
@@ -639,7 +639,7 @@ let
         if config.stdlib.categories.warnings.enable or true then
           categoryWarnings.unusedPaths {
             inherit config;
-            tools = config.stdlib.categories.warnings.toolIndex or [ ];
+            tools = categoryWarnings.usageTools config toolSpecs;
             presets = config.presets or { };
           }
         else
@@ -735,13 +735,16 @@ let
       ++ map enablePresetTools decls
       ++ map enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
       ++ [
-        scope.categoryWarnings.module
+        (scope.categoryWarnings.moduleFor { inherit toolSpecs; })
         (categoryCardinality.module {
           inherit (scope) categories categoryPolicy;
           inherit toolSpecs;
         })
         generatedTasksModule
-        (reportModule { inherit (scope) categoryWarnings; })
+        (reportModule {
+          inherit (scope) categoryWarnings;
+          inherit toolSpecs;
+        })
         (import ./nix-unit.nix { inherit lib; }).module
       ];
 
