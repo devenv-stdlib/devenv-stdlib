@@ -303,6 +303,84 @@
       "skillPath": "pstack/skills/no-comments/SKILL.md",
       "computedHash": "20c90a85f23d4c9732b0db771d2825c1c58993b4187aac0f62094def66d60511"
     },
+    "openspec": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec/SKILL.md",
+      "computedHash": "07844f7d50edcf2f61766ea3a05ae304bc5178e158443fba90298207908e878c"
+    },
+    "openspec-apply-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-apply-change/SKILL.md",
+      "computedHash": "728acc616d8ad23a94f0e4b9300bcedfd94a985a59781def280f3a7ce7b3af62"
+    },
+    "openspec-archive-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-archive-change/SKILL.md",
+      "computedHash": "e31c31e3cdb46def20c76c90db90589cde13862c064ee8442ca81af747d5b977"
+    },
+    "openspec-bulk-archive-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-bulk-archive-change/SKILL.md",
+      "computedHash": "d0cc96cf71591c3eeb4485a40a6b2fbc85b4095db787394d6fa098d377ea9be8"
+    },
+    "openspec-continue-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-continue-change/SKILL.md",
+      "computedHash": "d0caa4d61adc4d826a3defdfb9b1bf558215850e8e57484034c25a3a962b160f"
+    },
+    "openspec-explore": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-explore/SKILL.md",
+      "computedHash": "6ca5a6e6edd5ba98c55a1aedfa6ca4a16aa953b1f1964dab4c928673337dfaa3"
+    },
+    "openspec-ff-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-ff-change/SKILL.md",
+      "computedHash": "83366345c664763d6fcee87ec65a28759ce6392c379babd121b73351f8950df7"
+    },
+    "openspec-new-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-new-change/SKILL.md",
+      "computedHash": "85ead79d22282cea137feeb5fabd2a8b3805593aa1c0400c50cc9cfe530d9c75"
+    },
+    "openspec-onboard": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-onboard/SKILL.md",
+      "computedHash": "c87c42eb1ab447233ec8070c3965812cb4af5513dab6e26f3640b597fb5f1464"
+    },
+    "openspec-propose": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-propose/SKILL.md",
+      "computedHash": "ebdda43f78b7b662fdcd946bea4ecc2d4f737bc27cd75ba26e244d3fb18d3760"
+    },
+    "openspec-sync-specs": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-sync-specs/SKILL.md",
+      "computedHash": "bd661dd6862b8f5b021761da333fb817416dfb64fa11e48a960067ca92136cc4"
+    },
+    "openspec-update-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-update-change/SKILL.md",
+      "computedHash": "e30142ca52fa66ac927047b0f38fd8875f8a5107a73c348f16271c7514cde848"
+    },
+    "openspec-verify-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "skillPath": "skills/openspec-verify-change/SKILL.md",
+      "computedHash": "899e54bf1cc5c934de355e4f7f2d697c24400ab998bd9be0171675405a3a739b"
+    },
     "opportunity-solution-tree": {
       "source": "phuryn/pm-skills",
       "sourceType": "github",
@@ -428,6 +506,60 @@
       "sourceType": "github",
       "skillPath": "plugins/sharp-edges/skills/sharp-edges/SKILL.md",
       "computedHash": "8aa5c8ad250215a5b8f40c4e386dcd045b4a7a31c67952d1685d906aa7571843"
+    },
+    "speckit-analyze": {
+      "source": "github/spec-kit",
+      "sourceType": "github",
+      "skillPath": "generated/cursor-agent/speckit-analyze/SKILL.md",
+      "computedHash": "346458f32c53ae6eb70a180234d9fe17d04be30b3bbb5857b393f08c8b84e3f2"
+    },
+    "speckit-checklist": {
+      "source": "github/spec-kit",
+      "sourceType": "github",
+      "skillPath": "generated/cursor-agent/speckit-checklist/SKILL.md",
+      "computedHash": "d5bf736ba39ed590b4817ad5d18151686a75fa69b3d4b2d27a036327b84c2428"
+    },
+    "speckit-clarify": {
+      "source": "github/spec-kit",
+      "sourceType": "github",
+      "skillPath": "generated/cursor-agent/speckit-clarify/SKILL.md",
+      "computedHash": "648c30630cbc9dca2e460dbff088a5ab5e7d3129e62d78023716200ca6188049"
+    },
+    "speckit-constitution": {
+      "source": "github/spec-kit",
+      "sourceType": "github",
+      "skillPath": "generated/cursor-agent/speckit-constitution/SKILL.md",
+      "computedHash": "286efb796a7eef620e34a3fbd32dbbd19cf720b5dcb7a3b4ae2503156bdcf4eb"
+    },
+    "speckit-converge": {
+      "source": "github/spec-kit",
+      "sourceType": "github",
+      "skillPath": "generated/cursor-agent/speckit-converge/SKILL.md",
+      "computedHash": "70ec6d8a1c73cbc8adecc48442ebaee2654b00d81f066a7b1682d80e8fcedcfa"
+    },
+    "speckit-implement": {
+      "source": "github/spec-kit",
+      "sourceType": "github",
+      "skillPath": "generated/cursor-agent/speckit-implement/SKILL.md",
+      "computedHash": "3b9bcfc2364e64d8f7e90765198b9db9dbc97408e80d7be1ceaecd71453cefd0"
+    },
+    "speckit-plan": {
+      "source": "github/spec-kit",
+      "sourceType": "github",
+      "skillPath": "generated/cursor-agent/speckit-plan/SKILL.md",
+      "computedHash": "72caadb3f9e1c83c3ac09a7bb1e5ed3c069d891a463a952bd112fa5792cca1e6"
+    },
+    "speckit-specify": {
+      "source": "github/spec-kit",
+      "sourceType": "github",
+      "skillPath": "generated/cursor-agent/speckit-specify/SKILL.md",
+      "computedHash": "d8f8bb9903513805c1b71e52704b2133e6b87ff19267e2cbd0d5046cc1680d24"
+    },
+    "speckit-tasks": {
+      "source": "github/spec-kit",
+      "sourceType": "github",
+      "skillPath": "generated/cursor-agent/speckit-tasks/SKILL.md",
+      "computedHash": "bd066da39633148c770ffb55fe9f9dab6c4165f8c192d8f2e1e6e148c515058f"
     },
     "sprint-plan": {
       "source": "phuryn/pm-skills",

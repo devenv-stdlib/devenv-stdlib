@@ -12,7 +12,7 @@ Consumers who want the same workflow can copy the thin pattern: ship or add a ca
 
 ## Catalog pin (dogfood)
 
-`modules/non-nix/catalog.toml` ships `openspec` via `npm:@fission-ai/openspec`. After `devenv shell` / `mise:install`, `openspec` is on PATH via the dogfood wrapper (and via `mise exec` as fallback).
+`modules/non-nix/catalog.toml` ships `openspec` via `npm:@fission-ai/openspec`. After `devenv shell` / `mise:install`, `openspec` is on PATH via the dogfood wrapper (and via `mise exec` as fallback). Dogfood `enterTest` asserts `command -v openspec`.
 
 ```bash
 devenv tasks run openspec:validate   # or: mise exec 'npm:@fission-ai/openspec@2.3.0' -- openspec --version
@@ -25,12 +25,12 @@ devenv tasks run openspec:validate   # or: mise exec 'npm:@fission-ai/openspec@2
 These wrap the CLI at `$DEVENV_ROOT`. They never run from `enterShell`.
 
 ```bash
-devenv tasks run openspec:init       # openspec init --tools cursor --scope project
+devenv tasks run openspec:init       # openspec init --tools cursor,opencode --scope project
 devenv tasks run openspec:update     # refresh OpenSpec skills / instruction files
 devenv tasks run openspec:validate   # openspec validate --all
 ```
 
-`openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. Prefer `--scope project` so Cursor skills land under `.agents/skills/` for teammates; review the diff before committing. Do not hand-vendor OpenSpec skills into the stdlib `skills-lock.json` unless you intend to publish them as framework skills.
+`openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. It configures **Cursor** (primary) and **OpenCode** (kept for a possible later migrate) via `--tools cursor,opencode`. Dogfood already vendors OpenSpec agent skills under `.agents/skills/openspec*` via the skills CLI (`skills add Fission-AI/OpenSpec`); `.agents/skills/.openspec-target` lists both tools. Refresh with `update` / `skills update -y -p` and review the diff.
 
 ## Layout after init
 
@@ -43,7 +43,7 @@ openspec/
     └── archive/           # completed changes
 ```
 
-Agent skills (when scoped to the project) live under `.agents/skills/openspec*` and are invoked as `/openspec-propose`, `/openspec-apply-change`, and related names.
+Agent skills live under `.agents/skills/openspec*` (skills-lock source `Fission-AI/OpenSpec`) and are invoked as `/openspec-propose`, `/openspec-apply-change`, and related names.
 
 ## Not a megapreset
 
