@@ -52,6 +52,8 @@ lib.fix (self: {
       "siblingsOf"
       "unusedPaths"
       "unusedWarnings"
+      "usageTools"
+      "moduleFor"
     ];
   };
   # Flat lists of devenv languages.* / services.* ids (category scaffold source).

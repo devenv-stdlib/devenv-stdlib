@@ -206,6 +206,7 @@ in
       "stdlib.categories.policies.<name>.available"
       "stdlib.categories.policies.<name>.mode"
       "stdlib.categories.warnings.enable"
+      "stdlib.categories.warnings.strict"
       "stdlib.categories.warnings.toolIndex"
       "stdlib.categories.warnings.toolIndex.*.category"
       "stdlib.categories.warnings.toolIndex.*.enable"
