@@ -65,6 +65,20 @@ let
     )
   );
 
+  # Every stdlib.policy path the examples mention, comments included: the
+  # examples are mostly commented lines, so a typo there is only caught by
+  # checking the text against the option surface.
+  examplePolicyPaths =
+    let
+      texts = [
+        (builtins.readFile ../../devenv.local.nix.example)
+        (builtins.readFile ../../consumer-devenv.nix.example)
+      ];
+      lines = lib.concatMap (text: lib.splitString "\n" text) texts;
+      matched = map (line: builtins.match ".*(stdlib\\.policy(\\.[A-Za-z0-9_-]+)+).*" line) lines;
+    in
+    lib.unique (map (m: builtins.elemAt m 0) (lib.filter (m: m != null) matched));
+
   # Task names the catalog owns. `devenv:*` names are devenv's; a leaf may add
   # an edge to one, which does not make the name ours.
   taskNames =
@@ -569,6 +583,12 @@ in
     expected = [
       "nix-unit-test"
     ];
+  };
+
+  # The examples may only name options that exist (#350 M1).
+  testSurfaceExamplePolicyPathsExist = {
+    expr = lib.filter (path: !(lib.elem path optionPaths)) examplePolicyPaths;
+    expected = [ ];
   };
 
   testSurfaceOptInTaskNames = {

@@ -135,20 +135,20 @@ Copy `examples/starter-presets/starter/` to your `presets/starter/` for a compos
 | --- | --- | --- | --- |
 | `stdlib.policy.strict` | bool | `true` | `false` warns instead of failing for open obligations. |
 | `stdlib.policy.graceUntil` | `YYYY-MM-DD` or null | null | Global grace date. |
-| `stdlib.policy.today` | `YYYY-MM-DD` or null | null | Date grace is compared against. Defaults to `DEVENV_STDLIB_TODAY`, else the evaluator's current date when it exposes a clock, else none (grace inactive, still fail closed). |
+| `stdlib.policy.today` | `YYYY-MM-DD` or null | null | Date grace is compared against. Defaults to `DEVENV_STDLIB_TODAY` (impure evaluation only), else the evaluator's current date when it exposes a clock, else none (grace inactive, still fail closed). |
 | `stdlib.policy.<family>.mode` | `strict`, `warn`, `off` or null | null | Per-family override. `off` neither fails nor warns. |
 | `stdlib.policy.<family>.strict` | bool or null | null | Shorthand when `mode` is unset: `false` = `warn`. |
 | `stdlib.policy.<family>.<capability>.providedBy` | list of strings | `[ ]` | What covers the id outside devenv. |
 | `stdlib.policy.<family>.<capability>.waiver` | string or null | null | Why it does not apply here. |
 | `stdlib.policy.<family>.<capability>.graceUntil` | `YYYY-MM-DD` or null | null | Per-id grace date; it wins over the family mode. |
 
-Dates are ISO `YYYY-MM-DD`; any other value fails option checking. Pure evaluation has no clock, so pin `stdlib.policy.today` there (or set `DEVENV_STDLIB_TODAY`). `stdlib.policy` also exports the pure helpers `families`, `policyOf`, `coveringLeaves`, `statusOf`, `suggestProviders`, `openMessage`, `resolve`, `graceActive` and `todayOf` for inspection and tests.
+Dates are ISO `YYYY-MM-DD` and must exist on the calendar; any other value fails option checking, and an invalid `DEVENV_STDLIB_TODAY` fails evaluation. Pure evaluation has neither a clock nor an environment, so pin `stdlib.policy.today` there; `DEVENV_STDLIB_TODAY` only works in impure evaluation. `stdlib.policy` also exports the helpers `families`, `policyOf`, `coveringLeaves`, `statusOf`, `suggestProviders`, `openMessage`, `resolve`, `graceActive`, `todayFrom` and `todayOf` for inspection and tests (`todayOf` reads the environment and the clock).
 
 ## Debtmap
 
 `stdlib.devenv.load` ships the debtmap policy too: `debtmap.*` options (thresholds, ignore patterns, entropy, constructors, god-object limits, scoring, output format, `extra`) and the generated `.debtmap.toml` (gitignored; devenv writes it on `devenv:files`). `debtmap.extra` merges last into the generated TOML.
 
-Debtmap is opt-in per supported language, like the opengrep scanner: `debtmap.enable` defaults to true only after a language's debtmap preset applied (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go). Until then neither the file nor the `debtmap` prek hook is active. Set `debtmap.enable` to force it either way. The hook reads the generated file; the `debtmap` binary comes from the non-Nix catalog (`modules/non-nix/catalog.toml`).
+Debtmap is opt-in per supported language, like the opengrep scanner: `debtmap.enable` defaults to true only after a language's debtmap preset applied (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go). Until then neither the file nor the `debtmap` prek hook is active. Forcing `debtmap.enable = true` without a preset uses every enabled supported language. The hook reads the generated file; the `debtmap` binary comes from the non-Nix catalog (`modules/non-nix/catalog.toml`).
 
 ## Categories
 

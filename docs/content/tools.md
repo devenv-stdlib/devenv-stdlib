@@ -267,7 +267,7 @@ forge test
 
 ### debtmap
 
-[debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable else project mise) is opt-in per language, like the opengrep scanner: enable `presets.<lang>.debtmap` for rust, python, javascript, typescript or go, and `devenv shell` writes `.debtmap.toml` (gitignored) and turns the `debtmap` prek hook on. Nothing is written while no language opts in. Override thresholds in `devenv.local.nix`.
+[debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable else project mise) is opt-in per language, like the opengrep scanner: enable `presets.<lang>.debtmap` for rust, python, javascript, typescript or go, and `devenv shell` writes `.debtmap.toml` (gitignored) and turns the `debtmap` prek hook on. Nothing is written while no language opts in, unless `debtmap.enable` is forced on. Override thresholds in `devenv.local.nix`.
 
 ```bash
 debtmap --help

@@ -96,6 +96,47 @@ in
     };
   };
 
+  # Forcing debtmap on without a preset falls back to the enabled languages,
+  # so the generated file and the hook glob are not empty (M2).
+  testDebtmapForcedEnableUsesEnabledLanguages = {
+    expr =
+      let
+        cfg = evalWith exePkgs {
+          languages.python.enable = true;
+          debtmap.enable = true;
+        };
+        toml = cfg.files.".debtmap.toml".toml;
+      in
+      {
+        languages = cfg.debtmap.languages;
+        enabled = toml.languages.enabled;
+        ignoreHasVenv = lib.elem "venv/**" toml.ignore.patterns;
+        hookFiles = cfg.git-hooks.hooks.debtmap.files;
+      };
+    expected = {
+      languages = [ "python" ];
+      enabled = [ "python" ];
+      ignoreHasVenv = true;
+      hookFiles = "\\.(py)$";
+    };
+  };
+
+  # Forcing it on with no supported language would run the hook on every file.
+  testDebtmapForcedEnableWithoutLanguageFails = {
+    expr =
+      let
+        failed = lib.filter (a: !a.assertion) (evalWith exePkgs { debtmap.enable = true; }).assertions;
+      in
+      {
+        count = builtins.length failed;
+        namesDebtmap = lib.any (a: lib.hasInfix "debtmap.enable" a.message) failed;
+      };
+    expected = {
+      count = 1;
+      namesDebtmap = true;
+    };
+  };
+
   testDebtmapEnableFalseGatesFileAndHook = {
     expr =
       let

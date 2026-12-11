@@ -318,6 +318,9 @@ in
             (eval { stdlib.policy.docs.link-check.graceUntil = "2026-6-1"; })
             .config.stdlib.policy.docs.link-check.graceUntil;
         today = accepted (eval { stdlib.policy.today = "today"; }).config.stdlib.policy.today;
+        impossible =
+          accepted
+            (eval { stdlib.policy.graceUntil = "2026-02-31"; }).config.stdlib.policy.graceUntil;
         valid =
           accepted
             (eval { stdlib.policy.graceUntil = "2026-12-31"; }).config.stdlib.policy.graceUntil;
@@ -326,8 +329,85 @@ in
       global = false;
       perId = false;
       today = false;
+      impossible = false;
       valid = true;
     };
+  };
+
+  # Shape is not enough: the date has to exist on the calendar.
+  testPolicyIsDateChecksCalendar = {
+    expr = {
+      valid = policy.isDate "2026-12-31";
+      leap = policy.isDate "2024-02-29";
+      notLeap = policy.isDate "2023-02-29";
+      centuryLeap = policy.isDate "2000-02-29";
+      centuryNotLeap = policy.isDate "1900-02-29";
+      april31 = policy.isDate "2026-04-31";
+      feb31 = policy.isDate "2026-02-31";
+      unpadded = policy.isDate "2026-6-1";
+      partial = policy.isDate "2026";
+      garbage = policy.isDate "today";
+    };
+    expected = {
+      valid = true;
+      leap = true;
+      notLeap = false;
+      centuryLeap = true;
+      centuryNotLeap = false;
+      april31 = false;
+      feb31 = false;
+      unpadded = false;
+      partial = false;
+      garbage = false;
+    };
+  };
+
+  # Epoch days to civil dates, pinned at known values.
+  testPolicyCivilFromDays = {
+    expr = map policy.civilFromDays [
+      0
+      11016
+      20088
+    ];
+    expected = [
+      "1970-01-01"
+      "2000-02-29"
+      "2024-12-31"
+    ];
+  };
+
+  # todayFrom is the pure part of todayOf: env and clock injected.
+  testPolicyTodayFrom = {
+    expr = {
+      pinned = policy.todayFrom {
+        env = "2026-01-01";
+        clock = "2026-02-02";
+      } { inherit today; };
+      env = policy.todayFrom {
+        env = future;
+        clock = today;
+      } { };
+      clock = policy.todayFrom { clock = today; } { };
+      none = policy.todayFrom { } { };
+      badEnv = (builtins.tryEval (policy.todayFrom { env = "2026-6-1"; } { })).success;
+    };
+    expected = {
+      pinned = today;
+      env = future;
+      clock = today;
+      none = null;
+      badEnv = false;
+    };
+  };
+
+  # resolve rejects an unpadded now instead of comparing it as a string. A
+  # grace date makes the comparison force now.
+  testPolicyResolveRejectsBadNow = {
+    expr =
+      (builtins.tryEval (
+        resolveOutcome "2026-6-1" { stdlib.policy.graceUntil = future; } "docs.link-check"
+      )).success;
+    expected = false;
   };
 
   # The precedence ladder, read straight off resolve with a pinned date.

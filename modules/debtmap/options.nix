@@ -10,6 +10,14 @@ let
   inherit (stdlib) project;
   dlib = stdlib.debtmap;
 
+  # Languages a debtmap preset opted in. Without stdlib.lang (standalone
+  # module import) the language enable flags are the only source.
+  fromPresets =
+    if config ? stdlib.lang then
+      dlib.languagesFromPresets config.stdlib.lang
+    else
+      project.debtmapLanguages (config.languages or { });
+
   godLimits =
     defaults:
     lib.types.submodule {
@@ -31,11 +39,12 @@ in
   options.debtmap = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = config.debtmap.languages != [ ];
+      default = fromPresets != [ ];
       description = ''
         Generate .debtmap.toml and enable the debtmap prek hook. On for the
         languages whose presets opted in: debtmap is opt-in per language,
-        not always-on.
+        not always-on. Forcing it on without a preset uses every enabled
+        supported language.
       '';
     };
 
@@ -43,11 +52,17 @@ in
       type = lib.types.listOf lib.types.str;
       internal = true;
       default =
-        if config ? stdlib.lang then
-          dlib.languagesFromPresets config.stdlib.lang
+        if fromPresets != [ ] then
+          fromPresets
+        else if config.debtmap.enable then
+          project.debtmapLanguages (config.languages or { })
         else
-          project.debtmapLanguages (config.languages or { });
-      description = "debtmap language ids the enabled language presets opted in.";
+          [ ];
+      description = ''
+        debtmap language ids the generated file and hook use: the enabled
+        language presets' opt-ins, else every enabled supported language when
+        debtmap.enable is forced on.
+      '';
     };
 
     thresholds = {
@@ -216,6 +231,13 @@ in
   };
 
   config = {
+    # A forced-on debtmap with no supported language would run the hook on
+    # every file (files = "") against an empty language list.
+    assertions = lib.optional (config.debtmap.enable && config.debtmap.languages == [ ]) {
+      assertion = false;
+      message = "debtmap.enable is on but no supported language is enabled; enable rust, python, javascript, typescript or go, or a debtmap preset";
+    };
+
     debtmap.ignore.patterns = lib.mkDefault (dlib.ignorePatterns config.debtmap.languages);
 
     files = lib.mkIf config.debtmap.enable {

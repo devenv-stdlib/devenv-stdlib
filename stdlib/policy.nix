@@ -5,8 +5,39 @@
 let
   obligations = import ./obligations.nix { inherit lib; };
 
-  # ISO calendar date. Dates in this shape also compare correctly as strings.
-  dateType = lib.types.strMatching "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])";
+  # ISO calendar date: shape plus a real day of a real month. Zero-padded
+  # dates also compare correctly as strings.
+  isDate =
+    value:
+    let
+      matched = builtins.match "([0-9]{4})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" value;
+    in
+    matched != null
+    && (
+      let
+        year = lib.toIntBase10 (builtins.elemAt matched 0);
+        month = lib.toIntBase10 (builtins.elemAt matched 1);
+        day = lib.toIntBase10 (builtins.elemAt matched 2);
+        leap = lib.mod year 4 == 0 && (lib.mod year 100 != 0 || lib.mod year 400 == 0);
+        daysInMonth = [
+          31
+          (if leap then 29 else 28)
+          31
+          30
+          31
+          30
+          31
+          31
+          30
+          31
+          30
+          31
+        ];
+      in
+      day <= builtins.elemAt daysInMonth (month - 1)
+    );
+
+  dateType = lib.types.addCheck lib.types.str isDate;
   modeType = lib.types.enum [
     "strict"
     "warn"
@@ -47,19 +78,32 @@ let
     "${pad 4 (if m <= 2 then y + 1 else y)}-${pad 2 m}-${pad 2 d}";
 
   # The date grace is compared against. Pinning `today` keeps checks
-  # reproducible; DEVENV_STDLIB_TODAY serves scripts. In pure evaluation,
-  # builtins.currentTime does not exist, so grace is inactive and the policy
-  # stays deterministic (fail closed).
-  todayOf =
+  # reproducible; DEVENV_STDLIB_TODAY serves scripts and must be a real date.
+  # In pure evaluation builtins.getEnv returns "" and builtins.currentTime
+  # does not exist, so grace is inactive and the policy stays deterministic
+  # (fail closed). env/clock are arguments so tests can pin them.
+  todayFrom =
+    {
+      env ? "",
+      clock ? null,
+    }:
     policy:
     if (policy.today or null) != null then
       policy.today
-    else if builtins.getEnv "DEVENV_STDLIB_TODAY" != "" then
-      builtins.getEnv "DEVENV_STDLIB_TODAY"
-    else if builtins ? currentTime then
-      civilFromDays (builtins.currentTime / 86400)
+    else if env != "" then
+      if isDate env then
+        env
+      else
+        throw "stdlib.policy: DEVENV_STDLIB_TODAY must be an ISO date (YYYY-MM-DD), got ${env}"
     else
-      null;
+      clock;
+
+  todayOf =
+    policy:
+    todayFrom {
+      env = builtins.getEnv "DEVENV_STDLIB_TODAY";
+      clock = if builtins ? currentTime then civilFromDays (builtins.currentTime / 86400) else null;
+    } policy;
 
   # Grace holds through its last day. Without a known date it is inactive.
   graceActive =
@@ -88,27 +132,36 @@ let
 
   familySubmodule =
     caps:
-    lib.types.submodule {
-      options = {
-        mode = lib.mkOption {
-          type = lib.types.nullOr modeType;
-          default = null;
-          description = "How open obligations in this family resolve; null inherits.";
-        };
-        strict = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = null;
-          description = "Shorthand for mode when mode is null: false = warn, true = strict.";
-        };
-      }
-      // lib.genAttrs caps (
-        _cap:
-        lib.mkOption {
-          type = capabilitySubmodule;
-          default = { };
+    let
+      clashes = lib.intersectLists caps [
+        "mode"
+        "strict"
+      ];
+    in
+    if clashes != [ ] then
+      throw "stdlib.policy: obligation capability name(s) collide with family options: ${lib.concatStringsSep ", " clashes}"
+    else
+      lib.types.submodule {
+        options = {
+          mode = lib.mkOption {
+            type = lib.types.nullOr modeType;
+            default = null;
+            description = "How open obligations in this family resolve; null inherits.";
+          };
+          strict = lib.mkOption {
+            type = lib.types.nullOr lib.types.bool;
+            default = null;
+            description = "Shorthand for mode when mode is null: false = warn, true = strict.";
+          };
         }
-      );
-    };
+        // lib.genAttrs caps (
+          _cap:
+          lib.mkOption {
+            type = capabilitySubmodule;
+            default = { };
+          }
+        );
+      };
 
   globalOptions = {
     strict = lib.mkOption {
@@ -304,7 +357,13 @@ let
       idPolicy = policyOf policy entry.id;
       perIdGrace = idPolicy.graceUntil or null;
       globalGrace = policy.graceUntil or null;
-      now = if (args.now or null) != null then args.now else todayOf policy;
+      now =
+        if (args.now or null) == null then
+          todayOf policy
+        else if isDate args.now then
+          args.now
+        else
+          throw "stdlib.policy.resolve: now must be an ISO date (YYYY-MM-DD), got ${args.now}";
       familyMode = modeOf policy (splitId entry.id).family;
       outcome =
         if status.held then
@@ -403,6 +462,9 @@ in
     suggestProviders
     openMessage
     resolve
+    civilFromDays
+    isDate
+    todayFrom
     todayOf
     graceActive
     module

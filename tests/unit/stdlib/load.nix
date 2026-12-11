@@ -128,6 +128,7 @@ in
     expr =
       let
         off = eval { } { };
+        languageOn = eval { } { languages.python.enable = true; };
         on = evalDebtmap { } {
           languages.python.enable = true;
           presets.python.debtmap.enable = true;
@@ -136,6 +137,8 @@ in
       {
         offFiles = builtins.attrNames off.config.files;
         offHook = off.config.git-hooks.hooks.debtmap.enable or false;
+        languageOnFiles = builtins.attrNames languageOn.config.files;
+        languageOnHook = languageOn.config.git-hooks.hooks.debtmap.enable or false;
         onFiles = builtins.attrNames on.config.files;
         onLanguages = on.config.files.".debtmap.toml".toml.languages.enabled;
         onHook = on.config.git-hooks.hooks.debtmap.enable;
@@ -143,9 +146,34 @@ in
     expected = {
       offFiles = [ ];
       offHook = false;
+      languageOnFiles = [ ];
+      languageOnHook = false;
       onFiles = [ ".debtmap.toml" ];
       onLanguages = [ "python" ];
       onHook = true;
+    };
+  };
+
+  # Forcing debtmap on in the loader, where stdlib.lang exists and no preset
+  # opted in, still fills languages from languages.* (M2).
+  testLoadDebtmapForcedEnableUsesEnabledLanguages = {
+    expr =
+      let
+        cfg =
+          (evalDebtmap { } {
+            languages.python.enable = true;
+            debtmap.enable = true;
+          }).config;
+      in
+      {
+        languages = cfg.debtmap.languages;
+        enabled = cfg.files.".debtmap.toml".toml.languages.enabled;
+        hookFiles = cfg.git-hooks.hooks.debtmap.files;
+      };
+    expected = {
+      languages = [ "python" ];
+      enabled = [ "python" ];
+      hookFiles = "\\.(py)$";
     };
   };
 
