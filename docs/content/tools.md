@@ -234,6 +234,17 @@ Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell s
 - Biome: [biomejs.dev](https://biomejs.dev/) · Donate: [Open Collective](https://opencollective.com/biome) · [GitHub Sponsors](https://github.com/sponsors/biomejs)
 - tsc: [TypeScript compiler options](https://www.typescriptlang.org/docs/handbook/compiler-options.html)
 
+### forge (Foundry)
+
+[forge](https://getfoundry.sh/) is Foundry's Solidity/EVM build and test frontend, written in Rust. Select it beside cargo with `supported.rust.compilers = [ "cargo" "forge" ];` and `presets.rust.forge.enable = true;`; it installs nixpkgs `foundry` (forge, cast, anvil, chisel) when Rust is available. See [Languages and versions](languages.md#rust-compilers).
+
+```bash
+forge build
+forge test
+```
+
+- Docs: [getfoundry.sh](https://getfoundry.sh/) · [Foundry book](https://book.getfoundry.sh/)
+
 ### debtmap
 
 [debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable else project mise) runs when any of rust/python/javascript/typescript/go is on. `devenv shell` writes `.debtmap.toml` (gitignored). Override thresholds in `devenv.local.nix`.
