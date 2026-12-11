@@ -40,6 +40,7 @@ let
   policy = import ./policy.nix { inherit lib; };
   categoryOverlay = import ./category-overlay.nix { inherit lib; };
   categoryCardinality = import ./category-cardinality.nix { inherit lib; };
+  categoryRegistry = import ./category-registry.nix { inherit lib; };
 
   # Category tree, category policies, unused warnings and the tool lib that
   # resolves against them, for one load.categories value (null = pin) over
@@ -727,6 +728,7 @@ let
         scope.categoryPolicy.optionsModule
         scope.categoryWarnings.optionsModule
         categoryCardinality.optionsModule
+        categoryRegistry.optionsModule
         (presetOptions decls)
       ]
       # One devenv module per discovered tool declaration.
@@ -741,6 +743,10 @@ let
         })
         (categoryCardinality.module {
           inherit (scope) categories categoryPolicy;
+          inherit toolSpecs;
+        })
+        (categoryRegistry.module {
+          inherit (scope) categories;
           inherit toolSpecs;
         })
         generatedTasksModule
