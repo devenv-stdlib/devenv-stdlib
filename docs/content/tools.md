@@ -1,10 +1,8 @@
 # Tools and CLI
 
-A first-session tour of the programs this package installs, with a command you can run here and a link to that project's own docs. When the project is open source and publishes a donations page, that link is included so you can support it.
+A first-session tour of the programs this package installs, with a command you can run and a link to each project's own docs. Open-source projects with a donations page get that link too; commercial products (Cachix's paid caches, GitHub) and projects without one are docs-only.
 
-Commercial products (Cachix's paid caches, GitHub) have no donation link. Projects without a published donations page are docs-only.
-
-After `./setup.sh`, enter `devenv shell` for the project toolchain (`nixfmt`, `bats`, `copier`, `debtmap`, `commitlint`, `navi`, …). Host tools such as Cursor, your terminal, and everyday CLIs are yours to install separately; this package does not manage them.
+After `./setup.sh`, enter `devenv shell` for the project toolchain (`nixfmt`, `bats`, `copier`, `debtmap`, `commitlint`, `navi`, …). Host tools such as Cursor, your terminal, and everyday CLIs are yours to install; this package does not manage them.
 
 ## Platform
 
@@ -35,7 +33,7 @@ devenv tasks run --show-output devenv:test-devenv-integration
 
 ### Copier
 
-[Copier](https://copier.readthedocs.io/en/stable) is on PATH inside `devenv shell` as a general scaffolding CLI (reserved for a future projects feature). **devenv-stdlib is consumed via a Nix flake pin**, not `copier copy`. See [Consume the package](#apply).
+[Copier](https://copier.readthedocs.io/en/stable) is on PATH inside `devenv shell` as a general scaffolding CLI, reserved for a future projects feature. Use it for other scaffolds. devenv-stdlib itself is consumed via a Nix flake pin; see [Consume the package](#apply).
 
 ```bash
 copier --version
@@ -62,7 +60,7 @@ echo "$DOCKER_HOST"    # unix:///run/user/$(id -u)/docker.sock
 docker info
 ```
 
-Install: [Rootless mode](https://docs.docker.com/engine/security/rootless/). Then `dockerd-rootless-setuptool.sh install`, `systemctl --user enable --now docker`, and `loginctl enable-linger "$USER"`. Override with `DOCKER_HOST=unix:///var/run/docker.sock` or unset `DOCKER_HOST` before starting a rootful daemon.
+Install [rootless mode](https://docs.docker.com/engine/security/rootless/), then run `dockerd-rootless-setuptool.sh install`, `systemctl --user enable --now docker`, and `loginctl enable-linger "$USER"`. Override with `DOCKER_HOST=unix:///var/run/docker.sock` or unset `DOCKER_HOST` before starting a rootful daemon.
 
 - Docs: [docs.docker.com/engine/security/rootless](https://docs.docker.com/engine/security/rootless/)
 
@@ -74,13 +72,13 @@ Install: [Rootless mode](https://docs.docker.com/engine/security/rootless/). The
 direnv allow         # once per clone
 ```
 
-Alternatively, without direnv: add `eval "$(devenv hook bash)"` to your shell rc file, then `devenv allow` here.
+Without direnv, add `eval "$(devenv hook bash)"` to your shell rc file, then `devenv allow` here.
 
 - Docs: [direnv](https://direnv.net/) · [nix-direnv](https://github.com/nix-community/nix-direnv)
 
 ## Shell packages
 
-These ship in `devenv shell` via `modules/packages/default.nix` unless a row says otherwise.
+These are the programs you meet in `devenv shell`, installed by `modules/packages/default.nix` unless the entry says otherwise (opt-in presets, catalog tools).
 
 ### git
 
@@ -107,9 +105,9 @@ gh pr status
 
 ### entire
 
-[Entire](https://entire.com) is a Git forge built around agent–human collaboration: host repositories natively on Entire (`entire://` remotes, replicable across clusters) or mirror GitHub repositories into it, Trails replace pull requests, and agent sessions become checkpoints. The [Entire CLI](https://github.com/entireio/cli) talks to it. Pushes through a GitHub mirror still trigger GitHub Actions, and Trails can also show CI results from Buildkite and Depot.
+[Entire](https://entire.com) is a Git forge built around agent–human collaboration: host repositories natively on Entire (`entire://` remotes, replicable across clusters) or mirror GitHub repositories into it. Trails replace pull requests, and agent sessions become checkpoints. The [Entire CLI](https://github.com/entireio/cli) talks to it. Pushes through a GitHub mirror still trigger GitHub Actions, and Trails can also show CI results from Buildkite and Depot.
 
-This is an opt-in preset, not part of the default shell. Enable it in `devenv.local.nix`:
+Enable this opt-in preset in `devenv.local.nix`:
 
 ```nix
 presets.vcs.entire.enable = true;
@@ -120,7 +118,7 @@ Then:
 ```bash
 entire login
 entire enable          # in a repository
-entire trail list --project et/acme
+entire trail show              # the Trail for the current branch
 entire checkpoint list
 ```
 
@@ -197,7 +195,7 @@ Entire checkpoints attach through git hooks, and jj does not run git hooks, so E
 
 ### jq, ripgrep, fd
 
-JSON, search, and find. `rg` respects `.gitignore`. `fd` is the `find` replacement.
+JSON, search, and find. `rg` respects `.gitignore`; `fd` is the `find` replacement.
 
 ```bash
 nix flake metadata
@@ -211,7 +209,7 @@ fd devenv.local.nix
 
 ### navi
 
-[navi](https://github.com/denisidoro/navi) browses interactive cheatsheets. `devenv shell` prepends repo-local sheets in `cheats/` to `NAVI_PATH`. Each stdlib tool leaf has `cheats/<leaf>.cheat` (use `navi <tool name>`; the stdlib status report prints that hint).
+[navi](https://github.com/denisidoro/navi) browses interactive cheatsheets. `devenv shell` prepends the repo-local sheets in `cheats/` to `NAVI_PATH`, and each stdlib tool leaf has `cheats/<leaf>.cheat` (use `navi <tool name>`; the stdlib status report prints that hint).
 
 ```bash
 navi
@@ -221,9 +219,9 @@ navi
 
 ### Non-Nix catalog and mise
 
-Pins for tools that are not (yet) taken from nixpkgs live in `modules/non-nix/catalog.toml` (each `[[tool]]` has a one-line comment pointing at upstream docs). Monorepos add team tools in `modules/non-nix/catalog.local.toml` (same shape; committed; copy from root `catalog.local.toml.example`). At eval time, CLI entries promote to a Nix package when the attr exists, `lib.versionAtLeast` meets the pin, and `homepage`/`pname` matches `homepageContains`. Otherwise [mise](https://mise.jdx.dev/) installs them. Duplicate names across the two files fail evaluation.
+The non-Nix catalog at `modules/non-nix/catalog.toml` pins CLI, Docker-image and VS Code-extension tools; each `[[tool]]` has a one-line comment pointing at upstream docs. Monorepos add team tools in `modules/non-nix/catalog.local.toml` (same shape, committed; copy from root `catalog.local.toml.example`). At eval time, a CLI entry promotes to a Nix package when the attr exists, `lib.versionAtLeast` meets the pin, and `homepage`/`pname` matches `homepageContains`. Otherwise [mise](https://mise.jdx.dev/) installs it. Duplicate names across the two files fail evaluation.
 
-Add or remove entries with flag-first tasks (creates `catalog.local.toml` from root `catalog.local.toml.example` when missing):
+Add or remove entries with flag-first tasks (they create `catalog.local.toml` from root `catalog.local.toml.example` when missing):
 
 ```bash
 # Team / monorepo (catalog.local.toml)
@@ -239,21 +237,21 @@ devenv tasks run non-nix:add -- --name example-cli --kind cli --scope project \
 devenv tasks run non-nix:remove -- --name example-cli
 ```
 
-Pass `--dry-run` to preview. Each command’s `--help` includes copy-pasteable Examples.
+Pass `--dry-run` to preview. Each command's `--help` includes copy-pasteable examples.
 
 | Scope | Config | Install |
 | --- | --- | --- |
 | Project (`debtmap`, `skills`, `aletheore`, `openspec`, `specify`, plus `catalog.local.toml`) | generated `mise.toml` (gitignored) | `mise:install` after `devenv:files` |
 
-Docker images (when present in the catalogs) and the devenv VS Code extension pin share the same catalogs but are not mise `[tools]`. Activation/`docker pull` handles images. The extension row is a version pin only; the package does not install the extension. Languages stay on devenv; the generated TOML disables mise’s `python`/`node`/`rust`/`go` tools and sets `pipx.uvx = true` so catalog `pipx:` CLIs use `uv tool install`. Package authors bump shipped pins with `update` → `includes/update/non-nix.sh`. In a consumer tree, `update` runs `devenv update` then refreshes `catalog.local.toml` (Nix when promotable, else `mise install`); consumers get framework pin moves by bumping `devenv-stdlib`.
+Docker images (when present in the catalogs) and the devenv VS Code extension pin share the same catalogs; mise manages only `[tools]` entries. Activation / `docker pull` handles images, and the extension row is a version pin only. Languages stay on devenv: the generated TOML disables mise's `python`/`node`/`rust`/`go` tools and sets `pipx.uvx = true` so catalog `pipx:` CLIs use `uv tool install`. Package authors bump shipped pins with `update` → `includes/update/non-nix.sh`. In a consumer tree, `update` runs `devenv update` and then refreshes `catalog.local.toml` (Nix when promotable, else `mise install`); consumers get framework pin moves by bumping `devenv-stdlib`.
 
-### OpenSpec
+### OpenSpec CLI
 
-[OpenSpec](https://openspec.dev/docs) is the brownfield spec-driven change CLI (`npm:@fission-ai/openspec` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in — see [OpenSpec](#openspec).
+[OpenSpec](https://openspec.dev/docs) is the brownfield spec-driven change CLI (`npm:@fission-ai/openspec` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in. See [OpenSpec](#openspec).
 
-### Spec Kit
+### Spec Kit CLI
 
-[Spec Kit](https://github.github.io/spec-kit/) is the Spec-Driven Development CLI (`pipx:specify-cli` → `specify` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in — see [Spec Kit](#speckit).
+[Spec Kit](https://github.github.io/spec-kit/) is the Spec-Driven Development CLI (`pipx:specify-cli` → `specify` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in. See [Spec Kit](#speckit).
 
 ### Agent skills
 
@@ -269,7 +267,7 @@ Docker images (when present in the catalogs) and the devenv VS Code extension pi
 
 ### treefmt and prek
 
-Formatters and file linters are first-class under `linters.*` (see [Hooks](hooks.md)) and run through [devenv’s treefmt integration](https://devenv.sh/integrations/treefmt/). [prek](https://prek.j178.dev/) runs the residual git-hooks (`commit-msg`, secrets, hygiene) plus one `treefmt` hook. devenv generates the config; do not commit a hand-edited `.pre-commit-config.yaml`. `reference-transaction` is installed separately so `git tag` is gated.
+Formatters and file linters are first-class under `linters.*` (see [Hooks](#hooks)) and run through [devenv's treefmt integration](https://devenv.sh/integrations/treefmt/). [prek](https://prek.j178.dev/) runs the residual git-hooks (`commit-msg`, secrets, hygiene) plus one `treefmt` hook. devenv generates the config; do not commit a hand-edited `.pre-commit-config.yaml`. `reference-transaction` is installed separately so `git tag` is gated.
 
 ```bash
 treefmt                 # format / lint treefmt-backed programs
@@ -290,16 +288,14 @@ Subjects must be [Conventional Commits](https://www.conventionalcommits.org/) (`
 
 ### Formatters, linters, and secrets
 
-Catalog via `linters.*` → treefmt (every entry defaults off; enable what you need): [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Prose linters [vale](https://vale.sh/) and [harper](https://writewithharper.com/) are also prek hooks, off until `linters.vale.enable` / `linters.harper.enable` (the `docs.lint` preset turns them on for docs projects); harper runs `harper-cli lint`. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
+Always-on via `linters.*` → treefmt: [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/) (off by default), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
 
-Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`), and [Opengrep](https://opengrep.dev) runs static analysis (SAST) over the tree (`presets.scanners.opengrep.enable`). See [Hooks](hooks.md).
+Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`), and [Opengrep](https://opengrep.dev) runs static analysis (SAST) over the tree (`presets.scanners.opengrep.enable`). See [Hooks](#hooks).
 
 - nixfmt: [NixOS/nixfmt](https://github.com/NixOS/nixfmt)
 - ShellCheck: [shellcheck.net](https://www.shellcheck.net/)
 - Gitleaks: [gitleaks.io](https://gitleaks.io/)
 - lychee: [lychee.cli.rs](https://lychee.cli.rs/)
-- vale: [vale.sh](https://vale.sh/)
-- harper: [writewithharper.com](https://writewithharper.com/) · [Automattic/harper](https://github.com/Automattic/harper)
 - shfmt: [mvdan/sh](https://github.com/mvdan/sh) · Donate: [mvdan](https://github.com/sponsors/mvdan)
 - Biome: [biomejs.dev](https://biomejs.dev/) · Donate: [Open Collective](https://opencollective.com/biome) · [GitHub Sponsors](https://github.com/sponsors/biomejs)
 - tsc: [TypeScript compiler options](https://www.typescriptlang.org/docs/handbook/compiler-options.html)
@@ -326,7 +322,7 @@ aicommits -t conventional --yes # accept the draft (still editable in $EDITOR)
 
 ### forge (Foundry)
 
-[forge](https://getfoundry.sh/) is Foundry's Solidity/EVM build and test frontend, written in Rust. Select it beside cargo with `supported.rust.compilers = [ "cargo" "forge" ];` and `presets.rust.forge.enable = true;`; it installs nixpkgs `foundry` (forge, cast, anvil, chisel) when Rust is available. See [Languages and versions](languages.md#rust-compilers).
+[forge](https://getfoundry.sh/) is Foundry's Solidity/EVM build and test frontend, written in Rust. Select it beside cargo with `supported.rust.compilers = [ "cargo" "forge" ];` and `presets.rust.forge.enable = true;`; it installs nixpkgs `foundry` (forge, cast, anvil, chisel) when Rust is available. See [Languages and versions](#languages-rust-compilers).
 
 ```bash
 forge build
@@ -337,7 +333,7 @@ forge test
 
 ### debtmap
 
-[debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable else project mise) is opt-in per language, like the opengrep scanner: enable `presets.<lang>.debtmap` for rust, python, javascript, typescript or go, and `devenv shell` writes `.debtmap.toml` (gitignored) and turns the `debtmap` prek hook on. Nothing is written while no language opts in. Override thresholds in `devenv.local.nix`.
+[debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable, else project mise) is opt-in per language. Enable `presets.<lang>.debtmap` for rust, python, javascript, typescript or go, and `devenv shell` writes `.debtmap.toml` (gitignored) and turns the `debtmap` prek hook on. Nothing is written while no language opts in. Override thresholds in `devenv.local.nix`.
 
 ```bash
 debtmap --help
@@ -347,7 +343,7 @@ debtmap --help
 
 ### Aletheore
 
-The opt-in preset `presets.ci.github_actions.aletheore` adds the local CLI (`tools.scanners.aletheore` → catalog `pipx:aletheore`) and the PR review workflow. See [CI and tests](ci.md).
+The opt-in preset `presets.ci.github_actions.aletheore` adds the local CLI (`tools.scanners.aletheore` → catalog `pipx:aletheore`) and the PR review workflow. See [CI and tests](#ci).
 
 ```bash
 aletheore scan --help
@@ -376,7 +372,7 @@ weave setup                      # enable the merge driver in this clone
 
 ### osv-scanner
 
-The opt-in preset `presets.ci.github_actions.advisories` adds [osv-scanner](https://google.github.io/osv-scanner/) to the shell, a `scan-advisories` script that checks the project's lockfiles against the OSV advisory database, and a scheduled workflow that runs the same scan. See [CI and tests](ci.md).
+The opt-in preset `presets.ci.github_actions.advisories` adds [osv-scanner](https://google.github.io/osv-scanner/) to the shell, a `scan-advisories` script that checks the project's lockfiles against the OSV advisory database, and a scheduled workflow that runs the same scan. See [CI and tests](#ci).
 
 ```bash
 scan-advisories
@@ -388,7 +384,7 @@ scan-advisories
 
 Tool leaves may declare `minVersion`. When the tool is enabled the loader compares it to the version the installed CLI reports (`--version`) and fails closed with `MSG-MINVER` if the CLI is older or its version cannot be read. The check is an **exec assert**: running the CLI during evaluation is off by default for security on a tempered codebase. Enable it with `stdlib.assert.exec.enable = true`, `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation), or `devenv.local.nix`; there is deliberately no `enableInCI` and no warn-only knob. When a gated tool is enabled with exec asserts off, one `MSG-EXEC-DISABLED` warning lists the affected tools.
 
-`minVersion` needs an install kind with a probeable CLI (`nix`, `binary` or `catalog`); `project`, `vscode-extension` and `docker-image` leaves are rejected at declaration time. Its helpers are public as `lib.tool.version.{parse, satisfies, assertMin}`.
+`minVersion` needs an install kind with a probeable CLI (`nix`, `binary` or `catalog`); `project`, `vscode-extension` and `docker-image` leaves are rejected at declaration time. The helpers behind it are public as `lib.tool.version.{parse, satisfies, assertMin}`.
 
 ```nix
 # devenv.local.nix
@@ -401,10 +397,10 @@ Tool leaves may declare `minVersion`. When the tool is enabled the loader compar
 
 ### BATS and act
 
-[BATS](https://bats-core.readthedocs.io/) is the shell test runner (`bats -r --jobs "$(nproc)" tests`; GNU `parallel` required for `--jobs`). [act](https://nektosact.com/) replays GitHub Actions locally; `test-devenv` builds `devenv-act:24.04` and runs `act workflow_call` on generated workflows. `.actrc` maps both `ubuntu-24.04` and `ubuntu-26.04` to that image. Local act uses the rootless Engine (`DOCKER_HOST`). `act` and `actionlint` are on PATH when running integration tests, not in the default `packages` list.
+[BATS](https://bats-core.readthedocs.io/) is the shell test runner (`bats -r --jobs 1 tests`; the suite is serial until it is verified under `--jobs` above 1). [act](https://nektosact.com/) replays GitHub Actions locally; `test-devenv` builds `devenv-act:24.04` and runs `act workflow_call` on generated workflows. `.actrc` maps both `ubuntu-24.04` and `ubuntu-26.04` to that image. Local act uses the rootless Engine (`DOCKER_HOST`). `act` and `actionlint` are on PATH while integration tests run; the default `packages` list omits them.
 
 ```bash
-bats -r --jobs "$(nproc)" tests
+bats -r --jobs 1 tests
 build-act-image
 ```
 
