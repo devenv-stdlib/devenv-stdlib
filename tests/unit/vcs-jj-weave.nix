@@ -21,8 +21,26 @@ let
       ];
     };
 
-  lines = cfg: lib.splitString "\n" (cfg.enterShell or "");
-  hasWiring = cfg: lib.any (line: lib.hasInfix "merge-tools.weave" line) (lines cfg);
+  # Every `jj config set --repo` call the wiring makes, in written order,
+  # as "<name> <value>" (line continuations joined, blank lines dropped).
+  sets =
+    cfg:
+    let
+      joined = builtins.foldl' (
+        acc: line:
+        let
+          l = lib.trim line;
+        in
+        if l == "" then
+          acc
+        else if acc != [ ] && lib.hasSuffix "\\" (lib.last acc) then
+          lib.init acc ++ [ (lib.trim (lib.removeSuffix "\\" (lib.last acc)) + " " + l) ]
+        else
+          acc ++ [ l ]
+      ) [ ] (lib.splitString "\n" (cfg.enterShell or ""));
+      prefix = "jj config set --repo ";
+    in
+    map (lib.removePrefix prefix) (lib.filter (line: lib.hasPrefix prefix line) joined);
 
   wired = evalWith {
     presets.vcs.jj.enable = true;
@@ -39,25 +57,43 @@ let
   };
 in
 {
-  testJjWeaveWiringWritesMergeTool = {
-    expr = hasWiring wired.config;
-    expected = true;
-  };
-
-  testJjWeaveWiringSetsMergeEditor = {
-    expr = lib.any (line: lib.hasInfix "ui.merge-editor" line) (lines wired.config);
-    expected = true;
+  # The exact jj config contract. merge-conflict-exit-codes (plural, a list)
+  # and merge-tool-edits-conflict-markers are what let jj read weave's
+  # conflict markers when weave cannot resolve; a singular
+  # merge-conflict-exit-code is silently ignored by jj and every conflict
+  # aborts the resolve.
+  testJjWeaveWiringSetsExactConfig = {
+    expr = sets wired.config;
+    expected = [
+      "merge-tools.weave.program weave-driver"
+      "merge-tools.weave.merge-args '[\"$base\", \"$left\", \"$right\", \"-o\", \"$output\", \"-l\", \"$marker_length\", \"-p\", \"$path\"]'"
+      "merge-tools.weave.merge-conflict-exit-codes '[1]'"
+      "merge-tools.weave.merge-tool-edits-conflict-markers true"
+      "merge-tools.weave.conflict-marker-style git"
+      "ui.merge-editor weave"
+    ];
   };
 
   testJjWeaveWiringInertWithoutJj = {
     expr = {
       inherit (weaveOnly.config.presets.vcs.jj-weave.result) applied inert;
-      writes = hasWiring weaveOnly.config;
+      writes = sets weaveOnly.config != [ ];
     };
     expected = {
       applied = false;
       inert = true;
       writes = false;
     };
+  };
+
+  # Strict (the default): a triggered wiring preset with a missing requirement
+  # fails evaluation instead of silently doing nothing.
+  testJjWeaveWiringThrowsWithoutJj = {
+    expr =
+      (evalWith {
+        presets.vcs.weave.enable = true;
+        presets.vcs.jj-weave.enable = true;
+      }).config.presets.vcs.jj-weave.result.applied;
+    expectedError = { };
   };
 }
