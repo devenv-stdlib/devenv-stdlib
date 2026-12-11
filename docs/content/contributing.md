@@ -56,7 +56,7 @@ refresh-toolchain-latest  # endoflife catalog; separate from update
 
 `update` in this checkout does **not** run a full `devenv update`. Lock policy stays: `git-hooks` weekly; nixpkgs only when intended. Bump the `devenv` input (and matching `require_version` / CLI install pin) only when intentionally moving to a new devenv release.
 
-When adding a non-Nix tool to the **package**: run `devenv tasks run non-nix:add -- …` (or edit `modules/non-nix/catalog.toml` by hand) so each `[[tool]]` has a one-line `#` comment (what it does + docs URL), keep install via mise or the existing Docker/Marketplace path, and let `includes/update/non-nix.sh` bump the pin. Document it. Remove with `non-nix:remove`. Monorepo teams use `non-nix:add-local` / `non-nix:remove-local` against `modules/non-nix/catalog.local.toml` instead (committed; `update` refreshes them). The author Cursor rule enforces the comment shape. Consumers still get shipped pin moves only after a release + bumping `devenv-stdlib`. Vendored agent skills: `skills add … -a cursor -y` from the repo root (project mise PATH), then list the source in `.agents/skills/README.md`; `update` refreshes them via `includes/update/skills.sh`.
+When adding a non-Nix tool to the **package**: run `devenv tasks run non-nix:add -- …` (or edit `modules/non-nix/catalog.toml` by hand) so each `[[tool]]` has a one-line `#` comment (what it does + docs URL), keep install via mise or the existing Docker/Marketplace path, and let `includes/update/non-nix.sh` bump the pin. Document it. Remove with `non-nix:remove`. Monorepo teams use `non-nix:add-local` / `non-nix:remove-local` against `modules/non-nix/catalog.local.toml` instead (committed; `update` refreshes them). The author Cursor rule enforces the comment shape. Consumers still get shipped pin moves only after a release + bumping `devenv-stdlib`. Agent skills: add or edit a declaration under `skills/` (one file per source), list the source in `.agents/skills/README.md`, then run `devenv tasks run skills:update` (re-pins at upstream HEAD and rewrites `skills.lock.json`) and `skills:install` (materializes the namespaced tree). The install task reads the lock at run time; review the diff it writes.
 
 ## Generated files
 
@@ -115,8 +115,8 @@ build-act-image              # devenv-act:24.04 for local act
 | `tools/**/tests/{unit,integration}/` | Per-tool suites (discovered; not imported into the main suite) |
 | `presets/**/tests/{unit,integration}/` | Per-preset suites (discovered) |
 | `tests/setup/setup.bats` | `setup.sh` (sources the script; `main` guard) |
-| `tests/update.bats` | `update` publisher vs consumer; pin helpers; skills refresher (stubbed `npx`); no live registry |
-| `tests/skills.bats` | `.agents/skills/` ↔ `skills-lock.json` consistency; every source attributed in `.agents/skills/README.md` |
+| `tests/update.bats` | `update` publisher vs consumer; pin helpers; no live registry |
+| `tests/skills.bats` | `.agents/skills/` ↔ `skills.lock.json` consistency (namespaced tree, folder hashes); every source attributed in `.agents/skills/README.md` |
 | `tests/toolchain-latest.bats` | catalog alignment, no network |
 | `tests/shell/docker-rootless.bats` | `DOCKER_HOST` defaults to the rootless socket; CI is a no-op |
 | `tests/shell/ensure-git-rerere.bats` | `ensure-git-rerere.sh` enables git rerere and auto-cache |
@@ -174,7 +174,7 @@ Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. A `!` before the colon (`fe
 | Path | Role |
 | --- | --- |
 | `setup.sh` | Host bootstrap (Nix, devenv, Cachix) |
-| `includes/` | Catalog refresh YAML and pin refreshers (`includes/update/non-nix.sh`, `skills.sh`) |
+| `includes/` | Catalog refresh YAML and pin refreshers (`includes/update/non-nix.sh`) |
 | `modules/non-nix/` | Shipped `catalog.toml`, `edit-catalog.sh`, optional `catalog.local.toml` (monorepo), resolve/TOML helpers |
 | `modules/mise/` | Project `mise.toml` + `mise:install` |
 | `.cursor/rules/worktrees-and-stacked-prs.mdc` | One worktree+branch per feature; stack related PRs with `gh stack` |
@@ -183,7 +183,7 @@ Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. A `!` before the colon (`fe
 | `.cursor/rules/headroom-compress.mdc` | Call Headroom MCP only for large blobs |
 | `.cursor/rules/navi-cheatsheets.mdc` | Prefer extending `cheats/*.cheat`; navi syntax |
 | `.cursor/rules/non-nix-update.mdc` | Author pin/refresher rule |
-| `.agents/skills/` / `skills-lock.json` | Vendored Cursor skills (Vercel skills CLI; `includes/update/skills.sh` refreshes; copied) |
+| `.agents/skills/` / `skills.lock.json` | Installed agent skills, namespaced by source (`skills:install`; `skills:update` re-pins). Declarations live in `skills/` |
 | `cheats/` | Repo-local navi sheets (`NAVI_PATH` via `devenv shell`; copied) |
 | `modules/languages/catalog.json` | Cycle → latest patch and EOL |
 | `modules/update/` | `update` script (publisher pins vs consumer lock) |

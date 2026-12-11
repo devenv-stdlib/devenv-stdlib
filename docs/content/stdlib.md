@@ -38,6 +38,8 @@ The pure helpers live under `stdlib/`, including `stdlib/project.nix` and `stdli
 
 `stdlib.mkTool` is the tool schema from `stdlib/tool.nix`: `meta` checks one declaration and `specs` reads tool files.
 
+`stdlib.skills` is the skill entity library from `stdlib/skills.nix`: `meta` checks one declaration, `specs` reads a catalog, `refsFromSpecs` builds the refs tools require, `checkLock` compares a lock with the declarations, and `installScript` / `updateScript` generate the `skills:install` / `skills:update` task shell. The loader turns `skills = [ ./skills ]` into `skills.<name>.enable` options and those tasks. See [Agent skills](#skills).
+
 `stdlib.toolchainCatalog` is the release-cycle catalog in `modules/languages/catalog.json`. Pass it to `stdlib.versions { catalog = stdlib.toolchainCatalog; }` to resolve a version policy against it.
 
 ## The `stdlib` argument
@@ -296,7 +298,7 @@ Some asserts need to run a program during evaluation (today: the `minVersion` pr
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
 
-`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one devenv module: the framework catalog plus the caller's own directories. Both arguments are optional; with none, the module is the framework catalog. An optional `categories` argument adds a Form A or Form B overlay to the category tree — see [Category overlays](#stdlib-category-overlays).
+`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; skills = [ ./skills ]; }` returns one devenv module: the framework catalog plus the caller's own directories. All arguments are optional; with none, the module is the framework catalog. An optional `categories` argument adds a Form A or Form B overlay to the category tree — see [Category overlays](#stdlib-category-overlays).
 
 An optional `devenvModules` argument is the devenv modules tree: the devenv input, or a path to its `src/modules` (a checkout root also works). The loader reads the language and service ids in its `languages/` and `services/` directories (`<id>.nix`, or `<id>/default.nix`) and adds any the `stdlib/devenv-supported.nix` snapshot lacks, with their `lang.<id>` / `services.<id>` nodes and policies. Snapshot ids always stay. Without `devenvModules`, the snapshot is the whole list.
 
@@ -309,7 +311,8 @@ stdlib.devenv.load {
 
 - A `presets` directory holds one directory per category: `presets/acme/baseline.nix` is `presets.acme.baseline`, and `presets/acme/default.nix` is `presets.acme`. A preset file directly in a `presets` directory has no category and is an error — the same diagnostic when a category directory that contains such a file is passed where the presets directory belongs. A category directory that only has nested leaves (for example `presets/acme/type/pyright.nix` with no `path`) does not trip that check and loads under names that omit the category; pass `./presets`, not one category.
 - A `tools` directory holds tool files at any depth.
-- Names starting with `_` and `tests/` directories are skipped in both.
+- A `skills` directory holds skill declaration files at any depth (each file may declare several skills).
+- Names starting with `_` and `tests/` directories are skipped in all of them.
 - A caller never passes the framework's own `presets/` or `tools/`. `load` rejects them, and it rejects the 1.x list form, with a message that shows the call to write.
 
 This repository loads the catalog the same way. `modules/devenv.nix` reads the repository's own `lib` flake output (callable `outputs`) and imports `lib.devenv.load { presets = [ ../bundle ]; devenvModules = inputs.devenv or null; }`. Consumers put that load call in their own `devenv.nix` — see [Consume the package](#apply).
@@ -358,6 +361,7 @@ A tool file under `tools/` returns a declaration: an attrset, or a function of `
 | `project` | devenv config applied when the tool is enabled: an attrset, or a function of the module arguments (`pkgs`, `config`, `options`, `lib`, `stdlib`). |
 | `tasks` | devenv tasks, registered as `<name>:<task>` when the tool is enabled. |
 | `dependsOn` | Names of tools that are enabled together with this one. |
+| `requiresSkills` | Skill refs (`skills.<name>`) or names that are enabled and asserted with this tool. |
 | `provides` | Ids of the [obligations](#stdlib-obligations) the tool covers while it is enabled. |
 | `minVersion` | Fail-closed version gate: the installed CLI must report at least this version when exec asserts are enabled. Only for `nix`, `binary` and `catalog` install kinds. |
 | `description` | Text added to the description of the enable option. |

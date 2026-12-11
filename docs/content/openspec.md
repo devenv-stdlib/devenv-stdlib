@@ -30,7 +30,7 @@ devenv tasks run openspec:update     # refresh OpenSpec skills / instruction fil
 devenv tasks run openspec:validate   # openspec validate --all
 ```
 
-`openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. It configures **Cursor** (primary) and **OpenCode** (kept for a possible later migrate) via `--tools cursor,opencode`. Dogfood already vendors OpenSpec agent skills under `.agents/skills/openspec*` via the skills CLI (`skills add Fission-AI/OpenSpec`); `.agents/skills/.openspec-target` lists both tools. Refresh with `update` / `skills update -y -p` and review the diff.
+`openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. It configures **Cursor** (primary) and **OpenCode** (kept for a possible later migrate) via `--tools cursor,opencode`. Dogfood declares the OpenSpec agent skills in `skills/fission-ai-openspec.nix` and installs them under `.agents/skills/fission-ai/openspec*` with `skills:install`; `.agents/skills/.openspec-target` lists both tools. Refresh with `skills:update` then `skills:install`, and review the diff.
 
 ## Living specs (dogfood)
 
@@ -49,7 +49,7 @@ openspec/
     └── archive/           # completed changes
 ```
 
-Agent skills live under `.agents/skills/openspec*` (skills-lock source `Fission-AI/OpenSpec`) and are invoked as `/openspec-propose`, `/openspec-apply-change`, and related names.
+Agent skills live under `.agents/skills/fission-ai/openspec*` (lock source `Fission-AI/OpenSpec`) and are invoked as `/openspec-propose`, `/openspec-apply-change`, and related names.
 
 ## Not a megapreset
 

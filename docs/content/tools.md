@@ -242,7 +242,7 @@ Docker images (when present in the catalogs) and the devenv VS Code extension pi
 
 ### Agent skills
 
-`.agents/skills/` ships vendored Cursor skills, managed by the project-scope `skills` CLI. See [Agent skills](#skills).
+`.agents/skills/` holds the namespaced skill tree installed from the declarations under `skills/` by the `skills:install` task (`skills:update` re-pins). The Vercel `skills` CLI stays available for ad-hoc discovery, but it installs flat directories and does not manage this tree. See [Agent skills](#skills).
 
 ### Headroom
 
