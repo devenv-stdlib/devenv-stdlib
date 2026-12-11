@@ -3,9 +3,11 @@
 <!-- lane:protocol -->
 ## Context memory
 
-- Before editing a file, read `.lane/memory/<path>/` if it exists, or run `lane why <path>`.
-- Record non-obvious findings with `lane note add <path> -a <anchor> "..."`.
+The steps below assume the `lane` CLI is on PATH. In a fresh checkout or sandbox where it is unavailable, every step still completes through the fallback in parentheses:
+
+- Before editing a file, read `.lane/memory/<path>/` if it exists, or run `lane why <path>` (without lane: read `.lane/memory/<path>/` directly when it exists and skip `lane why`).
+- Record non-obvious findings with `lane note add <path> -a <anchor> "..."` (without lane: put them in the commit message or PR description instead).
 - Do not edit `.lane/` by hand; landing manages it.
-- Land with `lane merge`, or `lane push` where trunk is protected, then `lane prune` once it merges.
-- Detailed workflow lives in `.agents/skills/lane/SKILL.md`; run `lane install skill` if it is absent.
+- Land with `lane merge`, or `lane push` where trunk is protected, then `lane prune` once it merges (without lane: land with plain `git commit` and `git push`).
+- Detailed workflow lives in `.agents/skills/lane/SKILL.md`; run `lane install skill` if it is absent (without lane: the skill stays absent, and the summary above is the whole protocol - proceed with the plain git steps).
 <!-- /lane:protocol -->
