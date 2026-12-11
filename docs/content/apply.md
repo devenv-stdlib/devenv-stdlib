@@ -1,6 +1,6 @@
 # Consume the package
 
-This repository publishes **devenv-stdlib** as a Nix flake. Consumers pin it; they do not copy this tree with Copier.
+This repository publishes **devenv-stdlib** as a Nix flake, and consumers pin it as a flake input. `copier` stays in the devenv shell for a future projects feature.
 
 ```yaml
 # devenv.yaml (see consumer-devenv.yaml.example)
@@ -19,7 +19,7 @@ imports:
 {
   imports = [
     # Empty load is the framework catalog alone. Add presets/tools only after
-    # those directories exist — a missing presets path fails evaluation.
+    # those directories exist; a missing presets path fails evaluation.
     (inputs.devenv-stdlib.lib.devenv.load { })
   ];
 }
@@ -27,9 +27,9 @@ imports:
 
 When you have local composition, pass `presets = [ ./presets ];` and optional `tools = [ ./tools ];` as in `consumer-devenv.nix.example` (create the directories first).
 
-`<tag-or-sha>` should be a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer’s `devenv.lock` (and optional `flake.lock` if you keep a separate flake — see `consumer-flake.nix.example`).
+`<tag-or-sha>` is a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer's `devenv.lock`, and in the optional `flake.lock` if you keep a separate flake (`consumer-flake.nix.example`).
 
-`outputs.lib` is the framework attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`), and the only flake output. The pin does not publish a `devenvModules` output; `devenvModules` is an optional `devenv.load` argument that takes your devenv input (see [Loaders](#stdlib-loaders)). `mkPreset` lives at `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
+`outputs.lib` is the framework attrset (`mkTool`, `devenv.load`, `version`, `apiVersion`), and the only flake output. The pin does not publish a `devenvModules` output; `devenvModules` is an optional `devenv.load` argument that takes your devenv input (see [Loaders](#stdlib-loaders)). Preset helpers live in `stdlib/preset.nix` on the same pin. See [Standard library](#stdlib).
 
 ## Minimal consumer layout
 
@@ -37,20 +37,20 @@ When you have local composition, pass `presets = [ ./presets ];` and optional `t
 | --- | --- |
 | Framework API | `inputs.devenv-stdlib.lib` |
 | devenv entry | Your `devenv.nix` imports the load result (`consumer-devenv.nix.example`, including `devenv.latestVersion = "2.4.0"`) |
-| devenv inputs | Your `devenv.yaml` (`consumer-devenv.yaml.example`: pin, `nixpkgs-python`, `rust-overlay`, `allowUnfree`, …). Import `./devenv.nix` only — do not import the pin tree with `flake: false` |
-| Optional flake | `consumer-flake.nix.example` — pin + `nixpkgs.follows` only; not the shell wire |
+| devenv inputs | Your `devenv.yaml` (`consumer-devenv.yaml.example`: pin, `nixpkgs-python`, `rust-overlay`, `allowUnfree`, …). Import `./devenv.nix` only; do not import the pin tree with `flake: false` |
+| Optional flake | `consumer-flake.nix.example`: pin plus `nixpkgs.follows`; the shell entry lives in `devenv.nix` |
 | Framework presets and tools | Built into the module that `load` returns. Do not pass or copy them |
-| Your composition | Local `presets/<category>/` (for example a bundle at `presets/acme/baseline.nix` that `includes` framework presets) and optional local `tools/` |
-| Starter (optional) | Copy `examples/starter-presets/starter/` to `presets/starter/`, then `presets.starter.baseline.enable = true` |
+| Your composition | Local `presets/<category>/` (for example a bundle at `presets/acme/baseline.nix` that `includes` framework presets) and an optional local `tools/` |
+| Starter (optional) | Copy `examples/starter-presets/starter/` to `presets/starter/`, then set `presets.starter.baseline.enable = true` |
 | Language options | Local `devenv.local.nix` (start from `devenv.local.nix.example`) |
 
-The consumer has one nixpkgs input to follow: the pin’s. No copied `modules/` or `presets/cache/` tree is needed.
+The consumer has one nixpkgs input to follow: the pin's. No copied `modules/` or `presets/cache/` tree is needed.
 
-Enable languages and version bounds in **your** `devenv.local.nix` — there is no questionnaire. Copy patterns from `devenv.local.nix.example`.
+Enable languages and version bounds in **your** `devenv.local.nix`; there is no questionnaire. Copy patterns from `devenv.local.nix.example`.
 
 Nothing auto-enables. Evaluation fails closed until every applicable [obligation](#stdlib-obligations) is met, named under `stdlib.policy.*.providedBy`, or waived with a non-empty reason. The starter bundle covers all 35 ids when every language family is on.
 
-Optional Brave / Firecrawl keys stay in SecretSpec / gitignored `.env` (see `secretspec.toml`). This dogfood checkout defaults to the dotenv provider.
+Optional Brave / Firecrawl keys stay in SecretSpec or a gitignored `.env`; this dogfood checkout uses the dotenv provider.
 
 ## Updates
 
@@ -58,12 +58,12 @@ Optional Brave / Firecrawl keys stay in SecretSpec / gitignored `.env` (see `sec
 | --- | --- | --- |
 | `devenv update devenv-stdlib` | devenv CLI | Moves the framework pin in `devenv.lock` (canonical yaml input). To select another fixed tag or SHA, edit the URL in `devenv.yaml` first, then run the update |
 | `devenv update` | devenv CLI | Refreshes flake inputs in `devenv.lock`, including `devenv-stdlib` when present |
-| `nix flake update devenv-stdlib` | Nix | Only if you keep an optional separate flake (`consumer-flake.nix.example`); updates that `flake.lock`, not `devenv.lock` |
-| `update` (or `devenv run update`) | our devenv **script** | In a consumer tree without `includes/update/`: `devenv update`, then `catalog.local.toml`, then `update.local.sh`. In this publisher checkout: refresh shipped non-Nix pins only |
+| `nix flake update devenv-stdlib` | Nix | Only if you keep an optional separate flake (`consumer-flake.nix.example`); updates that `flake.lock` and leaves `devenv.lock` untouched |
+| `update` | our devenv **script** | In a consumer tree without `includes/update/`: `devenv update`, then `catalog.local.toml`, then `update.local.sh`. In this publisher checkout: refresh shipped non-Nix pins only |
 
 Bump the `devenv-stdlib` input when you want newer debtmap or Aletheore pins, or newer framework presets. Do not vendor those pins from this repo into your tree and edit them by hand.
 
-After a pin or lock change, re-enter `devenv shell` (or `direnv reload`).
+After a pin or lock change, re-enter `devenv shell` (or run `direnv reload`).
 
 ## Migrating from 1.x
 
@@ -95,8 +95,3 @@ The package is devenv-only. It no longer installs or updates anything outside th
 Files Home Manager already wrote to your machine stay until you remove them. To keep the 1.x profile, add a second flake input pinned to `v1.0.1` and use its `homeConfigurations` from there.
 
 Per-tag bump notes for consumers stay on [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205); this table is the 2.0 contract change set.
-
-
-## Copier CLI
-
-`copier` remains in the devenv shell for a future projects feature. It is **not** how you consume devenv-stdlib today.

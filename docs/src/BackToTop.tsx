@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { SpActionButton, SpIconChevronUp } from "./spectrum";
 
-const SHOW_AFTER_PX = 240;
+const SHOW_AFTER_PX = 480;
 
 export function BackToTop({ root }: { root: HTMLElement | null }) {
   const [visible, setVisible] = useState(false);
@@ -27,19 +26,17 @@ export function BackToTop({ root }: { root: HTMLElement | null }) {
   }
 
   return (
-    <div className="docs-back-to-top">
-      <SpActionButton
-        emphasized
-        size="l"
-        label="Back to top"
-        onClick={() => {
-          root?.scrollTo({ top: 0, behavior: "smooth" });
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          history.replaceState(null, "", "#overview");
-        }}
-      >
-        <SpIconChevronUp slot="icon" label="Back to top" />
-      </SpActionButton>
-    </div>
+    <button
+      type="button"
+      className="docs-back-to-top"
+      aria-label="Back to top"
+      onClick={() => {
+        root?.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        history.replaceState(null, "", "#overview");
+      }}
+    >
+      Top
+    </button>
   );
 }

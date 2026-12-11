@@ -37,6 +37,9 @@ in
     ./debtmap/hooks.nix
     ./languages
     ./debtmap
+    # container:build / container:push: layered Docker image of this devenv
+    # (modules/container/image.nix explains the Nix/Docker cache bridge).
+    ./container
     # Dogfood-default OpenSpec + Spec Kit CLIs (catalog → mise install + PATH
     # wrappers). Scaffold tasks stay opt-in (openspec:init / speckit:init).
     ./openspec

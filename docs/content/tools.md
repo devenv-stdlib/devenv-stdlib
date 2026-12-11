@@ -1,10 +1,8 @@
 # Tools and CLI
 
-A first-session tour of the programs this package installs, with a command you can run here and a link to that project's own docs. When the project is open source and publishes a donations page, that link is included so you can support it.
+A first-session tour of the programs this package installs, with a command you can run and a link to each project's own docs. Open-source projects with a donations page get that link too; commercial products (Cachix's paid caches, GitHub) and projects without one are docs-only.
 
-Commercial products (Cachix's paid caches, GitHub) have no donation link. Projects without a published donations page are docs-only.
-
-After `./setup.sh`, enter `devenv shell` for the project toolchain (`nixfmt`, `bats`, `copier`, `debtmap`, `commitlint`, `navi`, …). Host tools such as Cursor, your terminal, and everyday CLIs are yours to install separately; this package does not manage them.
+After `./setup.sh`, enter `devenv shell` for the project toolchain (`nixfmt`, `bats`, `copier`, `debtmap`, `commitlint`, `navi`, …). Host tools such as Cursor, your terminal, and everyday CLIs are yours to install; this package does not manage them.
 
 ## Platform
 
@@ -35,7 +33,7 @@ devenv tasks run --show-output devenv:test-devenv-integration
 
 ### Copier
 
-[Copier](https://copier.readthedocs.io/en/stable) is on PATH inside `devenv shell` as a general scaffolding CLI (reserved for a future projects feature). **devenv-stdlib is consumed via a Nix flake pin**, not `copier copy`. See [Consume the package](#apply).
+[Copier](https://copier.readthedocs.io/en/stable) is on PATH inside `devenv shell` as a general scaffolding CLI, reserved for a future projects feature. Use it for other scaffolds. devenv-stdlib itself is consumed via a Nix flake pin; see [Consume the package](#apply).
 
 ```bash
 copier --version
@@ -62,7 +60,7 @@ echo "$DOCKER_HOST"    # unix:///run/user/$(id -u)/docker.sock
 docker info
 ```
 
-Install: [Rootless mode](https://docs.docker.com/engine/security/rootless/). Then `dockerd-rootless-setuptool.sh install`, `systemctl --user enable --now docker`, and `loginctl enable-linger "$USER"`. Override with `DOCKER_HOST=unix:///var/run/docker.sock` or unset `DOCKER_HOST` before starting a rootful daemon.
+Install [rootless mode](https://docs.docker.com/engine/security/rootless/), then run `dockerd-rootless-setuptool.sh install`, `systemctl --user enable --now docker`, and `loginctl enable-linger "$USER"`. Override with `DOCKER_HOST=unix:///var/run/docker.sock` or unset `DOCKER_HOST` before starting a rootful daemon.
 
 - Docs: [docs.docker.com/engine/security/rootless](https://docs.docker.com/engine/security/rootless/)
 
@@ -74,13 +72,13 @@ Install: [Rootless mode](https://docs.docker.com/engine/security/rootless/). The
 direnv allow         # once per clone
 ```
 
-Alternatively, without direnv: add `eval "$(devenv hook bash)"` to your shell rc file, then `devenv allow` here.
+Without direnv, add `eval "$(devenv hook bash)"` to your shell rc file, then `devenv allow` here.
 
 - Docs: [direnv](https://direnv.net/) · [nix-direnv](https://github.com/nix-community/nix-direnv)
 
 ## Shell packages
 
-These ship in `devenv shell` via `modules/packages/default.nix` unless a row says otherwise.
+These are the programs you meet in `devenv shell`, installed by `modules/packages/default.nix` unless the entry says otherwise (opt-in presets, catalog tools).
 
 ### git
 
@@ -107,9 +105,9 @@ gh pr status
 
 ### entire
 
-[Entire](https://entire.com) is a Git forge built around agent–human collaboration: host repositories natively on Entire (`entire://` remotes, replicable across clusters) or mirror GitHub repositories into it, Trails replace pull requests, and agent sessions become checkpoints. The [Entire CLI](https://github.com/entireio/cli) talks to it. Pushes through a GitHub mirror still trigger GitHub Actions, and Trails can also show CI results from Buildkite and Depot.
+[Entire](https://entire.com) is a Git forge built around agent–human collaboration: host repositories natively on Entire (`entire://` remotes, replicable across clusters) or mirror GitHub repositories into it. Trails replace pull requests, and agent sessions become checkpoints. The [Entire CLI](https://github.com/entireio/cli) talks to it. Pushes through a GitHub mirror still trigger GitHub Actions, and Trails can also show CI results from Buildkite and Depot.
 
-This is an opt-in preset, not part of the default shell. Enable it in `devenv.local.nix`:
+Enable this opt-in preset in `devenv.local.nix`:
 
 ```nix
 presets.vcs.entire.enable = true;
@@ -120,7 +118,7 @@ Then:
 ```bash
 entire login
 entire enable          # in a repository
-entire trail list --project et/acme
+entire trail show              # the Trail for the current branch
 entire checkpoint list
 ```
 
@@ -144,9 +142,9 @@ Six version-control agent tools overlap: `sem`, `weave`, `inspect`, [Entire](#to
 | sem + weave | COEXIST | `weave land --check sem` delegates final-tree correctness to sem. |
 | sem + jj | COEXIST, with a rule | Colocated workspace only (`jj git init --colocate`). Pass bookmarks or SHAs, never `HEAD`: in jj, `HEAD` is the parent of `@`. |
 | inspect + jj | COEXIST, with a rule | Same rule. `inspect pr` additionally needs a GitHub remote. |
-| weave + jj | WIRE | Configure `[merge-tools.weave]` in jj config and resolve with `jj resolve --tool weave`. `weave setup` (`.gitattributes`) is inert under jj and must not be used there. |
+| weave + jj | WIRE | `presets.vcs.jj-weave` writes the `[merge-tools.weave]` block into jj's repo config; resolve with `jj resolve --tool weave`. `weave setup` (`.gitattributes`) is inert when jj performs the merge; use `jj-weave` there. For git-driven merges in a colocated repo, `weave setup` still applies. |
 | weave + Entire | COEXIST | Entire never merges locally; resolve with weave before pushing. |
-| sem/inspect/weave + non-colocated jj | EXCLUSIVE | No discoverable `.git`. Require `jj git init --colocate`. |
+| sem/inspect/weave + non-colocated jj | EXCLUSIVE | No discoverable `.git` for sem/inspect. Require `jj git init --colocate`. Exception: weave through `presets.vcs.jj-weave` is jj-side and needs no `.git`. |
 | Entire + jj | EXCLUSIVE until upstream | jj does not run git hooks, so checkpoints cannot link. Upstream: [entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577). Use a Git spine or a lane worktree. |
 | jj + lane | EXCLUSIVE (verified) | lane is a git-worktree tool; do not nest it in a jj repo. Tested: `jj` inside `.lane/trees/<x>` resolves to the parent workspace root and snapshots the parent's working copy. Use `jj workspace add`. |
 | Entire + lane | WIRE (verified) | lane worktrees share the common git hooks dir, so Entire's hooks fire; `entire checkpoint list` runs in a lane and shows the lane branch. Checkpoint capture still needs an agent session. |
@@ -155,15 +153,18 @@ Pairs not listed (lane + sem/inspect/weave, Entire + sem/inspect) are COEXIST: t
 
 Rules that follow from the matrix:
 
-- **jj work:** colocated repos only, explicit bookmarks/SHAs in sem and inspect, and `weave setup` skipped in favor of the jj merge tool.
+- **jj work:** colocated repos for sem and inspect (weave via `presets.vcs.jj-weave` is jj-side and works in a non-colocated repo), explicit bookmarks/SHAs in sem and inspect, and `weave setup` skipped in favor of the jj merge tool (`presets.vcs.jj-weave`).
 - **Entire work:** from a Git spine or a lane worktree, never a jj checkout, until [entireio/cli#3346](https://github.com/entireio/cli/issues/3346) lands.
 - **Parallel work:** lane for git worktrees, `jj workspace add` for jj workspaces. Do not nest one in the other.
 
-The table is the contract from [devenv-stdlib#336](https://github.com/devenv-stdlib/devenv-stdlib/issues/336); `tests/unit/vcs-stack-matrix.nix` pins it, so changing a verdict fails the unit suite. Load-time assertions for the EXCLUSIVE pairs land with that work.
+The table is the contract from [devenv-stdlib#336](https://github.com/devenv-stdlib/devenv-stdlib/issues/336); `tests/unit/vcs-stack-matrix.nix` pins it, so changing a verdict fails the unit suite. The EXCLUSIVE pairs are enforced at load with assertions (jj + lane, Entire + jj), and the WIRE pairs are covered: `presets.vcs.jj-weave` wires jj + weave, and lane worktrees share Entire's git hooks.
 
-#### Upstream tracking: jj hooks
+#### Upstream tracking
 
-Jujutsu (`jj`) does not run git hooks, so Entire checkpoint linking and git-hook based linters do not fire under a jj checkout. The upstream issue to watch is [jj-vcs/jj#3577: FR: Generalized hook support](https://github.com/jj-vcs/jj/issues/3577); this repo tracks it and does not add a local workaround. When it lands, Entire checkpoints can link under jj and the git-hook based linters and guards (`prek`, `treefmt`, the tag guard) can run there too.
+- **jj hooks** ([jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577), FR: Generalized hook support): Jujutsu (`jj`) does not run git hooks, so Entire checkpoint linking and git-hook based linters do not fire under a jj checkout. This repo tracks it and does not add a local workaround. When it lands, Entire checkpoints can link under jj and the git-hook based linters and guards (`prek`, `treefmt`, the tag guard) can run there too. Related: `jj git push` does not run git's `pre-push` hook (verified on jj 0.48.0; a plain `git push` from the same colocated repo does), so an Entire checkpoint sync cannot fire from a jj push either.
+- **N-sided merges for weave** ([Ataraxy-Labs/weave#241](https://github.com/Ataraxy-Labs/weave/issues/241), task #341): jj can hand a merge tool more than two sides. The implementation PR is [Ataraxy-Labs/weave#243](https://github.com/Ataraxy-Labs/weave/pull/243) (3+ sides accepted, `--reduce-sides` pairwise fold, tests), open upstream.
+- **Entire under jj** ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), task #342): native jj support. The implementation PR is [entireio/cli#3348](https://github.com/entireio/cli/pull/3348) (jj workspace detection, `checkpoint create --commit`, docs, tests), open upstream.
+- **Optional LLM last resort** ([Ataraxy-Labs/weave#242](https://github.com/Ataraxy-Labs/weave/issues/242), task #344): an LLM fallback for conflicts weave cannot resolve. Not in v1; it lands in a later optional PR.
 
 ### jj and lane
 
@@ -176,13 +177,25 @@ presets.vcs.lane.enable = true;
 
 jj and lane cannot share a working copy: a lane tree is a git worktree, and jj run inside it snapshots the parent workspace instead of the lane's. Enabling both fails at load. Use `jj workspace add` for parallel jj work and keep lane for plain git checkouts. lane's pin lives in the non-nix catalog (`modules/non-nix/catalog.local.toml`).
 
+### jj and weave
+
+[weave](#tools-ataraxy-labs-stack-sem-weave-inspect) is a git merge driver configured through `.gitattributes`, and jj does not read `.gitattributes` for merges: jj resolves conflicts with its own merge machinery or a configured merge tool. Both are opt-in presets, and the wiring is its own opt-in preset that requires both:
+
+```nix
+presets.vcs.jj.enable = true;
+presets.vcs.weave.enable = true;
+presets.vcs.jj-weave.enable = true;
+```
+
+At shell entry `presets.vcs.jj-weave` writes the `[merge-tools.weave]` block into jj's repo config (`jj config set --repo`): `program = "weave-driver"`, the `merge-args` jj substitutes, `merge-conflict-exit-codes = [1]` and `merge-tool-edits-conflict-markers = true` so jj parses weave's git-style conflict markers when weave cannot resolve a hunk, `conflict-marker-style = "git"`, and `ui.merge-editor = "weave"`. Resolve with `jj resolve --tool weave`. weave merges two sides, so for conflicts with more than two sides use `jj resolve --tool :editor` until [weave#243](https://github.com/Ataraxy-Labs/weave/pull/243) lands. `weave setup` is still the right command for plain git checkouts (including a colocated jj repo used through git); under `jj resolve` the merge tool replaces it.
+
 ### Entire and jj
 
-Entire checkpoints attach through git hooks, and jj does not run git hooks, so Entire and jj are exclusive until upstream support ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577)). Enabling both fails at load. Use Entire from a Git spine (or a lane worktree), never a jj checkout.
+Entire checkpoints attach through git hooks, and jj does not run git hooks, so Entire and jj are exclusive until upstream support ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577)). Enabling both fails at load. Use Entire from a Git spine (or a lane worktree), never a jj checkout. `jj git push` does not run git's `pre-push` hook either (verified on jj 0.48.0), so a checkpoint sync cannot fire from a jj push.
 
 ### jq, ripgrep, fd
 
-JSON, search, and find. `rg` respects `.gitignore`. `fd` is the `find` replacement.
+JSON, search, and find. `rg` respects `.gitignore`; `fd` is the `find` replacement.
 
 ```bash
 nix flake metadata
@@ -196,7 +209,7 @@ fd devenv.local.nix
 
 ### navi
 
-[navi](https://github.com/denisidoro/navi) browses interactive cheatsheets. `devenv shell` prepends repo-local sheets in `cheats/` to `NAVI_PATH`. Each stdlib tool leaf has `cheats/<leaf>.cheat` (use `navi <tool name>`; the stdlib status report prints that hint).
+[navi](https://github.com/denisidoro/navi) browses interactive cheatsheets. `devenv shell` prepends the repo-local sheets in `cheats/` to `NAVI_PATH`, and each stdlib tool leaf has `cheats/<leaf>.cheat` (use `navi <tool name>`; the stdlib status report prints that hint).
 
 ```bash
 navi
@@ -206,9 +219,9 @@ navi
 
 ### Non-Nix catalog and mise
 
-Pins for tools that are not (yet) taken from nixpkgs live in `modules/non-nix/catalog.toml` (each `[[tool]]` has a one-line comment pointing at upstream docs). Monorepos add team tools in `modules/non-nix/catalog.local.toml` (same shape; committed; copy from root `catalog.local.toml.example`). At eval time, CLI entries promote to a Nix package when the attr exists, `lib.versionAtLeast` meets the pin, and `homepage`/`pname` matches `homepageContains`. Otherwise [mise](https://mise.jdx.dev/) installs them. Duplicate names across the two files fail evaluation.
+The non-Nix catalog at `modules/non-nix/catalog.toml` pins CLI, Docker-image and VS Code-extension tools; each `[[tool]]` has a one-line comment pointing at upstream docs. Monorepos add team tools in `modules/non-nix/catalog.local.toml` (same shape, committed; copy from root `catalog.local.toml.example`). At eval time, a CLI entry promotes to a Nix package when the attr exists, `lib.versionAtLeast` meets the pin, and `homepage`/`pname` matches `homepageContains`. Otherwise [mise](https://mise.jdx.dev/) installs it. Duplicate names across the two files fail evaluation.
 
-Add or remove entries with flag-first tasks (creates `catalog.local.toml` from root `catalog.local.toml.example` when missing):
+Add or remove entries with flag-first tasks (they create `catalog.local.toml` from root `catalog.local.toml.example` when missing):
 
 ```bash
 # Team / monorepo (catalog.local.toml)
@@ -224,21 +237,21 @@ devenv tasks run non-nix:add -- --name example-cli --kind cli --scope project \
 devenv tasks run non-nix:remove -- --name example-cli
 ```
 
-Pass `--dry-run` to preview. Each command’s `--help` includes copy-pasteable Examples.
+Pass `--dry-run` to preview. Each command's `--help` includes copy-pasteable examples.
 
 | Scope | Config | Install |
 | --- | --- | --- |
 | Project (`debtmap`, `skills`, `aletheore`, `openspec`, `specify`, plus `catalog.local.toml`) | generated `mise.toml` (gitignored) | `mise:install` after `devenv:files` |
 
-Docker images (when present in the catalogs) and the devenv VS Code extension pin share the same catalogs but are not mise `[tools]`. Activation/`docker pull` handles images. The extension row is a version pin only; the package does not install the extension. Languages stay on devenv; the generated TOML disables mise’s `python`/`node`/`rust`/`go` tools and sets `pipx.uvx = true` so catalog `pipx:` CLIs use `uv tool install`. Package authors bump shipped pins with `update` → `includes/update/non-nix.sh`. In a consumer tree, `update` runs `devenv update` then refreshes `catalog.local.toml` (Nix when promotable, else `mise install`); consumers get framework pin moves by bumping `devenv-stdlib`.
+Docker images (when present in the catalogs) and the devenv VS Code extension pin share the same catalogs; mise manages only `[tools]` entries. Activation / `docker pull` handles images, and the extension row is a version pin only. Languages stay on devenv: the generated TOML disables mise's `python`/`node`/`rust`/`go` tools and sets `pipx.uvx = true` so catalog `pipx:` CLIs use `uv tool install`. Package authors bump shipped pins with `update` → `includes/update/non-nix.sh`. In a consumer tree, `update` runs `devenv update` and then refreshes `catalog.local.toml` (Nix when promotable, else `mise install`); consumers get framework pin moves by bumping `devenv-stdlib`.
 
-### OpenSpec
+### OpenSpec CLI
 
-[OpenSpec](https://openspec.dev/docs) is the brownfield spec-driven change CLI (`npm:@fission-ai/openspec` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in — see [OpenSpec](#openspec).
+[OpenSpec](https://openspec.dev/docs) is the brownfield spec-driven change CLI (`npm:@fission-ai/openspec` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in. See [OpenSpec](#openspec).
 
-### Spec Kit
+### Spec Kit CLI
 
-[Spec Kit](https://github.github.io/spec-kit/) is the Spec-Driven Development CLI (`pipx:specify-cli` → `specify` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in — see [Spec Kit](#speckit).
+[Spec Kit](https://github.github.io/spec-kit/) is the Spec-Driven Development CLI (`pipx:specify-cli` → `specify` in the catalog). Dogfood enables it by default (mise install + PATH wrapper); scaffold tasks stay opt-in. See [Spec Kit](#speckit).
 
 ### Agent skills
 
@@ -254,7 +267,7 @@ Docker images (when present in the catalogs) and the devenv VS Code extension pi
 
 ### treefmt and prek
 
-Formatters and file linters are first-class under `linters.*` (see [Hooks](hooks.md)) and run through [devenv’s treefmt integration](https://devenv.sh/integrations/treefmt/). [prek](https://prek.j178.dev/) runs the residual git-hooks (`commit-msg`, secrets, hygiene) plus one `treefmt` hook. devenv generates the config; do not commit a hand-edited `.pre-commit-config.yaml`. `reference-transaction` is installed separately so `git tag` is gated.
+Formatters and file linters are first-class under `linters.*` (see [Hooks](#hooks)) and run through [devenv's treefmt integration](https://devenv.sh/integrations/treefmt/). [prek](https://prek.j178.dev/) runs the residual git-hooks (`commit-msg`, secrets, hygiene) plus one `treefmt` hook. devenv generates the config; do not commit a hand-edited `.pre-commit-config.yaml`. `reference-transaction` is installed separately so `git tag` is gated.
 
 ```bash
 treefmt                 # format / lint treefmt-backed programs
@@ -277,7 +290,7 @@ Subjects must be [Conventional Commits](https://www.conventionalcommits.org/) (`
 
 Always-on via `linters.*` → treefmt: [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/) (off by default), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
 
-Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`), and [Opengrep](https://opengrep.dev) runs static analysis (SAST) over the tree (`presets.scanners.opengrep.enable`). See [Hooks](hooks.md).
+Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`), and [Opengrep](https://opengrep.dev) runs static analysis (SAST) over the tree (`presets.scanners.opengrep.enable`). See [Hooks](#hooks).
 
 - nixfmt: [NixOS/nixfmt](https://github.com/NixOS/nixfmt)
 - ShellCheck: [shellcheck.net](https://www.shellcheck.net/)
@@ -309,7 +322,7 @@ aicommits -t conventional --yes # accept the draft (still editable in $EDITOR)
 
 ### forge (Foundry)
 
-[forge](https://getfoundry.sh/) is Foundry's Solidity/EVM build and test frontend, written in Rust. Select it beside cargo with `supported.rust.compilers = [ "cargo" "forge" ];` and `presets.rust.forge.enable = true;`; it installs nixpkgs `foundry` (forge, cast, anvil, chisel) when Rust is available. See [Languages and versions](languages.md#rust-compilers).
+[forge](https://getfoundry.sh/) is Foundry's Solidity/EVM build and test frontend, written in Rust. Select it beside cargo with `supported.rust.compilers = [ "cargo" "forge" ];` and `presets.rust.forge.enable = true;`; it installs nixpkgs `foundry` (forge, cast, anvil, chisel) when Rust is available. See [Languages and versions](#languages-rust-compilers).
 
 ```bash
 forge build
@@ -320,7 +333,7 @@ forge test
 
 ### debtmap
 
-[debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable else project mise) runs when any of rust/python/javascript/typescript/go is on. `devenv shell` writes `.debtmap.toml` (gitignored). Override thresholds in `devenv.local.nix`.
+[debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable, else project mise) is opt-in per language. Enable `presets.<lang>.debtmap` for rust, python, javascript, typescript or go, and `devenv shell` writes `.debtmap.toml` (gitignored) and turns the `debtmap` prek hook on. Nothing is written while no language opts in. Override thresholds in `devenv.local.nix`.
 
 ```bash
 debtmap --help
@@ -330,7 +343,7 @@ debtmap --help
 
 ### Aletheore
 
-The opt-in preset `presets.ci.github_actions.aletheore` adds the local CLI (`tools.scanners.aletheore` → catalog `pipx:aletheore`) and the PR review workflow. See [CI and tests](ci.md).
+The opt-in preset `presets.ci.github_actions.aletheore` adds the local CLI (`tools.scanners.aletheore` → catalog `pipx:aletheore`) and the PR review workflow. See [CI and tests](#ci).
 
 ```bash
 aletheore scan --help
@@ -343,7 +356,7 @@ aletheore scan --help
 Three companion tools for entity-level git work, each opt-in via `presets.vcs.<name>`:
 
 - **sem** (`presets.vcs.sem`) — semantic version control: entity-level diffs, blame, and impact over git history.
-- **weave** (`presets.vcs.weave`) — entity-level merge driver; ships both `weave` and `weave-driver`, which git invokes during merges. Run `weave setup` once per clone.
+- **weave** (`presets.vcs.weave`) — entity-level merge driver; ships both `weave` and `weave-driver`, which git invokes during merges. Run `weave setup` once per clone (under jj, enable `presets.vcs.jj-weave` instead; see [jj and weave](#tools-jj-and-weave)).
 - **inspect** (`presets.vcs.inspect`) — structural risk triage and review of diffs and pull requests.
 
 Agents should reach for these before raw git when the question is semantic rather than textual:
@@ -359,7 +372,7 @@ weave setup                      # enable the merge driver in this clone
 
 ### osv-scanner
 
-The opt-in preset `presets.ci.github_actions.advisories` adds [osv-scanner](https://google.github.io/osv-scanner/) to the shell, a `scan-advisories` script that checks the project's lockfiles against the OSV advisory database, and a scheduled workflow that runs the same scan. See [CI and tests](ci.md).
+The opt-in preset `presets.ci.github_actions.advisories` adds [osv-scanner](https://google.github.io/osv-scanner/) to the shell, a `scan-advisories` script that checks the project's lockfiles against the OSV advisory database, and a scheduled workflow that runs the same scan. See [CI and tests](#ci).
 
 ```bash
 scan-advisories
@@ -384,10 +397,10 @@ Tool leaves may declare `minVersion`. When the tool is enabled the loader compar
 
 ### BATS and act
 
-[BATS](https://bats-core.readthedocs.io/) is the shell test runner (`bats -r --jobs "$(nproc)" tests`; GNU `parallel` required for `--jobs`). [act](https://nektosact.com/) replays GitHub Actions locally; `test-devenv` builds `devenv-act:24.04` and runs `act workflow_call` on generated workflows. `.actrc` maps both `ubuntu-24.04` and `ubuntu-26.04` to that image. Local act uses the rootless Engine (`DOCKER_HOST`). `act` and `actionlint` are on PATH when running integration tests, not in the default `packages` list.
+[BATS](https://bats-core.readthedocs.io/) is the shell test runner (`bats -r --jobs 1 tests`; the suite is serial until it is verified under `--jobs` above 1). [act](https://nektosact.com/) replays GitHub Actions locally; `test-devenv` builds `devenv-act:24.04` and runs `act workflow_call` on generated workflows. `.actrc` maps both `ubuntu-24.04` and `ubuntu-26.04` to that image. Local act uses the rootless Engine (`DOCKER_HOST`). `act` and `actionlint` are on PATH while integration tests run; the default `packages` list omits them.
 
 ```bash
-bats -r --jobs "$(nproc)" tests
+bats -r --jobs 1 tests
 build-act-image
 ```
 
