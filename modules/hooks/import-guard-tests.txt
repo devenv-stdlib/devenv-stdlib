@@ -34,6 +34,8 @@ tests/unit/stdlib/presets.nix
 tests/unit/stdlib/report.nix
 tests/unit/stdlib/starter-bundle.nix
 tests/unit/stdlib/tasks.nix
+tests/unit/stdlib/tool-version-gates.nix
+tests/unit/stdlib/tool-version.nix
 tests/unit/stdlib/tools.nix
 tests/unit/surface.nix
 tests/unit/versions.nix

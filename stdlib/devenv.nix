@@ -70,6 +70,7 @@ let
   pinScope = scopeFor { };
 
   inherit (pinScope) toolLib presetLib;
+  versionLib = toolLib.version;
   tasksLib = import ./tasks.nix { inherit lib; };
   loadLib = import ./load.nix { inherit lib; };
   inherit (stdlib) log report;
@@ -355,6 +356,21 @@ let
     { config, ... }:
     {
       options = lib.foldl' lib.recursiveUpdate {
+        # Exec asserts are opt-in (#216, #306): running a CLI at evaluation
+        # time is off by default for security on a tempered codebase. The env
+        # escape hatch STDLIB_ASSERT_EXEC_ENABLE=1 is read impurely at the
+        # gate; there is deliberately no enableInCI.
+        "assert".exec.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            Allow asserts that execute a CLI during evaluation (tool
+            minVersion probes). Off by default; STDLIB_ASSERT_EXEC_ENABLE=1
+            also enables in impure evaluation, and devenv.local.nix may set
+            this option.
+          '';
+        };
+
         presets.strict = lib.mkOption {
           type = lib.types.bool;
           default = true;
@@ -638,6 +654,7 @@ let
     }:
     let
       toolsCfg = if options ? tools then config.tools else { };
+      toolSpecsByName = lib.listToAttrs (map (s: lib.nameValuePair s.name s) toolSpecs);
       unusedCategories =
         if config.stdlib.categories.warnings.enable or true then
           categoryWarnings.unusedPaths {
@@ -672,10 +689,20 @@ let
             paths = unusedCategories;
           } raw;
       summary = report.mkEvalWarning inv;
+      # One warning for every gated tool, never one per tool (#216): exec
+      # asserts are off, so minVersion gates will not run their CLI.
+      gated = lib.sort (a: b: a < b) (
+        lib.filter (n: (toolSpecsByName.${n}.minVersion or null) != null) (
+          lib.attrNames (lib.filterAttrs (_: t: t.enable) toolsCfg)
+        )
+      );
+      execEnabled =
+        (config.stdlib."assert".exec.enable or false) || builtins.getEnv "STDLIB_ASSERT_EXEC_ENABLE" == "1";
+      execWarning = versionLib.disabledWarning { inherit gated execEnabled; };
     in
     {
       config = lib.mkIf config.stdlib.report.enable {
-        warnings = [ summary ];
+        warnings = [ summary ] ++ lib.optional (execWarning != null) execWarning;
         enterShell = lib.mkIf config.stdlib.report.enterShell (report.mkEnterShellSnippet inv);
       };
     };
