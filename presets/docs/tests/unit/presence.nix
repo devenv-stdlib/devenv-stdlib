@@ -58,7 +58,7 @@ in
   testDocsLintPresetEnablesBothLinters = {
     expr =
       let
-        decl = import ../../lint.nix { };
+        decl = import ../../lint.nix { inherit lib; };
       in
       {
         inherit (decl) path;

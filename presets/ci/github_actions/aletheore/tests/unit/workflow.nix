@@ -107,6 +107,12 @@ let
               type = freeform;
               default = { };
             };
+            # docs.lint sets project.linters; stub so loading the whole preset
+            # root without devenv's linters module still type-checks.
+            linters = lib.mkOption {
+              type = freeform;
+              default = { };
+            };
           };
           config = extra;
         }
