@@ -3,28 +3,47 @@
 let
   docsUrlExec = "https://devenv-stdlib.github.io/devenv-stdlib/#exec-asserts-and-tempered-codebases";
 
+  # Sentinels keep phase-1 substitution on the template shape only; values are inserted in phase 2.
+  sentinel = name: "\u0001MSG_FMT_${name}_\u0001";
+
+  collectPlaceholders =
+    s:
+    if !(lib.hasInfix "{" s) || !(lib.hasInfix "}" s) then
+      [ ]
+    else
+      let
+        afterFirst = lib.concatStringsSep "{" (lib.tail (lib.splitString "{" s));
+        matched = builtins.match "([a-zA-Z0-9_]+)}(.*)" afterFirst;
+      in
+      if matched == null then
+        [ ]
+      else
+        [ (builtins.elemAt matched 0) ] ++ collectPlaceholders (builtins.elemAt matched 1);
+
+  placeholderValue =
+    placeholders: name:
+    if builtins.isString placeholders.${name} then
+      placeholders.${name}
+    else
+      toString placeholders.${name};
+
   substitute =
     template: placeholders:
     let
-      names = lib.sort (a: b: a < b) (builtins.attrNames placeholders);
-      substituted = lib.foldl' (
-        acc: name:
-        lib.replaceStrings
-          [ "{${name}}" ]
-          [
-            (
-              if builtins.isString placeholders.${name} then
-                placeholders.${name}
-              else
-                toString placeholders.${name}
-            )
-          ]
-          acc
+      required = lib.unique (collectPlaceholders template);
+      supplied = builtins.attrNames placeholders;
+      missing = lib.subtractLists required supplied;
+      names = lib.sort (a: b: a < b) required;
+      withSentinels = lib.foldl' (
+        acc: name: lib.replaceStrings [ "{${name}}" ] [ (sentinel name) ] acc
       ) template names;
+      substituted = lib.foldl' (
+        acc: name: lib.replaceStrings [ (sentinel name) ] [ (placeholderValue placeholders name) ] acc
+      ) withSentinels names;
     in
     assert lib.assertMsg (
-      !(lib.hasInfix "{" substituted)
-    ) "MSG format: unreplaced placeholder(s) in template (got: ${substituted})";
+      missing == [ ]
+    ) "MSG format: missing placeholder(s) for template: ${toString missing}";
     substituted;
 
   mk =
