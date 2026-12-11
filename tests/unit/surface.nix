@@ -67,6 +67,7 @@ in
   testSurfaceOptionPaths = {
     expr = optionPaths;
     expected = [
+      "\"assert\".exec.enable"
       "linters.actionlint.enable"
       "linters.actionlint.settings"
       "linters.check-added-large-files.enable"
