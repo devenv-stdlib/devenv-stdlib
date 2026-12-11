@@ -557,6 +557,12 @@ in
         "pathHasPrefix"
         "siblingsOf"
       ];
+      publicLoaderWiring =
+        lib.any (name: stdlib.categories.warnings ? ${name}) [
+          "usageTools"
+          "moduleFor"
+        ]
+        || stdlib.categories.policy ? toolPolicies;
     };
     expected = {
       hasPolicy = true;
@@ -567,6 +573,7 @@ in
       publicUnusedPaths = false;
       publicUnusedWarnings = false;
       publicWalkHelpers = false;
+      publicLoaderWiring = false;
     };
   };
 
