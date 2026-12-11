@@ -228,7 +228,7 @@ Subjects must be [Conventional Commits](https://www.conventionalcommits.org/) (`
 
 Always-on via `linters.*` → treefmt: [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/) (off by default), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
 
-Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), and a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`). See [Hooks](hooks.md).
+Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`), and [Opengrep](https://opengrep.dev) runs static analysis (SAST) over the tree (`presets.scanners.opengrep.enable`). See [Hooks](hooks.md).
 
 - nixfmt: [NixOS/nixfmt](https://github.com/NixOS/nixfmt)
 - ShellCheck: [shellcheck.net](https://www.shellcheck.net/)
@@ -237,6 +237,26 @@ Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell s
 - shfmt: [mvdan/sh](https://github.com/mvdan/sh) · Donate: [mvdan](https://github.com/sponsors/mvdan)
 - Biome: [biomejs.dev](https://biomejs.dev/) · Donate: [Open Collective](https://opencollective.com/biome) · [GitHub Sponsors](https://github.com/sponsors/biomejs)
 - tsc: [TypeScript compiler options](https://www.typescriptlang.org/docs/handbook/compiler-options.html)
+- Opengrep: [opengrep.dev](https://opengrep.dev) · rules: [opengrep/opengrep-rules](https://github.com/opengrep/opengrep-rules)
+
+### Opengrep
+
+[Opengrep](https://opengrep.dev) is a Semgrep-compatible static analysis engine. `presets.scanners.opengrep.enable` turns on the `opengrep` prek hook, which scans the whole tree (not just changed files) with the pinned [opengrep-rules](https://github.com/opengrep/opengrep-rules) per-language directories at `ERROR` severity and fails on findings. Nix is not an Opengrep language, so Nix files are never matched. The hook is opt-in: a ruleset update can flag existing code without a code change on our side. Rules are pinned in `tools/scanners/opengrep.nix`; the publisher refreshes them with `update` (`includes/update/opengrep.sh`).
+
+```bash
+opengrep scan --config <rules>/python .   # ad hoc, against a checked-out ruleset
+prek run opengrep --all-files             # run the hook once enabled
+```
+
+### aicommits
+
+[aicommits](https://github.com/Nutlope/aicommits) (`aic` or `aicommits`, pin in `modules/non-nix/catalog.toml` as `npm:aicommits`) drafts commit messages from the staged diff. It is a suggestion, never the commit itself: use the Conventional Commits format and review the text before committing (see the commits rule).
+
+```bash
+aicommits setup                 # once: provider + API key
+aicommits -t conventional       # draft in Conventional Commits format
+aicommits -t conventional --yes # accept the draft (still editable in $EDITOR)
+```
 
 ### debtmap
 
@@ -258,6 +278,25 @@ aletheore scan --help
 
 - Docs: [aletheore.com](https://www.aletheore.com)
 
+### Ataraxy Labs stack (sem, weave, inspect)
+
+Three companion tools for entity-level git work, each opt-in via `presets.vcs.<name>`:
+
+- **sem** (`presets.vcs.sem`) — semantic version control: entity-level diffs, blame, and impact over git history.
+- **weave** (`presets.vcs.weave`) — entity-level merge driver; ships both `weave` and `weave-driver`, which git invokes during merges. Run `weave setup` once per clone.
+- **inspect** (`presets.vcs.inspect`) — structural risk triage and review of diffs and pull requests.
+
+Agents should reach for these before raw git when the question is semantic rather than textual:
+
+```bash
+sem impact HEAD~1                 # what does my change touch?
+sem diff main..HEAD              # entity-level diff instead of line diff
+inspect diff HEAD~1 --min-risk high   # what should a human review first?
+weave setup                      # enable the merge driver in this clone
+```
+
+- Docs: [sem](https://github.com/Ataraxy-Labs/sem) · [weave](https://github.com/Ataraxy-Labs/weave) · [inspect](https://github.com/Ataraxy-Labs/inspect) · [ataraxy-labs.com](https://ataraxy-labs.com)
+
 ### osv-scanner
 
 The opt-in preset `presets.ci.github_actions.advisories` adds [osv-scanner](https://google.github.io/osv-scanner/) to the shell, a `scan-advisories` script that checks the project's lockfiles against the OSV advisory database, and a scheduled workflow that runs the same scan. See [CI and tests](ci.md).
@@ -267,6 +306,21 @@ scan-advisories
 ```
 
 - Docs: [google.github.io/osv-scanner](https://google.github.io/osv-scanner/)
+
+### Tool version gates
+
+Tool leaves may declare `minVersion`. When the tool is enabled the loader compares it to the version the installed CLI reports (`--version`) and fails closed with `MSG-MINVER` if the CLI is older or its version cannot be read. The check is an **exec assert**: running the CLI during evaluation is off by default for security on a tempered codebase. Enable it with `stdlib.assert.exec.enable = true`, `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation), or `devenv.local.nix`; there is deliberately no `enableInCI` and no warn-only knob. When a gated tool is enabled with exec asserts off, one `MSG-EXEC-DISABLED` warning lists the affected tools.
+
+`minVersion` needs an install kind with a probeable CLI (`nix`, `binary` or `catalog`); `project`, `vscode-extension` and `docker-image` leaves are rejected at declaration time. The helpers behind it are public as `lib.tool.version.{parse, satisfies, assertMin}`.
+
+```nix
+# devenv.local.nix
+{
+  stdlib.assert.exec.enable = true;
+}
+```
+
+- Docs: [Exec asserts](stdlib.md#exec-asserts-and-tempered-codebases)
 
 ### BATS and act
 
