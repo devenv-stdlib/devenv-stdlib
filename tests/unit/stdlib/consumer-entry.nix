@@ -70,12 +70,16 @@ in
       usesLib = has ").lib;" dogfoodBarrel || has ").lib\n" dogfoodBarrel;
       callsLoad = has "stdlib.devenv.load" dogfoodBarrel;
       privateBundle = has "presets = [ ../bundle ]" dogfoodBarrel;
+      # #225: policy modules reach the dogfood shell through load, never by
+      # importing modules/ directly.
+      noDirectDebtmap = !(has "./debtmap" dogfoodBarrel);
     };
     expected = {
       callableOutputs = true;
       usesLib = true;
       callsLoad = true;
       privateBundle = true;
+      noDirectDebtmap = true;
     };
   };
 }

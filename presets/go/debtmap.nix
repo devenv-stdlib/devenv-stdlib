@@ -4,6 +4,7 @@ _: {
     "go"
     "debtmap"
   ];
-  description = "debtmap go language id when Go is available.";
+  description = "Opt-in: debtmap go language id when Go is available.";
+  defaultEnable = false;
   project.stdlib.lang.go.debtmap = [ "go" ];
 }

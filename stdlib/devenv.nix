@@ -761,9 +761,9 @@ in
 
   # One devenv module: the framework catalog plus the caller's own
   # directories. `presets` directories hold category directories; `tools`
-  # directories hold tool files at any depth. The linter catalog and
-  # fail-closed policy are on this path only — not on modulesFor, which
-  # mock / unit fixtures call without a full host (#225 / decision 12–13).
+  # directories hold tool files at any depth. The linter catalog, debtmap
+  # policy and fail-closed policy are on this path only — not on modulesFor,
+  # which mock / unit fixtures call without a full host (#225 / decision 12–13).
   load =
     args:
     let
@@ -786,6 +786,7 @@ in
           ++ [
             ../modules/linters
             ../modules/hooks/common.nix
+            ../modules/debtmap
             (policy.module {
               presetDecls = decls;
               toolSpecs = map (found: found.spec) discoveredTools;
