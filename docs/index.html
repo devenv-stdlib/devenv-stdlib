@@ -3,7 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>devenv-stdlib</title>
+    <meta
+      name="description"
+      content="devenv-stdlib documentation: a devenv toolchain for polyglot monorepos, pinned by flake."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1f5a63" />
+    <title>devenv-stdlib documentation</title>
+    <script>
+      // Apply the saved theme before the stylesheet paints, so dark mode does
+      // not flash light. App.tsx keeps this in sync afterwards.
+      (function () {
+        try {
+          var saved = localStorage.getItem("devenv-stdlib-docs-theme");
+          var dark = saved
+            ? saved === "dark"
+            : matchMedia("(prefers-color-scheme: dark)").matches;
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (error) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
