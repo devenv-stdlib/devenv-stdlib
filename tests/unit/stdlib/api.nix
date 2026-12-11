@@ -557,6 +557,12 @@ in
         "pathHasPrefix"
         "siblingsOf"
       ];
+      publicLoaderWiring =
+        lib.any (name: stdlib.categories.warnings ? ${name}) [
+          "usageTools"
+          "moduleFor"
+        ]
+        || stdlib.categories.policy ? toolPolicies;
     };
     expected = {
       hasPolicy = true;
@@ -567,25 +573,69 @@ in
       publicUnusedPaths = false;
       publicUnusedWarnings = false;
       publicWalkHelpers = false;
+      publicLoaderWiring = false;
     };
   };
 
+  # exactly-one allows zero (vacuous) unless must-pick; more than one fails.
   testStdlibExactlyOneViolation = {
-    expr = cardinalityViolation (stdlib.categories.resolve "terminal") [ ];
-    expected = "exactly-one node requires one enabled tool (got 0)";
+    expr =
+      let
+        node = stdlib.categories.resolve "terminal";
+      in
+      {
+        vacuous = cardinalityViolation {
+          inherit node;
+          enabled = [ ];
+        };
+        mustPick = cardinalityViolation {
+          inherit node;
+          enabled = [ ];
+          mustPick = true;
+        };
+        two = cardinalityViolation {
+          inherit node;
+          enabled = [
+            "wezterm"
+            "kitty"
+          ];
+        };
+      };
+    expected = {
+      vacuous = null;
+      mustPick = "exactly-one node requires one enabled tool (must-pick; got 0)";
+      two = "exactly-one node allows at most one enabled tool (got 2: kitty, wezterm)";
+    };
   };
 
   testStdlibBundleAllowsEmpty = {
-    expr = cardinalityViolation (stdlib.categories.resolve "profilers") [ ];
+    expr = cardinalityViolation {
+      node = stdlib.categories.resolve "profilers";
+      enabled = [ ];
+      mustPick = true;
+    };
     expected = null;
   };
 
   testStdlibZeroOrOneViolation = {
-    expr = cardinalityViolation (stdlib.categories.resolve "shell.prompt") [
-      "starship"
-      "other"
-    ];
-    expected = "zero-or-one node allows at most one enabled tool (got 2)";
+    expr = {
+      two = cardinalityViolation {
+        node = stdlib.categories.resolve "shell.prompt";
+        enabled = [
+          "starship"
+          "other"
+        ];
+      };
+      mustPickZero = cardinalityViolation {
+        node = stdlib.categories.resolve "shell.prompt";
+        enabled = [ ];
+        mustPick = true;
+      };
+    };
+    expected = {
+      two = "zero-or-one node allows at most one enabled tool (got 2: other, starship)";
+      mustPickZero = null;
+    };
   };
 
   testStdlibAiGatewaysShelved = {

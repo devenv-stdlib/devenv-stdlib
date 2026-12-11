@@ -42,16 +42,18 @@ lib.fix (self: {
 
   # Category tree (tree, paths, resolve, …) plus `policy` and `warnings`.
   # Replaces the flat lib.categoryPolicy / lib.categoryWarnings (2.0).
-  # Warnings walk helpers are private; stdlib/devenv.nix imports
-  # category-warnings.nix directly.
+  # Warnings walk helpers and policy toolPolicies are private;
+  # stdlib/devenv.nix imports those files directly.
   categories = categories // {
-    policy = import ./category-policy.nix { inherit lib; };
+    policy = removeAttrs (import ./category-policy.nix { inherit lib; }) [ "toolPolicies" ];
     warnings = removeAttrs (import ./category-warnings.nix { inherit lib; }) [
       "categoryHasPrefix"
       "pathHasPrefix"
       "siblingsOf"
       "unusedPaths"
       "unusedWarnings"
+      "usageTools"
+      "moduleFor"
     ];
   };
   # Flat lists of devenv languages.* / services.* ids (category scaffold source).

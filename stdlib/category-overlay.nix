@@ -9,21 +9,22 @@
 #       policies.rl-training = stdlib.categories.policy.mkOverlayPolicy { … }; }
 # A Form A root named `tree` or `policies` must be written as Form B.
 #
-# Overlay node fields are `cardinality` (default bundle), `description` and
-# `categoryPolicy`; every other attribute is a child node. Pin nodes may only
+# Overlay node fields are `cardinality` (default bundle), `description`,
+# `categoryPolicy` and `tools` (registered tool names, see
+# stdlib/category-registry.nix); every other attribute is a child node. Pin nodes may only
 # be passed through to add children: an overlay path that ends at a pin node,
 # or sets a field on one, and a policy id the pin defines both fail with
 # MSG-LOAD-OVERLAY.
 { lib }:
 let
   leafLib = import ./leaf.nix { inherit lib; };
-  pin = import ./categories.nix { inherit lib; };
-  pinPolicy = import ./category-policy.nix { inherit lib; };
+  discovery = import ./category-discovery.nix { inherit lib; };
 
   nodeFields = [
     "cardinality"
     "description"
     "categoryPolicy"
+    "tools"
   ];
 
   # Locked MSG-LOAD-OVERLAY template (stdlib/assert/messages.nix, #203).
@@ -62,23 +63,25 @@ let
         policies = { };
       };
 
-  policyProblems = lib.mapAttrsToList (
-    id: decl:
-    if pinPolicy.policies ? ${id} then
-      collision "policy id ${id} is a pin policy"
-    else if lib.hasInfix "." id then
-      loadError "policy id ${id} must not contain a dot"
-    else if (decl._type or null) != "stdlib-overlay-policy" then
-      loadError "policies.${id} must come from stdlib.categories.policy.mkOverlayPolicy"
-    else
-      null
-  );
+  policyProblems =
+    pinPolicy:
+    lib.mapAttrsToList (
+      id: decl:
+      if pinPolicy.policies ? ${id} then
+        collision "policy id ${id} is a pin policy"
+      else if lib.hasInfix "." id then
+        loadError "policy id ${id} must not contain a dot"
+      else if (decl._type or null) != "stdlib-overlay-policy" then
+        loadError "policies.${id} must come from stdlib.categories.policy.mkOverlayPolicy"
+      else
+        null
+    );
 
   show = value: if builtins.isString value then value else "a ${builtins.typeOf value}";
 
-  nodeProblems = knownIds: path: node: [
+  nodeProblems = cardinalities: knownIds: path: node: [
     (
-      if node ? cardinality && !(builtins.elem node.cardinality pin.cardinalities) then
+      if node ? cardinality && !(builtins.elem node.cardinality cardinalities) then
         loadError "${path}: bad cardinality ${show node.cardinality}"
       else
         null
@@ -95,11 +98,21 @@ let
       else
         null
     )
+    (
+      if !(node ? tools) then
+        null
+      else if !(builtins.isList node.tools && lib.all builtins.isString node.tools) then
+        loadError "${path}: tools must be a list of tool names"
+      else if node.tools != lib.unique node.tools then
+        loadError "${path}: tools lists a name twice"
+      else
+        null
+    )
   ];
 
   # `pinKids` are the pin children at this level ({ } below the pin).
   treeProblems =
-    knownIds: prefix: pinKids: kids:
+    cardinalities: knownIds: prefix: pinKids: kids:
     lib.concatLists (
       lib.mapAttrsToList (
         name: node:
@@ -112,8 +125,10 @@ let
         else if inPin && (childrenOf node == { } || childrenOf node != node) then
           [ (collision "path ${path} is a pin category; an overlay may only add child paths under it") ]
         else
-          lib.optionals (!inPin) (nodeProblems knownIds path node)
-          ++ treeProblems knownIds path (if inPin then pinKids.${name}.children else { }) (childrenOf node)
+          lib.optionals (!inPin) (nodeProblems cardinalities knownIds path node)
+          ++ treeProblems cardinalities knownIds path (if inPin then pinKids.${name}.children else { }) (
+            childrenOf node
+          )
       ) kids
     );
 
@@ -123,7 +138,7 @@ let
     {
       cardinality = node.cardinality or "bundle";
       description = node.description or "";
-      tools = [ ];
+      tools = node.tools or [ ];
       children = lib.mapAttrs (_: toNode) (childrenOf node);
     }
     // lib.optionalAttrs (node ? categoryPolicy) { inherit (node) categoryPolicy; };
@@ -139,11 +154,18 @@ let
         toNode node
     ) kids;
 
-  # Category tree and policy libs for one load.categories value (null = pin),
-  # plus the first problem as the message to throw, or null.
-  scope =
-    arg: leafArgs:
+  # Category tree and policy libs for one load.categories value (null = pin)
+  # over the ids from `devenvModules` (null = snapshot), plus the first
+  # problem as the message to throw, or null.
+  scopeWith =
+    devenvModules: arg: leafArgs:
     let
+      supported = discovery.ids devenvModules;
+      pin = import ./categories.nix { inherit lib supported; };
+      pinPolicy = import ./category-policy.nix {
+        inherit lib;
+        categories = pin;
+      };
       pinOnly = problem: {
         inherit problem;
         categories = pin;
@@ -168,10 +190,11 @@ let
       let
         knownIds = pinPolicy.policyIds ++ builtins.attrNames overlay.policies;
         problems = lib.filter (problem: problem != null) (
-          policyProblems overlay.policies ++ treeProblems knownIds "" pin.tree overlay.tree
+          policyProblems pinPolicy overlay.policies
+          ++ treeProblems pin.cardinalities knownIds "" pin.tree overlay.tree
         );
         categories = import ./categories.nix {
-          inherit lib;
+          inherit lib supported;
           overlayTree = toOverlayTree pin.tree overlay.tree;
         };
       in
@@ -185,5 +208,6 @@ let
       };
 in
 {
-  inherit scope;
+  inherit scopeWith;
+  scope = scopeWith null;
 }
