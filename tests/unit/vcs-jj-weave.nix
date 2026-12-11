@@ -87,13 +87,15 @@ in
   };
 
   # Strict (the default): a triggered wiring preset with a missing requirement
-  # fails evaluation instead of silently doing nothing.
+  # fails evaluation instead of silently doing nothing. expectedError needs a
+  # type or msg: an empty attrset makes nix-unit abort on its own EvalError.
   testJjWeaveWiringThrowsWithoutJj = {
     expr =
       (evalWith {
         presets.vcs.weave.enable = true;
         presets.vcs.jj-weave.enable = true;
       }).config.presets.vcs.jj-weave.result.applied;
-    expectedError = { };
+    expectedError.type = "ThrownError";
+    expectedError.msg = "jj-weave wiring requires presets[.]vcs[.]jj[.]enable";
   };
 }
