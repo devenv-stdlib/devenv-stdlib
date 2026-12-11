@@ -12,12 +12,14 @@
   # The published attrset, handed to tool files that name `stdlib`.
   # stdlib/default.nix passes itself.
   stdlib ? import ./default.nix { inherit lib; },
+  # Category tree and policies that tool categories resolve against. The
+  # loader passes the pin merged with a load.categories overlay.
+  categories ? import ./categories.nix { inherit lib; },
+  categoryPolicy ? import ./category-policy.nix { inherit lib categories; },
 }:
 let
   leafLib = import ./leaf.nix { inherit lib; };
   obligations = import ./obligations.nix { inherit lib; };
-  categories = import ./categories.nix { inherit lib; };
-  categoryPolicy = import ./category-policy.nix { inherit lib; };
   tasksLib = import ./tasks.nix { inherit lib; };
 
   installKinds = [
@@ -206,14 +208,16 @@ let
   # Nix `or` only falls through on null/missing, so false is preserved.
   # Otherwise only dotted tool categories (lang.* / services.*) bind — bare
   # organizational categories like "shell" must not collide with language
-  # policy ids after the devenv language scaffold.
+  # policy ids after the devenv language scaffold. A bare category binds only
+  # a `categoryPolicy` annotated on its own node (overlay nodes; pin bare
+  # nodes have none).
   policyArgOf =
     checked:
     checked.categoryPolicy or (
       if builtins.isString checked.category && lib.hasInfix "." checked.category then
         checked.category
       else
-        null
+        (checked.categoryNode or { }).categoryPolicy or null
     );
 
   # devenv module for one tool: tools.<name>.enable gates the `project` payload.

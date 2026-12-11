@@ -35,10 +35,27 @@ lib.fix (self: {
     if builtins.pathExists file then builtins.fromJSON (builtins.readFile file) else { };
   debtmap = import ./debtmap.nix { inherit lib; };
   catalog = import ./catalog.nix { inherit lib; };
+  # `assert` is reserved in Nix; quoted name keeps locked lib.assert.* attrpath.
+  "assert" = {
+    messages = import ./assert/messages.nix { inherit lib; };
+  };
 
-  inherit categories;
-  categoryPolicy = import ./category-policy.nix { inherit lib; };
-  categoryWarnings = import ./category-warnings.nix { inherit lib; };
+  # Category tree (tree, paths, resolve, …) plus `policy` and `warnings`.
+  # Replaces the flat lib.categoryPolicy / lib.categoryWarnings (2.0).
+  # Warnings walk helpers and policy toolPolicies are private;
+  # stdlib/devenv.nix imports those files directly.
+  categories = categories // {
+    policy = removeAttrs (import ./category-policy.nix { inherit lib; }) [ "toolPolicies" ];
+    warnings = removeAttrs (import ./category-warnings.nix { inherit lib; }) [
+      "categoryHasPrefix"
+      "pathHasPrefix"
+      "siblingsOf"
+      "unusedPaths"
+      "unusedWarnings"
+      "usageTools"
+      "moduleFor"
+    ];
+  };
   # Flat lists of devenv languages.* / services.* ids (category scaffold source).
   devenvSupported = import ./devenv-supported.nix;
   harness = import ./harness.nix { inherit lib categories; };
