@@ -107,7 +107,7 @@ gh pr status
 
 ### entire
 
-[Entire](https://entire.com) is a Git forge built around agent–human collaboration: repositories live on `entire://` remotes (optionally mirrored to GitHub), Trails replace pull requests, and agent sessions become checkpoints. The [Entire CLI](https://github.com/entireio/cli) talks to it; CI runs on partner providers (GitHub Actions syntax via Depot, Buildkite, Dagger, RWX) with required checks on Trails.
+[Entire](https://entire.com) is a Git forge built around agent–human collaboration: host repositories natively on Entire (`entire://` remotes, replicable across clusters) or mirror GitHub repositories into it, Trails replace pull requests, and agent sessions become checkpoints. The [Entire CLI](https://github.com/entireio/cli) talks to it. Pushes through a GitHub mirror still trigger GitHub Actions, and Trails can also show CI results from Buildkite and Depot.
 
 This is an opt-in preset, not part of the default shell. Enable it in `devenv.local.nix`:
 
@@ -120,12 +120,12 @@ Then:
 ```bash
 entire login
 entire enable          # in a repository
-entire trail list
+entire trail list --project et/acme
 entire checkpoint list
 ```
 
 - Docs: [entireio/cli](https://github.com/entireio/cli) · [entire.com](https://entire.com)
-- Note: the nixpkgs package ships the `entire` binary. `entire://` remotes also need `git-remote-entire`, which upstream installers provide.
+- Note: `entire://` remotes go through the `git-remote-entire` helper, which ships alongside `entire` in this package and in upstream installers.
 
 ### jq, ripgrep, fd
 
