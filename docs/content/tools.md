@@ -202,7 +202,7 @@ Subjects must be [Conventional Commits](https://www.conventionalcommits.org/) (`
 
 Always-on via `linters.*` → treefmt: [nixfmt](https://github.com/NixOS/nixfmt), [statix](https://github.com/oppiliappan/statix), [deadnix](https://github.com/astro/deadnix), [nixf-diagnose](https://github.com/inclyc/nixf-diagnose), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [yamlfmt](https://github.com/google/yamlfmt), [Taplo](https://taplo.tamasfe.dev/) format. Residual prek: [proselint](https://github.com/amperser/proselint), [lychee](https://lychee.cli.rs/) (off by default), `check-json` / `check-toml` / `taplo-lint`, hygiene fixers, [Gitleaks](https://gitleaks.io/), commitlint. Language formatters (rustfmt, ruff, prettier, gofmt) follow `languages.*` and also land on treefmt; clippy / golangci-lint / typecheckers stay on prek.
 
-Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), and a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`). See [Hooks](hooks.md).
+Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell scripts (`linters.shfmt.enable`), [Biome](https://biomejs.dev/) lints JavaScript and TypeScript (`presets.javascript.lint.biome.enable`), a `tsc --noEmit` hook type-checks TypeScript (`presets.typescript.type.tsc.enable`), and [Opengrep](https://opengrep.dev) runs static analysis (SAST) over the tree (`presets.scanners.opengrep.enable`). See [Hooks](hooks.md).
 
 - nixfmt: [NixOS/nixfmt](https://github.com/NixOS/nixfmt)
 - ShellCheck: [shellcheck.net](https://www.shellcheck.net/)
@@ -211,6 +211,26 @@ Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell s
 - shfmt: [mvdan/sh](https://github.com/mvdan/sh) · Donate: [mvdan](https://github.com/sponsors/mvdan)
 - Biome: [biomejs.dev](https://biomejs.dev/) · Donate: [Open Collective](https://opencollective.com/biome) · [GitHub Sponsors](https://github.com/sponsors/biomejs)
 - tsc: [TypeScript compiler options](https://www.typescriptlang.org/docs/handbook/compiler-options.html)
+- Opengrep: [opengrep.dev](https://opengrep.dev) · rules: [opengrep/opengrep-rules](https://github.com/opengrep/opengrep-rules)
+
+### Opengrep
+
+[Opengrep](https://opengrep.dev) is a Semgrep-compatible static analysis engine. `presets.scanners.opengrep.enable` turns on the `opengrep` prek hook, which scans the whole tree (not just changed files) with the pinned [opengrep-rules](https://github.com/opengrep/opengrep-rules) per-language directories at `ERROR` severity and fails on findings. Nix is not an Opengrep language, so Nix files are never matched. The hook is opt-in: a ruleset update can flag existing code without a code change on our side. Rules are pinned in `tools/scanners/opengrep.nix`; the publisher refreshes them with `update` (`includes/update/opengrep.sh`).
+
+```bash
+opengrep scan --config <rules>/python .   # ad hoc, against a checked-out ruleset
+prek run opengrep --all-files             # run the hook once enabled
+```
+
+### aicommits
+
+[aicommits](https://github.com/Nutlope/aicommits) (`aic` or `aicommits`, pin in `modules/non-nix/catalog.toml` as `npm:aicommits`) drafts commit messages from the staged diff. It is a suggestion, never the commit itself: use the Conventional Commits format and review the text before committing (see the commits rule).
+
+```bash
+aicommits setup                 # once: provider + API key
+aicommits -t conventional       # draft in Conventional Commits format
+aicommits -t conventional --yes # accept the draft (still editable in $EDITOR)
+```
 
 ### debtmap
 
