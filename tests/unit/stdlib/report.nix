@@ -447,4 +447,282 @@ in
       "hub.child"
     ];
   };
+
+  # The summary is a contract: every section, in order, with the navi hint
+  # right after Enabled tools and no Generated files section when empty.
+  testReportFormatSectionOrderGolden = {
+    expr = stdlib.report.formatReport (
+      stdlib.report.inventory {
+        presets = {
+          python.lint.ruff = {
+            enable = true;
+            result = {
+              applied = true;
+              triggered = true;
+              inert = false;
+            };
+          };
+          demo.inert = {
+            enable = true;
+            result = {
+              applied = false;
+              triggered = true;
+              inert = true;
+            };
+          };
+          demo.off = {
+            enable = false;
+            result = {
+              applied = false;
+              triggered = false;
+              inert = true;
+            };
+          };
+        };
+        tools = {
+          ruff.enable = true;
+          warp.enable = false;
+        };
+        gitHooks = {
+          nixfmt.enable = true;
+          ruff.enable = true;
+          lychee.enable = false;
+        };
+        treefmtPrograms = {
+          nixfmt.enable = true;
+          ruff.enable = true;
+          ruff-check.enable = true;
+        };
+        treefmtFormatters = {
+          biome-lint = { };
+        };
+      }
+    );
+    expected = lib.concatStringsSep "\n" [
+      "stdlib status:"
+      "Applied presets:"
+      "  - python.lint.ruff"
+      "Inert presets (triggered, not applied):"
+      "  - demo.inert"
+      "Enabled tools:"
+      "  - ruff"
+      "Use navi <tool name> to understand its usage."
+      "Enabled linters (treefmt):"
+      "  - biome-lint"
+      "  - nixfmt"
+      "  - ruff-check"
+      "Enabled git-hooks / pre-commit:"
+      "  - nixfmt"
+      "  - ruff"
+      "Unused available categories: (none)"
+      "Build matrix: (not available in this evaluator)"
+    ];
+  };
+
+  # Three matrix states: absent, empty plan, populated plan (enabled rows only).
+  testReportFormatMatrixVariants = {
+    expr =
+      let
+        fmt = matrix: stdlib.report.formatReport (stdlib.report.inventory { inherit matrix; });
+        empty = fmt {
+          empty = true;
+          runners = [ "ubuntu-latest" ];
+          languages = { };
+        };
+        full = fmt {
+          empty = false;
+          runners = [ "ubuntu-latest" ];
+          languages = {
+            python = {
+              enabled = true;
+              rows = [
+                {
+                  os = "ubuntu-latest";
+                  implementation = "cpython";
+                  python_version = "3.12";
+                }
+                {
+                  os = "ubuntu-latest";
+                  implementation = "cpython";
+                  python_version = "3.13";
+                }
+              ];
+            };
+            rust = {
+              enabled = false;
+              rows = [ { os = "ubuntu-latest"; } ];
+            };
+            go = {
+              enabled = true;
+              rows = [ ];
+            };
+          };
+        };
+        absent = fmt null;
+      in
+      {
+        hasEmpty = contains "Build matrix: empty (no-language-matrix)" empty;
+        emptyRunners = contains "  runners: ubuntu-latest" empty;
+        hasHeader = contains "Build matrix (test.yml strategy):" full;
+        hasPython = contains "  - python: ubuntu-latest/cpython/3.12, ubuntu-latest/cpython/3.13" full;
+        noRust = !(contains "rust:" full);
+        hasGoNoRows = contains "  - go: (enabled, no version rows)" full;
+        absent = contains "Build matrix: (not available in this evaluator)" absent;
+      };
+    expected = {
+      hasEmpty = true;
+      emptyRunners = true;
+      hasHeader = true;
+      hasPython = true;
+      noRust = true;
+      hasGoNoRows = true;
+      absent = true;
+    };
+  };
+
+  testReportInventoryPresetDisabled = {
+    expr =
+      (stdlib.report.inventory {
+        presets = {
+          a = {
+            enable = false;
+            result = { };
+          };
+          b = {
+            enable = true;
+            result.applied = true;
+          };
+        };
+      }).presets;
+    expected = {
+      applied = [ "b" ];
+      inert = [ ];
+      disabled = [ "a" ];
+    };
+  };
+
+  testReportInventoryGeneratedDefaults = {
+    expr =
+      builtins.head
+        (stdlib.report.inventory {
+          generated = [
+            {
+              path = "tracked.txt";
+              task = "example:update";
+            }
+          ];
+        }).generated;
+    expected = {
+      path = "tracked.txt";
+      task = "example:update";
+      script = null;
+      source = "";
+      mode = "copy";
+    };
+  };
+
+  testReportFormatGeneratedEmpty = {
+    expr = stdlib.report.formatGenerated [ ];
+    expected = [ ];
+  };
+
+  # The enterShell summary is a single-quoted printf: every quote escapes.
+  testReportEnterShellEscapesSingleQuotes = {
+    expr =
+      let
+        enter = stdlib.report.mkEnterShellSnippet (
+          stdlib.report.inventory {
+            unusedCategories = [ "lang.o'brien" ];
+          }
+        );
+      in
+      {
+        raw = contains "lang.o'brien" enter;
+        escaped = contains "lang.o'\\''brien" enter;
+      };
+    expected = {
+      raw = false;
+      escaped = true;
+    };
+  };
+
+  # enterShell only compares; the write is the user's task.
+  testReportEnterShellDryRunIsReadOnly = {
+    expr =
+      let
+        enter = stdlib.report.mkEnterShellSnippet (
+          stdlib.report.inventory {
+            generated = [
+              {
+                path = "tracked.txt";
+                task = "example:update";
+                source = "/nix/store/ssssssssssssssssssssssssssssssss-tracked.txt";
+              }
+            ];
+          }
+        );
+      in
+      {
+        hasCmp = contains "cmp -s" enter;
+        noCopy = !(contains "cp " enter);
+        noMove = !(contains "mv " enter);
+        noMkdir = !(contains "mkdir" enter);
+      };
+    expected = {
+      hasCmp = true;
+      noCopy = true;
+      noMove = true;
+      noMkdir = true;
+    };
+  };
+
+  testReportEnterShellCanBeDisabled = {
+    expr =
+      let
+        cfg = eval {
+          stdlib.report.enterShell = false;
+        };
+      in
+      {
+        warning = lib.any (w: lib.hasInfix "stdlib status:" w) cfg.warnings;
+        enter = lib.hasInfix "stdlib status:" cfg.enterShell;
+      };
+    expected = {
+      warning = true;
+      enter = false;
+    };
+  };
+
+  testReportOptionsDefault = {
+    expr =
+      let
+        cfg = eval { };
+      in
+      {
+        inherit (cfg.stdlib.report) enable enterShell;
+      };
+    expected = {
+      enable = true;
+      enterShell = true;
+    };
+  };
+
+  # A node with a bool enable is a leaf; module internals under it are not
+  # walked (config.tools.<name> is a module instance).
+  testReportToolInventoryStopsAtEnableLeaf = {
+    expr = map (l: l.id) (
+      stdlib.report.flattenToolLeaves {
+        ruff = {
+          enable = true;
+          _module.args.config.tools.inner.enable = true;
+          meta.description = "linter";
+        };
+        python.lint.pyright.enable = false;
+      }
+    );
+    expected = [
+      "python.lint.pyright"
+      "ruff"
+    ];
+  };
 }

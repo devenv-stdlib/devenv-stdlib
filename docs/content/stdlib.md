@@ -118,6 +118,8 @@ An obligation holds when one of these is true:
 
 Copy `examples/starter-presets/starter/` to your `presets/starter/` for a composition that meets every id when the matching languages are on. See [Consume the package](#apply).
 
+The open-obligation message (`stdlib.policy.openMessage`) names each unmet id, the loaded leaves that can provide it (or `(no framework provider)`), and the `providedBy` / `waiver` hint lines. Ids are aligned in a 32-column field; a consumer extra id longer than that renders with one separating space instead of failing the message.
+
 ## Categories
 
 `stdlib/categories.nix` is a tree. Each node has one cardinality. The names in the tree are hyphenated compounds: exactly one, any of, zero or one, and bundle. Resolve a node with a dotted path such as `lang.python.linters` or `harness`. Sibling exclusion, when presets grow it, stays inside that node.
@@ -220,7 +222,7 @@ An overlay policy is available when its `available` predicate holds (omitted mea
 
 | Overlay node | Meaning |
 | --- | --- |
-| `cardinality` | One of the pin cardinalities. Default `bundle`. |
+| `cardinality` | A pin cardinality. Default `bundle`. |
 | `description` | Free text. |
 | `categoryPolicy` | A pin or overlay policy id. |
 | `tools` | Tool names registered on the node. Default `[ ]`. See [Category registry](#stdlib-category-registry). |
@@ -285,6 +287,8 @@ OpenCode, Claude Code, and Codex product modules are [issue #33](https://github.
 ## Status report
 
 `stdlib.report` builds an inventory of applied presets (nested attrpaths like `python.lint.ruff`), enabled tools, enabled `git-hooks` / pre-commit hooks, and the CI build matrix. Tool inventory walks nested `tools.*` trees and lists every attrs leaf with a bool `enable` (today `tools.<leaf>.enable`; dotted paths if enable ever nests). After **Enabled tools**, the summary prints `Use navi <tool name> to understand its usage.` — each stdlib tool leaf has a matching sheet in `cheats/<leaf>.cheat` (first tag = leaf name; `NAVI_PATH` prepends `cheats/` in `devenv shell`). The devenv loader forces that summary through module `warnings` and a Nix-built `enterShell` `printf` (no wrapper scripts). Toggle with `stdlib.report.enable` and `stdlib.report.enterShell`.
+
+`stdlib.report.formatReport` renders the sections in a fixed order: `Applied presets`, `Inert presets (triggered, not applied)`, `Enabled tools` plus the navi hint, `Enabled linters (treefmt)`, `Enabled git-hooks / pre-commit`, `Unused available categories`, `Build matrix`, `Generated files` (omitted when empty). An empty section reads `(none)`. The matrix section says `(not available in this evaluator)` when no matrix is produced, `empty (no-language-matrix)` for an empty plan, and otherwise one line per enabled language with its `/`-joined cells and the runner list. `enterShell` only compares generated files: `cmp` against the source for `mode = "copy"`, the last byte for `mode = "ensure-newline"`. The `stdlib:update-generated` and `ci:update-*` tasks do the writes. `tests/unit/stdlib/report.nix` pins this contract.
 
 The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); GHA YAML is `stdlib.ci.backends.github_actions.render` (the `versions.workflowText` and `versions.matrixReport` shims are removed). Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
 
