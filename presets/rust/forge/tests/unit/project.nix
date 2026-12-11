@@ -98,7 +98,7 @@ let
       inherit (cfg.supported.rust) compilers;
       applied = cfg.presets.rust.forge.result.applied;
       tool = cfg.tools.forge.enable;
-      packages = cfg.packages;
+      inherit (cfg) packages;
     };
 in
 {
@@ -117,7 +117,7 @@ in
         inherit (cfg.supported.rust) compilers;
         applied = cfg.presets.rust.forge.result.applied;
         tool = cfg.tools.forge.enable;
-        packages = cfg.packages;
+        inherit (cfg) packages;
       };
     expected = {
       compilers = [ "cargo" ];

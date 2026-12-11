@@ -227,7 +227,7 @@ in
       "stdlib.categories.warnings.toolIndex.*.enable"
       "stdlib.categories.warnings.toolIndex.*.name"
       "stdlib.categories.warnings.unrelatedParticipation.enable"
->>>>>>> origin/main
+      main
       "stdlib.generated"
       "stdlib.generated.*.mode"
       "stdlib.generated.*.path"
