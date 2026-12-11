@@ -305,14 +305,20 @@ in
           languages.zig.enable = true;
           stdlib.categories.warnings.enable = false;
         };
+        strict = eval {
+          languages.zig.enable = true;
+          stdlib.categories.warnings.strict = true;
+        };
       in
       {
         onHas = hasWarn "lang.zig" on.warnings;
         offEmpty = off.warnings == [ ];
+        strictWithoutAssertionsFails = !(builtins.tryEval (builtins.deepSeq strict.warnings true)).success;
       };
     expected = {
       onHas = true;
       offEmpty = true;
+      strictWithoutAssertionsFails = true;
     };
   };
 }

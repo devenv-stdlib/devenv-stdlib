@@ -207,13 +207,16 @@ let
     {
       config = lib.mkIf cfg.enable (
         {
+          # Hosts without `assertions` (warnings-only fixtures) cannot be strict.
           warnings =
-            lib.optionals (!cfg.strict) unused
-            ++ lib.optionals cfg.unrelatedParticipation.enable (unrelatedWarnings {
-              inherit config toolSpecs presetDecls;
-            });
+            if cfg.strict && !(options ? assertions) then
+              throw "stdlib.categories.warnings.strict needs a host with an `assertions` option"
+            else
+              lib.optionals (!cfg.strict) unused
+              ++ lib.optionals cfg.unrelatedParticipation.enable (unrelatedWarnings {
+                inherit config toolSpecs presetDecls;
+              });
         }
-        # Hosts without `assertions` (warnings-only fixtures) cannot be strict.
         // lib.optionalAttrs (options ? assertions) {
           assertions = lib.optionals cfg.strict (
             map (message: {
