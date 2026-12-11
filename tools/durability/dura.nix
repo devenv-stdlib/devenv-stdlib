@@ -12,22 +12,32 @@
   };
   tasks =
     { pkgs, ... }:
+    let
+      # Owner suites stub pkgs without dura; fall back to the bare name there.
+      dura = if pkgs ? dura then lib.getExe pkgs.dura else "dura";
+    in
     {
       status = {
         exec = ''
           set -euo pipefail
-          ${lib.getExe pkgs.dura} status
+          ${dura} status
         '';
       };
     };
   project =
-    { pkgs, ... }:
+    { pkgs, options, ... }:
+    let
+      dura = if pkgs ? dura then lib.getExe pkgs.dura else "dura";
+    in
     {
-      processes.dura.exec = "${lib.getExe pkgs.dura} serve";
+      # Hosts without devenv's processes module (unit-suite fixtures) skip it.
       enterShell = ''
-        if ! ${lib.getExe pkgs.dura} watch "$DEVENV_ROOT" >/dev/null 2>&1; then
+        if ! ${dura} watch "$DEVENV_ROOT" >/dev/null 2>&1; then
           echo "dura: could not register $DEVENV_ROOT (daemon not running yet)" >&2
         fi
       '';
+    }
+    // lib.optionalAttrs (options ? processes) {
+      processes.dura.exec = "${dura} serve";
     };
 }
