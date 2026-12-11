@@ -42,6 +42,7 @@ let
       build-cleaner.enable = true;
       mr-boxington.enable = true;
     };
+    presets.vcs.entire.enable = true;
   };
 
   # Public option paths: no host options, no internal options, and none of
@@ -200,6 +201,8 @@ in
       "presets.typescript.debtmap.strict"
       "presets.typescript.type.tsc.enable"
       "presets.typescript.type.tsc.strict"
+      "presets.vcs.entire.enable"
+      "presets.vcs.entire.strict"
       "stdlib.categoryPolicies"
       "stdlib.categoryPolicies.<name>.available"
       "stdlib.categoryWarnings.enable"
@@ -386,6 +389,7 @@ in
       "tools.check-python.enable"
       "tools.clippy.enable"
       "tools.debug-statements.enable"
+      "tools.entire.enable"
       "tools.gofmt.enable"
       "tools.golangci-lint.enable"
       "tools.mr-boxington.enable"

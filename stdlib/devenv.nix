@@ -651,7 +651,8 @@ let
     };
 
   # One root per devenv language dir under presets/, plus services/, ci/,
-  # fixtures/, and cache/ (compile-cache / cleaner presets such as mr-boxington).
+  # fixtures/, cache/ (compile-cache / cleaner presets such as mr-boxington),
+  # and vcs/ (forge CLIs such as entire).
   # Missing dirs are skipped so scaffolds can land before leaves exist.
   defaultRoots =
     root:
@@ -663,6 +664,7 @@ let
     ++ existing (root + "/services")
     ++ existing (root + "/ci")
     ++ existing (root + "/fixtures")
+    ++ existing (root + "/vcs")
     ++ existing (root + "/cache");
   # Ordinary modules loaded beside the catalog can name `stdlib` too.
   stdlibArgModule = {

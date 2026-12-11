@@ -105,6 +105,28 @@ gh pr status
 
 - Docs: [GitHub CLI](https://cli.github.com/manual/)
 
+### entire
+
+[Entire](https://entire.com) is a Git forge built around agent–human collaboration: repositories live on `entire://` remotes (optionally mirrored to GitHub), Trails replace pull requests, and agent sessions become checkpoints. The [Entire CLI](https://github.com/entireio/cli) talks to it; CI runs on partner providers (GitHub Actions syntax via Depot, Buildkite, Dagger, RWX) with required checks on Trails.
+
+This is an opt-in preset, not part of the default shell. Enable it in `devenv.local.nix`:
+
+```nix
+presets.vcs.entire.enable = true;
+```
+
+Then:
+
+```bash
+entire login
+entire enable          # in a repository
+entire trail list
+entire checkpoint list
+```
+
+- Docs: [entireio/cli](https://github.com/entireio/cli) · [entire.com](https://entire.com)
+- Note: the nixpkgs package ships the `entire` binary. `entire://` remotes also need `git-remote-entire`, which upstream installers provide.
+
 ### jq, ripgrep, fd
 
 JSON, search, and find. `rg` respects `.gitignore`. `fd` is the `find` replacement.
