@@ -76,6 +76,8 @@ in
     proselint = lib.mkIf (cfg.proselint.enable && hasPkg "proselint") {
       enable = true;
       files = "\\.(md|rst|txt)$";
+      # Vale's vocabulary files are word lists, not prose.
+      excludes = [ "^\\.vale/" ];
       # git-hooks.nix still calls `proselint FILE`; 0.16 needs `check`.
       entry = "${pkgs.proselint}/bin/proselint check";
     };
