@@ -293,6 +293,7 @@ in
       ""
       "# declared"
       "project/"
+      "alpha/"
     ];
   };
 
@@ -345,6 +346,68 @@ in
       "three/"
       "two/"
     ];
+  };
+
+  # extra follows the same line contract as declarations, and its lines stay
+  # last so a project can override a generated pattern.
+  testGitignoreEntriesExtraLines = {
+    expr = gitignore.entries {
+      declarations = [
+        {
+          name = "a";
+          entries = [
+            "generated/"
+            "!keep.generated"
+          ];
+        }
+      ];
+      extra = [
+        "one/\ntwo/"
+        ""
+        "# note"
+        "!keep.generated"
+        "generated/"
+      ];
+    };
+    expected = [
+      "generated/"
+      ""
+      "!keep.generated"
+      ""
+      "one/"
+      "two/"
+      "# note"
+      "!keep.generated"
+      "generated/"
+    ];
+  };
+
+  # An extra line equal to a generated negation survives, so the project can
+  # re-ignore what a template re-includes.
+  testGitignoreEntriesExtraCanOverrideNegation = {
+    expr =
+      let
+        lines = gitignore.entries {
+          config = cfgWith { languages.python.enable = true; };
+          extra = [ ".pixi/*" ];
+        };
+        pixi = lib.filter (line: lib.hasPrefix ".pixi" line || line == "!.pixi/config.toml") lines;
+        position =
+          line:
+          lib.last (lib.filter (i: builtins.elemAt lines i == line) (lib.range 0 (lib.length lines - 1)));
+      in
+      {
+        inherit pixi;
+        extraAfterNegation = position ".pixi/*" > position "!.pixi/config.toml";
+      };
+    expected = {
+      pixi = [
+        ".pixi/*"
+        "!.pixi/config.toml"
+        ".pixi/*"
+      ];
+      extraAfterNegation = true;
+    };
   };
 
   testGitignoreEntriesEmptyIsEmpty = {
@@ -419,6 +482,39 @@ in
       languages = { };
       services = { };
       declarations = [ ];
+    };
+  };
+
+  # The path is relative to DEVENV_ROOT: absolute, empty and `..` forms are
+  # rejected when the option is read.
+  testGitignorePathRejectsEscapes = {
+    expr =
+      let
+        pathOf =
+          value:
+          (lib.evalModules {
+            modules = [
+              gitignore.optionsModule
+              { stdlib.gitignore.path = value; }
+            ];
+          }).config.stdlib.gitignore.path;
+        ok = value: (builtins.tryEval (builtins.seq (pathOf value) true)).success;
+      in
+      lib.genAttrs [
+        ".gitignore"
+        "sub/.gitignore"
+        "/abs/.gitignore"
+        "../escape"
+        "a/../b"
+        ""
+      ] ok;
+    expected = {
+      ".gitignore" = true;
+      "sub/.gitignore" = true;
+      "/abs/.gitignore" = false;
+      "../escape" = false;
+      "a/../b" = false;
+      "" = false;
     };
   };
 

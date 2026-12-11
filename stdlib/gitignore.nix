@@ -117,14 +117,16 @@ let
       negations = lib.unique (lib.filter isNegation all);
       # Comments declared by tools/presets stay with the generated part.
       comments = lib.unique (lib.filter isComment all);
-      # Extra is the project's own text: verbatim, after everything else.
-      tail = comments ++ rawLines extra;
-      taken = patterns ++ negations;
-      tail' = lib.unique (lib.filter (line: !(lib.elem line taken)) tail);
+      # Extra is the project's own text: verbatim, after everything else, and
+      # de-duplicated only within itself. A line that repeats a generated
+      # pattern stays, because it can be a deliberate re-ignore after a
+      # generated negation (git: last match wins).
+      extraLines = lib.unique (rawLines extra);
+      tail = comments ++ lib.filter (line: !(lib.elem line comments)) extraLines;
       groups = lib.filter (group: group != [ ]) [
         patterns
         negations
-        tail'
+        tail
       ];
       separated = lib.concatLists (lib.intersperse [ "" ] groups);
     in
@@ -153,6 +155,14 @@ let
         path = lib.mkOption {
           type = lib.types.str;
           default = ".gitignore";
+          # Relative to DEVENV_ROOT: reject forms that would escape it or
+          # name the root itself.
+          apply =
+            p:
+            if p == "" || lib.hasPrefix "/" p || lib.elem ".." (lib.splitString "/" p) then
+              throw "stdlib.gitignore.path: expected a non-empty path relative to DEVENV_ROOT without '..' segments, got '${p}'"
+            else
+              p;
           description = "File the managed section is written to, relative to DEVENV_ROOT.";
         };
         extra = lib.mkOption {

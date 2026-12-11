@@ -47,6 +47,20 @@ if [ -z "$root" ] || [ -z "$path" ] || [ -z "$block" ]; then
   echo "gitignore-block: --root, --path and --block are required" >&2
   exit 2
 fi
+# --path is relative to --root: an absolute path would be re-rooted and a
+# `..` segment would write outside the project.
+case "$path" in
+/*)
+  echo "gitignore-block: --path must be relative to --root: $path" >&2
+  exit 2
+  ;;
+esac
+case "/$path/" in
+*/../*)
+  echo "gitignore-block: --path must not contain '..': $path" >&2
+  exit 2
+  ;;
+esac
 if [ ! -f "$block" ]; then
   echo "gitignore-block: block file not found: $block" >&2
   exit 2
@@ -67,13 +81,14 @@ block_has_entries() {
   ' "$block"
 }
 
-# Count markers in the target (line endings normalized for the comparison).
+# Count markers in the target (line endings normalized for the comparison) and
+# report the first line of each, so a reversed pair can be rejected.
 marker_counts() {
   awk -v b="$begin" -v e="$end" '
     { line = $0; sub(/\r$/, "", line) }
-    line == b { nb++ }
-    line == e { ne++ }
-    END { print nb + 0, ne + 0 }
+    line == b { nb++; if (nb == 1) firstBegin = NR }
+    line == e { ne++; if (ne == 1) firstEnd = NR }
+    END { print nb + 0, ne + 0, firstBegin + 0, firstEnd + 0 }
   ' "$1"
 }
 
@@ -102,7 +117,7 @@ if [ ! -e "$target" ]; then
   exit 0
 fi
 
-read -r begins ends < <(marker_counts "$target")
+read -r begins ends begin_line end_line < <(marker_counts "$target")
 
 if [ "$begins" -eq 0 ] && [ "$ends" -eq 0 ]; then
   # No managed section yet: append one, adding a trailing newline if missing.
@@ -133,7 +148,7 @@ if [ "$begins" -eq 0 ] && [ "$ends" -eq 0 ]; then
   exit 0
 fi
 
-if [ "$begins" -ne 1 ] || [ "$ends" -ne 1 ]; then
+if [ "$begins" -ne 1 ] || [ "$ends" -ne 1 ] || [ "$begin_line" -ge "$end_line" ]; then
   echo "gitignore-block: $path has a malformed managed section (${begins} begin marker, ${ends} end marker); fix it by hand" >&2
   exit 2
 fi

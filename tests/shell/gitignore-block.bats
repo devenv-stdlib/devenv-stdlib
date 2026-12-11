@@ -135,6 +135,32 @@ a/
 # >>> devenv-stdlib >>>" ]
 }
 
+@test "fails on a reversed marker pair without touching the file" {
+  printf 'user-before\n# <<< devenv-stdlib <<<\nmid\n# >>> devenv-stdlib >>>\nuser-after\n' >"$ROOT/.gitignore"
+  cp "$ROOT/.gitignore" "$BATS_TEST_TMPDIR/before"
+  block "a/"
+  run_helper
+  [ "$status" -eq 2 ]
+  [[ $output == *"malformed managed section"* ]]
+  run cmp "$BATS_TEST_TMPDIR/before" "$ROOT/.gitignore"
+  [ "$status" -eq 0 ]
+}
+
+@test "rejects an absolute --path" {
+  block "a/"
+  run bash "$HELPER" --root "$ROOT" --path /etc/.gitignore --block "$BLOCK"
+  [ "$status" -eq 2 ]
+  [[ $output == *"relative to --root"* ]]
+}
+
+@test "rejects a --path with .." {
+  block "a/"
+  run bash "$HELPER" --root "$ROOT" --path ../escape/.gitignore --block "$BLOCK"
+  [ "$status" -eq 2 ]
+  [[ $output == *"must not contain '..'"* ]]
+  [ ! -e "$BATS_TEST_TMPDIR/escape" ]
+}
+
 @test "round-trips shell metacharacters and negations" {
   # shellcheck disable=SC2016 # the point: these must not expand
   block '$RECYCLE.BIN/' '`backtick`' "it's \"quoted\"" 'back\slash' '!keep.me'
