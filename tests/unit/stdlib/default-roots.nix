@@ -38,6 +38,7 @@ in
       "services"
       "ci"
       "fixtures"
+      "scanners"
       "cache"
     ];
   };
