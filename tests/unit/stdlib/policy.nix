@@ -130,7 +130,7 @@ in
       in
       {
         longerThan32 = builtins.stringLength long > 32;
-        success = rendered.success;
+        inherit (rendered) success;
         keepsSpaceAfterLongId = lib.hasInfix "${long} presets.acme.x" (
           if rendered.success then rendered.value else ""
         );
