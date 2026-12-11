@@ -161,7 +161,11 @@ let
         entry:
         let
           providers = suggest entry.id;
-          pad = lib.fixedWidthString 32 " " entry.id;
+          # Align ids in a 32-column field. fixedWidthString asserts on a
+          # longer string, and consumer extra ids have no length limit, so a
+          # long id keeps one space instead of failing the message.
+          idLen = builtins.stringLength entry.id;
+          pad = if idLen < 32 then lib.fixedWidthString 32 " " entry.id else entry.id + " ";
         in
         "  ${pad}${
             if providers == [ ] then "(no framework provider)" else lib.concatStringsSep ", " providers

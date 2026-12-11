@@ -16,6 +16,8 @@ let
     writeShellScriptBin = name: _: "/${name}";
   };
 
+  policy = stdlib.policy;
+
   eval =
     extra:
     lib.evalModules {
@@ -64,5 +66,81 @@ in
       in
       lib.any (a: lib.hasInfix "docs.link-check" a.message) failed;
     expected = false;
+  };
+
+  # openMessage is the MSG-OBLIG-OPEN body: header, aligned rows, hints.
+  testPolicyOpenMessageShape = {
+    expr =
+      let
+        msg = policy.openMessage {
+          open = [ { id = "docs.link-check"; } ];
+          suggest = _: [ ];
+        };
+        two = policy.openMessage {
+          open = [
+            { id = "docs.link-check"; }
+            { id = "nix.format"; }
+          ];
+          suggest = id: [ "presets.acme.${id}" ];
+        };
+      in
+      {
+        singular = lib.hasInfix "1 obligation is open." msg;
+        noProvider = lib.hasInfix "(no framework provider)" msg;
+        plural = lib.hasInfix "2 obligations are open." two;
+        listsProvider = lib.hasInfix "presets.acme.nix.format" two;
+        hasHints = lib.hasInfix "providedBy" two && lib.hasInfix "waiver" two;
+      };
+    expected = {
+      singular = true;
+      noProvider = true;
+      plural = true;
+      listsProvider = true;
+      hasHints = true;
+    };
+  };
+
+  # The id field is 32 columns wide: providers of a short id start at column 34.
+  testPolicyOpenMessageAlignment = {
+    expr =
+      let
+        msg = policy.openMessage {
+          open = [ { id = "docs.link-check"; } ];
+          suggest = _: [ "presets.acme.x" ];
+        };
+        row = lib.findFirst (line: lib.hasInfix "docs.link-check" line) "" (lib.splitString "\n" msg);
+      in
+      lib.substring 34 7 row;
+    expected = "presets";
+  };
+
+  # Consumer extra ids have no length limit; the message must still render.
+  testPolicyOpenMessageLongIdDoesNotThrow = {
+    expr =
+      let
+        long = "consumer.extra.obligation.id.that.is.long";
+        id32 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        render =
+          id:
+          policy.openMessage {
+            open = [ { inherit id; } ];
+            suggest = _: [ "presets.acme.x" ];
+          };
+        rendered = builtins.tryEval (render long);
+      in
+      {
+        longerThan32 = builtins.stringLength long > 32;
+        success = rendered.success;
+        keepsSpaceAfterLongId = lib.hasInfix "${long} presets.acme.x" (
+          if rendered.success then rendered.value else ""
+        );
+        keepsSpaceAfter32 = lib.hasInfix "${id32} presets.acme.x" (render id32);
+      };
+    expected = {
+      longerThan32 = true;
+      success = true;
+      keepsSpaceAfterLongId = true;
+      keepsSpaceAfter32 = true;
+    };
   };
 }
