@@ -38,8 +38,9 @@ in
       "services"
       "ci"
       "fixtures"
-      "cache"
       "vcs"
+      "scanners"
+      "cache"
       "durability"
     ];
   };

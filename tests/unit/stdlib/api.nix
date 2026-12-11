@@ -30,6 +30,7 @@ let
     ++ names "tasks" stdlib.tasks
     ++ names "nixUnit" stdlib.nixUnit
     ++ names "mkTool" stdlib.mkTool
+    ++ names "tool.version" stdlib.tool.version
     ++ names "devenv" stdlib.devenv
     ++ names "ci" stdlib.ci
     ++ names "ci.matrix" stdlib.ci.matrix
@@ -283,6 +284,12 @@ let
     "tasks.specByName"
     "tasks.taskId"
     "tasks.workflows"
+    "tool.version.assertMin"
+    "tool.version.disabledWarning"
+    "tool.version.gate"
+    "tool.version.parse"
+    "tool.version.programOf"
+    "tool.version.satisfies"
     "toolchainCatalog"
     "versions.boundProblems"
     "versions.catalogActive"

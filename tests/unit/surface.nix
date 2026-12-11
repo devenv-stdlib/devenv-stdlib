@@ -48,6 +48,7 @@ let
       weave.enable = true;
     };
     presets.durability.dura.enable = true;
+    presets.scanners.opengrep.enable = true;
   };
 
   # Public option paths: no host options, no internal options, and none of
@@ -73,6 +74,7 @@ in
   testSurfaceOptionPaths = {
     expr = optionPaths;
     expected = [
+      "\"assert\".exec.enable"
       "linters.actionlint.enable"
       "linters.actionlint.settings"
       "linters.check-added-large-files.enable"
@@ -199,6 +201,8 @@ in
       "presets.rust.lint.rustfmt.strict"
       "presets.rust.supported.enable"
       "presets.rust.supported.strict"
+      "presets.scanners.opengrep.enable"
+      "presets.scanners.opengrep.strict"
       "presets.strict"
       "presets.typescript.bundler.enable"
       "presets.typescript.bundler.strict"
@@ -414,6 +418,7 @@ in
       "tools.golangci-lint.enable"
       "tools.inspect.enable"
       "tools.mr-boxington.enable"
+      "tools.opengrep.enable"
       "tools.osv-scanner.enable"
       "tools.pprof.enable"
       "tools.prettier.enable"
