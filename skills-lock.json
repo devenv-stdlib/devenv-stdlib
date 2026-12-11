@@ -504,6 +504,12 @@
       "source": "phuryn/pm-skills",
       "sourceType": "github"
     },
+    "jj": {
+      "source": "devenv-stdlib/jj-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/jj/SKILL.md",
+      "computedHash": "307f8a73a134c998383a4eb08de44f0d431628261528503f690742281c1fcf7a"
+    },
     "job-stories": {
       "commit": "9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef",
       "computedHash": "8ecd8d3e5bd5a664b6d064c1755f2049202998add2232b568ad2c43e14e90f00",
