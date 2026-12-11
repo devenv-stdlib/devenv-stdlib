@@ -4,14 +4,12 @@ Linting is first-class under `linters.*` (parallel to `languages.*`). Most forma
 
 ## Split: treefmt vs prek
 
-| Backend        | Always-on (defaults)                                                                                                                                                                                         | Role                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| **treefmt**    | `nixfmt`, `statix`, `deadnix`, `nixf-diagnose`, `shellcheck`, `yamlfmt`, `typos`, `actionlint`, `taplo`                                                                                                                       | Format / lint files via one `treefmt` config and one git-hooks entry (`treefmt`)                 |
-| **treefmt (off)** | `shfmt`                                                                                                                                                                                                      | Shell formatter. Set `linters.shfmt.enable = true` to turn on                                    |
-| **prek**       | `commitlint`, `gitleaks`, `proselint`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, JSON/TOML syntax, hygiene                                            |
-| **prek (off)** | `lychee`                                                                                                                                                                                                     | Link checker — keep `lychee.toml` / retry wrapper; set `linters.lychee.enable = true` to turn on |
+| Backend | Catalog entries | Role |
+| --- | --- | --- |
+| **treefmt** | `nixfmt`, `statix`, `deadnix`, `nixf-diagnose`, `shellcheck`, `shfmt`, `yamlfmt`, `typos`, `actionlint`, `taplo` | Format / lint files via one `treefmt` config and one git-hooks entry (`treefmt`) |
+| **prek** | `commitlint`, `gitleaks`, `proselint`, `lychee`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, links, JSON/TOML syntax, hygiene |
 
-Toggle any of them with `linters.<name>.enable` in `devenv.local.nix` (or `devenv.nix`). Catalog and backends live in `stdlib/linters.nix`; wiring is `modules/linters` (treefmt) + `modules/hooks/common.nix` (prek residual). Both modules ship through `stdlib.devenv.load`, so a consumer that only imports the loader gets `linters.*` — the same path this repository uses. `trim-trailing-whitespace` and `end-of-file-fixer` skip `devenv.lock` so lock refreshes are not rewritten by the hygiene fixers.
+Every catalog entry defaults off (`defaultEnable = false`): nothing auto-enables (decision 12). Toggle one with `linters.<name>.enable` in `devenv.local.nix` (or `devenv.nix`), or include a preset that does it (the starter bundle, this repository's private bundle, or `docs.lint` for the prose linters). Catalog and backends live in `stdlib/linters.nix`; wiring is `modules/linters` (treefmt) + `modules/hooks/common.nix` (prek residual). Both modules ship through `stdlib.devenv.load`, so a consumer that only imports the loader gets `linters.*` — the same path this repository uses. `trim-trailing-whitespace` and `end-of-file-fixer` skip `devenv.lock` so lock refreshes are not rewritten by the hygiene fixers.
 
 `shfmt` formats `*.sh`, `*.bash` and `.envrc` files with two-space indentation, the treefmt-nix default. Change the style with `linters.shfmt.settings`: `indent_size = 4;`, or `useEditorConfig = true;` to take it from `.editorconfig`.
 
@@ -27,9 +25,9 @@ Language-gated formatters are still thin tool presets (`presets/<lang>/lint/…`
 | `go`                         | `gofmt`                       | `golangci-lint`                                                                      |
 | `python`                     | `ruff-check`, `ruff-format`   | `check-python`, `python-debug-statements`, `sort-requirements-txt`, `pyright` / `ty` |
 | `javascript` or `typescript` | `prettier` (JS/TS globs only) | —                                                                                    |
-| any of those                 | —                             | `debtmap` (reads generated `.debtmap.toml`)                                          |
+| any of those                 | —                             | `debtmap` when its opt-in language preset is on (reads generated `.debtmap.toml`)    |
 
-`devenv shell` writes `.debtmap.toml` (gitignored) from `languages.*` and `debtmap.*`. Override thresholds in `devenv.local.nix`; do not edit the generated file.
+`devenv shell` writes `.debtmap.toml` (gitignored) from `languages.*` and `debtmap.*` once debtmap is enabled: the per-language preset (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go) opts in, and otherwise neither the file nor the `debtmap` prek hook is active. Override thresholds in `devenv.local.nix`; do not edit the generated file.
 
 Two more language leaves are off until you turn them on:
 
