@@ -232,6 +232,25 @@ aletheore scan --help
 
 - Docs: [aletheore.com](https://www.aletheore.com)
 
+### Ataraxy Labs stack (sem, weave, inspect)
+
+Three companion tools for entity-level git work, each opt-in via `presets.vcs.<name>`:
+
+- **sem** (`presets.vcs.sem`) — semantic version control: entity-level diffs, blame, and impact over git history.
+- **weave** (`presets.vcs.weave`) — entity-level merge driver; ships both `weave` and `weave-driver`, which git invokes during merges. Run `weave setup` once per clone.
+- **inspect** (`presets.vcs.inspect`) — structural risk triage and review of diffs and pull requests.
+
+Agents should reach for these before raw git when the question is semantic rather than textual:
+
+```bash
+sem impact HEAD~1                 # what does my change touch?
+sem diff main..HEAD              # entity-level diff instead of line diff
+inspect diff HEAD~1 --min-risk high   # what should a human review first?
+weave setup                      # enable the merge driver in this clone
+```
+
+- Docs: [sem](https://github.com/Ataraxy-Labs/sem) · [weave](https://github.com/Ataraxy-Labs/weave) · [inspect](https://github.com/Ataraxy-Labs/inspect) · [ataraxy-labs.com](https://ataraxy-labs.com)
+
 ### osv-scanner
 
 The opt-in preset `presets.ci.github_actions.advisories` adds [osv-scanner](https://google.github.io/osv-scanner/) to the shell, a `scan-advisories` script that checks the project's lockfiles against the OSV advisory database, and a scheduled workflow that runs the same scan. See [CI and tests](ci.md).
