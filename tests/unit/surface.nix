@@ -217,6 +217,18 @@ in
       "presets.typescript.type.tsc.strict"
       "presets.vcs.entire.enable"
       "presets.vcs.entire.strict"
+      "presets.vcs.inspect.enable"
+      "presets.vcs.inspect.strict"
+      "presets.vcs.sem.enable"
+      "presets.vcs.sem.strict"
+      "presets.vcs.weave.enable"
+      "presets.vcs.weave.strict"
+      "stdlib.categories.categoryRegistry.autofill"
+      "stdlib.categories.categoryRegistry.nodes"
+      "stdlib.categories.categoryRegistry.requireCensus"
+      "stdlib.categories.mustPick.fixtures"
+      "stdlib.categories.mustPick.languages"
+      "stdlib.categories.policies"
       "stdlib.categories.policies.<name>.available"
       "stdlib.categories.policies.<name>.mode"
       "stdlib.categories.policies.<name>.unrelatedParticipation.warn"
@@ -227,7 +239,6 @@ in
       "stdlib.categories.warnings.toolIndex.*.enable"
       "stdlib.categories.warnings.toolIndex.*.name"
       "stdlib.categories.warnings.unrelatedParticipation.enable"
-      main
       "stdlib.generated"
       "stdlib.generated.*.mode"
       "stdlib.generated.*.path"
@@ -430,7 +441,7 @@ in
       "tools.ty.enable"
       "tools.valgrind.enable"
       "tools.weave.enable"
-    ];
+];
   };
 
   testSurfaceTaskNames = {
