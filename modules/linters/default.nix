@@ -88,13 +88,17 @@ in
         ];
       };
 
-      # Vendored upstream skills / agent integration files — not ours to reflow
-      # (matches former git-hooks.excludes). Also ignore stray relative Nix
-      # stores (bad XDG_CACHE_HOME) and build products.
+      # Vendored skills / agent integration / Spec Kit scaffold — not ours to reflow
+      # (matches git-hooks.excludes). Also ignore stray relative Nix stores
+      # (bad XDG_CACHE_HOME) and build products.
       treefmt.config.settings.global.excludes = [
         ".agents/skills/*"
         ".cursor/skills/*"
         ".opencode/*"
+        ".specify/scripts/*"
+        ".specify/templates/*"
+        ".specify/workflows/*"
+        ".specify/integrations/*"
         ".devenv/*"
         ".git/*"
         ".pre-commit-config.yaml"

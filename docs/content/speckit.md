@@ -35,12 +35,24 @@ Dogfood already vendors Spec Kit SDD skills (from official `specify init --integ
 
 Cursor’s integration key is `cursor-agent`. Invoke SDD skills in Cursor as `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`, `/speckit-converge` (syntax may vary by agent mode). OpenCode uses the `.opencode/commands/` markdown commands.
 
+## Feature specs (dogfood)
+
+Shared Spec Kit baseline uses `--integration none`. Constitution: `.specify/memory/constitution.md`. SDD feature specs under `specs/`:
+
+- `001-config-asserts` · `002-exec-asserts` · `003-tool-version-gates` · `004-ci-schema-asserts`
+- `005-categories-shape-m` · `006-obligations-soft-knobs` · `007-skills-mandate`
+- `008-assert-inventory-loader` · `009-message-catalog`
+
+Like OpenSpec, Spec Kit holds the **implementation view** of published [Wiki](https://github.com/devenv-stdlib/devenv-stdlib/wiki) product locks (constitution + feature specs + e2e IDs). Keep them aligned; no decision history in the constitution or `specs/*/spec.md`.
+
 ## Layout after init
 
 ```text
 .specify/                 # templates, scripts, memory/constitution, feature artifacts
 # plus agent skills/commands from the chosen integration
 ```
+
+Git hooks and treefmt skip Spec Kit scaffold under `.specify/scripts/`, `templates/`, `workflows/`, and `integrations/` (upstream text). Keep `.specify/memory/` and `specs/` in review — those are the living constitution and feature specs.
 
 ## Not a megapreset
 

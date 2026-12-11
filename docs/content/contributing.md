@@ -37,6 +37,8 @@ devenv update git-hooks      # refresh only the git-hooks lock input
 
 Do not edit `.devenv/` or other generated files. User-facing Nix is `devenv.nix`, `devenv.yaml`, `flake.nix`, and `modules/`.
 
+Product behavior locks for the #203 megapack live as OpenSpec living specs under `openspec/specs/` (brownfield) and Spec Kit SDD feature specs under `specs/` plus `.specify/memory/constitution.md` (stricter gates). See [OpenSpec](#openspec) and [Spec Kit](#speckit).
+
 `modules/` is topical: devenv (`hooks/`, `languages/`, `ides/`, `debtmap/`, `openspec/`, `speckit/`, `packages/`, `update/`, `test/`, `lib/`). `modules/devenv.nix` is the devenv barrel (`devenv.yaml` imports it explicitly). Prefer small focused files over growing grab-bags; the Cursor rule `.cursor/rules/nix-module-split.mdc` requires a split when a module mixes concerns, grows past ~100 lines, or duplicates patterns in the same directory. Obvious cuts land in the same change; large ambiguous moves need a proposed tree first.
 
 ## Maintainer workflow
@@ -145,7 +147,7 @@ The hook reads Nix files. It does not look inside shell scripts.
 
 ## Product requirements (Wiki)
 
-Locked PRDs live on the [GitHub Wiki](https://github.com/devenv-stdlib/devenv-stdlib/wiki), not in this docs site. Publish after decisions lock; Library `docs/prd-*.md` in the Project store is the source of truth.
+Locked PRDs live on the [GitHub Wiki](https://github.com/devenv-stdlib/devenv-stdlib/wiki), not in this docs site. The Wiki is the **human-facing product lock**. [OpenSpec](#openspec) living specs (`openspec/specs/`) and [Spec Kit](#speckit) feature specs (`specs/` + `.specify/memory/constitution.md`) are the **agent/engineering implementation view** of that same lock — requirements and e2e IDs for implementers, not a second PRD archive. Keep them aligned; do not paste Wiki prose or decision history into OpenSpec/Spec Kit context.
 
 | Issue | Wiki page |
 | --- | --- |

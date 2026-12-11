@@ -32,6 +32,12 @@ devenv tasks run openspec:validate   # openspec validate --all
 
 `openspec:init` refuses if `$DEVENV_ROOT/openspec/` already exists. It configures **Cursor** (primary) and **OpenCode** (kept for a possible later migrate) via `--tools cursor,opencode`. Dogfood already vendors OpenSpec agent skills under `.agents/skills/openspec*` via the skills CLI (`skills add Fission-AI/OpenSpec`); `.agents/skills/.openspec-target` lists both tools. Refresh with `update` / `skills update -y -p` and review the diff.
 
+## Living specs (dogfood)
+
+Committed under `openspec/specs/` from the ACCEPTED #203 megapack (aligned to e2e OBL/SKL/CAT/VER/CFG/EXE/CI/INV/X rows): categories, obligations, skills-mandate, tool-version-gates, assert-inventory, ci-asserts, config-asserts, exec-asserts, message-catalog, consumer-entrypoints, public-surface, cross-layer.
+
+`openspec/config.yaml` `context` and living specs state **current required behavior** only. Published [Wiki PRDs](https://github.com/devenv-stdlib/devenv-stdlib/wiki) are the human-facing product lock; OpenSpec is the agent/engineering view of that lock. Do not paste Wiki pages, meeting notes, or decision history into `context` or specs.
+
 ## Layout after init
 
 ```text

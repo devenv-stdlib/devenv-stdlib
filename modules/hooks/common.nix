@@ -20,14 +20,16 @@ let
   hasPkg = name: pkgs ? ${name};
 in
 {
-  # Vendored upstream skills / agent integration files — not ours to lint or reflow.
+  # Vendored skills / agent integration / Spec Kit scaffold — not ours to lint or reflow.
   # .agents/skills: Vercel skills CLI + OpenSpec/Spec Kit copies
   # .cursor/skills: Spec Kit cursor-agent skills
   # .opencode: Spec Kit OpenCode commands (kept for migrate)
+  # .specify/{scripts,templates,workflows,integrations}: Spec Kit upstream scaffold
   git-hooks.excludes = [
     "^\\.agents/skills/"
     "^\\.cursor/skills/"
     "^\\.opencode/"
+    "^\\.specify/(scripts|templates|workflows|integrations)/"
   ];
 
   assertions = lib.flatten [
