@@ -44,6 +44,15 @@ In this publisher checkout, `devenv.yaml` pins inputs and imports `modules/deven
 
 Language tool presets (`presets/<lang>/<category>/*.nix`, loaded by `stdlib.devenv.load`) are project-scoped: they generate language git hooks from `languages.*`. They do not install editor extensions, write `.vscode` files, or configure MCP servers. Enable flags come from `languages.*.enable`.
 
+## Docker image of the devenv
+
+`modules/container` (dogfood-only, imported by `modules/devenv.nix`) packages this dev environment as a Docker image:
+
+- `devenv tasks run container:build` builds the image and loads it with `docker load`. The image is `pkgs.dockerTools.buildLayeredImage` over `DEVENV_PROFILE`, so layers are ordered by store-path popularity: an unchanged store path keeps its layer digest, Nix substitutes it, and Docker reuses that layer. The Nix cache and Docker's layer cache therefore agree, and an image rebuild only pulls or pushes the layers that changed.
+- The image label `org.opencontainers.image.revision` is the current commit (`git rev-parse HEAD`), and the tag defaults to it.
+
+devenv's own `containers.*` support (`devenv container build/copy/run`) is not used here: it needs the `mk-shell-bin` input, which this lockfile does not pin.
+
 ## Release loop
 
 Conventional Commits (`commitlint`) on every commit. `ci.yml` on pull requests and on push to `master`/`main` runs **Lint (prek)** first (`prek run --all-files`, including the `treefmt` hook; [pre-commit.ci lite](https://pre-commit.ci/lite.html) pushes autofixes on PRs, including forks), then unit and integration suites, then the generated `test.yml` matrix; push to `master`/`main` also runs [semantic-release](https://semantic-release.gitbook.io/semantic-release/) which versions and tags. Those tags are what consumers pin by default once releases exist. When enabled, pull requests also run `pr-quality.yml` ([peakoss/anti-slop](https://github.com/marketplace/actions/anti-slop) on `pull_request` — this dogfood checkout sets `presets.ci.github_actions.anti-slop.enable = true`) and `aletheore.yml` ([Aletheore](https://www.aletheore.com) evidence-grounded PR diffs).

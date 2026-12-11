@@ -1,0 +1,150 @@
+#!/usr/bin/env bats
+# modules/container/container.sh: image build. Stubs git, nix-build and
+# docker - no daemon, registry or network.
+
+bats_require_minimum_version 1.5.0
+
+setup() {
+  REPO_DIR="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  CONTAINER_SH="$REPO_DIR/modules/container/container.sh"
+  FIXTURE=$(mktemp -d)
+  BIN=$(mktemp -d)
+  ORIG_PATH=$PATH
+  export DEVENV_ROOT="$FIXTURE"
+  export CONTAINER_PKGS="$FIXTURE/nixpkgs"
+  export CONTAINER_IMAGE_NAME="devenv4monorepo"
+  export DEVENV_PROFILE="$FIXTURE/profile"
+  unset CONTAINER_IMAGE_TAG
+}
+
+teardown() {
+  PATH=$ORIG_PATH
+  rm -rf "$FIXTURE" "$BIN"
+}
+
+# stub <name> <exit-code> <body>: a PATH command logging its argv to $STUB_LOG.
+stub() {
+  local name=$1 code=$2 body=${3:-}
+  cat >"$BIN/$name" <<EOF
+#!/usr/bin/env bash
+printf '%s:%s\n' "$name" "\$*" >>"\$STUB_LOG"
+${body}
+exit ${code}
+EOF
+  chmod +x "$BIN/$name"
+}
+
+# git stub: rev-parse prints the revision, status prints $GIT_STATUS.
+write_git_stub() {
+  stub git 0 "[[ \$1 == -C ]] && shift 2
+case \"\$1\" in
+  rev-parse) printf '%s\n' '0123456789abcdef0123456789abcdef01234567' ;;
+  status) printf '%s' \"\${GIT_STATUS:-}\" ;;
+esac"
+}
+
+source_container() {
+  # shellcheck disable=SC1090,SC1091
+  source "$CONTAINER_SH"
+}
+
+@test "container_revision is git rev-parse HEAD at DEVENV_ROOT" {
+  export STUB_LOG="$FIXTURE/log"
+  write_git_stub
+  PATH="$BIN:$PATH"
+  source_container
+  run container_revision
+  [ "$status" -eq 0 ]
+  [ "$output" = "0123456789abcdef0123456789abcdef01234567" ]
+  grep -qx "git:-C $FIXTURE rev-parse HEAD" "$STUB_LOG"
+}
+
+@test "container_is_dirty follows git status --porcelain" {
+  export STUB_LOG="$FIXTURE/log"
+  write_git_stub
+  PATH="$BIN:$PATH"
+  source_container
+  run container_is_dirty
+  [ "$status" -eq 1 ]
+  GIT_STATUS=" M modules/container/default.nix
+" run container_is_dirty
+  [ "$status" -eq 0 ]
+}
+
+@test "container_build_image nix-builds image.nix with the revision and tag" {
+  export STUB_LOG="$FIXTURE/log"
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  PATH="$BIN:$PATH"
+  source_container
+  run container_build_image abc123
+  [ "$status" -eq 0 ]
+  [ "$output" = "$FIXTURE/image.tar.gz" ]
+  grep -q "nix-build:--no-out-link" "$STUB_LOG"
+  grep -q -- "--argstr pkgsPath $FIXTURE/nixpkgs" "$STUB_LOG"
+  grep -q -- "--arg profile $FIXTURE/profile" "$STUB_LOG"
+  grep -q -- "--argstr revision abc123" "$STUB_LOG"
+  grep -q -- "--argstr imageName devenv4monorepo" "$STUB_LOG"
+  grep -q -- "--argstr tag abc123" "$STUB_LOG"
+  grep -q "$FIXTURE/modules/container/image.nix" "$STUB_LOG"
+}
+
+@test "container_build_image follows a symlinked profile" {
+  export STUB_LOG="$FIXTURE/log"
+  mkdir -p "$FIXTURE/real-profile"
+  ln -s "$FIXTURE/real-profile" "$FIXTURE/profile"
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  PATH="$BIN:$PATH"
+  source_container
+  run container_build_image abc123
+  [ "$status" -eq 0 ]
+  grep -q -- "--arg profile $FIXTURE/real-profile" "$STUB_LOG"
+}
+
+@test "container_build_image honors CONTAINER_IMAGE_TAG" {
+  export STUB_LOG="$FIXTURE/log"
+  export CONTAINER_IMAGE_TAG=latest
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  PATH="$BIN:$PATH"
+  source_container
+  run container_build_image abc123
+  [ "$status" -eq 0 ]
+  grep -q -- "--argstr tag latest" "$STUB_LOG"
+}
+
+@test "container_build warns on a dirty tree, builds, and loads into docker" {
+  export STUB_LOG="$FIXTURE/log"
+  write_git_stub
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  stub docker 0
+  PATH="$BIN:$PATH"
+  source_container
+  GIT_STATUS=" M devenv.nix
+" run container_build
+  [ "$status" -eq 0 ]
+  [[ $output == *"working tree is dirty"* ]]
+  [[ $output == *"image at $FIXTURE/image.tar.gz"* ]]
+  grep -qx "docker:load --input $FIXTURE/image.tar.gz" "$STUB_LOG"
+}
+
+@test "container_build skips docker load when docker is absent" {
+  export STUB_LOG="$FIXTURE/log"
+  write_git_stub
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  PATH="$BIN:$PATH"
+  source_container
+  run container_build
+  [ "$status" -eq 0 ]
+  [[ $output == *"docker not found"* ]]
+}
+
+@test "the command dispatches build and rejects unknown verbs" {
+  export STUB_LOG="$FIXTURE/log"
+  write_git_stub
+  stub nix-build 0 "printf '%s\n' '$FIXTURE/image.tar.gz'"
+  PATH="$BIN:$PATH"
+  run bash "$CONTAINER_SH" build
+  [ "$status" -eq 0 ]
+  run bash "$CONTAINER_SH"
+  [ "$status" -eq 2 ]
+  [[ $output == *"usage:"* ]]
+}
