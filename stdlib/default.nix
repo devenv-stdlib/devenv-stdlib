@@ -64,6 +64,14 @@ lib.fix (self: {
   # linters.* via modules/linters — parallel to languages.*.
   linters = import ./linters.nix { inherit lib; };
 
+  # Skill declarations (stdlib/skills.nix): the schema, catalog reader, lock
+  # checks and the skills:install / skills:update shell. stdlib.devenv.load
+  # lowers a skills directory into skills.<name>.enable options + those tasks.
+  skills = import ./skills.nix {
+    inherit lib;
+    stdlib = self;
+  };
+
   # Tool declarations (stdlib/tool.nix): the schema, and what reads it.
   mkTool = {
     inherit
@@ -74,6 +82,7 @@ lib.fix (self: {
       meta
       applyLocal
       specs
+      specsWith
       installKinds
       upgradeKinds
       policyArgOf
