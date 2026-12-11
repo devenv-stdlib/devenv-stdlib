@@ -127,6 +127,10 @@ entire checkpoint list
 - Docs: [entireio/cli](https://github.com/entireio/cli) · [entire.com](https://entire.com)
 - Note: `entire://` remotes go through the `git-remote-entire` helper, which ships alongside `entire` in this package and in upstream installers.
 
+#### Upstream tracking: jj hooks
+
+Jujutsu (`jj`) does not run git hooks, so Entire checkpoint linking and git-hook based linters do not fire under a jj checkout. The upstream issue to watch is [jj-vcs/jj#3577: FR: Generalized hook support](https://github.com/jj-vcs/jj/issues/3577); this repo tracks it and does not add a local workaround. When it lands, Entire checkpoints can link under jj and the git-hook based linters and guards (`prek`, `treefmt`, the tag guard) can run there too.
+
 ### jq, ripgrep, fd
 
 JSON, search, and find. `rg` respects `.gitignore`. `fd` is the `find` replacement.
