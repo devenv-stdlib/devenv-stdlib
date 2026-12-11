@@ -68,6 +68,9 @@ in
     proselint = lib.mkIf (cfg.proselint.enable && hasPkg "proselint") {
       enable = true;
       files = "\\.(md|rst|txt)$";
+      # Lane-managed memory notes carry generated ids (ULIDs ending in "AM"
+      # trip dates_times.am_pm) and are not prose we author.
+      excludes = [ "^\\.lane/" ];
       # git-hooks.nix still calls `proselint FILE`; 0.16 needs `check`.
       entry = "${pkgs.proselint}/bin/proselint check";
     };

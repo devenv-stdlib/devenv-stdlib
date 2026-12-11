@@ -364,6 +364,13 @@
       "source": "google/elephant-goldfish-model",
       "sourceType": "github"
     },
+    "entire": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "9c8cc091c1fd25c3a4707f24ab8d33a0e9787503266ca3cdc228274e5b949d96",
+      "skillPath": "skills/entire/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
+      "sourceType": "github"
+    },
     "executing-plans": {
       "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
       "computedHash": "58b364f6e3f64602c7cfd0b34ceaad9de95d41fe7e4b46b274843ba19fc01ccc",
@@ -490,6 +497,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "inspect": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "885e6dcabcdc260e73d2391c35775947a181d77437e65e524f4c7fb44558421f",
+      "skillPath": "skills/inspect/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
+      "sourceType": "github"
+    },
     "internal-comms": {
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
       "computedHash": "a864e111fed981a514102493dafd2bf426929af06cf35e8943ccbdeb4be65724",
@@ -515,6 +529,13 @@
       "computedHash": "8ecd8d3e5bd5a664b6d064c1755f2049202998add2232b568ad2c43e14e90f00",
       "skillPath": "pm-execution/skills/job-stories/SKILL.md",
       "source": "phuryn/pm-skills",
+      "sourceType": "github"
+    },
+    "lane": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "047324fce4aa64425bbd3e8bd8ef257482d3b9f26ec917e2c0bbf6475257a805",
+      "skillPath": "skills/lane/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
       "sourceType": "github"
     },
     "loop-me": {
@@ -875,6 +896,13 @@
       "source": "trailofbits/skills",
       "sourceType": "github"
     },
+    "sem": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "e0d80cbbf2868fb02b344d64fa425077a569bf15b4fb9870d2c99804033bb6e6",
+      "skillPath": "skills/sem/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
+      "sourceType": "github"
+    },
     "setup-matt-pocock-skills": {
       "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
       "computedHash": "753a3b872e236163943fee66ca797cd74cd98539904da1db5e544c8c25a57f07",
@@ -1180,6 +1208,13 @@
       "computedHash": "1759f6f809537f973152b04fef4f4391fae0cf488051426af68c247e1a7f3e11",
       "skillPath": "skills/engineering/wayfinder/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "weave": {
+      "commit": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
+      "computedHash": "52bab0ce12284aff184e781d6c20e93517d314f4bfdcc5375d9de5b5c6a4b275",
+      "skillPath": "skills/weave/SKILL.md",
+      "source": "devenv-stdlib/vcs-agent-kit",
       "sourceType": "github"
     },
     "web-artifacts-builder": {
