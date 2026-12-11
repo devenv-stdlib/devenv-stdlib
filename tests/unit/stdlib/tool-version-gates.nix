@@ -43,7 +43,7 @@ let
   # yields exactly what the fake CLI would have printed.
   fixtures = ../../fixtures/tool-version;
   pkgsFor = fixture: {
-    hello = hello;
+    inherit hello;
     runCommandLocal =
       _name: _env: _script:
       fixtures + "/${fixture}";

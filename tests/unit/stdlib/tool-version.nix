@@ -53,7 +53,7 @@ in
     expected = "2.0.1";
   };
 
-  testParseUnparseable = {
+  testParseUnparsable = {
     expr = v.parse "no version here";
     expected = null;
   };
@@ -154,7 +154,7 @@ in
     ];
   };
 
-  testGateFailsClosedOnUnparseableProbe = {
+  testGateFailsClosedOnUnparsableProbe = {
     expr = map (a: a.assertion) (
       v.gate {
         execEnabled = true;

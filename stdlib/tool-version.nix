@@ -183,8 +183,8 @@ let
   programOf =
     pkgs: spec:
     let
-      install = spec.install;
-      kind = install.kind;
+      inherit (spec) install;
+      inherit (install) kind;
     in
     if kind == "nix" then
       exeOf pkgs.${install.attr}
@@ -204,7 +204,7 @@ let
       null;
 
   # Default probe: always exits 0 and writes what the CLI printed, so a missing
-  # program or a non-zero exit becomes an unparseable version (fail closed with
+  # program or a non-zero exit becomes an unparsable version (fail closed with
   # MSG-MINVER) instead of a raw build error.
   probeText =
     pkgs: exe:
@@ -237,7 +237,7 @@ let
       in
       [
         (assertMin {
-          name = spec.name;
+          inherit (spec) name;
           inherit min installed;
         })
       ];
