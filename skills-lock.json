@@ -315,6 +315,12 @@
       "skillPath": "pm-product-discovery/skills/interview-script/SKILL.md",
       "computedHash": "867f90ce30998d6a3120f689dcccbd56d38204da679a0c7f35a3b60d5fcc5bfb"
     },
+    "jj": {
+      "source": "devenv-stdlib/jj-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/jj/SKILL.md",
+      "computedHash": "307f8a73a134c998383a4eb08de44f0d431628261528503f690742281c1fcf7a"
+    },
     "job-stories": {
       "source": "phuryn/pm-skills",
       "sourceType": "github",
