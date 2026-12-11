@@ -1,17 +1,19 @@
 # Hooks, linters, and commits
 
-Linting is first-class under `linters.*` (parallel to `languages.*`). Most formatters and file linters run through [devenv’s treefmt integration](https://devenv.sh/integrations/treefmt/) (`treefmt-nix`). Residual checks that are a poor fit for treefmt stay on [prek](https://prek.j178.dev/) / git-hooks.
+How formatting, linting, and commit checks run in this package: which backend owns each check, how language formatters join in, and the local and CI commands.
 
-## Split: treefmt vs prek
+Linting is first-class under `linters.*`, parallel to `languages.*`. Most formatters and file linters run through [devenv's treefmt integration](https://devenv.sh/integrations/treefmt/) (`treefmt-nix`). Residual checks that fit treefmt poorly stay on [prek](https://prek.j178.dev/) / git-hooks.
 
-| Backend | Catalog entries | Role |
+## treefmt or prek
+
+| Backend | Always-on (defaults) | Role |
 | --- | --- | --- |
-| **treefmt** | `nixfmt`, `statix`, `deadnix`, `nixf-diagnose`, `shellcheck`, `shfmt`, `yamlfmt`, `typos`, `actionlint`, `taplo` | Format / lint files via one `treefmt` config and one git-hooks entry (`treefmt`) |
-| **prek** | `commitlint`, `gitleaks`, `proselint`, `lychee`, `vale`, `harper`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, links, JSON/TOML syntax, hygiene |
+| treefmt | `nixfmt`, `statix`, `deadnix`, `nixf-diagnose`, `shellcheck`, `yamlfmt`, `typos`, `actionlint`, `taplo` | Format / lint files through one `treefmt` config and one git-hooks entry (`treefmt`) |
+| treefmt (off) | `shfmt` | Shell formatter. Set `linters.shfmt.enable = true` to turn it on |
+| prek | `commitlint`, `gitleaks`, `proselint`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, JSON/TOML syntax, hygiene |
+| prek (off) | `lychee` | Link checker. Keep `lychee.toml` and the retry wrapper; set `linters.lychee.enable = true` to turn it on |
 
-Every catalog entry defaults off (`defaultEnable = false`): nothing auto-enables (decision 12). Toggle one with `linters.<name>.enable` in `devenv.local.nix` (or `devenv.nix`), or include a preset that does it (the starter bundle, this repository's private bundle, or `docs.lint` for the prose linters). Catalog and backends live in `stdlib/linters.nix`; wiring is `modules/linters` (treefmt) + `modules/hooks/common.nix` (prek residual). Both modules ship through `stdlib.devenv.load`, so a consumer that only imports the loader gets `linters.*` — the same path this repository uses. `trim-trailing-whitespace` and `end-of-file-fixer` skip `devenv.lock` so lock refreshes are not rewritten by the hygiene fixers.
-
-`vale` and `harper` are opt-in prose linters (both provide `text.prose`, like `proselint`) that the `docs.lint` preset turns on when a project has docs. `harper` runs `harper-cli lint` from the harper package; harper's config file (`.harper.toml`) is read by `harper-ls`, not `harper-cli`, so a hook run uses harper's default rules and its user dictionary at `~/.config/harper-ls/dictionary.txt`.
+Toggle any of them with `linters.<name>.enable` in `devenv.local.nix` (or `devenv.nix`). The catalog and backends live in `stdlib/linters.nix`; the wiring is `modules/linters` (treefmt) and `modules/hooks/common.nix` (prek residual). Both modules ship through `stdlib.devenv.load`, so a consumer that imports only the loader gets `linters.*`, the same path this repository uses. `trim-trailing-whitespace` and `end-of-file-fixer` skip `devenv.lock` so lock refreshes are not rewritten by the hygiene fixers.
 
 `shfmt` formats `*.sh`, `*.bash` and `.envrc` files with two-space indentation, the treefmt-nix default. Change the style with `linters.shfmt.settings`: `indent_size = 4;`, or `useEditorConfig = true;` to take it from `.editorconfig`.
 
@@ -19,22 +21,22 @@ Every catalog entry defaults off (`defaultEnable = false`): nothing auto-enables
 
 ## Language formatters
 
-Language-gated formatters are still thin tool presets (`presets/<lang>/lint/…` → `tools/lang/…/linters/`). When applied they enable **treefmt programs** (not separate git-hooks entries):
+Language-gated formatters are thin tool presets (`presets/<lang>/lint/…` → `tools/lang/…/linters/`). When a preset applies it enables treefmt programs that the single `treefmt` hook runs:
 
-| `languages.*`                | treefmt programs              | Still on prek                                                                        |
-| ---------------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
-| `rust`                       | `rustfmt`                     | `clippy`                                                                             |
-| `go`                         | `gofmt`                       | `golangci-lint`                                                                      |
-| `python`                     | `ruff-check`, `ruff-format`   | `check-python`, `python-debug-statements`, `sort-requirements-txt`, `pyright` / `ty` |
-| `javascript` or `typescript` | `prettier` (JS/TS globs only) | —                                                                                    |
-| any of those                 | —                             | `debtmap` when its opt-in language preset is on (reads generated `.debtmap.toml`)    |
+| `languages.*` | treefmt programs | Still on prek |
+| --- | --- | --- |
+| `rust` | `rustfmt` | `clippy` |
+| `go` | `gofmt` | `golangci-lint` |
+| `python` | `ruff-check`, `ruff-format` | `check-python`, `python-debug-statements`, `sort-requirements-txt`, `pyright` / `ty` |
+| `javascript` or `typescript` | `prettier` (JS/TS globs only) | none |
+| any of those | none | `debtmap` when its opt-in language preset is on (reads the generated `.debtmap.toml`) |
 
-`devenv shell` writes `.debtmap.toml` (gitignored) from `languages.*` and `debtmap.*` once debtmap is enabled: the per-language preset (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go) opts in, and otherwise neither the file nor the `debtmap` prek hook is active. Override thresholds in `devenv.local.nix`; do not edit the generated file.
+`devenv shell` writes `.debtmap.toml` (gitignored) from `languages.*` and `debtmap.*` once debtmap is enabled: the per-language preset (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go) opts in; without one, neither the file nor the `debtmap` prek hook is active. Override thresholds in `devenv.local.nix`; do not edit the generated file.
 
 Two more language leaves are off until you turn them on:
 
-- `presets.javascript.lint.biome.enable = true;` lints JavaScript and TypeScript with [Biome](https://biomejs.dev/linter/). It applies when either language is on and runs as a treefmt formatter entry named `biome-lint`. It lints only, so formatting stays with Prettier. Biome runs from the project root and reads your `biome.json`; without one it uses its recommended rules. Safe fixes are written to the files and any other finding fails the run.
-- `presets.typescript.type.tsc.enable = true;` adds a `tsc` git hook that runs `tsc --noEmit --project .` when a TypeScript source or a `tsconfig*.json` file changes. It checks the project as a whole with the compiler that `languages.typescript.enable` puts on PATH. `tsc` resolves imports as usual, so the project's dependencies have to be installed first (for npm, `languages.javascript.npm.install.enable = true;`). When `tsconfig.json` is not at the repository root, point the hook at it:
+- `presets.javascript.lint.biome.enable = true;` lints JavaScript and TypeScript with [Biome](https://biomejs.dev/linter/). It applies when either language is on and runs as a treefmt formatter entry named `biome-lint`. It lints only; formatting stays with Prettier. Biome runs from the project root and reads your `biome.json`, falling back to its recommended rules. Safe fixes are written to the files and any other finding fails the run.
+- `presets.typescript.type.tsc.enable = true;` adds a `tsc` git hook that runs `tsc --noEmit --project .` when a TypeScript source or a `tsconfig*.json` file changes. It checks the project as a whole with the compiler `languages.typescript.enable` puts on PATH. `tsc` resolves imports as usual, so install the project's dependencies first (for npm, `languages.javascript.npm.install.enable = true;`). When `tsconfig.json` is not at the repository root, point the hook at it:
 
 ```nix
 git-hooks.hooks.tsc.args = [ "--project" "web" ];
@@ -43,29 +45,29 @@ git-hooks.hooks.tsc.args = [ "--project" "web" ];
 ## Local and CI commands
 
 ```bash
-# Format / lint every treefmt-backed program (writes fixes)
+# Format / lint every treefmt-backed program (writes fixes).
 treefmt
 
-# Check mode (fail if files would change; verbose formatter logs)
+# Check mode: fail if files would change, with verbose formatter logs.
 treefmt --ci --verbose
 
-# Full hook set: treefmt + residual prek (commit-msg hooks need a commit)
+# Full hook set: treefmt plus residual prek (commit-msg hooks need a commit).
 prek run --all-files
 ```
 
-The generated `treefmt` git-hooks / prek entry is check mode, not format-only:
+The generated `treefmt` git-hooks / prek entry runs in check mode:
 
 ```text
 treefmt --ci --verbose
 ```
 
-Pinned in `modules/linters` via `git-hooks.hooks.treefmt.args = [ "--ci" "--verbose" ]` (`settings.fail-on-change` / `no-cache` left false so those flags are not duplicated — `--ci` already enables both). So `prek run --all-files` in CI fails when any treefmt-backed program would rewrite a file, and logs show which formatter failed and why.
+It is pinned in `modules/linters` via `git-hooks.hooks.treefmt.args = [ "--ci" "--verbose" ]`, with `settings.fail-on-change` / `no-cache` left false because `--ci` already enables both. So `prek run --all-files` in CI fails when any treefmt-backed program would rewrite a file, and the log shows which formatter failed and why.
 
-`ci.yml` runs **Lint (prek)** (`prek run --all-files`) before unit/integration/language-matrix jobs so formatting and static checks fail fast. That single prek run includes the `treefmt` hook plus residual checks. On pull requests, a failed run comments with the log (and uploads `prek.log`); a later green run removes that comment. The ruleset required check is the real job name **Lint (prek)**.
+`ci.yml` runs **Lint (prek)** (`prek run --all-files`) before the unit, integration, and language-matrix jobs so formatting and static checks fail fast. That single run includes the `treefmt` hook plus residual checks. On pull requests, a failed run comments with the log and uploads `prek.log`; a later green run removes the comment. The ruleset required check is the real job name **Lint (prek)**.
 
-Alongside hooks, enable `presets.ci.github_actions.anti-slop` and run `devenv tasks run ci:update-anti-slop` to refresh `pr-quality.yml`, then [peakoss/anti-slop](https://github.com/marketplace/actions/anti-slop) runs on `pull_request`. That check is GitHub Actions–only (account age, PR description, spam signals, …) — it is not part of the local prek/treefmt suite. Opt-in for consumers; this template enables it in `devenv.nix`. See [CI](ci.md#workflows).
+Alongside hooks, enable `presets.ci.github_actions.anti-slop` and run `devenv tasks run ci:update-anti-slop` to refresh `pr-quality.yml`, then [peakoss/anti-slop](https://github.com/marketplace/actions/anti-slop) runs on `pull_request`. That check runs in GitHub Actions only (account age, PR description, spam signals, …), outside the local prek/treefmt suite. It is opt-in for consumers; this repository enables it through its project baseline bundle. See [CI](#ci-workflows).
 
-`aletheore.yml` (preset `ci.github_actions.aletheore`; refresh with `devenv tasks run ci:update-aletheore`) runs [Aletheore](https://www.aletheore.com) ([Marketplace Action](https://github.com/marketplace/actions/aletheore)) on `pull_request`. That check is also GitHub Actions–only (evidence-grounded secrets / vulnerability / layer diffs); paid Aletheore AIR plans are on [aletheore.com](https://www.aletheore.com).
+`aletheore.yml` (preset `ci.github_actions.aletheore`; refresh with `devenv tasks run ci:update-aletheore`) runs [Aletheore](https://www.aletheore.com) ([Marketplace Action](https://github.com/marketplace/actions/aletheore)) on `pull_request`. That check is GitHub Actions only too (evidence-grounded secrets / vulnerability / layer diffs); paid Aletheore AIR plans are on [aletheore.com](https://www.aletheore.com).
 
 Autofixes (including PRs from forks) are pushed by [pre-commit.ci lite](https://pre-commit.ci/lite.html), not by `GITHUB_TOKEN`. Install the [pre-commit-ci-lite](https://github.com/apps/pre-commit-ci-lite) GitHub App on the repository. The Action job only has `contents: read`; the App applies the diff from outside the runner, which is what lets [pre-commit.ci](https://pre-commit.ci/) write a fork branch. A fork `pull_request` workflow cannot do that itself: GitHub issues a read-only token and withholds repository secrets.
 
@@ -75,12 +77,12 @@ Commit messages must follow [Conventional Commits](https://www.conventionalcommi
 
 ## Hook versions
 
-Hooks do not use `pre-commit` `rev:` pins. `.pre-commit-config.yaml` is generated and gitignored; tool versions come from `devenv.lock` (`nixpkgs`, `git-hooks`, `treefmt-nix`). `pre-commit autoupdate` / full pre-commit.ci weekly updates do not apply.
+`.pre-commit-config.yaml` is generated and gitignored; tool versions come from `devenv.lock` (`nixpkgs`, `git-hooks`, `treefmt-nix`), so `pre-commit autoupdate` and the weekly pre-commit.ci updates do not apply.
 
-Refresh the hook framework locally with `devenv update git-hooks`. `update-lock.yml` runs that weekly (and on `workflow_dispatch`) and opens `chore: refresh the git-hooks lock`. It does **not** run a full `devenv update`, so the `nixpkgs` and `devenv` pins stay put. Bump formatters with `devenv update treefmt-nix` or an intentional `devenv update nixpkgs`.
+Refresh the hook framework locally with `devenv update git-hooks`. `update-lock.yml` runs that weekly (and on `workflow_dispatch`) and opens `chore: refresh the git-hooks lock`. It does not run a full `devenv update`, so the `nixpkgs` and `devenv` pins stay put. Bump formatters with `devenv update treefmt-nix` or an intentional `devenv update nixpkgs`.
 
 Hook binaries that come from this project's nixpkgs (`nixfmt`, `lychee`, `ruff`, …) move only when you intentionally `devenv update nixpkgs`. `debtmap` is a separate non-Nix catalog pin (mise or Nix promotion).
 
 ## Tag guard
 
-Git has no `pre-tag` hook. `hooks/reference-transaction` runs the test suite when a tag is created or force-moved. `enterShell` installs it into `.git/hooks/`. `DEVENV_SKIP_TAG_TESTS=1 git tag ...` bypasses the check. The hook is a no-op when `CI` or `GITHUB_ACTIONS` is set so semantic-release can tag from GitHub Actions.
+Git has no `pre-tag` hook. `hooks/reference-transaction` runs the test suite when a tag is created or force-moved; `enterShell` installs it into `.git/hooks/`. `DEVENV_SKIP_TAG_TESTS=1 git tag ...` bypasses the check. The hook is a no-op when `CI` or `GITHUB_ACTIONS` is set, so semantic-release can tag from GitHub Actions.
