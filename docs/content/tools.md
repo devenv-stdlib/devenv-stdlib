@@ -165,6 +165,21 @@ The table is the contract from [devenv-stdlib#336](https://github.com/devenv-std
 
 Jujutsu (`jj`) does not run git hooks, so Entire checkpoint linking and git-hook based linters do not fire under a jj checkout. The upstream issue to watch is [jj-vcs/jj#3577: FR: Generalized hook support](https://github.com/jj-vcs/jj/issues/3577); this repo tracks it and does not add a local workaround. When it lands, Entire checkpoints can link under jj and the git-hook based linters and guards (`prek`, `treefmt`, the tag guard) can run there too.
 
+### jj and lane
+
+[Jujutsu (`jj`)](https://jj-vcs.github.io/jj/) is a VCS with automatic working-copy snapshots, first-class conflicts and an operation log; [lane](https://lane.lukeed.com) manages copy-on-write git worktrees with persistent memory notes. Both are opt-in presets:
+
+```nix
+presets.vcs.jj.enable = true;
+presets.vcs.lane.enable = true;
+```
+
+jj and lane cannot share a working copy: a lane tree is a git worktree, and jj run inside it snapshots the parent workspace instead of the lane's. Enabling both fails at load. Use `jj workspace add` for parallel jj work and keep lane for plain git checkouts. lane's pin lives in the non-nix catalog (`modules/non-nix/catalog.local.toml`).
+
+### Entire and jj
+
+Entire checkpoints attach through git hooks, and jj does not run git hooks, so Entire and jj are exclusive until upstream support ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577)). Enabling both fails at load. Use Entire from a Git spine (or a lane worktree), never a jj checkout.
+
 ### jq, ripgrep, fd
 
 JSON, search, and find. `rg` respects `.gitignore`. `fd` is the `find` replacement.

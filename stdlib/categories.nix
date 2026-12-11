@@ -188,7 +188,11 @@ let
     };
     tui = n "bundle" "Full-screen terminal UIs. Not the CLIs they wrap." { };
     vcs = n "bundle" "Version-control CLIs. Not TUIs and not programs.git." {
-      tools = [ "entire" ];
+      tools = [
+        "entire"
+        "jj"
+        "lane"
+      ];
     };
   };
 
