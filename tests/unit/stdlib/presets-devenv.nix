@@ -578,7 +578,7 @@ in
         sample = cfg.tasks."mock-cpu:sample";
       in
       builtins.tryEval {
-        exec = sample.exec;
+        inherit (sample) exec;
         before = sample.before or [ ];
         statsExec = cfg.tasks."mock-cpu:stats".exec;
       };
@@ -601,7 +601,7 @@ in
         forced = builtins.tryEval (builtins.deepSeq cfg.tasks cfg.tasks);
       in
       {
-        success = forced.success;
+        inherit (forced) success;
         hasDemoTasks = lib.any (name: lib.hasPrefix "demo:" name) (builtins.attrNames cfg.tasks);
       };
     expected = {

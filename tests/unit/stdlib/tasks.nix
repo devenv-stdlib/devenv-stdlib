@@ -21,7 +21,7 @@ let
       "profilers"
       "cpu"
     ];
-    childName = childName;
+    inherit childName;
     exported."cpu:sample".exec = "parent-sample";
   };
 in

@@ -1,7 +1,6 @@
 # A disabled preset must not evaluate its exports: taskConfig sits under
 # lib.mkIf applied, and mkIf pushes down the static `tasks` key.
-{ ... }:
-{
+_: {
   path = [
     "demo"
     "task-throw"
