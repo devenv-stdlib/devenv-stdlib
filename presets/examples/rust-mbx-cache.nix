@@ -8,7 +8,9 @@
 # downstream gc/stats; `--mode all` includes the after edges).
 #
 # Do not also `exportTasks` mr-boxington: the enabled tool already defines
-# its tasks, and a second definition duplicates edges (#180).
+# its tasks, and a second definition can still duplicate edges on a field both
+# sources declare (OPEN Q1, the #180 residual), even though the task body and
+# `exec` conflict are fixed.
 { tools, ... }:
 {
   path = [

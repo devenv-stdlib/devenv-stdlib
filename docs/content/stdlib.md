@@ -146,6 +146,8 @@ Copy `examples/starter-presets/starter/` to your `presets/starter/` for a compos
 
 Dates are `YYYY-MM-DD`; the options check that shape, not the calendar (an impossible day such as `2026-02-31` is not rejected). Pure evaluation has no clock and an empty environment, so pin `stdlib.policy.today` there. `stdlib.policy` also exports the helpers `families`, `policyOf`, `coveringLeaves`, `statusOf`, `suggestProviders`, `openMessage`, `resolve`, `graceActive` and `todayOf` for inspection and tests; `todayOf` reads the pinned `today`, `DEVENV_STDLIB_TODAY` or the clock, so it is not pure.
 
+The open-obligation message names each unmet id, the loaded leaves that can provide it (or `(no framework provider)`), and the `providedBy` / `waiver` hint lines. Ids are aligned in a 32-column field; a consumer extra id longer than that renders with one separating space instead of failing the message.
+
 ## Debtmap
 
 `stdlib.devenv.load` ships the debtmap policy too: `debtmap.*` options (thresholds, ignore patterns, entropy, constructors, god-object limits, scoring, output format, `extra`) and the generated `.debtmap.toml` (gitignored; devenv writes it on `devenv:files`). `debtmap.extra` merges last into the generated TOML.
@@ -320,7 +322,9 @@ OpenCode, Claude Code, and Codex product modules are [issue #33](https://github.
 
 `stdlib.report` builds an inventory of applied presets (nested attrpaths like `python.lint.ruff`), enabled tools, enabled `git-hooks` / pre-commit hooks, and the CI build matrix. Tool inventory walks nested `tools.*` trees and lists every attrs leaf with a bool `enable` (today `tools.<leaf>.enable`; dotted paths if enable ever nests). After **Enabled tools**, the summary prints `Use navi <tool name> to understand its usage.` — each stdlib tool leaf has a matching sheet in `cheats/<leaf>.cheat` (first tag = leaf name; `NAVI_PATH` prepends `cheats/` in `devenv shell`). The devenv loader forces that summary through module `warnings` and a Nix-built `enterShell` `printf` (no wrapper scripts). Toggle with `stdlib.report.enable` and `stdlib.report.enterShell`.
 
-The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); GHA YAML is `stdlib.ci.backends.github_actions.render` (the `versions.workflowText` and `versions.matrixReport` shims are removed). Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
+`stdlib.report.formatReport` renders the sections in a fixed order: `Applied presets`, `Inert presets (triggered, not applied)`, `Enabled tools` plus the navi hint, `Enabled linters (treefmt)`, `Enabled git-hooks / pre-commit`, `Unused available categories`, `Build matrix` (populated form: `Build matrix (test.yml strategy):`), `Generated files` (omitted when empty). An empty section reads `(none)`. The matrix section says `(not available in this evaluator)` when no matrix is produced, `empty (no-language-matrix)` for an empty plan, and otherwise one line per enabled language with its `/`-joined cells and the runner list. `enterShell` only dry-runs generated files: `cmp` against the source for `mode = "copy"`, the last byte for `mode = "ensure-newline"`, and `<script> --dry-run` for `mode = "block"` (the writer owns the splice; read-only holds only if it honors `--dry-run`). The `stdlib:update-generated` and `ci:update-*` tasks do the writes. `tests/unit/stdlib/report.nix` pins this contract.
+
+The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); GHA YAML is `stdlib.ci.backends.github_actions.render` (the `versions.workflowText` and `versions.matrixReport` shims are removed; `stdlib.versions` exposes `languageMatrixPlan` and `languageMatrixReport`). Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
 
 ## Exec asserts and tempered codebases
 
@@ -406,7 +410,7 @@ A tool file under `tools/` returns a declaration: an attrset, or a function of `
 | `install` | Required. `install.kind` is `nix`, `catalog`, `vscode-extension`, `docker-image`, `binary` or `project`. |
 | `upgrade` | `flake`, `catalog`, `self` or `none`. |
 | `project` | devenv config applied when the tool is enabled: an attrset, or a function of the module arguments (`pkgs`, `config`, `options`, `lib`, `stdlib`). |
-| `tasks` | devenv tasks, registered as `<name>:<task>` when the tool is enabled. |
+| `tasks` | devenv tasks, registered as `<name>:<task>` when the tool is enabled and the host declares `options.tasks`. An attrset, or a function of the module arguments. |
 | `dependsOn` | Names of tools that are enabled together with this one. |
 | `requiresSkills` | Skill refs (`skills.<name>`) or names that are enabled and asserted with this tool. |
 | `provides` | Ids of the [obligations](#stdlib-obligations) the tool covers while it is enabled. |
@@ -429,5 +433,26 @@ A field that is not in the table is an error. The message names the file and, fo
 For binaries not in nixpkgs, use `install.kind = "binary"` with `install.package` as a `pkgs → derivation` function. The shared fetch helpers are `stdlib.binary.fromGithubRelease` and `stdlib.binary.fromZipRelease`; the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
 
 A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `provides`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy` and `extraOptions`. `provides` lists the ids of the [obligations](#stdlib-obligations) the preset covers while it applies. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
+
+`exportTasks` lowers tool-declared tasks into the devenv task graph; `workflows` composes edges around an anchor:
+
+```nix
+{ tools, ... }:
+{
+  tools = [ tools.cache.mr-boxington ];
+  exportTasks = [ { tool = tools.cache.mr-boxington; only = [ "doctor" ]; } ];
+  workflows = [
+    {
+      around = "rust:build";
+      before = [ "mr-boxington:doctor" ];
+      after = [ "mr-boxington:gc" ];
+    }
+  ];
+}
+```
+
+Enabling and exporting the same tool is safe for the task body, but edges a workflow declares on a field the tool also declares can still be dropped or duplicated across sources (OPEN Q1 in the PRD); keep workflow edges on fields the tool does not declare, or wait for the dedupe.
+
+An `exportTasks` item is a tool ref, `{ tool = <ref|name>; only = [ "<leaf>" ]; }`, `{ name = "<tool>"; only = [ "<leaf>" ]; }` or a tool name. `only` keeps unqualified leaf names. Exporting a category (a ref with tools under it) is an error that names its leaves. A task body has one source: an exported body is a default definition, so the enabled tool's own lowered body wins and edges are not duplicated within one preset (#180; cross-source edge dedupe is still open, see OPEN Q1 in the PRD). Tool refs carry their export payload under the reserved `_ref` attribute, which nested tools cannot overwrite; `_ref` is not a public API and is rejected as a tool path segment (#184).
 
 Language support is **not** a megapreset named Python/Rust/…. Local language leaves are tool declarations under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
