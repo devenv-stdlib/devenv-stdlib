@@ -42,6 +42,7 @@ in
       "scanners"
       "cache"
       "durability"
+      "docs"
     ];
   };
 }

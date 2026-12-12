@@ -22,6 +22,7 @@ let
     ++ names "categories" stdlib.categories
     ++ names "categories.policy" stdlib.categories.policy
     ++ names "categories.warnings" stdlib.categories.warnings
+    ++ names "gitignore" stdlib.gitignore
     ++ names "harness" stdlib.harness
     ++ names "linters" stdlib.linters
     ++ names "log" stdlib.log
@@ -34,6 +35,7 @@ let
     ++ names "mkTool" stdlib.mkTool
     ++ names "tool.version" stdlib.tool.version
     ++ names "devenv" stdlib.devenv
+    ++ names "policy" stdlib.policy
     ++ names "ci" stdlib.ci
     ++ names "ci.matrix" stdlib.ci.matrix
     ++ names "ci.attachments" stdlib.ci.attachments
@@ -55,10 +57,27 @@ let
     "apiVersion"
     "binary.fromGithubRelease"
     "binary.fromZipRelease"
+    "debtmap.defaultGodObject"
+    "debtmap.godLimitsToml"
+    "debtmap.godObjectKey"
+    "debtmap.ignoreFor"
+    "debtmap.ignorePatterns"
+    "debtmap.ignoreShared"
+    "debtmap.languagesFromPresets"
+    "debtmap.official"
+    "debtmap.sample"
+    "debtmap.toToml"
     "devenv.load"
     "generate.ensureTrailingNewline"
     "generate.mkEnsureTrailingNewlineExec"
     "generate.mkSyncFileExec"
+    "linters.alwaysOn"
+    "linters.alwaysOnGitHooks"
+    "linters.alwaysOnPrek"
+    "linters.alwaysOnTreefmt"
+    "linters.catalog"
+    "linters.prek"
+    "linters.treefmt"
     "log.debug"
     "log.debug'"
     "log.info"
@@ -68,6 +87,16 @@ let
     "log.warn"
     "log.warn'"
     "log.warnIf"
+    "policy.coveringLeaves"
+    "policy.families"
+    "policy.graceActive"
+    "policy.module"
+    "policy.openMessage"
+    "policy.policyOf"
+    "policy.resolve"
+    "policy.statusOf"
+    "policy.suggestProviders"
+    "policy.todayOf"
     "version"
   ];
 
@@ -198,19 +227,18 @@ let
     "ci.matrix.report"
     "ci.matrix.requireProviderBag"
     "ci.matrix.runnerIds"
-    "debtmap.defaultGodObject"
-    "debtmap.godLimitsToml"
-    "debtmap.godObjectKey"
-    "debtmap.ignoreFor"
-    "debtmap.ignorePatterns"
-    "debtmap.ignoreShared"
-    "debtmap.languagesFromPresets"
-    "debtmap.official"
-    "debtmap.sample"
-    "debtmap.toToml"
     "devenvSupported.languages"
     "devenvSupported.services"
     "discover"
+    "gitignore.beginMarker"
+    "gitignore.catalog"
+    "gitignore.defaults"
+    "gitignore.endMarker"
+    "gitignore.entries"
+    "gitignore.module"
+    "gitignore.optionsModule"
+    "gitignore.renderBlock"
+    "gitignore.templateLines"
     "harness.cardinality"
     "harness.category"
     "harness.configPath"
@@ -221,13 +249,6 @@ let
     "harness.payloads"
     "harness.presetPath"
     "harness.toolPath"
-    "linters.alwaysOn"
-    "linters.alwaysOnGitHooks"
-    "linters.alwaysOnPrek"
-    "linters.alwaysOnTreefmt"
-    "linters.catalog"
-    "linters.prek"
-    "linters.treefmt"
     "log.usingNixLog"
     "mkTool.applyLocal"
     "mkTool.installKinds"

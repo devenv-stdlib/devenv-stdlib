@@ -11,11 +11,16 @@ let
     gitleaks = "/gitleaks";
     proselint = "/proselint";
     taplo = "/taplo";
+    mise = "/mise";
     lychee = {
       outPath = "/lychee";
       meta.mainProgram = "lychee";
     };
-    writeShellScriptBin = name: _: "/${name}";
+    writeShellScriptBin = name: _: {
+      type = "derivation";
+      outPath = "/${name}";
+      meta.mainProgram = name;
+    };
   };
 
   eval =
@@ -78,6 +83,26 @@ in
       nixfmt = true;
       gitleaks = true;
       lychee = false;
+    };
+  };
+
+  # Debtmap reaches the dogfood shell through the same loader, and the bundle's
+  # language presets opt in per language: turning Python on writes the policy
+  # file and enables the hook; JavaScript stays off, so it adds nothing.
+  testDogfoodBundleOptsIntoDebtmapPerLanguage = {
+    expr =
+      let
+        cfg = eval (withBaseline // { languages.python.enable = true; });
+      in
+      {
+        file = cfg.files ? ".debtmap.toml";
+        languages = cfg.files.".debtmap.toml".toml.languages.enabled;
+        hook = cfg.git-hooks.hooks.debtmap.enable;
+      };
+    expected = {
+      file = true;
+      languages = [ "python" ];
+      hook = true;
     };
   };
 

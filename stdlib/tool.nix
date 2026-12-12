@@ -58,6 +58,7 @@ let
     "categoryPolicy"
     "options"
     "imports"
+    "gitignore"
     "minVersion"
   ];
 
@@ -65,6 +66,15 @@ let
   leafArgs = { inherit lib stdlib; };
 
   require = cond: message: if cond then true else throw message;
+
+  # `gitignore` is a list of strings: patterns, comments or negations this
+  # tool adds to the managed .gitignore section while it is enabled.
+  checkGitignore =
+    name: entries:
+    if builtins.isList entries && lib.all builtins.isString entries then
+      entries
+    else
+      throw "mkTool ${name}: gitignore must be a list of strings";
 
   # Attrpath segments for a tool. Accept a list, or a single undotted leaf.
   normalizePath =
@@ -229,6 +239,8 @@ let
       # Declared devenv task leaves (unqualified). Empty means none.
       # Attrset or moduleArgs → attrset; lowered as "<name>:<leaf>".
       tasks = spec.tasks or { };
+      # Lines this tool contributes to the managed .gitignore section.
+      gitignore = checkGitignore name (spec.gitignore or [ ]);
     };
 
   enableOption =
@@ -320,6 +332,20 @@ let
           }
         else
           { };
+      # The managed .gitignore section is an optional host surface (declared by
+      # stdlib.gitignore.optionsModule). Only lower a non-empty declaration.
+      gitignoreConfig =
+        if (moduleArgs.options.stdlib or { }) ? gitignore && checked.gitignore != [ ] then
+          {
+            stdlib.gitignore.declarations = [
+              {
+                inherit (checked) name gitignore;
+                entries = checked.gitignore;
+              }
+            ];
+          }
+        else
+          { };
     in
     {
       imports = spec.imports or [ ];
@@ -347,6 +373,7 @@ let
           }
           rendered
           taskConfig
+          gitignoreConfig
         ]
       );
     };
@@ -397,12 +424,14 @@ let
         what = "tool";
         inherit file;
       } (checked.provides or [ ]);
+
+      spec = meta (withKindDefaults (checked // { inherit provides; }));
     in
     {
       inherit file;
-      # seq: an unknown obligation id fails when the tool is read, not when
-      # something first asks what it provides.
-      spec = builtins.seq provides (meta (withKindDefaults (checked // { inherit provides; })));
+      # seq: an unknown obligation id or a malformed gitignore declaration
+      # fails when the tool is read, not when something first asks for it.
+      spec = builtins.seq provides (builtins.seq spec.gitignore spec);
     };
 
   # Read one tool file without evaluating any devenv module. `skills` are the

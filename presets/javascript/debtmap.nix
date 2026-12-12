@@ -4,6 +4,7 @@ _: {
     "javascript"
     "debtmap"
   ];
-  description = "debtmap javascript language id when JavaScript is available.";
+  description = "Opt-in: debtmap javascript language id when JavaScript is available.";
+  defaultEnable = false;
   project.stdlib.lang.javascript.debtmap = [ "javascript" ];
 }

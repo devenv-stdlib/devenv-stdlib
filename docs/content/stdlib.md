@@ -222,7 +222,7 @@ An overlay policy is available when its `available` predicate holds (omitted mea
 
 | Overlay node | Meaning |
 | --- | --- |
-| `cardinality` | One of the pin cardinalities. Default `bundle`. |
+| `cardinality` | A pin cardinality. Default `bundle`. |
 | `description` | Free text. |
 | `categoryPolicy` | A pin or overlay policy id. |
 | `tools` | Tool names registered on the node. Default `[ ]`. See [Category registry](#stdlib-category-registry). |

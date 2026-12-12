@@ -56,6 +56,8 @@ lib.fix (self: {
       "moduleFor"
     ];
   };
+  # Managed .gitignore section from the enabled stack (templates + declarations).
+  gitignore = import ./gitignore.nix { inherit lib; };
   # Flat lists of devenv languages.* / services.* ids (category scaffold source).
   devenvSupported = import ./devenv-supported.nix;
   harness = import ./harness.nix { inherit lib categories; };
@@ -108,6 +110,9 @@ lib.fix (self: {
   nixUnit = import ./nix-unit.nix { inherit lib; };
 
   inherit (load) discover;
+  # Fail-closed obligations: helpers and the devenv module declaring
+  # stdlib.policy.*. Loaded by devenv.load; also exported for inspection.
+  policy = import ./policy.nix { inherit lib; };
   # Tools + presets as devenv modules: stdlib/devenv.nix. The loader hands
   # this attrset to leaves and modules as `stdlib`.
   devenv.load =
