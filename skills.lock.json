@@ -1078,7 +1078,7 @@
       "url": "https://github.com/devenv-stdlib/jj-agent-kit"
     },
     "devenv-stdlib/vcs-agent-kit": {
-      "narHash": "sha256-uH/9Qa8Xf/aOXKvOZTJ9OJ1vygyjI20MTo/JJvlMq8=",
+      "narHash": "sha256-uH/9Qa8Xf/aOXKvOZTJ9OJ1LvygyjI20MTo/JJvlMq8=",
       "rev": "f5dca463be6cb36113cb230421ade7aab54d5e9d",
       "url": "https://github.com/devenv-stdlib/vcs-agent-kit"
     },

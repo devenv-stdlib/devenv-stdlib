@@ -115,6 +115,7 @@ skill_hash() (
 }
 
 @test "every skill source is pinned to a url, rev and narHash" {
+  local source field rev nar
   while IFS= read -r source; do
     for field in url rev narHash; do
       jq -e --arg s "$source" --arg f "$field" '.sources[$s][$f] | type == "string" and length > 0' "$LOCK" >/dev/null || {
@@ -122,6 +123,16 @@ skill_hash() (
         return 1
       }
     done
+    rev=$(jq -r --arg s "$source" '.sources[$s].rev' "$LOCK")
+    [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || {
+      echo "$source rev is not a full commit: $rev"
+      return 1
+    }
+    nar=$(jq -r --arg s "$source" '.sources[$s].narHash' "$LOCK")
+    [[ "$nar" == sha256-* ]] && [ "$(printf '%s' "${nar#sha256-}" | base64 -d 2>/dev/null | wc -c)" -eq 32 ] || {
+      echo "$source narHash is not a sha256 SRI: $nar"
+      return 1
+    }
   done < <(jq -r '[.skills[].source] | unique[]' "$LOCK")
 }
 
