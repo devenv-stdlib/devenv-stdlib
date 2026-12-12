@@ -81,7 +81,9 @@ in
               # Pin from modules/non-nix/catalog.toml (pipx:aletheore).
               mise install ${lib.escapeShellArg "${miseKey}@${pin}"}
             '';
-            after = [ "devenv:files" ];
+            # mise:install trusts and installs the generated mise.toml; waiting on
+            # devenv:files alone races it on a cold tree (mise.toml not trusted).
+            after = [ "mise:install" ];
           };
           tasks."devenv:enterShell".after = [ "aletheore:install" ];
         }
