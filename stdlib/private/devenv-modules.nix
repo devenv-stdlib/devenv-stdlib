@@ -446,37 +446,43 @@ let
   # root and lock path. The paths are declared even with no skills so
   # consumers can set them before adding declarations.
   skillsOptionsModule = discoveredSkills: _: {
-    options.stdlib.skills = {
-      root = lib.mkOption {
-        type = lib.types.str;
-        default = ".agents/skills";
-        description = ''
-          Install root for skills, relative to DEVENV_ROOT. A skill lands at
-          <root>/<namespace>/<name>.
-        '';
+    options = {
+      stdlib.skills = {
+        root = lib.mkOption {
+          type = lib.types.str;
+          default = ".agents/skills";
+          description = ''
+            Install root for skills, relative to DEVENV_ROOT. A skill lands at
+            <root>/<namespace>/<name>.
+          '';
+        };
+        lockFile = lib.mkOption {
+          type = lib.types.str;
+          default = "skills.lock.json";
+          description = ''
+            Skill lock path, relative to DEVENV_ROOT. The skills:update task
+            writes pinned sources and content hashes there; skills:install
+            reads it.
+          '';
+        };
       };
-      lockFile = lib.mkOption {
-        type = lib.types.str;
-        default = "skills.lock.json";
-        description = ''
-          Skill lock path, relative to DEVENV_ROOT. The skills:update task
-          writes pinned sources and content hashes there; skills:install
-          reads it.
-        '';
-      };
+    }
+    # Declaring a skill is what creates its options; an empty directory must
+    # not claim the generic `skills` namespace in a consumer.
+    // lib.optionalAttrs (discoveredSkills != [ ]) {
+      skills = lib.listToAttrs (
+        map (
+          d:
+          lib.nameValuePair d.spec.name {
+            enable = lib.mkOption {
+              type = lib.types.bool;
+              default = d.spec.defaultEnable;
+              description = "Install the ${d.spec.name} skill (${d.spec.id}) from ${d.spec.source}.";
+            };
+          }
+        ) discoveredSkills
+      );
     };
-    options.skills = lib.listToAttrs (
-      map (
-        d:
-        lib.nameValuePair d.spec.name {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = d.spec.defaultEnable;
-            description = "Install the ${d.spec.name} skill (${d.spec.id}) from ${d.spec.source}.";
-          };
-        }
-      ) discoveredSkills
-    );
   };
 
   # skills:install materializes enabled skills from their pinned sources;
@@ -522,9 +528,6 @@ let
             tasks.${taskIds.update} = {
               exec = update;
               showOutput = true;
-              # Install reads the lock at run time: order it after update when
-              # both are requested in one run.
-              before = [ taskIds.install ];
             };
             # Install also prunes managed skills that are no longer enabled,
             # so it exists whenever skills are declared.
