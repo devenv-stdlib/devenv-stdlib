@@ -7,7 +7,7 @@
 | Related | [#213](https://github.com/devenv-stdlib/devenv-stdlib/issues/213) public surface · [#217](https://github.com/devenv-stdlib/devenv-stdlib/issues/217) tasks · [#223](https://github.com/devenv-stdlib/devenv-stdlib/issues/223) CI presets · [#224](https://github.com/devenv-stdlib/devenv-stdlib/issues/224) report · [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205) migration notes |
 | Status | **DRAFT** - not reviewed. No decision is locked until Omer locks it. |
 | Trunk | `main` @ `9e5111c` |
-| Version on tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
+| Version on the tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
 | Wiki PRD | none yet; the Wiki has 203/213/214/215/216/336. This draft is the first #222 text. |
 | Specs | `openspec/specs/generated-files/spec.md` · `specs/012-generated-files/spec.md` |
 
@@ -22,7 +22,7 @@ The generated-file registry: `stdlib.generated`, the per-file writers (`stdlib.g
 **Today on `main`:**
 
 - `stdlib/generate.nix` (86 lines): `ensureTrailingNewline`, `parseDryRun`, `mkSyncFileExec` (copy `source` over `$DEVENV_ROOT/<path>` when bytes differ, `--dry-run` compares only) and `mkEnsureTrailingNewlineExec` (keep contents, append a missing trailing newline). Exported as `stdlib.generate` (`stdlib/default.nix`), stable in `tests/unit/stdlib/api.nix`.
-- `stdlib/devenv.nix`: the `generatedFileType` submodule (`path`, `task`, `script`, `source`, `mode = copy | ensure-newline`), the `stdlib.generated` option in `presetOptions`, `generatedTasksModule` (the `stdlib:update-generated` task runs each entry's `script "$@"` in order) and `reportModule` (inventory + enterShell dry-run). `generatedTasksModule` is registered by `modulesFor` beside the catalog modules.
+- `stdlib/private/devenv-modules.nix` (built by `stdlib/devenv.nix`): the `generatedFileType` submodule (`path`, `task`, `script`, `source`, `mode = copy | ensure-newline`), the `stdlib.generated` option in `presetOptions`, `generatedTasksModule` (the `stdlib:update-generated` task runs each entry's `script "$@"` in order) and `reportModule` (inventory + enterShell dry-run). `generatedTasksModule` is registered by `modulesFor` beside the catalog modules.
 - `stdlib/report.nix`: `inventory` normalizes each entry (`script` defaults to null, `source` to `""`, `mode` to `copy`), `formatGenerated` prints `path ← task`, `mkEnterShellGeneratedCheck` prints a stale hint per file and names `stdlib:update-generated`. Copy mode compares source bytes with `cmp`; ensure-newline mode checks the last byte. Block mode (the writer's own `--dry-run`) arrives with #356.
 - Entries on `main`: `presets/ci/github_actions/{language-matrix,anti-slop,pr-metrics,aletheore,advisories}.nix`. The dogfood bundle (`bundle/ci/dogfood.nix`) enables all five, so this repo's own shell has five entries behind `stdlib:update-generated`.
 - Tests: `tests/unit/stdlib/generate.nix` (string containment only), `tests/unit/stdlib/report.nix` (generated sections and modes), `tests/unit/surface.nix` (option paths, task name), `tests/unit/stdlib/api.nix` (tiers).
@@ -36,7 +36,7 @@ One written contract for `stdlib.generated`, both writers correct and covered by
 
 Key results:
 
-1. GEN-01..GEN-13 in `openspec/specs/generated-files/spec.md`, each naming its enforcing test; `specs/012-generated-files/spec.md` mirrors them.
+1. GEN-01 to GEN-13 in `openspec/specs/generated-files/spec.md`, each naming its enforcing test; `specs/012-generated-files/spec.md` mirrors them.
 2. Both writers are valid shell and pass a BATS suite that runs them against a scratch root (write, idempotence, dry-run, mode, argument rejection).
 3. Duplicate paths are rejected with a named assertion; the main suite is green apart from the pre-existing `testSurfaceOptionPaths` failure (uncommitted `vcs/weave` files in the main worktree, not carried into this lane).
 
@@ -53,7 +53,7 @@ Key results:
 - Who: enables `ci.github_actions.*` and commits the workflow files.
 - Why: a stale workflow is silent until CI runs the old file; the writer is the only thing that keeps the committed file and the Nix-generated text in sync.
 - What before: `ensure-newline` entries are broken (the script does not parse), a regenerated workflow loses its read bits, and `--dry-run` is undocumented.
-- How: the writer contract is pinned (GEN-05..GEN-10) and the dry-run command is documented.
+- How: the writer contract is pinned (GEN-05 to GEN-10) and the dry-run command is documented.
 - What after: `devenv tasks run stdlib:update-generated -- --dry-run` is a safe check; the same task writes the same bytes back and a second run says `up to date`.
 - Alternatives: per-preset `ci:update-*` tasks only. We keep both: the per-file task is the label the status report prints, the composite task is the documented "regenerate everything".
 
@@ -61,7 +61,7 @@ Key results:
 
 - Who: writes a generator that owns one tracked file.
 - Why: the registry's defaults are traps (a copy entry with no source is stale forever; a second entry for the same path races the first).
-- How: the option shape and the validation are written (GEN-01..GEN-04) and tested.
+- How: the option shape and the validation are written (GEN-01 to GEN-04) and tested.
 - What after: a broken entry fails with a message that names the path, not a perpetual stale hint.
 
 **This repository**
@@ -73,18 +73,18 @@ Follows the consumer path: `bundle/ci/dogfood.nix` enables the five CI presets, 
 ### 6.1 What this slice changes
 
 - `stdlib/generate.nix`: the ensure-newline guard becomes a shell function (`dest_has_trailing_newline`), so the generated script parses; both writers preserve the target's mode (existing mode, or the umask mode for a new file) instead of `mktemp`'s 0600; both reject positional arguments with exit 2; an empty file counts as up to date in ensure-newline mode; a copy entry with no source fails with `no source for <path>` instead of reporting stale forever.
-- `stdlib/devenv.nix`: `path` is checked to be relative (non-empty, no leading `/`, no `..` segment); a duplicate path is a named failed assertion in `stdlib:update-generated`'s module; the option description documents dry-run, one-entry-per-path and the copy/source rule.
+- `stdlib/private/devenv-modules.nix`: `path` is checked to be relative (non-empty, no leading `/`, no `..` segment); a duplicate path is a named failed assertion in `stdlib:update-generated`'s module; the option description documents dry-run, one-entry-per-path and the copy/source rule.
 - Tests: `tests/unit/stdlib/generate.nix` extended; new `tests/generate-writers.bats` runs both writers for real; `tests/unit/stdlib/presets-devenv.nix` covers the path check, duplicate path and argument forwarding.
 - Docs: `docs/content/stdlib.md` gains a Generated files section; `docs/content/contributing.md` names the composite dry-run.
 
 ### 6.2 What this slice does not decide
 
-Mode `block` (#356), the tier of the option surface (Q1), the enterShell staleness source per mode (Q2), whether `task` is derived from `script` (Q3), entry ordering as a contract (Q5), and ensure-newline on a missing file (Q6). See the open questions.
+The `block` mode contract (#356). Every product question is locked in the Q1-Q7 table below.
 
 ## 7. Release
 
 - v1 of this slice: PRD + specs + writer fixes + option validation + tests + docs.
-- Later: Q1-Q6 when Omer decides them; #356 owns block mode; #205 carries the migration note.
+- Later: the follow-ups the locks imply (one writer dry-run for every mode, the `copy` suggestion in the missing-file message); #356 owns block mode; #205 carries the migration note.
 
 ---
 
@@ -226,4 +226,4 @@ ASSUMPTION A1 (`[⚠️ UNVERIFIED]`): a devenv task's `exec` runs with `$DEVENV
 
 ASSUMPTION A2 (`[⏳ ACK]`): the new-file mode in a writer is `0666 & ~umask`, as a plain redirection would create it. Covered by a BATS test under the suite's umask; a runner with an exotic umask only changes the expected bits.
 
-OPEN Q1-Q7 above.
+Q1-Q7 are locked in the table above (2026-12-12).
