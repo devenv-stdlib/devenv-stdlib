@@ -78,7 +78,7 @@
   # stdlib.policy.strict = false; # warn instead of fail globally
   # stdlib.policy.python.mode = "warn"; # strict | warn | off per family
   # stdlib.policy.shell.strict = false; # shorthand: false = warn
-  # stdlib.policy.ci.graceUntil = "2026-12-31"; # ISO date, per family id
+  # stdlib.policy.ci.pipeline.graceUntil = "2026-12-31"; # ISO date, per id (or stdlib.policy.graceUntil)
   # stdlib.policy.docs.link-check.graceUntil = "2026-12-31"; # per id
   # stdlib.policy.today = "2026-12-11"; # pin the date grace is checked against
 }

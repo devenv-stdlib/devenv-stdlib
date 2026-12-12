@@ -21,15 +21,17 @@ let
 in
 {
   # Vendored skills / agent integration / Spec Kit scaffold — not ours to lint or reflow.
-  # .agents/skills: Vercel skills CLI + OpenSpec/Spec Kit copies
+  # .agents/skills: installed by the skills:install task (skills/ declarations + skills.lock.json)
   # .cursor/skills: Spec Kit cursor-agent skills
   # .opencode: Spec Kit OpenCode commands (kept for migrate)
   # .specify/{scripts,templates,workflows,integrations}: Spec Kit upstream scaffold
+  # stdlib/gitignore/templates: github/gitignore data, copied verbatim
   git-hooks.excludes = [
     "^\\.agents/skills/"
     "^\\.cursor/skills/"
     "^\\.opencode/"
     "^\\.specify/(scripts|templates|workflows|integrations)/"
+    "^stdlib/gitignore/templates/"
   ];
 
   assertions = lib.flatten [
@@ -88,10 +90,11 @@ in
       entry = "${pkgs.proselint}/bin/proselint check";
     };
 
-    # vale and harper are prose linters for docs projects (presets/docs/lint.nix
-    # turns them on when a docs/ directory, README, AGENTS.md, ... is present).
-    # They are CLI linters that print findings per file, not formatters, so they
-    # stay on prek like proselint. Both read their config from the repo root.
+    # vale and harper are prose linters for docs projects. The docs.lint preset
+    # enables them only when the user opts in and docs are present; vale also
+    # needs a project .vale.ini. They are CLI linters that print findings per
+    # file, not formatters, so they stay on prek like proselint. Both read
+    # their config from the repo root.
     vale = lib.mkIf (cfg.vale.enable && hasPkg "vale") {
       enable = true;
       # .md only: vale needs mdx2vast for .mdx and pkgs.vale ships neither.
@@ -107,8 +110,9 @@ in
       # harper's mainProgram is the harper-ls language server, not the CLI:
       # name the linter binary explicitly. harper-cli does not read
       # .harper.toml (harper-ls config), so this runs harper's default rules.
-      # A project dictionary goes through args (--user-dict-path); the shared
-      # hook cannot assume one exists in the consumer tree.
+      # Without --user-dict-path harper-cli reads the user dictionary at
+      # ~/.config/harper-ls/dictionary.txt (or its built-in word list when
+      # absent); a project dictionary goes through args.
       entry = "${pkgs.harper}/bin/harper-cli lint";
     };
 

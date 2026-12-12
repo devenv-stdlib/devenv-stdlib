@@ -21,8 +21,31 @@
   # see docs/content/hooks.md for the files the hooks read.
   defaultEnable = false;
   when = config: (import ./_presence.nix { inherit lib; } ((config.devenv or { }).root or ./.)).any;
-  project.linters = {
-    vale.enable = true;
-    harper.enable = true;
-  };
+  # mkDefault: a consumer's linters.<name>.enable = false still wins. Vale
+  # needs a project .vale.ini (it exits 2 without one), so only enable it when
+  # that file exists; harper runs with its defaults.
+  project =
+    { config, ... }:
+    let
+      root = (config.devenv or { }).root or ./.;
+    in
+    {
+      linters = {
+        vale.enable = lib.mkDefault (builtins.pathExists (root + "/.vale.ini"));
+        harper.enable = lib.mkDefault true;
+      };
+    };
+  # The module is loaded even when the preset does not apply: warn when the
+  # user opted in but the root cannot be read (pure evaluation, permissions).
+  module =
+    { config, ... }:
+    let
+      root = (config.devenv or { }).root or ./.;
+      presence = import ./_presence.nix { inherit lib; } root;
+    in
+    lib.mkIf ((config.presets.docs.lint.enable or false) && !presence.readable) {
+      warnings = [
+        "docs.lint is enabled but ${toString root} cannot be read (pure evaluation or permissions); the preset did not apply."
+      ];
+    };
 }

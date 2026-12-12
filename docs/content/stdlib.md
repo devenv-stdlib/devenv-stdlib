@@ -137,14 +137,14 @@ Copy `examples/starter-presets/starter/` to your `presets/starter/` for a compos
 | --- | --- | --- | --- |
 | `stdlib.policy.strict` | bool | `true` | `false` warns instead of failing for open obligations. |
 | `stdlib.policy.graceUntil` | `YYYY-MM-DD` or null | null | Global grace date. |
-| `stdlib.policy.today` | `YYYY-MM-DD` or null | null | Date grace is compared against. Defaults to `DEVENV_STDLIB_TODAY`, else the evaluator's current date when it exposes a clock, else none (grace inactive, still fail closed). |
+| `stdlib.policy.today` | `YYYY-MM-DD` or null | null | Date grace is compared against. Defaults to `DEVENV_STDLIB_TODAY` when it is `YYYY-MM-DD`, else the evaluator's current date when it exposes a clock, else none (grace inactive, still fail closed). |
 | `stdlib.policy.<family>.mode` | `strict`, `warn`, `off` or null | null | Per-family override. `off` neither fails nor warns. |
 | `stdlib.policy.<family>.strict` | bool or null | null | Shorthand when `mode` is unset: `false` = `warn`. |
 | `stdlib.policy.<family>.<capability>.providedBy` | list of strings | `[ ]` | What covers the id outside devenv. |
 | `stdlib.policy.<family>.<capability>.waiver` | string or null | null | Why it does not apply here. |
 | `stdlib.policy.<family>.<capability>.graceUntil` | `YYYY-MM-DD` or null | null | Per-id grace date; it wins over the family mode. |
 
-Dates are ISO `YYYY-MM-DD`; any other value fails option checking. Pure evaluation has no clock, so pin `stdlib.policy.today` there (or set `DEVENV_STDLIB_TODAY`). `stdlib.policy` also exports the pure helpers `families`, `policyOf`, `coveringLeaves`, `statusOf`, `suggestProviders`, `openMessage`, `resolve`, `graceActive` and `todayOf` for inspection and tests.
+Dates are `YYYY-MM-DD`; the options check that shape, not the calendar (an impossible day such as `2026-02-31` is not rejected). Pure evaluation has no clock and an empty environment, so pin `stdlib.policy.today` there. `stdlib.policy` also exports the helpers `families`, `policyOf`, `coveringLeaves`, `statusOf`, `suggestProviders`, `openMessage`, `resolve`, `graceActive` and `todayOf` for inspection and tests; `todayOf` reads the pinned `today`, `DEVENV_STDLIB_TODAY` or the clock, so it is not pure.
 
 ## Debtmap
 

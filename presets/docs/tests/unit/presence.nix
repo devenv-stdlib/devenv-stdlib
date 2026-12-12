@@ -3,10 +3,29 @@
 # this suite evaluates it against fixtures under tests/fixtures.
 { lib, ... }:
 let
+  decl = import ../../lint.nix { inherit lib; };
   presence = import ../../_presence.nix { inherit lib; };
   triggers = import ../../_triggers.nix;
   docs = ../fixtures/docs-present;
   noDocs = ../fixtures/no-docs;
+
+  evalLinters =
+    root: extra:
+    (lib.evalModules {
+      modules = [
+        {
+          options.linters = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.attrsOf lib.types.bool);
+            default = { };
+          };
+        }
+        (decl.project {
+          inherit lib;
+          config.devenv.root = root;
+        })
+        { config = extra; }
+      ];
+    }).config.linters;
 in
 {
   # A README and a docs/ directory at the root trigger the preset.
@@ -32,6 +51,18 @@ in
     expected = false;
   };
 
+  # An unreadable or missing root is reported, not thrown.
+  testDocsTriggerUnreadableRootStaysOff = {
+    expr = presence (noDocs + "/does-not-exist");
+    expected = {
+      readable = false;
+      any = false;
+      anyDir = false;
+      anyFile = false;
+      anyRootMarkdown = false;
+    };
+  };
+
   # The requested names are all covered, and docs/ + documentation/ count.
   testDocsTriggerSources = {
     expr = {
@@ -55,43 +86,88 @@ in
     };
   };
 
-  # lint.nix declares docs.lint, stays opt-in, and enables both prose
-  # linters when triggered.
-  testDocsLintPresetEnablesBothLinters = {
-    expr =
-      let
-        decl = import ../../lint.nix { inherit lib; };
-      in
-      {
-        inherit (decl) path defaultEnable;
-        vale = decl.project.linters.vale.enable;
-        harper = decl.project.linters.harper.enable;
-      };
+  # lint.nix declares docs.lint and stays opt-in.
+  testDocsLintPresetShape = {
+    expr = {
+      inherit (decl) path defaultEnable;
+    };
     expected = {
       path = [
         "docs"
         "lint"
       ];
       defaultEnable = false;
-      vale = true;
-      harper = true;
+    };
+  };
+
+  # Vale needs a project .vale.ini; harper runs with defaults. Both are
+  # mkDefault, so a consumer's explicit false still wins.
+  testDocsLintLintersFollowConfigAndConsumer = {
+    expr = {
+      configured = evalLinters docs { };
+      unconfigured = evalLinters noDocs { };
+      consumerOff = evalLinters docs {
+        linters.harper.enable = false;
+        linters.vale.enable = false;
+      };
+    };
+    expected = {
+      configured = {
+        harper.enable = true;
+        vale.enable = true;
+      };
+      unconfigured = {
+        harper.enable = true;
+        vale.enable = false;
+      };
+      consumerOff = {
+        harper.enable = false;
+        vale.enable = false;
+      };
     };
   };
 
   # The predicate reads the root from the config passed at realize time (the
   # loader never passes config when the declaration is imported).
   testDocsLintWhenUsesProjectRoot = {
-    expr =
-      let
-        decl = import ../../lint.nix { inherit lib; };
-      in
-      {
-        withDocs = decl.when { devenv.root = docs; };
-        withoutDocs = decl.when { devenv.root = noDocs; };
-      };
+    expr = {
+      withDocs = decl.when { devenv.root = docs; };
+      withoutDocs = decl.when { devenv.root = noDocs; };
+    };
     expected = {
       withDocs = true;
       withoutDocs = false;
     };
+  };
+
+  # Opting in on an unreadable root warns instead of staying silently inert.
+  testDocsLintWarnsWhenRootUnreadable = {
+    expr =
+      let
+        e = lib.evalModules {
+          modules = [
+            {
+              options.devenv.root = lib.mkOption { type = lib.types.path; };
+              options.presets.docs.lint.enable = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+              };
+              options.warnings = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+              };
+            }
+            decl.module
+            {
+              config = {
+                devenv.root = noDocs + "/does-not-exist";
+                presets.docs.lint.enable = true;
+              };
+            }
+          ];
+        };
+      in
+      map (w: lib.hasInfix "cannot be read" w) e.config.warnings;
+    expected = [ true ];
   };
 }
