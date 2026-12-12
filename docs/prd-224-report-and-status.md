@@ -5,8 +5,8 @@
 | Issue | [#224](https://github.com/devenv-stdlib/devenv-stdlib/issues/224) |
 | Parent | [#203](https://github.com/devenv-stdlib/devenv-stdlib/issues/203) |
 | Related | [#213](https://github.com/devenv-stdlib/devenv-stdlib/issues/213) public surface · [#215](https://github.com/devenv-stdlib/devenv-stdlib/issues/215) categories (warnings nesting) · [#217](https://github.com/devenv-stdlib/devenv-stdlib/issues/217) tasks · [#222](https://github.com/devenv-stdlib/devenv-stdlib/issues/222) generated files · [#223](https://github.com/devenv-stdlib/devenv-stdlib/issues/223) CI presets · [#225](https://github.com/devenv-stdlib/devenv-stdlib/issues/225) catalog · [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205) migration notes |
-| Status | **DRAFT** - not reviewed. No decision is locked until Omer locks it. |
-| Trunk | `main` @ `59740bc` (rebuilt onto the rewritten main on 2026-12-12; the old base was `9e5111c`) |
+| Status | **PROPOSED** - not reviewed. The product questions in section 2 are proposals; Omer locks them in #224. |
+| Trunk | `main` @ `02658c8` (merged into the branch on 2026-12-12) |
 | Version on the tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
 | Wiki PRD | none yet; the Wiki has 203/213/214/215/216/336. This draft is the first #224 text. |
 | Specs | `openspec/specs/report/spec.md` · `specs/011-report/spec.md` |
@@ -42,7 +42,7 @@ Key results:
 1. REP-01-REP-17 in `openspec/specs/report/spec.md` are covered by nix-unit tests; `specs/011-report/spec.md` mirrors them.
 2. `policy.openMessage` never throws for any obligation id length, and a 32-char id keeps a separator before its providers.
 3. The unused-category warning is one line (no trailing newline) and its text is pinned.
-4. The main suite passes: ALL 544 PASS on the rebuilt lane (`origin/main` @ `59740bc` plus this slice).
+4. The main suite passes: 577/577 on the branch head (`origin/main` @ `02658c8` plus this slice; last verified 2026-12-12).
 
 ## 4. Market segments
 
@@ -78,7 +78,7 @@ Follows the same path: `modules/devenv.nix` calls `stdlib.devenv.load { presets 
 
 - Pin the report contract (REP-01-REP-11), the category-warning rules (REP-12-REP-14), the policy message (REP-15-REP-16) and the logging layer (REP-17) in `openspec/specs/report/spec.md` and in tests.
 - Fix `openMessage` padding (`stdlib/policy.nix`) and the warning newline (`stdlib/category-warnings.nix`).
-- Defer the product choices: printing once (Q1), listing disabled presets (Q3), the `mkEvalWarning` alias (Q4), helper promotion (Q5), the `enable` default (Q7), and a copy-mode generated entry without `source` (Q8).
+- Leave the product choices as proposals (Q1-Q8, section 2 of the template): the specs and tests pin today's behavior, and a locked choice that changes it lands as a follow-up with its own spec and test changes.
 
 ## 7. Release
 
@@ -177,16 +177,18 @@ The soft variant of the obligation message (the same body plus `(stdlib.policy i
 1. `policy.openMessage` used `lib.fixedWidthString 32 " " entry.id`, which throws for an id longer than 32 chars. Consumer extra obligation ids have no length limit, so the failure message itself failed. Fixed by padding only when the id is shorter and keeping one space otherwise. The longest pin id is 27 (`hygiene.trailing-whitespace`), so pin output is unchanged.
 2. `categoryWarnings.mkWarning` ended with a newline, so every warning in the module `warnings` list carried a blank line. Fixed to one line.
 
-#### Product questions (LOCKED 2026-12-12 by Omer)
+#### Product questions (PROPOSED to Omer; none locked in this slice)
 
-- **Q1 = (a)** - enterShell only; the eval warning is suppressed while `enterShell = true`, so the report prints once and keeps the generated dry-run.
-- **Q2 = nest in #215** - the warning options stay under `stdlib.categories.warnings`; any remaining nesting cleanup is tracked in #215.
-- **Q3 = print** - `inventory.presets.disabled` gets a printed count line instead of staying dead data.
-- **Q4 = delete** - remove the `mkEvalWarning = formatReport` alias (experimental path, no callers).
-- **Q5 = no promotion** - all `stdlib.report.*` helpers stay experimental in v1.
-- **Q6 = defer to #215** - enabled-tool usage is filled by `usageTools` in #215; no duplication here.
-- **Q7 = keep `true`** - `stdlib.report.enable` keeps its default.
-- **Q8 = reject** - a `mode = "copy"` entry with empty `source` fails at option level with a clear message.
+The specs and tests pin today's behavior (REP-11: both channels by default). A question marked "changes REP-11" or "changes the code" lands as a follow-up that updates the spec, the test and the code together.
+
+- **Q1 = (a), proposed** - enterShell only; the eval warning is suppressed while `enterShell = true`, so the report prints once and keeps the generated dry-run. Changes REP-11 and `testReportEnterShellCanBeDisabled`; not implemented.
+- **Q2 = nest in #215** - the warning options stay under `stdlib.categories.warnings`; any remaining nesting cleanup is tracked in #215. Implemented.
+- **Q3 = print, proposed** - `inventory.presets.disabled` gets a printed count line instead of staying dead data. Not implemented (`formatReport` does not print it yet).
+- **Q4 = keep, proposed** - keep the `mkEvalWarning = formatReport` alias: it is an exported experimental path (`tests/unit/stdlib/api.nix`) with one internal caller (`stdlib/private/devenv-modules.nix`). Deleting it would need both call sites updated.
+- **Q5 = no promotion** - all `stdlib.report.*` helpers stay experimental in v1. Implemented.
+- **Q6 = defer to #215** - enabled-tool usage is filled by `usageTools` in #215; no duplication here. Implemented.
+- **Q7 = keep `true`** - `stdlib.report.enable` keeps its default. Implemented.
+- **Q8 = reject, proposed** - a `mode = "copy"` entry with empty `source` fails at option level with a clear message. Not implemented (copy with `source = ""` is accepted today).
 
 ### 3. Trust boundary
 
@@ -206,9 +208,9 @@ The soft variant of the obligation message (the same body plus `(stdlib.policy i
 
 **Proof:** the report tests evaluate the published loader against the mock framework (`tests/lib/mock-framework.nix`), and this repo's own `devenv shell` prints the same sections. The generated dry-run is exercised by `presets/ci/github_actions/*/tests/unit/workflow.nix` on the generator side and by `tests/unit/stdlib/report.nix` on the formatter side.
 
-**Deletions:** none required. Candidates are Q3 (`presets.disabled`) and Q4 (`mkEvalWarning`), both OPEN.
+**Deletions:** none required. Candidates are Q3 (`presets.disabled`) and Q4 (`mkEvalWarning`); both are proposals, not decisions.
 
-**Net line change:** +1063/−6 across 9 files against `origin/main` (`git diff --shortstat` at the time of writing): code +9/−4 (`stdlib/policy.nix`, `stdlib/category-warnings.nix`), tests +452/−1, docs and specs +602/−1 (`docs/content/stdlib.md` edited; the PRD, the OpenSpec spec and the Spec Kit spec are new files).
+**Net line change:** +1062/−8 across 10 files against `origin/main` (`02658c8`, `git diff --shortstat origin/main...HEAD`): code +9/−4 (`stdlib/policy.nix`, `stdlib/category-warnings.nix`), tests +374/−1, docs and specs +679/−3 (`docs/content/stdlib.md`, `docs/src/index.css` edited; the PRD, the OpenSpec spec and the Spec Kit spec are new files).
 
 ### 5. Migration and stability
 
@@ -233,13 +235,13 @@ The soft variant of the obligation message (the same body plus `(stdlib.policy i
 | Catalog / pkgs on the consumer path | #225 |
 | Non-Nix catalog | #226 |
 | Public-surface rename and tiers | #213 |
-| Printing the status once, disabled-preset listing, alias deletion, helper promotion | OPEN Q1, Q3-Q5, Q7-Q8 in this PRD |
+| Printing the status once, disabled-preset listing, alias deletion, helper promotion | proposed Q1, Q3-Q5, Q7-Q8 in this PRD |
 
 ## 7. Assumptions and open questions
 
 - **A1** `[⏳ ACK]`: "prints once" is the intended after-state because the #213 PRD says so, but the channel (enterShell vs warning) is a product choice; not implemented. Scheduled: Omer decides Q1.
 - **A2** `[⏳ ACK]`: the unit runner used here is a nix-unit-compatible evaluator, not the nix-unit binary; equality semantics match (deep equality of `expr` and `expected`).
-- **Q1, Q3-Q5, Q7-Q8**: see section 2 of the template. Q2 and Q6 are resolved by the rewritten trunk.
+- **Q1, Q3-Q5, Q7-Q8**: see section 2 of the template; they are proposals, not locked. Q2 and Q6 are settled by the rewritten trunk (nesting under `stdlib.categories.warnings`, `usageTools`).
 
 ## Review log
 
@@ -258,3 +260,8 @@ The soft variant of the obligation message (the same body plus `(stdlib.policy i
 - P3 REP-01 did not pin the Generated files position → accepted: the golden inventory now includes a generated entry, so the expected text ends with that section.
 - P3 REP-09 asserted the composite task only by presence → accepted: `enterHasCompositeOnce` counts the exact `Regenerate all with: …` line.
 - P3 Q1 options were numbered `(a)`, `(b)`, `(3)` → accepted: `(a)`, `(b)`, or keep both channels (today).
+
+**2026-12-12, EGM review (round 2)**
+
+- B1 the "(LOCKED 2026-12-12 by Omer)" heading contradicted the DRAFT status, the "defer" sentence and REP-11 (which pins both channels) → accepted: the questions are PROPOSED again, each says whether it is implemented or would change REP-11/the code, and Q4 no longer claims the alias is callerless (it is pinned in `tests/unit/stdlib/api.nix` and called in `stdlib/private/devenv-modules.nix`).
+- M2 stale trunk/evidence claims → accepted: trunk `02658c8`, suite 577/577 at the branch head, and the file/line counts re-measured with `git diff --shortstat origin/main...HEAD`.

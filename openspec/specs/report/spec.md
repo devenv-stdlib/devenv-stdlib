@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The status surface a project sees after evaluation and on shell entry: the `stdlib status:` summary (applied/inert presets, enabled tools, treefmt linters, git hooks, unused categories, CI matrix, generated files), the unused-category warnings, and the obligation open-id message. REP-01-REP-17 are local to this draft (#224 in #203); the product choices are OPEN in `docs/prd-224-report-and-status.md` (Q1-Q8).
+The status surface a project sees after evaluation and on shell entry: the `stdlib status:` summary (applied/inert presets, enabled tools, treefmt linters, git hooks, unused categories, CI matrix, generated files), the unused-category warnings, and the obligation open-id message.
 
 ## Requirements
 

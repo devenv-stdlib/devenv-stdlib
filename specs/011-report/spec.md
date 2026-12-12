@@ -106,6 +106,6 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 ### Measurable Outcomes
 
 - REP-01-REP-17 are each covered by a named nix-unit test; the mapping is in `docs/prd-224-report-and-status.md`.
-- The main suite passes: ALL 544 PASS on the rebuilt lane (`origin/main` @ `59740bc` plus this slice).
+- The main suite passes: 577/577 at the branch head (`origin/main` @ `02658c8` plus this slice; last verified 2026-12-12).
 - No exported API path is added or removed (`tests/unit/stdlib/api.nix` unchanged), and no option path changes (`tests/unit/surface.nix` unchanged).
 - The report path writes nothing at evaluation or shell entry (REP-09 pins the dry-run text).
