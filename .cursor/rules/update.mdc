@@ -7,10 +7,8 @@ alwaysApply: true
 
 `update` / `devenv update` refresh **your** `devenv.lock`, then
 `modules/non-nix/catalog.local.toml` (team tools: Nix if promotable, else
-mise), then optional `update.local.sh`. Framework-shipped catalog pins move when
-you bump the `devenv-stdlib` flake input. Agent skills are installed by the
-`skills:install` task from `skills/` + `skills.lock.json` (`skills:update`
-re-pins), not by `update`.
+mise), then optional `update.local.sh`. Framework-shipped catalog pins and
+vendored `.agents/skills/` move when you bump the `devenv-stdlib` flake input.
 
 ```
 # ❌ BAD — fighting the next pin bump

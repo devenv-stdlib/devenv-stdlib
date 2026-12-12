@@ -487,6 +487,7 @@ let
       config,
       lib,
       options,
+      pkgs,
       ...
     }:
     let
@@ -505,7 +506,18 @@ let
     in
     {
       config = lib.mkMerge (
-        lib.optionals (options ? tasks) [
+        lib.optionals (options ? packages) [
+          # The generated tasks shell out to git, jq and nix; a consumer that
+          # only imports lib.devenv.load gets them here.
+          {
+            packages = [
+              pkgs.git
+              pkgs.jq
+              pkgs.nix
+            ];
+          }
+        ]
+        ++ lib.optionals (options ? tasks) [
           {
             tasks.${taskIds.update} = {
               exec = update;
