@@ -18,7 +18,6 @@ let
     writeShellScriptBin = name: _: "/${name}";
   };
 
-
   eval =
     extra:
     lib.evalModules {
