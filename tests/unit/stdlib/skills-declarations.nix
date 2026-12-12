@@ -7,6 +7,14 @@ let
   discovered = stdlib.skills.specs (stdlib.discover [ ../../../skills ]);
   specs = map (entry: entry.spec) discovered;
   names = map (spec: spec.name) specs;
+  readme = builtins.readFile ../../../.agents/skills/README.md;
+  # Declarations whose name differs from the upstream directory leaf, with
+  # the leaf they install from. Keep in sync with .agents/skills/README.md.
+  upstreamLeaf = {
+    mattpocock-retro = "retro";
+    spec-kit-code-review = "code-review";
+    template-skill = "template";
+  };
 in
 {
   testRepoSkillsLoad = {
@@ -20,8 +28,19 @@ in
     expected = true;
   };
 
-  testRepoSkillsAreFullyDescribed = {
-    expr = lib.all (spec: spec.source != "" && spec.path != "" && spec.namespace != "") specs;
-    expected = true;
+  # Every declared source is attributed beside the tree.
+  testRepoSkillSourcesAttributed = {
+    expr = lib.filter (source: !(lib.hasInfix "github.com/${source}" readme)) (
+      lib.unique (map (spec: spec.source) specs)
+    );
+    expected = [ ];
+  };
+
+  # A declaration's path leaf is its name, or a documented upstream rename.
+  testRepoSkillPathLeaves = {
+    expr = map (spec: "${spec.name}: ${baseNameOf spec.path}") (
+      lib.filter (spec: (upstreamLeaf.${spec.name} or spec.name) != baseNameOf spec.path) specs
+    );
+    expected = [ ];
   };
 }
