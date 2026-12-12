@@ -29,7 +29,7 @@ in
 
   # Every declared source is attributed beside the tree.
   testRepoSkillSourcesAttributed = {
-    expr = lib.filter (source: !(lib.hasInfix "github.com/${source}" readme)) (
+    expr = lib.filter (source: !(lib.hasInfix "github.com/${source})" readme)) (
       lib.unique (map (spec: spec.source) specs)
     );
     expected = [ ];
