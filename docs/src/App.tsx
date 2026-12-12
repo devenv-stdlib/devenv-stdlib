@@ -138,16 +138,13 @@ export function App() {
           >
             Menu
           </button>
-          <a
+          <button
+            type="button"
             className="docs-brand"
-            href="#overview"
-            onClick={(event) => {
-              event.preventDefault();
-              goTo("overview");
-            }}
+            onClick={() => goTo("overview")}
           >
             devenv-stdlib
-          </a>
+          </button>
           <span className="docs-tagline">Monorepo toolchain docs</span>
           <div className="docs-header-actions">
             <a
