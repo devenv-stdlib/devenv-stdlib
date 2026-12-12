@@ -36,9 +36,20 @@ setup_file() {
       in
       s.skills.$1 { inherit skills; }"
   }
+  # A source that git would read as an option.
+  gen_bad_url() {
+    nix eval --raw --impure --extra-experimental-features 'nix-command flakes' --expr "
+      let
+        lib = (builtins.getFlake (toString ${REPO_NIX})).inputs.nixpkgs.lib;
+        s = import (${REPO_NIX} + \"/stdlib\") { inherit lib; };
+        skills = [ (s.skills.meta { name = \"alpha\"; source = \"--upload-pack=touch $FIX/pwned://\"; path = \"skills/alpha\"; namespace = \"acme\"; }) ];
+      in
+      s.skills.updateScript { inherit skills; }"
+  }
   gen installScript > "$FIX/install.sh" || return 1
   gen updateScript > "$FIX/update.sh" || return 1
-  [ -s "$FIX/install.sh" ] && [ -s "$FIX/update.sh" ]
+  gen_bad_url > "$FIX/update-bad.sh" || return 1
+  [ -s "$FIX/install.sh" ] && [ -s "$FIX/update.sh" ] && [ -s "$FIX/update-bad.sh" ]
 }
 
 teardown_file() {
@@ -85,6 +96,22 @@ EOF
   run bash "$FIX/install.sh"
   [ "$status" -eq 0 ]
   [ ! -d "$ROOT/.agents/skills/acme/beta" ]
+}
+
+@test "install drops the same leaf left under a renamed namespace" {
+  mkdir -p "$ROOT/.agents/skills/old-ns/alpha"
+  printf '# old\n' > "$ROOT/.agents/skills/old-ns/alpha/SKILL.md"
+  run bash "$FIX/install.sh"
+  [ "$status" -eq 0 ]
+  [ ! -d "$ROOT/.agents/skills/old-ns/alpha" ]
+  [ -f "$ROOT/.agents/skills/acme/alpha/SKILL.md" ]
+}
+
+@test "update rejects an option-like source url without running it" {
+  run bash "$FIX/update-bad.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"unsafe url"* ]]
+  [ ! -e "$FIX/pwned" ]
 }
 
 @test "update refuses to rewrite a lock without sources" {
