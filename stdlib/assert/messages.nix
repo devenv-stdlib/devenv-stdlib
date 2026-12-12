@@ -111,7 +111,7 @@ let
     (mk {
       id = "MSG-SKILL-MISSING";
       channel = "error";
-      template = "stdlib.skills: required skill not installed: {skill} (expected under {root}/{skill})";
+      template = "stdlib.skills: required skill not installed: {skill} (expected under {root}/<namespace>/{skill})";
     })
     (mk {
       id = "MSG-SKILL-PACK-MISSING";
@@ -201,7 +201,7 @@ let
     (mk {
       id = "MSG-SKILLS-LOCK";
       channel = "error";
-      template = "stdlib.assert.skills-lock: vendored skills do not match skills-lock.json ({detail})";
+      template = "stdlib.assert.skills-lock: installed skills do not match skills.lock.json ({detail})";
     })
     (mk {
       id = "MSG-OBLIG-OPEN";

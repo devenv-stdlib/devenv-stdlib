@@ -35,6 +35,9 @@ tests/unit/stdlib/policy.nix
 tests/unit/stdlib/presets-devenv.nix
 tests/unit/stdlib/presets.nix
 tests/unit/stdlib/report.nix
+tests/unit/stdlib/skills-declarations.nix
+tests/unit/stdlib/skills-repo.nix
+tests/unit/stdlib/skills.nix
 tests/unit/stdlib/starter-bundle.nix
 tests/unit/stdlib/tasks.nix
 tests/unit/stdlib/tool-version-gates.nix

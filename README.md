@@ -87,8 +87,8 @@ sem/weave/inspect/jj/lane/entire for version control, and OpenSpec and Spec Kit
 for spec-driven work. Point your agent at them:
 
 ```bash
-skills list                 # in the project shell
-skills add owner/repo --skill <name> -a cursor -y
+devenv tasks run skills:install   # materialize the declared skill tree
+skills list                      # in the project shell
 ```
 
 See [Agent guide](https://devenv-stdlib.github.io/devenv-stdlib/#agents) and

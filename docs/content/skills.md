@@ -1,43 +1,103 @@
 # Agent skills
 
-`.agents/skills/` ships upstream Cursor skills (project scope; Cursor reads that directory natively), vendored with the [Vercel skills CLI](https://github.com/vercel-labs/skills) (and Spec Kit skills generated from the official `specify` cursor-agent integration). `skills-lock.json` records each skill's source and content hash. Only a skill's name and description sit in context until the agent decides it is relevant; bodies load on demand.
+An agent skill is instruction text (`SKILL.md` plus supporting files) that an agent loads on demand: only its name and description sit in context until the agent decides it is relevant. Skills are a first-class stdlib entity beside tools and presets: declarations are validated, a lock pins the sources, and devenv tasks install and update the tree. Tools may require skills.
 
-See the [Agent guide](#agents) for the agent workflow, and `.agents/skills/README.md` for the per-skill source and license table.
+## Layout
 
-## Sources
-
-| Source | Covers |
+| What | Where |
 | --- | --- |
-| [obra/superpowers](https://github.com/obra/superpowers) | Brainstorming, plans, TDD, debugging, code review, worktrees |
-| [mattpocock/skills](https://github.com/mattpocock/skills) | Spec/tickets/triage, codebase design, grill-me, handoff, two-axis `code-review` |
-| [cursor/plugins](https://github.com/cursor/plugins) | `cursor-team-kit` PR/CI flows, `pstack` unslop/no-comments/principles, `cli-for-agents` |
-| [trailofbits/skills](https://github.com/trailofbits/skills) | Python/Rust review, property-based and mutation testing, differential review, supply chain and Actions auditors, second opinion |
-| [anthropics/skills](https://github.com/anthropics/skills) | `mcp-builder` |
-| [phuryn/pm-skills](https://github.com/phuryn/pm-skills) | Release planning: `pm-execution` (PRDs, roadmaps, prioritization, pre-mortems, sprints, release notes, retros), `pm-product-discovery` (feature-request triage, assumption testing), `product-vision`, `product-strategy` |
-| [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model) | Elephant-Goldfish Model (EGM): `egm-lite` for small PR slices; `egm-brainstorm` / `egm-draft` / `egm-review` / `egm-resolve` / `egm-review-loop` for design+Goldfish review; `egm-bootstrap` / `egm-drift-report` for README contracts. Skills-CLI install is dogfood discovery; full review still needs plugin `agents/` + `resources/` ([harnesses](https://github.com/google/elephant-goldfish-model/blob/main/docs/harnesses.md)). |
-| [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) | OpenSpec workflow skills (`openspec*`) via `skills add Fission-AI/OpenSpec` |
-| [github/spec-kit](https://github.com/github/spec-kit) | Spec Kit SDD skills (`speckit-*`) from `specify init --integration cursor-agent` (also under `.cursor/skills/`) |
-| [devenv-stdlib/jj-agent-kit](https://github.com/devenv-stdlib/jj-agent-kit) | Jujutsu (`jj`) skill: typed jj tools, pinned jj 0.48 docs and evals via `skills add devenv-stdlib/jj-agent-kit` |
-| [devenv-stdlib/vcs-agent-kit](https://github.com/devenv-stdlib/vcs-agent-kit) | VCS workflow: `sem`, `weave`, `inspect`, `lane`, `entire` |
+| Declarations | Any directory passed to `stdlib.devenv.load` as `skills = [ ./skills ]` |
+| Lock | `skills.lock.json`, relative to the project root (override with `stdlib.skills.lockFile`) |
+| Installed tree | `.agents/skills/<namespace>/<name>/`, relative to the project root (override with `stdlib.skills.root`) |
 
-The per-skill table with licenses (MIT, CC-BY-SA-4.0, Apache-2.0) is `.agents/skills/README.md`. Skills run with the agent's permissions; review the diff of every update.
+A declaration file may return one skill declaration, a list of them, or a function of `lib` (and `stdlib`) returning either. Group declarations by source repository.
 
-## Add, remove, update
+The namespace is one directory level and defaults to the source owner, lowercased. The Vercel [skills CLI](https://github.com/vercel-labs/skills) installs flat `<name>/` directories and cannot namespace, so this framework installs the tree itself into `<namespace>/<name>/`, grouping skills by source. Agents key a skill by its leaf directory name, so leaf names must still be globally unique: the catalog rejects a duplicate rather than letting one shadow the other.
 
-```bash
-skills add owner/repo --skill <name> -a cursor -y   # add one (repo root; mise PATH)
-skills remove <name>
-skills list
+## Declaring a skill
+
+```nix
+# skills/acme-skills.nix
+let
+  defaults = {
+    source = "acme/skills";
+    defaultEnable = true;
+  };
+in
+[
+  (defaults // { name = "writing-plans"; path = "skills/writing-plans"; })
+]
 ```
 
-`skills` is a project-scope mise tool from `modules/non-nix/catalog.toml`. After adding one, list its source in `.agents/skills/README.md`; `tests/skills.bats` checks that the directory, `skills-lock.json`, and the attributions agree. Skills that are not vendored upstream copies (such as the repository-local `lane` and `dura` skills) are attributed in the README but deliberately absent from `skills-lock.json`, since the lock tracks the skills CLI's upstream sources. In this publisher checkout, `update` runs `includes/update/skills.sh` (`skills update -y -p` after a project `mise install`). Consumers receive skill changes by bumping `devenv-stdlib`. Git hooks skip `.agents/skills/`, `.cursor/skills/`, and `.opencode/` (vendored agent text).
+| Field | Meaning |
+| --- | --- |
+| `name` | Required. Identity and leaf directory name: one path segment (`A-Z a-z 0-9 . _ -`). Not `root` or `lockFile`. |
+| `source` | Required. `owner/repo` GitHub shorthand or a git URL. The lock keys sources by this string. |
+| `path` | Required. Directory inside the source that holds `SKILL.md` (`.` for the repository root). Relative, no `..`. |
+| `namespace` | Optional. One directory level, default the source owner. Lowercased and sanitized. |
+| `description` | Optional text added to the enable option. |
+| `defaultEnable` | Optional bool (default `false`): the `skills.<name>.enable` default. |
 
-## Not vendored
+Each declaration adds a `skills.<name>.enable` option (the generic `skills` namespace: a consumer that already has its own `skills` option shares it, so leaf names must not collide). The install task materializes the enabled ones.
 
-Excluded on purpose: duplicate TDD/debugging skills, Claude-Code-only bootstrap and subagent skills, hook-driven plugins (`ralph-loop`, `advisor`, `continual-learning`), Anthropic document/Claude-API skills, vendor-product skills, smart-contract and fuzzing suites, and rule bundles such as awesome-cursorrules (always-apply, stale). The rest of pm-skills (go-to-market, marketing, market research, analytics, toolkit, AI shipping) is tracked in [#194](https://github.com/devenv-stdlib/devenv-stdlib/issues/194).
+## Install and update
+
+The loader that reads a skills directory also declares two tasks:
+
+| Task | What it does |
+| --- | --- |
+| `skills:install` | Fetches every source at its pinned `rev`, verifies the source `narHash` and each skill folder hash against the lock, and copies the skills into the tree. |
+| `skills:update` | Resolves each source at upstream `HEAD`, fetches it, records `rev`, `narHash` and the folder hashes in the lock, and prunes entries no declaration names. |
+
+```bash
+devenv tasks run skills:update    # re-pin sources at upstream HEAD
+devenv tasks run skills:install   # materialize the enabled skills
+```
+
+Installation is explicit: no task edge installs skills at shell entry, and `skills:install` never re-pins - it materializes exactly what the lock says. `skills:update` is the only task that resolves upstream `HEAD`, rewrites the lock and prunes entries no declaration names; run it first, then `install`. Every source in the lock is pinned (`rev` + a sha256 `narHash`), and `checkLock` rejects an unpinned one. The tasks need `git`, `jq`, `nix` and coreutils on `PATH` and stop with a message that names a missing one.
+
+## Tools that require skills
+
+A tool declaration may name skills it needs. Tool files receive the catalog's skill refs as `skills`:
+
+```nix
+# tools/tasks/openspec.nix
+{ skills, ... }:
+{
+  name = "openspec";
+  category = "tasks";
+  install.kind = "project";
+  upgrade = "none";
+  requiresSkills = [ skills.openspec ];
+}
+```
+
+Enabling the tool enables the required skills and asserts they are enabled. A required skill that no loaded declaration provides fails with a message naming it. A skill needs no tool: the PM skills are skill declarations only, with no Nix package.
+
+## The published helpers
+
+`stdlib.skills` is the pure library behind the loader:
+
+| Helper | Meaning |
+| --- | --- |
+| `declarationFields` | The fields a declaration may set. |
+| `meta` | Check one declaration and fill the derived fields (`id`, `namespace`, `url`, `installPath`, …). |
+| `specs` | Read declaration files into `{ file, spec }` entries. |
+| `refsFromSpecs` | Nested refs so tools write `requiresSkills = [ skills.egm-lite ]`. |
+| `readLock`, `checkLock` | Read a lock; list every disagreement between a lock and the declarations (`[ ]` when they agree). |
+| `installScript`, `updateScript`, `taskIds` | The generated task shell and their names. |
+| `sourceOf`, `sanitize`, `sourcesOf`, `byName` | Source and catalog helpers. |
 
 ## Repository-local skills
 
-`lane` and `dura` are written for this repository rather than vendored from a skills registry: `lane` from `lane install skill` (lane owns the file), and `dura` maintained here (it teaches recovery from dura snapshots). Both live under `.agents/skills/<name>/SKILL.md` and are attributed in the README table without `skills-lock.json` entries.
+A skill may be maintained here instead of vendored from a registry. `dura` lives at `.agents/skills/dura/SKILL.md` and is attributed in the README table without a `skills.lock.json` entry, since the lock tracks installed upstream sources.
 
-Docs: [Cursor skills](https://cursor.com/docs/skills), [agentskills.io](https://agentskills.io), [skills.sh](https://skills.sh/).
+Coming from the old flat layout, remove the leftover `.agents/skills/<name>/` directories once: the install task only manages the namespaced `<namespace>/<name>/` tree, and a flat directory that is not a repository-local skill is rejected by `tests/skills.bats`.
+
+Two install-time limits: the install task prunes the skills it still finds in the lock, so a declaration removed and then pruned from the lock by `skills:update` leaves its installed directory behind (delete it once by hand; a managed/local manifest would close this); and until `skills.lock.json` replaces the old Vercel lock, the tasks fail closed - `skills:install` reports the missing lock and `skills:update` refuses to rewrite the old one.
+
+## This repository
+
+`skills/` declares 175 of the 187 installed skills, one file per source repository, and `skills.lock.json` pins each source (`rev` + `narHash`). The other 12 are repository-local (dura, the nine `speckit-*` generated by `specify init`, and `spec-kit-code-review` / `mattpocock-retro`, renamed upstream skills); `skills:update` refreshes the pins online. `.agents/skills/README.md` has the per-source attribution and licenses, and `tests/skills.bats` checks the tree, the lock and that attribution agree. Some capabilities are declared from two sources on purpose (test-driven-development from obra/superpowers beside tdd from mattpocock/skills, systematic-debugging beside diagnosing-bugs); leaf names stay unique, so both install side by side.
+
+- Docs: [Cursor skills](https://cursor.com/docs/skills), [agentskills.io](https://agentskills.io), [skills.sh](https://skills.sh/)

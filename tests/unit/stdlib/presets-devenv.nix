@@ -129,6 +129,24 @@ in
     };
   };
 
+  # The documented list form of refsOfTools must not force `.skills` on a
+  # list; a tool file that names `skills` still gets an empty attrset.
+  testRefsOfToolsListForm = {
+    expr =
+      let
+        roots = [ ../../fixtures/tool-roots/skills-arg ];
+        refs = devenvLoad.refsOfTools roots;
+      in
+      {
+        categories = builtins.attrNames refs;
+        name = refs.cache.shape-skills-arg.name;
+      };
+    expected = {
+      categories = [ "cache" ];
+      name = "shape-skills-arg";
+    };
+  };
+
   testMockRefsOfMatchesLoadedDeclPath = {
     expr =
       let
