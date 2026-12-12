@@ -38,7 +38,27 @@ CI and `setup.sh` install the devenv CLI from the **locked** `devenv` input revi
 
 ## Runners and act
 
-Host policy is the **current Ubuntu LTS and the previous one** (`stdlib/versions.nix` `ubuntuLts`: 26.04 and 24.04). Language jobs and unit / integration / `setup-tests.yml` expand across those runners when their path filters match. Lint (`prek`), path-detect jobs, the docs build, `aletheore.yml`, `update-lock.yml`, and semantic-release stay on `ubuntu-24.04`.
+### Runner catalog
+
+`stdlib.ci.runners` (`stdlib/ci/runners.nix`) is the single source of runner labels and facts for the language-matrix/MatrixPlan path: the matrix profiles, the empty workflow, and the host policy reference a runner by id, so no `runs-on` string is declared twice there. The opt-in host workflows (anti-slop, pr-metrics, aletheore, advisories) keep their own static `runs-on: ubuntu-24.04` job. An entry is:
+
+```nix
+id -> {
+  runsOn = [ "ubuntu-26.04" ];  # non-empty GHA label list
+  os = "linux";
+  arch = "x86_64";
+  provider = "github_actions";  # or "depot", "runs-on", ...
+  release = "26.04";           # optional
+  distro = "ubuntu";           # optional
+  cpu = 4;                     # optional advisory cores
+  memory = 16;                 # optional advisory GiB
+}
+```
+
+GitHub-hosted ids name the facts (`ubuntu-2604-x86_64`); external-provider entries are provider-prefixed (`depot-ubuntu-2404-x86_64`). External GitHub Actions runner providers (Depot, RunsOn, …) are catalog entries only: their provider-specific labels live in the entry's `runsOn`, never at a matrix call site. `stdlib.ci.runners.select { os, arch, release, distro, provider, cpu, memory }` selects participating ids (omitted keys match everything; `cpu`/`memory` are minimum floors), `get` returns one entry (unknown id throws), `problems` reports malformed entries, and `profile` / `profilesFor` give the MatrixPlan profile shape. `cpu`/`memory` are advisory metadata today; the CPU/memory size assert is #301.
+
+
+Host policy is the **current Ubuntu LTS and the previous one** (`stdlib/versions.nix` `ubuntuLts`: 26.04 and 24.04, read from the runner catalog). Language jobs and unit / integration / `setup-tests.yml` expand across those runners when their path filters match. Lint (`prek`), path-detect jobs, the docs build, `aletheore.yml`, `update-lock.yml`, and semantic-release stay on `ubuntu-24.04`.
 
 Local `act` maps both labels to `devenv-act:24.04` and uses **rootless Docker** (`DOCKER_HOST`). Act mounts a Docker volume at `/nix`; the "Own workspace under act" step chowns it to the runner user so `install-nix-action` can do a single-user install. Local `test-devenv-integration` runs each act job with `-j`, one matrix cell at a time: `--concurrent-jobs 1` alone still overlapped cells on the shared volume and hit ENOSPC. It passes `TMPDIR` / `RUNNER_TEMP` because `install-nix-action` expands `RUNNER_TEMP` under `set -u`.
 
@@ -58,7 +78,7 @@ Host jobs restore `/nix` from the GitHub Actions cache (`cache-nix-action/restor
 
 ## Matrix plan
 
-The build matrix is a provider-agnostic **MatrixPlan** (`stdlib.ci.matrix`): named dimensions; cartesian or explicit allow lists; `exclude` filters; `include` cells appended after exclusion; and abstract **runner profiles** with a `providers.github_actions` bag (`runs-on`, …). Opt-in dimensions cover **fixtures** (for example `none` / `postgres`), **processes**, and **architecture** (`x86_64` / `aarch64` runner profile catalogs). Pass them through `versions.languageMatrixPlan` as `fixtures`, `processes`, and `arches`. A `runnerProfiles` override is filtered by `arches` too.
+The build matrix is a provider-agnostic **MatrixPlan** (`stdlib.ci.matrix`): named dimensions; cartesian or explicit allow lists; `exclude` filters; `include` cells appended after exclusion; and abstract **runner profiles** with a `providers.github_actions` bag (`runs-on`, …). Runner profile ids are runner catalog ids (`stdlib.ci.runners`, see [Runner catalog](#runner-catalog)). A declared job that expands to zero cells fails at plan construction instead of being silently omitted, and a dimension value cannot overwrite a reserved cell key (`runner`, `command`, `optional`, `providers`, `secrets`, `env`, `commandProfile`). Opt-in dimensions cover **fixtures** (for example `none` / `postgres`), **processes**, and **architecture** (`x86_64` / `aarch64` runner profile catalogs). Pass them through `versions.languageMatrixPlan` as `fixtures`, `processes`, and `arches`. Fixture and process values are resolved against their catalogs (`matrix.fixtureProvisioning`), an unknown value fails instead of running an inert cell, and fixture services become devenv options on the test command (guarded per cell when a job mixes fixture values). A `runnerProfiles` override is filtered by `arches` too.
 
 Without those arguments the plan stays x86_64-only with no fixture or process dimension, so the generated `test.yml` is unchanged.
 

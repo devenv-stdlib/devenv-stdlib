@@ -37,6 +37,7 @@ let
     ++ names "devenv" stdlib.devenv
     ++ names "policy" stdlib.policy
     ++ names "ci" stdlib.ci
+    ++ names "ci.runners" stdlib.ci.runners
     ++ names "ci.matrix" stdlib.ci.matrix
     ++ names "ci.attachments" stdlib.ci.attachments
     ++ names "ci.backends" stdlib.ci.backends
@@ -218,6 +219,7 @@ let
     "ci.matrix.defaultStrategy"
     "ci.matrix.expand"
     "ci.matrix.filterCells"
+    "ci.matrix.fixtureProvisioning"
     "ci.matrix.forProfile"
     "ci.matrix.matchesPartial"
     "ci.matrix.plan"
@@ -227,6 +229,14 @@ let
     "ci.matrix.report"
     "ci.matrix.requireProviderBag"
     "ci.matrix.runnerIds"
+    "ci.runners.entries"
+    "ci.runners.get"
+    "ci.runners.ids"
+    "ci.runners.problems"
+    "ci.runners.problemsFor"
+    "ci.runners.profile"
+    "ci.runners.profilesFor"
+    "ci.runners.select"
     "devenvSupported.languages"
     "devenvSupported.services"
     "discover"

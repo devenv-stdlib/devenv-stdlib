@@ -35,8 +35,8 @@ let
       command = "true";
       dimensions = {
         runner = [
-          "ubuntu-lts-prev"
-          "ubuntu-lts-curr"
+          "ubuntu-2404-x86_64"
+          "ubuntu-2604-x86_64"
         ];
         toolchain = [
           "3.12"
@@ -54,11 +54,11 @@ let
       expansion = "explicit";
       allow = [
         {
-          runner = "ubuntu-lts-prev";
+          runner = "ubuntu-2404-x86_64";
           toolchain = "3.12";
         }
         {
-          runner = "ubuntu-lts-curr";
+          runner = "ubuntu-2604-x86_64";
           toolchain = "3.13";
         }
       ];
@@ -72,8 +72,8 @@ let
       command = "true";
       dimensions = {
         runner = [
-          "ubuntu-lts-prev"
-          "ubuntu-lts-curr"
+          "ubuntu-2404-x86_64"
+          "ubuntu-2604-x86_64"
         ];
       };
       seeds = [
@@ -82,13 +82,13 @@ let
       ];
       exclude = [
         {
-          runner = "ubuntu-lts-prev";
+          runner = "ubuntu-2404-x86_64";
           toolchain = "3.13";
         }
       ];
       include = [
         {
-          runner = "ubuntu-lts-curr";
+          runner = "ubuntu-2604-x86_64";
           toolchain = "nightly";
         }
       ];
@@ -100,11 +100,11 @@ let
     runnerProfiles = profiles;
     jobs.mixed = {
       command = "true";
-      dimensions.runner = [ "ubuntu-lts-prev" ];
+      dimensions.runner = [ "ubuntu-2404-x86_64" ];
       seeds = [ { toolchain = "3.12"; } ];
       include = [
         {
-          runner = "ubuntu-lts-curr";
+          runner = "ubuntu-2604-x86_64";
           toolchain = "3.13";
           optional = true;
         }
@@ -117,7 +117,7 @@ let
     runnerProfiles = profiles;
     jobs.quoted = {
       command = "true";
-      dimensions.runner = [ "ubuntu-lts-prev" ];
+      dimensions.runner = [ "ubuntu-2404-x86_64" ];
       seeds = [ { version = ''3.12"beta''; } ];
     };
   };
@@ -127,7 +127,7 @@ let
     runnerProfiles = profiles;
     jobs.multiline = {
       command = "echo one\necho two";
-      dimensions.runner = [ "ubuntu-lts-prev" ];
+      dimensions.runner = [ "ubuntu-2404-x86_64" ];
       seeds = [ { version = "1"; } ];
     };
   };
@@ -138,7 +138,7 @@ let
     jobs.jobopt = {
       optional = true;
       command = "true";
-      dimensions.runner = [ "ubuntu-lts-prev" ];
+      dimensions.runner = [ "ubuntu-2404-x86_64" ];
       seeds = [ { version = "1"; } ];
     };
   };
@@ -151,8 +151,8 @@ let
       strategy.maxParallel = 2;
       dimensions = {
         runner = [
-          "ubuntu-lts-prev"
-          "ubuntu-lts-curr"
+          "ubuntu-2404-x86_64"
+          "ubuntu-2604-x86_64"
         ];
       };
       seeds = [ { version = "1"; } ];
@@ -207,7 +207,7 @@ let
           "gpu"
         ];
       };
-      inherit (profiles) ubuntu-lts-prev;
+      inherit (profiles) ubuntu-2404-x86_64;
     };
     jobs = { };
   };
@@ -311,7 +311,7 @@ let
           dropped = gha.padJob (
             gha.matrixRow (
               gha.rowAttrs filteredPlan {
-                runner = "ubuntu-lts-prev";
+                runner = "ubuntu-2404-x86_64";
                 toolchain = "3.13";
                 optional = false;
               } { }

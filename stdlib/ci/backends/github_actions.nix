@@ -6,7 +6,8 @@
 # documents from them.
 { lib }:
 let
-  matrixLib = import ../matrix.nix { inherit lib; };
+  runners = import ../runners.nix { inherit lib; };
+  matrixLib = import ../matrix.nix { inherit lib runners; };
   attachmentsLib = import ../attachments.nix { inherit lib; };
   yaml = import ../private/github-actions-yaml.nix { inherit lib; };
 
@@ -138,11 +139,8 @@ let
   emptyWorkflow =
     plan:
     let
-      # One matrix value per profile — do not flatten multi-label runs-on lists.
-      preferred = [
-        "ubuntu-24.04"
-        "ubuntu-26.04"
-      ];
+      # One matrix value per profile, in the catalog's stable runner order
+      # (matrix.runnerIds) — never a separate hard-coded label list.
       profileValues = lib.filter (v: v != null) (
         map (
           id:
@@ -156,16 +154,17 @@ let
             if runs == [ ] then null else runs
           else
             [ runs ]
-        ) (lib.attrNames plan.runnerProfiles)
+        ) (matrixLib.runnerIds plan.runnerProfiles)
       );
       # Unwrap single-label lists to scalars for the compact empty-matrix form.
       toMatrixValue = v: if builtins.isList v && lib.length v == 1 then lib.head v else v;
-      raw = if profileValues == [ ] then preferred else map toMatrixValue profileValues;
+      raw =
+        if profileValues == [ ] then
+          throw "ci.backends.github_actions: empty workflow has no runner labels (runnerProfiles=${builtins.toJSON (lib.attrNames plan.runnerProfiles)})"
+        else
+          map toMatrixValue profileValues;
       scalars = lib.filter builtins.isString raw;
       lists = lib.filter builtins.isList raw;
-      orderedScalars =
-        lib.filter (p: lib.elem p scalars) preferred ++ lib.filter (s: !(lib.elem s preferred)) scalars;
-      ordered = orderedScalars ++ lists;
       hasMulti = lists != [ ];
       fmtOs =
         v: if builtins.isList v then "[${lib.concatStringsSep ", " (map builtins.toJSON v)}]" else v;
@@ -174,10 +173,10 @@ let
           "include:\n${
             lib.concatMapStringsSep "\n" (
               v: "            - os: ${if builtins.isList v then fmtOs v else builtins.toJSON v}"
-            ) ordered
+            ) (scalars ++ lists)
           }"
         else
-          "os: [${lib.concatStringsSep ", " (map builtins.toJSON ordered)}]";
+          "os: [${lib.concatStringsSep ", " (map builtins.toJSON scalars)}]";
     in
     ''
       name: Test

@@ -1,62 +1,33 @@
 # Provider-agnostic CI matrix IR (MatrixPlan).
 # Dimensions → cartesian / explicit allow → exclude → include → cells.
-# M3 adds arch-filtered runner catalogs plus fixture/process dimension metadata.
-{ lib }:
+# Runner profiles come from the runner catalog (stdlib/ci/runners.nix); the
+# catalog also carries fixture/process metadata used by fixtureProvisioning.
+{
+  lib,
+  runners ? import ./runners.nix { inherit lib; },
+}:
 let
-  ubuntuProfile = release: {
-    os = "linux";
-    distro = "ubuntu";
-    inherit release;
-    arch = "x86_64";
-    providers = {
-      github_actions = {
-        runs-on = [ "ubuntu-${release}" ];
-      };
-    };
-  };
+  # Default host profiles: current Ubuntu LTS + previous, read from the runner
+  # catalog. x86_64-only so empty / default language matrices stay byte-stable.
+  defaultRunnerIds = [
+    "ubuntu-2404-x86_64"
+    "ubuntu-2604-x86_64"
+  ];
 
-  # Default host profiles: current Ubuntu LTS + previous. versions.ubuntuLts reads these releases.
-  # x86_64-only so empty / default language matrices stay byte-stable.
-  defaultRunnerProfiles = {
-    ubuntu-lts-prev = ubuntuProfile "24.04";
-    ubuntu-lts-curr = ubuntuProfile "26.04";
-  };
+  # Opt-in aarch64 LTS pair (GitHub-hosted ARM labels from the catalog).
+  # Merge when arches includes aarch64.
+  aarch64RunnerIds = [
+    "ubuntu-2404-aarch64"
+    "ubuntu-2604-aarch64"
+  ];
 
-  # Opt-in aarch64 LTS pair (GitHub-hosted ARM labels). Merge when arches includes aarch64.
-  aarch64RunnerProfiles = {
-    ubuntu-lts-prev-aarch64 = {
-      os = "linux";
-      distro = "ubuntu";
-      release = "24.04";
-      arch = "aarch64";
-      providers = {
-        github_actions = {
-          runs-on = [ "ubuntu-24.04-arm" ];
-        };
-      };
-    };
-    ubuntu-lts-curr-aarch64 = {
-      os = "linux";
-      distro = "ubuntu";
-      release = "26.04";
-      arch = "aarch64";
-      providers = {
-        github_actions = {
-          runs-on = [ "ubuntu-26.04-arm" ];
-        };
-      };
-    };
-  };
+  defaultRunnerProfiles = runners.profilesFor defaultRunnerIds;
+  aarch64RunnerProfiles = runners.profilesFor aarch64RunnerIds;
 
   allRunnerProfiles = defaultRunnerProfiles // aarch64RunnerProfiles;
 
   # Preferred runner id order for stable matrix.include / empty-workflow output.
-  preferredRunnerOrder = [
-    "ubuntu-lts-prev"
-    "ubuntu-lts-curr"
-    "ubuntu-lts-prev-aarch64"
-    "ubuntu-lts-curr-aarch64"
-  ];
+  preferredRunnerOrder = defaultRunnerIds ++ aarch64RunnerIds;
 
   # Named fixture catalogs (metadata). Dimension values are the attr names.
   defaultFixtureProfiles = {
@@ -111,6 +82,32 @@ let
     cell: dimName: value:
     if builtins.isAttrs value then cell // value else cell // { ${dimName} = value; };
 
+  # Cell keys the backend owns. A dimension value must not overwrite them
+  # (a fixture named "command" would otherwise replace the job's command).
+  reservedCellKeys = [
+    "runner"
+    "optional"
+    "providers"
+    "secrets"
+    "env"
+    "command"
+    "commandProfile"
+  ];
+
+  # Fail closed when a dimension value collides with a reserved cell key.
+  checkReserved =
+    dimName: value:
+    if !(builtins.isAttrs value) then
+      null
+    else
+      let
+        collisions = lib.intersectLists reservedCellKeys (lib.attrNames value);
+      in
+      if collisions == [ ] then
+        null
+      else
+        throw "ci.matrix: dimension '${dimName}' sets reserved cell key(s) ${lib.concatStringsSep ", " collisions}";
+
   # Cartesian product of an attrset of lists → list of cells (merged).
   cartesian =
     dimensions:
@@ -123,7 +120,7 @@ let
       lib.foldl' (
         cells: name:
         let
-          values = dimensions.${name};
+          values = map (value: builtins.seq (checkReserved name value) value) dimensions.${name};
         in
         lib.concatMap (cell: map (value: applyDim cell name value) values) cells
       ) [ { } ] names;
@@ -155,7 +152,7 @@ let
       inherit (strategy) maxCells;
     in
     if maxCells != null && lib.length cells > maxCells then
-      throw "ci.matrix: job exceeds maxCells (${toString (lib.length cells)} > ${toString maxCells})"
+      throw "ci.matrix: job '${job.name or "?"}' exceeds maxCells (${toString (lib.length cells)} > ${toString maxCells})"
     else
       cells;
 
@@ -318,6 +315,16 @@ let
           inherit name cells;
         }
       ) jobs;
+      # A declared job that expands to nothing would be silently omitted by the
+      # renderer; fail loudly instead (CI-06). Forced here so reading any job
+      # of the plan fails, not only the offending one.
+      checkedJobs = builtins.seq (lib.any (
+        name:
+        if (expandedJobs.${name}.cells or [ ]) == [ ] then
+          throw "ci.matrix: job '${name}' expanded to zero cells"
+        else
+          false
+      ) (lib.attrNames expandedJobs)) expandedJobs;
     in
     {
       inherit
@@ -328,7 +335,29 @@ let
         expansionProfiles
         ;
       strategy = globalStrategy;
-      jobs = expandedJobs;
+      jobs = checkedJobs;
+    };
+
+  # Provisioning for a cell's fixture/process dimension values, read from the
+  # plan's fixture/process catalogs. A value the catalog does not define fails
+  # loudly: an inert dimension would run a postgres cell without postgres.
+  # The backend turns this into services / process steps for the cell.
+  fixtureProvisioning =
+    matrixPlan: cell:
+    let
+      findBy =
+        catalog: key:
+        if cell ? ${key} then
+          catalog.${cell.${key}}
+            or (throw "ci.matrix: ${key} '${builtins.toJSON cell.${key}}' is not in the ${key} catalog (known: ${lib.concatStringsSep ", " (lib.attrNames catalog)})")
+        else
+          { };
+      fixture = findBy (matrixPlan.fixtureProfiles or defaultFixtureProfiles) "fixture";
+      process = findBy (matrixPlan.processProfiles or defaultProcessProfiles) "process";
+    in
+    {
+      services = fixture.services or { };
+      processes = process.processes or { };
     };
 
   # Resolve github_actions runs-on label list for a profile id.
@@ -364,7 +393,9 @@ let
       jobs = matrixPlan.jobs or { };
       jobNames = lib.attrNames jobs;
       allCells = lib.concatLists (map (n: jobs.${n}.cells or [ ]) jobNames);
-      # Prefer GHA runs-on labels as "runners" when profiles are the defaults.
+      # Prefer GHA runs-on labels as "runners" when profiles are the defaults,
+      # in the stable runner order (preferred ids first) so the report does not
+      # depend on id spelling.
       runners = lib.unique (
         lib.concatMap (
           id:
@@ -373,7 +404,7 @@ let
             runs = bag.runs-on or [ ];
           in
           if builtins.isList runs then runs else [ runs ]
-        ) (lib.attrNames matrixPlan.runnerProfiles)
+        ) (runnerIds matrixPlan.runnerProfiles)
       );
       arches = lib.sort (a: b: a < b) (
         lib.unique (
@@ -421,6 +452,7 @@ in
     filterCells
     forProfile
     plan
+    fixtureProvisioning
     report
     profileRunsOn
     requireProviderBag

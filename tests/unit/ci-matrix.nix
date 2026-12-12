@@ -15,8 +15,8 @@ in
     expr = matrix.expand {
       dimensions = {
         runner = [
-          "ubuntu-lts-prev"
-          "ubuntu-lts-curr"
+          "ubuntu-2404-x86_64"
+          "ubuntu-2604-x86_64"
         ];
         toolchain = [
           "3.12"
@@ -27,22 +27,22 @@ in
     # attrNames sorted: runner then toolchain.
     expected = [
       {
-        runner = "ubuntu-lts-prev";
+        runner = "ubuntu-2404-x86_64";
         toolchain = "3.12";
         optional = false;
       }
       {
-        runner = "ubuntu-lts-prev";
+        runner = "ubuntu-2404-x86_64";
         toolchain = "3.13";
         optional = false;
       }
       {
-        runner = "ubuntu-lts-curr";
+        runner = "ubuntu-2604-x86_64";
         toolchain = "3.12";
         optional = false;
       }
       {
-        runner = "ubuntu-lts-curr";
+        runner = "ubuntu-2604-x86_64";
         toolchain = "3.13";
         optional = false;
       }
@@ -93,23 +93,23 @@ in
       expansion = "explicit";
       allow = [
         {
-          runner = "ubuntu-lts-prev";
+          runner = "ubuntu-2404-x86_64";
           toolchain = "3.12";
         }
         {
-          runner = "ubuntu-lts-curr";
+          runner = "ubuntu-2604-x86_64";
           toolchain = "3.13";
         }
       ];
     };
     expected = [
       {
-        runner = "ubuntu-lts-prev";
+        runner = "ubuntu-2404-x86_64";
         toolchain = "3.12";
         optional = false;
       }
       {
-        runner = "ubuntu-lts-curr";
+        runner = "ubuntu-2604-x86_64";
         toolchain = "3.13";
         optional = false;
       }
@@ -119,7 +119,7 @@ in
   testMatrixIncludeAppends = {
     expr = matrix.expand {
       dimensions = {
-        runner = [ "ubuntu-lts-prev" ];
+        runner = [ "ubuntu-2404-x86_64" ];
         toolchain = [ "3.12" ];
       };
       include = [
@@ -132,7 +132,7 @@ in
     };
     expected = [
       {
-        runner = "ubuntu-lts-prev";
+        runner = "ubuntu-2404-x86_64";
         toolchain = "3.12";
         optional = false;
       }
@@ -154,8 +154,8 @@ in
       ];
       dimensions = {
         runner = [
-          "ubuntu-lts-prev"
-          "ubuntu-lts-curr"
+          "ubuntu-2404-x86_64"
+          "ubuntu-2604-x86_64"
         ];
       };
     };
@@ -163,13 +163,13 @@ in
       {
         implementation = "cpython";
         version = "3.12";
-        runner = "ubuntu-lts-prev";
+        runner = "ubuntu-2404-x86_64";
         optional = false;
       }
       {
         implementation = "cpython";
         version = "3.12";
-        runner = "ubuntu-lts-curr";
+        runner = "ubuntu-2604-x86_64";
         optional = false;
       }
     ];
@@ -201,10 +201,10 @@ in
         p = matrix.defaultRunnerProfiles;
       in
       {
-        prevGha = p.ubuntu-lts-prev.providers.github_actions.runs-on;
-        currGha = p.ubuntu-lts-curr.providers.github_actions.runs-on;
-        prevProviders = lib.attrNames p.ubuntu-lts-prev.providers;
-        arch = p.ubuntu-lts-curr.arch;
+        prevGha = p.ubuntu-2404-x86_64.providers.github_actions.runs-on;
+        currGha = p.ubuntu-2604-x86_64.providers.github_actions.runs-on;
+        prevProviders = lib.attrNames p.ubuntu-2404-x86_64.providers;
+        arch = p.ubuntu-2604-x86_64.arch;
       };
     expected = {
       prevGha = [ "ubuntu-24.04" ];
@@ -246,12 +246,12 @@ in
           jobs.mixed = {
             command = "true";
             dimensions = {
-              runner = [ "ubuntu-lts-prev" ];
+              runner = [ "ubuntu-2404-x86_64" ];
             };
             seeds = [ { toolchain = "3.12"; } ];
             include = [
               {
-                runner = "ubuntu-lts-curr";
+                runner = "ubuntu-2604-x86_64";
                 toolchain = "3.13";
                 optional = true;
               }
@@ -341,7 +341,7 @@ in
           runnerProfiles = matrix.defaultRunnerProfiles;
           jobs.quoted = {
             command = "true";
-            dimensions.runner = [ "ubuntu-lts-prev" ];
+            dimensions.runner = [ "ubuntu-2404-x86_64" ];
             seeds = [ { version = ''3.12"beta''; } ];
           };
         };
@@ -378,7 +378,7 @@ in
               runnerProfiles = matrix.defaultRunnerProfiles;
               jobs.cmd = {
                 inherit command;
-                dimensions.runner = [ "ubuntu-lts-prev" ];
+                dimensions.runner = [ "ubuntu-2404-x86_64" ];
                 seeds = [ { version = "1"; } ];
               };
             }
@@ -430,7 +430,7 @@ in
                 "gpu"
               ];
             };
-            inherit (matrix.defaultRunnerProfiles) ubuntu-lts-prev;
+            inherit (matrix.defaultRunnerProfiles) ubuntu-2404-x86_64;
           };
           jobs = { };
         };
@@ -493,16 +493,16 @@ in
         x86Ids = matrix.runnerIds x86;
         armIds = matrix.runnerIds arm;
         bothCount = lib.length (lib.attrNames both);
-        armRunsOn = arm.ubuntu-lts-prev-aarch64.providers.github_actions.runs-on;
+        armRunsOn = arm.ubuntu-2404-aarch64.providers.github_actions.runs-on;
       };
     expected = {
       x86Ids = [
-        "ubuntu-lts-prev"
-        "ubuntu-lts-curr"
+        "ubuntu-2404-x86_64"
+        "ubuntu-2604-x86_64"
       ];
       armIds = [
-        "ubuntu-lts-prev-aarch64"
-        "ubuntu-lts-curr-aarch64"
+        "ubuntu-2404-aarch64"
+        "ubuntu-2604-aarch64"
       ];
       bothCount = 4;
       armRunsOn = [ "ubuntu-24.04-arm" ];
@@ -512,7 +512,7 @@ in
   testMatrixFixtureProcessCartesian = {
     expr = matrix.expand {
       dimensions = {
-        runner = [ "ubuntu-lts-curr" ];
+        runner = [ "ubuntu-2604-x86_64" ];
         fixture = [
           "none"
           "postgres"
@@ -526,14 +526,14 @@ in
         version = "3.12";
         fixture = "none";
         process = "default";
-        runner = "ubuntu-lts-curr";
+        runner = "ubuntu-2604-x86_64";
         optional = false;
       }
       {
         version = "3.12";
         fixture = "postgres";
         process = "default";
-        runner = "ubuntu-lts-curr";
+        runner = "ubuntu-2604-x86_64";
         optional = false;
       }
     ];
@@ -633,8 +633,8 @@ in
           jobs.python = {
             command = "true";
             dimensions.runner = [
-              "ubuntu-lts-prev"
-              "ubuntu-lts-curr"
+              "ubuntu-2404-x86_64"
+              "ubuntu-2604-x86_64"
             ];
             seeds = [
               { version = "3.12"; }
@@ -655,7 +655,7 @@ in
     expected = {
       fullCount = 4;
       prCount = 2;
-      prRunners = [ "ubuntu-lts-curr" ];
+      prRunners = [ "ubuntu-2604-x86_64" ];
       scheduleCount = 4;
       active = "pr";
     };
@@ -681,7 +681,7 @@ in
     expected = {
       fullCells = 2;
       prCells = 1;
-      runner = "ubuntu-lts-curr";
+      runner = "ubuntu-2604-x86_64";
     };
   };
 
@@ -693,13 +693,13 @@ in
           jobs.python = {
             command = "true";
             dimensions.runner = [
-              "ubuntu-lts-prev"
-              "ubuntu-lts-curr"
+              "ubuntu-2404-x86_64"
+              "ubuntu-2604-x86_64"
             ];
             seeds = [ { version = "3.12"; } ];
             expansionProfiles.pr = {
               match = {
-                runner = "ubuntu-lts-prev";
+                runner = "ubuntu-2404-x86_64";
               };
             };
           };
@@ -712,7 +712,7 @@ in
         count = lib.length pr.jobs.python.cells;
       };
     expected = {
-      runner = "ubuntu-lts-prev";
+      runner = "ubuntu-2404-x86_64";
       count = 1;
     };
   };
@@ -725,16 +725,16 @@ in
           jobs.python = {
             command = "true";
             dimensions.runner = [
-              "ubuntu-lts-prev"
-              "ubuntu-lts-curr"
+              "ubuntu-2404-x86_64"
+              "ubuntu-2604-x86_64"
             ];
             seeds = [ { version = "3.12"; } ];
-            expansionProfiles.pr.matchAny = [ { runner = "ubuntu-lts-prev"; } ];
+            expansionProfiles.pr.matchAny = [ { runner = "ubuntu-2404-x86_64"; } ];
           };
         };
       in
       map (cell: cell.runner) (matrix.forProfile full "pr").jobs.python.cells;
-    expected = [ "ubuntu-lts-prev" ];
+    expected = [ "ubuntu-2404-x86_64" ];
   };
 
   testExpansionProfileEmptyMatchAnyKeepsCurrentLts = {
@@ -745,8 +745,8 @@ in
           jobs.python = {
             command = "true";
             dimensions.runner = [
-              "ubuntu-lts-prev"
-              "ubuntu-lts-curr"
+              "ubuntu-2404-x86_64"
+              "ubuntu-2604-x86_64"
             ];
             seeds = [ { version = "3.12"; } ];
             expansionProfiles.pr.matchAny = [ ];
@@ -754,7 +754,7 @@ in
         };
       in
       map (cell: cell.runner) (matrix.forProfile full "pr").jobs.python.cells;
-    expected = [ "ubuntu-lts-curr" ];
+    expected = [ "ubuntu-2604-x86_64" ];
   };
 
   # Unmatched pr overlay must throw (not return a zero-cell plan / green empty workflow).
@@ -765,8 +765,8 @@ in
         jobs.python = {
           command = "true";
           dimensions.runner = [
-            "ubuntu-lts-prev"
-            "ubuntu-lts-curr"
+            "ubuntu-2404-x86_64"
+            "ubuntu-2604-x86_64"
           ];
           seeds = [ { version = "3.12"; } ];
           expansionProfiles.pr = {
@@ -796,8 +796,8 @@ in
         jobs.python = {
           command = "true";
           dimensions.runner = [
-            "ubuntu-lts-prev"
-            "ubuntu-lts-curr"
+            "ubuntu-2404-x86_64"
+            "ubuntu-2604-x86_64"
           ];
           seeds = [ { version = "3.12"; } ];
         };
@@ -819,8 +819,8 @@ in
           jobs.python = {
             command = "true";
             dimensions.runner = [
-              "ubuntu-lts-prev"
-              "ubuntu-lts-curr"
+              "ubuntu-2404-x86_64"
+              "ubuntu-2604-x86_64"
             ];
             seeds = [ { version = "3.12"; } ];
             expansionProfiles.schedule = {
@@ -838,11 +838,11 @@ in
     expected = {
       fullCount = 2;
       count = 1;
-      runner = "ubuntu-lts-curr";
+      runner = "ubuntu-2604-x86_64";
     };
   };
 
-  # Custom runner ids: pr selects by release metadata, not fixed ubuntu-lts-curr.
+  # Custom runner ids: pr selects by release metadata, not fixed ubuntu-2604-x86_64.
   testExpansionProfilePrUsesRunnerMetadata = {
     expr =
       let
@@ -918,14 +918,14 @@ in
           python = {
             command = "true";
             # Only previous LTS — pr (selectCurrentLts) empties this job.
-            dimensions.runner = [ "ubuntu-lts-prev" ];
+            dimensions.runner = [ "ubuntu-2404-x86_64" ];
             seeds = [ { version = "3.12"; } ];
           };
           rust = {
             command = "true";
             dimensions.runner = [
-              "ubuntu-lts-prev"
-              "ubuntu-lts-curr"
+              "ubuntu-2404-x86_64"
+              "ubuntu-2604-x86_64"
             ];
             seeds = [ { version = "stable"; } ];
           };
