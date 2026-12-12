@@ -457,7 +457,7 @@ in
   };
 
   # The summary is a contract: every section, in order, with the navi hint
-  # right after Enabled tools and no Generated files section when empty.
+  # right after Enabled tools and Generated files last when non-empty.
   testReportFormatSectionOrderGolden = {
     expr = stdlib.report.formatReport (
       stdlib.report.inventory {
