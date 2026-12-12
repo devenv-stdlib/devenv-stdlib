@@ -350,11 +350,10 @@ let
     git = tools.git or "git";
     jq = tools.jq or "jq";
     nix = tools.nix or "nix";
-    sha256sum = tools.sha256sum or "sha256sum";
   };
 
-  # Folder hash: sha256 over each file's relative path then content, sorted by
-  # path. Same algorithm as the Vercel lock, so existing hashes stay valid.
+  # Folder hash for one installed skill directory; the same helper is in the
+  # install and update scripts.
   skillHashSnippet =
     {
       tools ? { },
@@ -363,14 +362,11 @@ let
       t = scriptTools tools;
     in
     ''
-      # Folder hash: sha256 over each file's relative path then content,
-      # sorted by path (the hash the Vercel skills lock used).
+      # Folder hash: the NAR hash of the directory, which covers file names,
+      # contents, symlinks and the executable bit (and fails on a missing
+      # directory).
       skill_hash() (
-        cd "$1" || { echo "skills: no such directory: $1" >&2; return 1; }
-        find . -type f | sed 's#^\./##' | LC_ALL=C sort | while IFS= read -r file; do
-          printf '%s' "$file"
-          cat "$file"
-        done | ${t.sha256sum} | cut -d' ' -f1
+        ${t.nix} --extra-experimental-features nix-command hash path --sri "$1"
       )
     '';
 
@@ -378,11 +374,6 @@ let
     t.git
     t.jq
     t.nix
-    t.sha256sum
-    "find"
-    "sort"
-    "sed"
-    "cat"
     "mktemp"
     "cp"
     "cut"
@@ -556,13 +547,17 @@ let
       ${commandCheck t}
       work="$(mktemp -d)"
       trap 'rm -rf "$work"' EXIT
+      # Build the new lock beside the old one and swap it in at the end, so a
+      # failed fetch or checkout leaves the committed lock untouched.
+      work_lock="$work/lock.json"
+      cp "$lock" "$work_lock"
 
       ${skillHashSnippet { inherit tools; }}
 
       write_lock() {
-        local tmp="$lock.tmp.$$"
-        if ${t.jq} --sort-keys --indent 2 "$@" "$lock" > "$tmp"; then
-          mv "$tmp" "$lock"
+        local tmp="$work_lock.tmp"
+        if ${t.jq} --sort-keys --indent 2 "$@" "$work_lock" > "$tmp"; then
+          mv "$tmp" "$work_lock"
         else
           rm -f "$tmp"
           return 1
@@ -605,6 +600,7 @@ let
       ) sources}
       write_lock --argjson skills ${quote skillJson} --argjson sources ${quote sourceJson} \
         '.version = 1 | .skills |= with_entries(select(.key as $k | $skills | index($k))) | .sources |= with_entries(select(.key as $k | $sources | index($k)))'
+      mv "$work_lock" "$lock"
 
       echo "skills: updated $lock"
       echo "skills: run ${taskIds.install} to refresh the installed tree"
