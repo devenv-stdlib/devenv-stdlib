@@ -468,7 +468,9 @@ let
       };
     }
     # Declaring a skill is what creates its options; an empty directory must
-    # not claim the generic `skills` namespace in a consumer.
+    # not claim the generic `skills` namespace in a consumer. A consumer that
+    # already has its own `skills` option shares the namespace: leaf names
+    # must not collide (reservedNames only guards stdlib.skills).
     // lib.optionalAttrs (discoveredSkills != [ ]) {
       skills = lib.listToAttrs (
         map (
