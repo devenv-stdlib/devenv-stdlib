@@ -276,8 +276,13 @@ let
             # exported bodies are defaults. Edges composed around a task the
             # preset does not export keep normal priority (they may target
             # devenv tasks, whose own definition would drop a default edge).
+            # A field that is already a module property (mkIf, mkOverride, …)
+            # keeps its own priority; wrapping it in mkDefault would make the
+            # property attrset itself the value.
+            defaultField =
+              value: if builtins.isAttrs value && value ? _type then value else lib.mkDefault value;
             defaults = lib.mapAttrs (
-              id: body: if builtins.hasAttr id exported then lib.mapAttrs (_: lib.mkDefault) body else body
+              id: body: if builtins.hasAttr id exported then lib.mapAttrs (_: defaultField) body else body
             ) merged;
           in
           # Static key (see tool.applyLocal): a non-applied preset must not

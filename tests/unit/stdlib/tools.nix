@@ -556,7 +556,7 @@ in
         bash = (spec "mock-bash").path;
         hist = (spec "mock-hist").path;
         cpu = (spec "mock-cpu").path;
-        ref = refs.python.lint.mock-pyright.path;
+        ref = refs.python.lint.mock-pyright._ref.path;
       };
     expected = {
       pyright = [

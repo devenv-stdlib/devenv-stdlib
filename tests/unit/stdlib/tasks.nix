@@ -14,6 +14,16 @@ let
     project = { };
     tasks = _: throw "tasks evaluated";
   };
+  # One parent export is the same whatever the child is named.
+  exportedParent = childName: {
+    parentLeaves = [ "sample" ];
+    parentPath = [
+      "profilers"
+      "cpu"
+    ];
+    childName = childName;
+    exported."cpu:sample".exec = "parent-sample";
+  };
 in
 {
   testTaskIdQualifiesLeaf = {
@@ -250,8 +260,9 @@ in
     expected = "mbx:gc";
   };
 
-  # #184: a nested tool named `tasks` (or `name` / `path`) must not leak into
-  # the parent's exported leaves. The `_ref` payload is one attr per ref.
+  # #184: a nested tool named `tasks`, `name` or `path` must not leak into the
+  # parent's exported leaves. The `_ref` payload is one attr per ref, so only
+  # the top-level field of that name is shadowed (and nothing reads it).
   testRefsFromSpecsKeepsParentPayloadWithTasksChild = {
     expr =
       let
@@ -265,53 +276,52 @@ in
             tasks.sample.exec = "parent-sample";
           };
         };
-        child = {
+        childFor = name: {
           spec = {
-            name = "tasks";
+            inherit name;
             path = [
               "profilers"
               "cpu"
-              "tasks"
+              name
             ];
             tasks.child.exec = "child-run";
           };
         };
         read =
-          order:
+          childName: order:
           let
             refs = toolLib.refsFromSpecs order;
+            parentRef = refs.profilers.cpu;
           in
           {
-            parentLeaves = builtins.attrNames refs.profilers.cpu._ref.tasks;
-            childName = refs.profilers.cpu.tasks._ref.name;
+            parentLeaves = builtins.attrNames parentRef._ref.tasks;
+            parentPath = parentRef._ref.path;
+            childName = lib.attrByPath [ childName "_ref" "name" ] null parentRef;
             exported = tasks.export {
-              items = [ refs.profilers.cpu ];
+              items = [ parentRef ];
               discovered = [ ];
               moduleArgs = { };
             };
           };
       in
       {
-        parentFirst = read [
+        tasks = read "tasks" [
           parent
-          child
+          (childFor "tasks")
         ];
-        childFirst = read [
-          child
+        name = read "name" [
+          (childFor "name")
           parent
+        ];
+        path = read "path" [
+          parent
+          (childFor "path")
         ];
       };
     expected = {
-      parentFirst = {
-        parentLeaves = [ "sample" ];
-        childName = "tasks";
-        exported."cpu:sample".exec = "parent-sample";
-      };
-      childFirst = {
-        parentLeaves = [ "sample" ];
-        childName = "tasks";
-        exported."cpu:sample".exec = "parent-sample";
-      };
+      tasks = exportedParent "tasks";
+      name = exportedParent "name";
+      path = exportedParent "path";
     };
   };
 
@@ -376,29 +386,54 @@ in
 
   # Accepted export item shapes lower to the same normalized record.
   testNormalizeExportShapes = {
-    expr = map tasks.normalizeExport [
-      {
-        _type = "tool-ref";
-        path = [
-          "demo"
-          "leaf"
-        ];
-      }
-      {
-        tool = "mock-cpu";
-        only = [ "sample" ];
-      }
-      {
-        name = "mock-cpu";
-        only = [ "report" ];
-      }
-      "mock-cpu"
-    ];
+    expr =
+      let
+        refs = toolLib.refsFromSpecs discovered;
+      in
+      map tasks.normalizeExport [
+        {
+          _type = "tool-ref";
+          path = [
+            "demo"
+            "leaf"
+          ];
+        }
+        refs.profilers.cpu.mock-cpu
+        {
+          tool = refs.profilers.cpu.mock-cpu;
+          only = [ "report" ];
+        }
+        {
+          tool = "mock-cpu";
+          only = [ "sample" ];
+        }
+        {
+          name = "mock-cpu";
+          only = [ "report" ];
+        }
+        "mock-cpu"
+      ];
     expected = [
       {
         name = "leaf";
         only = null;
         tasks = null;
+      }
+      {
+        name = "mock-cpu";
+        only = null;
+        tasks = {
+          sample.exec = "echo mock-cpu-sample";
+          report.exec = "echo mock-cpu-report";
+        };
+      }
+      {
+        name = "mock-cpu";
+        only = [ "report" ];
+        tasks = {
+          sample.exec = "echo mock-cpu-sample";
+          report.exec = "echo mock-cpu-report";
+        };
       }
       {
         name = "mock-cpu";

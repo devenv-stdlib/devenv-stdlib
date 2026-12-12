@@ -109,7 +109,8 @@ let
     );
 
   # Tool ref path: the reserved `_ref` payload wins over the top-level field,
-  # which a nested tool can shadow (#184).
+  # which a nested tool can shadow (#184). Keep the payload layout in sync with
+  # stdlib/tool.nix refsFromSpecs and stdlib/tasks.nix refPayload.
   refPath =
     item:
     toolLib.normalizePath (

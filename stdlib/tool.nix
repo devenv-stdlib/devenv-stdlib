@@ -123,9 +123,11 @@ let
   # tasks }) to each tool so preset `exportTasks` can lower leaves even when
   # devenv.load omitted tool roots (discoveredTools empty).
   #
-  # The payload is one attribute per ref, so a nested tool named `tasks`,
-  # `name` or `path` cannot overwrite it (#184). `_ref` itself is reserved and
-  # rejected as a path segment. Inclusion still keys only on `_type` + `path`.
+  # The payload is the only thing a ref carries: a nested tool named `tasks`,
+  # `name`, `path` or `_type` cannot overwrite it (#184), and `_ref` itself is
+  # reserved and rejected as a path segment. Inclusion still keys on the
+  # payload's path. Keep the payload layout in sync with stdlib/tasks.nix
+  # refPayload and stdlib/preset.nix refPath.
   refsFromSpecs =
     discovered:
     let
@@ -145,16 +147,13 @@ let
           path = normalizePath d.spec.path;
         in
         lib.recursiveUpdate tree (
-          lib.setAttrByPath path (
-            (mkRef path)
-            // {
-              _ref = {
-                inherit (d.spec) name;
-                inherit path;
-                tasks = d.spec.tasks or { };
-              };
-            }
-          )
+          lib.setAttrByPath path {
+            _ref = {
+              inherit (d.spec) name;
+              inherit path;
+              tasks = d.spec.tasks or { };
+            };
+          }
         )
       ) { } discovered;
 

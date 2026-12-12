@@ -150,9 +150,9 @@ After (target shape, unchanged by this PRD except the existing #213 rename to `l
 | T2 | A `tasks` declaration that is a function is resolved with the module args before leaves are listed | `testRefsFromSpecsResolvesFunction`, `testLowerQualifiesAndResolvesFunction` |
 | T3 | Export accepts a tool-ref, `{ tool; only? }`, `{ name; only? }` and a string; an unknown tool is a load error | `testExportMockCpuTasks`, `testExportToolRefWithoutDiscoveredRoots`, `testExportUnknownToolIsRejected` |
 | T4 | Workflow before/after edges merge across entries and with exported bodies, deduped within one preset | `testComposeBeforeAfterEdges`, `testWorkflowsMergesEdgesAcrossEntries`, `testMergeEdgesPreservesExportedOrdering` |
-| T5 (#180) | A preset that enables a tool and exports it yields one body per task; the tool's body wins over the exported default | `tests/unit/stdlib/presets-devenv.nix` → `testMockExportAndEnableShareOneTaskBody`, `testMockExportOverrideYieldsToEnabledTool` |
+| T5 (#180) | A preset that enables a tool and exports it yields one body per task; the tool's body wins over the exported default | `tests/unit/stdlib/presets-devenv.nix` → `testMockExportAndEnableShareOneTaskBody` |
 | T6 (#184) | A nested tool named `tasks`/`name`/`path` cannot corrupt a parent ref's exported tasks; `_ref` is reserved | `tests/unit/stdlib/tasks.nix` → `testRefsFromSpecsKeepsParentPayloadWithTasksChild`, `testRefsFromSpecsRejectsReservedRefSegment` |
-| T7 | A category ref is rejected with the leaves to export instead | `testExportCategoryRefIsRejected` |
+| T7 | A category ref is rejected (the message names the leaves; checked by hand) | `testExportCategoryRefIsRejected` |
 | T8 | Every accepted export item shape normalizes to the same record | `testNormalizeExportShapes` |
 | T9 | An unknown tool is rejected; `only` without a match is empty; empty workflows are empty | `testExportUnknownToolIsRejected`, `testExportOnlyWithoutMatchIsEmpty`, `testWorkflowsEmptyIsEmpty` |
 
@@ -166,7 +166,7 @@ Alternative rejected for now: make `exportTasks` contribute only edges when the 
 
 #### #184 behavior (PROPOSED, implemented and tested in this slice)
 
-`refsFromSpecs` attaches `_ref = { path; name; tasks; }` to each tool ref and no longer attaches `name`/`tasks` at the top level (`path` stays). `normalizeExport` and `preset.normalizeTool` read `_ref` first. A child named `tasks` then lands at `prof…cpu.tasks` while the parent payload stays intact at `prof…cpu._ref`. `_ref` is reserved: a tool path segment `_ref` is rejected. `_ref` is internal, not a public API.
+`refsFromSpecs` attaches `_ref = { path; name; tasks; }` to each tool ref and nothing else: no top-level `name`, `tasks`, `path` or `_type` (a plain `mkRef`/`refsFromPaths` ref keeps `_type`/`path`). `normalizeExport` and `preset.normalizeTool` read `_ref`. A child named `tasks`, `name`, `path` or `_type` then lands beside the parent's payload while the payload stays intact at `prof…cpu._ref`. `_ref` is reserved: a tool path segment `_ref` is rejected. `_ref` is internal, not a public API.
 
 A ref without `_ref` (plain `mkRef`/`refsFromPaths`) is still accepted as a leaf and normalized from its path. A ref that holds tool refs under it is a category, not a tool, and is rejected with a message naming its leaves.
 
@@ -195,8 +195,8 @@ Net line change: code and tests +347/−27 across 7 tracked files (`git diff --s
 
 | Topic | Rule |
 | --- | --- |
-| `apiVersion` | No break planned: `exportTasks`/`workflows` keep their shapes. Tool refs lose their top-level `name`/`tasks` fields in favor of the reserved `_ref` payload; both were experimental and undocumented. If the #180 fix changes an edge list a consumer observes, it is a fix, not a break. |
-| Old path to new path | None for consumers; `stdlib.tasks.*` stays experimental. A preset that read `tools.<...>.name` or `.tasks` on a ref reads `_ref` instead, but `_ref` is internal. |
+| `apiVersion` | No break planned: `exportTasks`/`workflows` keep their shapes. Tool refs built by the loader carry only the reserved `_ref` payload now; the old top-level `name`/`tasks`/`path`/`_type` fields were experimental and undocumented. If the #180 fix changes an edge list a consumer observes, it is a fix, not a break. |
+| Old path to new path | None for consumers; `stdlib.tasks.*` stays experimental. A preset that read `tools.<...>.path` or `.name`/`.tasks` on a loader ref reads `_ref` instead, but `_ref` is internal. |
 | Notes for #205 | `_ref` is internal, so it does not go in the migration notes; mention the behavior fixes only. |
 
 ### 6. CI cost and non-goals
@@ -226,6 +226,23 @@ OPEN Q6: `only` with already-qualified leaves; a tool declaring `tasks."<other>:
 OPEN Q7: dangling workflow anchors and before/after cycles are not detected.
 
 ## Review log
+
+**2026-12-11, Goldfish diff review (round 3, after the resolution)**
+
+- P3 `path`/`_type` top-level collision order-dependent → accepted: loader refs now carry only `_ref`; the #184 test covers `tasks`, `name`, `path` and reads `_ref.path`.
+- P3 double-wrapped `mkDefault` on module-property fields → accepted: `defaultField` leaves values that already have `_type` alone; pinned by the `stats.exec = lib.mkDefault …` case (fails without the guard with a leaked override attrset).
+- P3 no test for the false branch (workflow edges on non-exported ids keep normal priority) → CONTEST: the fixture host's `tasks` type is `lazyAttrsOf anything` (`mergeEqualOption`), not devenv's real type, so the two priorities are only distinguishable as a conflict the test would have to expect; that behavior is covered by the `[⏳ ACK]` empirical check instead.
+
+**2026-12-11, Goldfish diff review (round 2)**
+
+- P2 `testMockExportAndEnableShareOneTaskBody` did not discriminate and enabled the tool directly → accepted: the fixture preset now enables the tool, overrides `exec`, and composes the edge; the test is one `tryEval` that fails pre-change (conflicting definition) and asserts the tool's `exec` plus the workflow edge.
+- P3 category-ref test only asserts failure and passes on main → CONTEST: Nix cannot catch an error message in language; the rejection is the testable contract, the message is checked by hand. T7 narrowed.
+- P3 T6 claims `name`/`path` children but tested only `tasks` → accepted: the test now covers `tasks`, `name` and `path` and asserts `_ref.path`.
+- P3 no test for "a non-applied preset must not evaluate its exports" → accepted: fixture `demo/task-throw` + `testPresetNotAppliedSkipsExports`.
+- P3 `[⏳ ACK]` on devenv merge semantics remains → no change: it is the reason for the ACK tag and the scheduled empirical check.
+- P3 `specs/010-tasks` said `tools."<tool>:gc"` → accepted: `tasks."<tool>:gc"`.
+- P3 `testNormalizeExportShapes` omitted the payload-ref and `{ tool = <ref>; }` shapes → accepted: both added.
+- P3 `_ref` layout encoded in three modules with no shared accessor; `preset.nix` preference untested → partial: a shared accessor would make internal helpers public or create a module cycle (`tool.nix` imports `tasks.nix`), so the layouts keep cross-reference comments; `testNormalizeToolPrefersRefPayload` now pins the preference.
 
 **2026-12-11, Goldfish spec review (round 1)**
 

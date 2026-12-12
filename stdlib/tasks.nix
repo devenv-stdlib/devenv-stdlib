@@ -89,7 +89,8 @@ let
     qualify name (select only (resolve moduleArgs tasks));
 
   # The reserved payload a tool-ref carries (stdlib/tool.nix refsFromSpecs).
-  # Nested refs merge around it, never into it.
+  # Nested refs merge around it, never into it. Keep the layout in sync with
+  # stdlib/tool.nix refsFromSpecs and stdlib/preset.nix refPath.
   refPayload =
     item:
     if builtins.isAttrs item && item ? _ref && builtins.isAttrs item._ref then item._ref else null;

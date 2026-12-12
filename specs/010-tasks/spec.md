@@ -20,7 +20,7 @@ As a tool author, I declare `tasks` once and get `<tool>:<leaf>` tasks when the 
 
 **Acceptance Scenarios**:
 
-1. **Given** an enabled tool with `tasks.gc`, **When** load runs, **Then** `tools."<tool>:gc"` exists.
+1. **Given** an enabled tool with `tasks.gc`, **When** load runs, **Then** `tasks."<tool>:gc"` exists.
 2. **Given** a disabled tool whose `tasks` throws, **When** load runs, **Then** evaluation passes.
 
 ### User Story 2 - Preset export and workflows (Priority: P1)

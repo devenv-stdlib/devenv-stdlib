@@ -140,7 +140,7 @@ in
       in
       {
         categories = builtins.attrNames refs;
-        name = refs.cache.shape-skills-arg.name;
+        name = refs.cache.shape-skills-arg._ref.name;
       };
     expected = {
       categories = [ "cache" ];
@@ -182,7 +182,7 @@ in
         normalized = presetLib.normalizeTool tools.python.lint.mock-pyright;
       in
       {
-        inherit (tools.python.lint.mock-pyright) path;
+        inherit (tools.python.lint.mock-pyright._ref) path;
         inherit (normalized) name;
       };
     expected = {
@@ -355,7 +355,7 @@ in
       in
       {
         inherit (ide) path;
-        toolName = (builtins.head ide.tools).path;
+        toolName = (builtins.head ide.tools)._ref.path;
       };
     expected = {
       path = [
@@ -568,43 +568,99 @@ in
   };
 
   # #180: a preset that enables a tool and exports it has one body source. The
-  # tool's lowered exec wins over the exported default, and the workflow edge
-  # still lands exactly once.
+  # tool's lowered exec wins over the exported override, the workflow edge on
+  # the same task still lands, and an already module-property field survives.
+  # Pre-change the override is a conflicting definition.
   testMockExportAndEnableShareOneTaskBody = {
     expr =
       let
-        both = eval {
-          presets.demo.task-workflow.enable = true;
-          tools.mock-cpu.enable = true;
-        };
-        exported = eval { presets.demo.task-workflow.enable = true; };
-        sample = both.tasks."mock-cpu:sample";
+        cfg = eval { presets.demo.task-override.enable = true; };
+        sample = cfg.tasks."mock-cpu:sample";
       in
-      {
+      builtins.tryEval {
         exec = sample.exec;
         before = sample.before or [ ];
-        exportedExec = exported.tasks."mock-cpu:sample".exec;
-        exportedBefore = exported.tasks."mock-cpu:sample".before or [ ];
+        statsExec = cfg.tasks."mock-cpu:stats".exec;
       };
     expected = {
-      exec = "echo mock-cpu-sample";
-      before = [ "demo:build" ];
-      exportedExec = "echo mock-cpu-sample";
-      exportedBefore = [ "demo:build" ];
+      success = true;
+      value = {
+        exec = "echo mock-cpu-sample";
+        before = [ "demo:build" ];
+        statsExec = "echo exported-stats";
+      };
     };
   };
 
-  # #180: an export that overrides a field the enabled tool also defines used
-  # to be a conflicting definition. The tool body is the one definition.
-  testMockExportOverrideYieldsToEnabledTool = {
+  # A preset that is not applied must not evaluate its task exports (the
+  # taskConfig comment in devenv-modules.nix depends on mkIf push-down).
+  testPresetNotAppliedSkipsExports = {
     expr =
       let
-        cfg = eval { presets.demo.task-override.enable = true; };
+        cfg = eval { presets.demo.task-throw.enable = true; };
+        forced = builtins.tryEval (builtins.deepSeq cfg.tasks cfg.tasks);
       in
-      builtins.tryEval cfg.tasks."mock-cpu:sample".exec;
+      {
+        success = forced.success;
+        hasDemoTasks = lib.any (name: lib.hasPrefix "demo:" name) (builtins.attrNames cfg.tasks);
+      };
     expected = {
       success = true;
-      value = "echo mock-cpu-sample";
+      hasDemoTasks = false;
+    };
+  };
+
+  # A tool-ref without `_ref` still normalizes from its path, but `_ref.path`
+  # wins when both exist (#184).
+  testNormalizeToolPrefersRefPayload = {
+    expr =
+      let
+        ref = {
+          _type = "tool-ref";
+          path = [
+            "stale"
+            "leaf"
+          ];
+          _ref = {
+            path = [
+              "profilers"
+              "cpu"
+              "mock-cpu"
+            ];
+            name = "mock-cpu";
+            tasks = { };
+          };
+        };
+        plain = {
+          _type = "tool-ref";
+          path = [
+            "profilers"
+            "cpu"
+            "mock-cpu"
+          ];
+        };
+      in
+      {
+        payload = presetLib.normalizeTool ref;
+        legacy = presetLib.normalizeTool plain;
+      };
+    expected = {
+      payload = {
+        path = [
+          "profilers"
+          "cpu"
+          "mock-cpu"
+        ];
+        name = "mock-cpu";
+      };
+      legacy = {
+        path = [
+          "profilers"
+          "cpu"
+          "mock-cpu"
+        ];
+        name = "mock-cpu";
+      };
     };
   };
 }
