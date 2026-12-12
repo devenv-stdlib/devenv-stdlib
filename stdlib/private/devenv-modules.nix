@@ -11,6 +11,8 @@
 let
   leafArgs = { inherit stdlib; };
   inherit (discovery) includePathsOf;
+  skillsLib = import ../skills.nix { inherit lib stdlib; };
+
   generatedFileType = lib.types.submodule {
     options = {
       path = lib.mkOption {
@@ -440,6 +442,106 @@ let
       };
     };
 
+  # skills.<name>.enable options for a skills directory, plus the install
+  # root and lock path. The paths are declared even with no skills so
+  # consumers can set them before adding declarations.
+  skillsOptionsModule = discoveredSkills: _: {
+    options = {
+      stdlib.skills = {
+        root = lib.mkOption {
+          type = lib.types.str;
+          default = ".agents/skills";
+          description = ''
+            Install root for skills, relative to DEVENV_ROOT. A skill lands at
+            <root>/<namespace>/<name>.
+          '';
+        };
+        lockFile = lib.mkOption {
+          type = lib.types.str;
+          default = "skills.lock.json";
+          description = ''
+            Skill lock path, relative to DEVENV_ROOT. The skills:update task
+            writes pinned sources and content hashes there; skills:install
+            reads it.
+          '';
+        };
+      };
+    }
+    # Declaring a skill is what creates its options; an empty directory must
+    # not claim the generic `skills` namespace in a consumer. A consumer that
+    # already has its own `skills` option shares the namespace: leaf names
+    # must not collide (reservedNames only guards stdlib.skills).
+    // lib.optionalAttrs (discoveredSkills != [ ]) {
+      skills = lib.listToAttrs (
+        map (
+          d:
+          lib.nameValuePair d.spec.name {
+            enable = lib.mkOption {
+              type = lib.types.bool;
+              default = d.spec.defaultEnable;
+              description = "Install the ${d.spec.name} skill (${d.spec.id}) from ${d.spec.source}.";
+            };
+          }
+        ) discoveredSkills
+      );
+    };
+  };
+
+  # skills:install materializes enabled skills from their pinned sources;
+  # skills:update re-pins them at upstream HEAD and refreshes the lock.
+  skillsTasksModule =
+    discoveredSkills:
+    {
+      config,
+      lib,
+      options,
+      pkgs,
+      ...
+    }:
+    let
+      cfg = config.stdlib.skills;
+      enabled = lib.filter (d: config.skills.${d.spec.name}.enable) discoveredSkills;
+      specs = map (d: d.spec);
+      inherit (skillsLib) taskIds;
+      install = skillsLib.installScript {
+        skills = specs enabled;
+        inherit (cfg) root lockFile;
+      };
+      update = skillsLib.updateScript {
+        skills = specs discoveredSkills;
+        inherit (cfg) lockFile;
+      };
+    in
+    {
+      config = lib.mkMerge (
+        lib.optionals (options ? packages) [
+          # The generated tasks shell out to git, jq and nix; a consumer that
+          # only imports lib.devenv.load gets them here.
+          {
+            packages = [
+              pkgs.git
+              pkgs.jq
+              pkgs.nix
+            ];
+          }
+        ]
+        ++ lib.optionals (options ? tasks) [
+          {
+            tasks.${taskIds.update} = {
+              exec = update;
+              showOutput = true;
+            };
+            # Install also prunes managed skills that are no longer enabled,
+            # so it exists whenever skills are declared.
+            tasks.${taskIds.install} = {
+              exec = install;
+              showOutput = true;
+            };
+          }
+        ]
+      );
+    };
+
 in
 {
   inherit
@@ -449,5 +551,7 @@ in
     enableIncludedPresets
     generatedTasksModule
     reportModule
+    skillsOptionsModule
+    skillsTasksModule
     ;
 }

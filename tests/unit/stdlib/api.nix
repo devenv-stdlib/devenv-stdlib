@@ -28,6 +28,8 @@ let
     ++ names "report" stdlib.report
     ++ names "generate" stdlib.generate
     ++ names "tasks" stdlib.tasks
+    ++ names "skills" stdlib.skills
+    ++ names "skills.taskIds" stdlib.skills.taskIds
     ++ names "nixUnit" stdlib.nixUnit
     ++ names "mkTool" stdlib.mkTool
     ++ names "tool.version" stdlib.tool.version
@@ -269,6 +271,24 @@ let
     "report.mkEnterShellSnippet"
     "report.mkEvalWarning"
     "report.toolsNaviHint"
+    "skills.byName"
+    "skills.checkLock"
+    "skills.declarationFields"
+    "skills.fromDeclaration"
+    "skills.installScript"
+    "skills.meta"
+    "skills.normalizePath"
+    "skills.readLock"
+    "skills.refsFromSpecs"
+    "skills.reservedNames"
+    "skills.sanitize"
+    "skills.skillHashSnippet"
+    "skills.sourceOf"
+    "skills.sourcesOf"
+    "skills.specs"
+    "skills.taskIds.install"
+    "skills.taskIds.update"
+    "skills.updateScript"
     "tasks.compose"
     "tasks.export"
     "tasks.hostHasTasks"
