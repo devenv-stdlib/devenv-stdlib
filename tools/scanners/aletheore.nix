@@ -78,12 +78,20 @@ in
                 )
               }:$PATH
               export MISE_PIPX_UVX=1
+              # Trust the generated mise.toml ourselves: this leaf ships to
+              # consumers via lib.devenv.load, where the dogfood-only
+              # mise:install task (modules/mise) may not exist. Same command as
+              # modules/mise/default.nix; trust can legitimately fail (no
+              # mise.toml, already trusted), so keep it best-effort.
+              mise trust --yes mise.toml 2>/dev/null || mise trust mise.toml 2>/dev/null || true
               # Pin from modules/non-nix/catalog.toml (pipx:aletheore).
               mise install ${lib.escapeShellArg "${miseKey}@${pin}"}
             '';
-            # mise:install trusts and installs the generated mise.toml; waiting on
-            # devenv:files alone races it on a cold tree (mise.toml not trusted).
-            after = [ "mise:install" ];
+            # devenv:files is a devenv built-in (always present): mise.toml is
+            # written before this runs. Do not depend on mise:install -- that
+            # task only exists in the dogfood tree and a dangling edge aborts
+            # `devenv shell` / `devenv tasks run` in consumer trees.
+            after = [ "devenv:files" ];
           };
           tasks."devenv:enterShell".after = [ "aletheore:install" ];
         }

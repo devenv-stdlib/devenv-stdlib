@@ -58,6 +58,12 @@ let
             };
           };
         }
+        # Model devenv's built-in task so graph-consistency assertions on
+        # `after` can distinguish built-ins from tasks a shipped leaf must not
+        # depend on (e.g. dogfood-only mise:install).
+        {
+          config.tasks."devenv:files" = { };
+        }
         {
           options = {
             name = lib.mkOption {
@@ -167,6 +173,12 @@ in
         toolEnable = (cfg.tools.aletheore or { }).enable or false;
         hasAletheorePackage = lib.any (p: (p.name or "") == "aletheore") cfg.packages;
         hasInstallTask = cfg.tasks ? "aletheore:install";
+        installAfter = cfg.tasks."aletheore:install".after;
+        # Every `after` target must exist here: this eval is consumer-shaped
+        # (loader only, no dogfood modules/mise), so a dogfood-only edge would
+        # show up as a missing task and abort `devenv shell` downstream.
+        installAfterResolved = lib.all (dep: cfg.tasks ? ${dep}) cfg.tasks."aletheore:install".after;
+        installTrustsMise = contains "mise trust" (cfg.tasks."aletheore:install".exec or "");
         # Wrapper prefixes nixpkgs libstdc++ for pipx/uv numpy wheels.
         wrapperExportsLibstdcxx =
           let
@@ -194,6 +206,9 @@ in
       toolEnable = true;
       hasAletheorePackage = true;
       hasInstallTask = true;
+      installAfter = [ "devenv:files" ];
+      installAfterResolved = true;
+      installTrustsMise = true;
       wrapperExportsLibstdcxx = true;
     };
   };
