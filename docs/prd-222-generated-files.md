@@ -166,15 +166,19 @@ devenv tasks run stdlib:update-generated                # writes and commits
 4. **P2, sourceless copy entries.** A copy entry with the default `source = ""` reported stale forever. The writer now fails with a message that names the entry.
 5. **P3, silent positional arguments.** `parseDryRun` only rejected `-*`; `foo` was ignored. It now exits 2.
 
-#### Open product questions (not implemented)
+#### Product questions (LOCKED 2026-12-12)
 
-- **Q1 - tier.** Do `stdlib.generated` and `stdlib:update-generated` stay experimental after this PRD, or move to stable? #224 owns the same question for `stdlib.report.*`; #213 owns the surface rule. This PRD proposes experimental in v1.
-- **Q2 - one staleness source.** Copy mode compares source bytes in `enterShell`, ensure-newline checks the last byte, block mode (#356) runs the writer's `--dry-run`. Should every mode run its writer with `--dry-run` instead? Today each mode does the cheapest correct check.
-- **Q3 - `task` vs `script`.** `task` is a label the report prints and `script` is the command; both are required. Should `task` default to the script name (or `script` default to `task`)?
-- **Q4 - block mode.** The contract of `mode = "block"` (markers, preservation, dry-run) belongs to #356. This PRD only reserves the enum value.
-- **Q5 - ordering.** Entries run in the order the option merges them. Is that order a contract (so a preset can depend on another's writer running first), or should writers be independent?
-- **Q6 - ensure-newline on a missing file.** Today it fails (`missing`). Should it create the file with one newline instead?
-- **Q7 - source drift.** Copy mode compares against `source`, but `script` could write something else (the two are not checked to agree). Is that an author error to assert, or out of scope?
+All seven were locked by Omer. These answers are the contract this PRD pins.
+
+| # | Question | Lock |
+| --- | --- | --- |
+| Q1 | Tier | `stdlib.generated` and `stdlib:update-generated` stay experimental in v1; promotion later based on feedback. |
+| Q2 | One staleness source | Every mode runs its writer's `--dry-run`; there is one staleness implementation. |
+| Q3 | `task` vs `script` | Both required and validated; neither defaults to the other. |
+| Q4 | Block mode | The `block` enum value is reserved here; its contract belongs to #356 (GEN-11 absorbs it when that lands). |
+| Q5 | Ordering | Writers are independent. Order is deterministic (sorted) but not a contract; sequencing belongs in the task graph or one merged entry. |
+| Q6 | ensure-newline on a missing file | Keep failing, with a message that names the entry and path and suggests `copy` for generated files. |
+| Q7 | Source drift | No assert: `source` is the default input, `script` is authoritative, and Q2's writer dry-run makes staleness follow what the script really writes. |
 
 ### 3. Trust boundary
 
