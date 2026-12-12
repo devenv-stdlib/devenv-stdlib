@@ -33,7 +33,7 @@ devenv tasks run --show-output devenv:test-devenv-integration
 
 ### Copier
 
-[Copier](https://copier.readthedocs.io/en/stable) is on PATH inside `devenv shell`. New projects start from the Copier template (`copier copy gh:devenv-stdlib/devenv-stdlib-template my-project`), and `copier update` keeps a generated project in sync as the library structure evolves; see [Consume the package](#apply). It still works as a general scaffolding CLI for other projects.
+[Copier](https://copier.readthedocs.io/en/stable) is on PATH inside this repository's `devenv shell`; a project generated from the template does not get it. New projects start from the Copier template (`copier copy gh:devenv-stdlib/devenv-stdlib-template my-project`), and `copier update` keeps a generated project in sync as the library structure evolves; see [Consume the package](#apply). It still works as a general scaffolding CLI for other projects.
 
 ```bash
 copier --version
