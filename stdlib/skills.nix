@@ -327,8 +327,8 @@ let
           !(builtins.isString rev) || lib.match "[0-9a-f]{40}" rev == null
         ) "source ${source}: lock rev must be a full 40-hex commit (run ${taskIds.update})"
         ++ lib.optional (
-          nar == null || nar == "" || !(builtins.isString nar)
-        ) "source ${source}: lock narHash must be a pinned string (run ${taskIds.update})"
+          !(builtins.isString nar) || lib.match "sha256-[A-Za-z0-9+/]{43}=" nar == null
+        ) "source ${source}: lock narHash must be a sha256 SRI (run ${taskIds.update})"
       ) usedSources;
     in
     lib.sort (a: b: a < b) (
