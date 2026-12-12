@@ -480,12 +480,6 @@
       "path": "cursor-team-kit/skills/make-pr-easy-to-review",
       "source": "cursor/plugins"
     },
-    "mattpocock-retro": {
-      "hash": "7461cf24204d98b57d2e84307f178c61bfd2eeec02eb8f98ebfb56acf4b34655",
-      "namespace": "mattpocock",
-      "path": "skills/engineering/retro",
-      "source": "mattpocock/skills"
-    },
     "mcp-builder": {
       "hash": "49a831f7e8273d623be25d8fffdd1401e096961319feda8800808c0d78acbfd1",
       "namespace": "anthropics",
@@ -815,12 +809,6 @@
       "namespace": "mattpocock",
       "path": "skills/in-progress/software-factory",
       "source": "mattpocock/skills"
-    },
-    "spec-kit-code-review": {
-      "hash": "55c6f94253ca9df863193783f9a5a217792f4658b512f2e12d9f463028e389ef",
-      "namespace": "github",
-      "path": ".github/skills/code-review",
-      "source": "github/spec-kit"
     },
     "sprint-plan": {
       "hash": "c24b2cef87ecf404548da46dc8f6d473f7b1fc3e2477edc9de7b1e8ab04adad7",
