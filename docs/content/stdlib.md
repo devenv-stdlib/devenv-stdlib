@@ -105,7 +105,7 @@ A preset file returns a thin declaration: an attrset, or a function of `lib`, `t
 | `provides` | list of obligation ids | Obligations covered while the preset applies. |
 | `project` | attrset or `moduleArgs → attrset` | devenv config applied only when the preset applies. |
 | `module` | devenv module | Imported whether or not the preset applies; declare options here. |
-| `exportTasks`, `workflows` | see [Tasks](#tasks) | Lowered only when the preset applies on a host with `options.tasks`. |
+| `exportTasks`, `workflows` | see the tasks contract (#217) | Lowered only when the preset applies on a host with `options.tasks`. |
 | `defaultEnable` | bool | Default of `presets.<path>.enable` (else `false`). |
 | `categoryPolicy` | policy id, `false` or null | Category binding override. |
 | `extraOptions` | attrset of options | Declared beside `enable`, `strict` and `result`. |

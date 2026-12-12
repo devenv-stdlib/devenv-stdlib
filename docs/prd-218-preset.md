@@ -199,8 +199,8 @@ and, for a near miss, the field meant.
 - **Dogfood proof.** This repository loads the catalog exactly as a consumer does:
   `modules/devenv.nix` imports `stdlib.devenv.load { presets = [ ../bundle ]; }`, and the private
   `bundle/` composition roots (`project/baseline.nix`, `languages/matrix-cells.nix`, `ci/dogfood.nix`,
-  `quality/linters.nix`) include framework presets. The root `devenv.nix` enables the CI presets the
-  workflow files are generated from. The main suite covers the contract with the mock framework
+  `quality/linters.nix`) include framework presets. The root `devenv.nix` enables the dogfood baseline
+  bundle, which includes the CI presets the workflow files are generated from. The main suite covers the contract with the mock framework
   (`tests/fixtures/mock-framework/`), and 10 preset directories carry their own owner suites under
   `presets/**/tests/unit/`.
 - **Deletions.** None in this slice. The `mkPreset` constructor was already removed in `1b42cee`
