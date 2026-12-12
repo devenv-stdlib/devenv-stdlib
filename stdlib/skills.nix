@@ -287,7 +287,16 @@ let
           field "source" spec.source (entry.source or null)
           ++ field "path" spec.path (entry.path or null)
           ++ field "namespace" spec.namespace (entry.namespace or null)
-          ++ lib.optional ((entry.hash or null) == null) "skill ${name}: lock has no hash";
+          ++ lib.optional ((entry.hash or null) == null) "skill ${name}: lock has no hash"
+          # The install task joins these under the skills root, so they must
+          # each be one path segment.
+          ++ lib.optional (!(safeName name)) "skill ${name}: lock name is not one path segment"
+          ++ lib.optional (
+            let
+              ns = entry.namespace or null;
+            in
+            !(builtins.isString ns) || !(safeName ns)
+          ) "skill ${name}: lock namespace is not one path segment";
       undeclared = lib.subtractLists declaredNames (builtins.attrNames lockSkills);
       unknownSources = lib.concatMap (
         name:
@@ -312,8 +321,11 @@ let
         in
         lib.optional (url == null || url == "") "source ${source}: lock has no url"
         ++ lib.optional (
-          rev == null || rev == "" || !(builtins.isString rev)
-        ) "source ${source}: lock rev must be a pinned string (run ${taskIds.update})"
+          builtins.isString url && lib.hasPrefix "-" url
+        ) "source ${source}: lock url must not start with -"
+        ++ lib.optional (
+          !(builtins.isString rev) || lib.match "[0-9a-f]{40}" rev == null
+        ) "source ${source}: lock rev must be a full 40-hex commit (run ${taskIds.update})"
         ++ lib.optional (
           nar == null || nar == "" || !(builtins.isString nar)
         ) "source ${source}: lock narHash must be a pinned string (run ${taskIds.update})"
@@ -433,6 +445,25 @@ let
 
       ${skillHashSnippet { inherit tools; }}
 
+      # Lock values become shell paths and git arguments; allow only what
+      # the schema can produce.
+      safe_segment() {
+        case "$1" in
+          "" | . | .. | */*) echo "skills: unsafe path segment '$1' in $lock" >&2; exit 1 ;;
+        esac
+      }
+      safe_rev() {
+        case "$1" in
+          "" | *[!0-9a-f]*) echo "skills: unsafe rev '$1' in $lock" >&2; exit 1 ;;
+        esac
+        [ "''${#1}" -eq 40 ] || { echo "skills: rev '$1' is not a full commit in $lock" >&2; exit 1; }
+      }
+      safe_url() {
+        case "$1" in
+          -*) echo "skills: unsafe url '$1' in $lock" >&2; exit 1 ;;
+        esac
+      }
+
       source_field() { ${t.jq} -r --arg s "$1" --arg f "$2" '.sources[$s][$f] // empty' "$lock"; }
       skill_field() { ${t.jq} -r --arg s "$1" --arg f "$2" '.skills[$s][$f] // empty' "$lock"; }
 
@@ -443,6 +474,8 @@ let
         nar="$(source_field "$source" narHash)"
         [ -n "$url" ] || { echo "skills: $source has no url in $lock" >&2; exit 1; }
         [ -n "$rev" ] || { echo "skills: $source is unpinned; run ${taskIds.update}" >&2; exit 1; }
+        safe_url "$url"
+        safe_rev "$rev"
         mkdir -p "$dir"
         ${t.git} -C "$dir" init -q
         ${t.git} -C "$dir" remote add origin "$url"
@@ -460,6 +493,8 @@ let
       install_skill() {
         local name="$1" source="$2" srcdir="$3" path="$4" namespace="$5" src dest want got
         src="$srcdir/$path"
+        safe_segment "$name"
+        safe_segment "$namespace"
         dest="$skills_root/$namespace/$name"
         [ -f "$src/SKILL.md" ] || { echo "skills: $name: $source has no $path/SKILL.md" >&2; exit 1; }
         want="$(skill_field "$name" hash)"
@@ -480,10 +515,12 @@ let
       # Managed skills that are no longer enabled or declared leave the tree.
       wanted=${quote wantedJson}
       ${t.jq} -r --argjson wanted "$wanted" '.skills | to_entries[] | select(.key as $k | $wanted | index($k) | not) | "\(.value.namespace)/\(.key)"' "$lock" |
-        while IFS= read -r rel; do
-          if [ -n "$rel" ] && [ -d "$skills_root/$rel" ]; then
-            rm -rf "$skills_root/$rel"
-            echo "skills: removed $rel"
+        while IFS=/ read -r ns name; do
+          safe_segment "$ns"
+          safe_segment "$name"
+          if [ -d "$skills_root/$ns/$name" ]; then
+            rm -rf "$skills_root/$ns/$name"
+            echo "skills: removed $ns/$name"
           fi
         done
     '';
@@ -512,7 +549,7 @@ let
       [ -f "$lock" ] || printf '{\n  "version": 1,\n  "sources": {},\n  "skills": {}\n}\n' > "$lock"
       # Refuse to rewrite a lock this task did not write (the old Vercel CLI
       # format has no sources): the final prune would drop its entries.
-      if ! ${t.jq} -e '.version == 1 and has("sources")' "$lock" >/dev/null; then
+      if ! ${t.jq} -e 'has("sources")' "$lock" >/dev/null; then
         echo "skills: $lock is not a v1 skills lock; refusing to rewrite it" >&2
         exit 1
       fi
@@ -536,6 +573,8 @@ let
         local source="$1" url="$2" dir="$3" rev nar
         rev="$(${t.git} ls-remote "$url" HEAD | cut -f1)"
         [ -n "$rev" ] || { echo "skills: could not resolve HEAD of $url" >&2; exit 1; }
+        case "$rev" in *[!0-9a-f]*) echo "skills: unsafe rev '$rev' for $url" >&2; exit 1 ;; esac
+        [ "''${#rev}" -eq 40 ] || { echo "skills: rev '$rev' is not a full commit for $url" >&2; exit 1; }
         mkdir -p "$dir"
         ${t.git} -C "$dir" init -q
         ${t.git} -C "$dir" remote add origin "$url"
@@ -565,7 +604,7 @@ let
         ) (specsOf item.source)
       ) sources}
       write_lock --argjson skills ${quote skillJson} --argjson sources ${quote sourceJson} \
-        '.skills |= with_entries(select(.key as $k | $skills | index($k))) | .sources |= with_entries(select(.key as $k | $sources | index($k)))'
+        '.version = 1 | .skills |= with_entries(select(.key as $k | $skills | index($k))) | .sources |= with_entries(select(.key as $k | $sources | index($k)))'
 
       echo "skills: updated $lock"
       echo "skills: run ${taskIds.install} to refresh the installed tree"
