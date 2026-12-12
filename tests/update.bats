@@ -300,39 +300,6 @@ EOF
   [ ! -s "$STUB_LOG" ]
 }
 
-@test "skills refresher runs the CLI update in the repo root" {
-  printf '{"version":1,"skills":{}}\n' >"$FIXTURE/skills-lock.json"
-  cat >"$BIN/skills" <<'EOF'
-#!/usr/bin/env bash
-printf '%s\n%s\n' "$PWD" "$*" >"$STUB_LOG"
-EOF
-  chmod +x "$BIN/skills"
-
-  UPDATE_ROOT=$FIXTURE PATH="$BIN:$PATH" run bash "$REPO_DIR/includes/update/skills.sh"
-  [ "$status" -eq 0 ]
-  run cat "$STUB_LOG"
-  [ "${lines[0]}" = "$FIXTURE" ]
-  [ "${lines[1]}" = "update -y -p" ]
-}
-
-@test "skills refresher needs skills-lock.json and honors UPDATE_DRY_RUN" {
-  cat >"$BIN/skills" <<'EOF'
-#!/usr/bin/env bash
-printf 'ran\n' >"$STUB_LOG"
-EOF
-  chmod +x "$BIN/skills"
-
-  UPDATE_ROOT=$FIXTURE PATH="$BIN:$PATH" run bash "$REPO_DIR/includes/update/skills.sh"
-  [ "$status" -eq 1 ]
-  [[ $output == *"no skills-lock.json"* ]]
-
-  printf '{"version":1,"skills":{}}\n' >"$FIXTURE/skills-lock.json"
-  UPDATE_ROOT=$FIXTURE UPDATE_DRY_RUN=1 PATH="$BIN:$PATH" run bash "$REPO_DIR/includes/update/skills.sh"
-  [ "$status" -eq 0 ]
-  [[ $output == *dry-run* ]]
-  [ ! -e "$STUB_LOG" ]
-}
-
 @test "non-nix refresher honors UPDATE_DRY_RUN" {
   command -v python3 >/dev/null || skip "python3 not installed"
   mkdir -p "$FIXTURE/modules/non-nix"

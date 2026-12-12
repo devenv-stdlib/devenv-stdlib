@@ -39,6 +39,12 @@ skill_hash() (
   done | sha256sum | cut -d' ' -f1
 )
 
+@test "skill_hash fails on a missing directory instead of hashing the cwd" {
+  run skill_hash "$SKILLS_DIR/does-not-exist"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"no such directory"* ]]
+}
+
 @test "every skills.lock.json skill has a namespaced SKILL.md" {
   while IFS= read -r name; do
     ns=$(jq -r --arg n "$name" '.skills[$n].namespace' "$LOCK")
