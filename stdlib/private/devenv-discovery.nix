@@ -102,7 +102,15 @@ let
         }
       );
 
-  refsOfTools = toolRoots: toolLib.refsFromSpecs (toolLib.specs (loadLib.discover toolRoots));
+  # A tool may name skill refs (mkTool requiresSkills); pass them as
+  # `{ toolRoots = [...]; skills = ...; }` or just the roots.
+  refsOfTools =
+    arg:
+    let
+      toolRoots = if builtins.isAttrs arg then arg.toolRoots else arg;
+      skills = if builtins.isAttrs arg then arg.skills or { } else { };
+    in
+    toolLib.refsFromSpecs (toolLib.specsWith { inherit skills; } (loadLib.discover toolRoots));
 
   # A category root contributes its own directory name as the first segment
   # (presets/python → python.*).
