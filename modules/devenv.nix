@@ -34,7 +34,8 @@ in
     # Evidence-grounded PR review diffs are
     # presets/ci/github_actions/aletheore.nix
     # (attrpath ci.github_actions.aletheore → aletheore.yml).
-    ./languages
+    # Language-scoped options (pythonTypeChecker, typescript.bundler, …) ship
+    # through stdlib.devenv.load below, like linters and debtmap.
     # container:build / container:push: layered Docker image of this devenv
     # (modules/container/image.nix explains the Nix/Docker cache bridge).
     ./container

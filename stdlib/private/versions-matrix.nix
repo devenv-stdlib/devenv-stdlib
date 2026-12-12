@@ -384,6 +384,7 @@ let
       goOn = args.goOn or false;
       javascriptOn = args.javascriptOn or false;
       plan = languageMatrixPlan args;
+      planReport = matrix.report plan;
       langRows = name: enabled: {
         inherit enabled;
         rows =
@@ -391,8 +392,10 @@ let
       };
     in
     {
-      inherit ((matrix.report plan)) empty;
-      runners = ubuntuRunners;
+      inherit (planReport) empty;
+      # GHA runner labels of the plan (arches- and override-aware), sorted so
+      # the report is stable. Not the x86_64-only ubuntuRunners list.
+      runners = lib.sort (a: b: a < b) planReport.runners;
       languages = {
         python = langRows "python" pythonOn;
         rust = langRows "rust" rustOn;
@@ -400,7 +403,7 @@ let
         javascript = langRows "javascript" javascriptOn;
       };
       # Additive: full MatrixPlan report for new consumers.
-      plan = matrix.report plan;
+      plan = planReport;
     };
 
 in

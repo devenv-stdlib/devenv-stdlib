@@ -305,6 +305,9 @@ in
           ++ [
             ../modules/linters
             ../modules/hooks/common.nix
+            # Language-scoped consumer options the framework presets read
+            # (pythonTypeChecker, typescript.bundler, python.extensionToolchain).
+            ../modules/languages
             ../modules/debtmap
             (policy.module {
               presetDecls = decls;

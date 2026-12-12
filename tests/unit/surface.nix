@@ -293,6 +293,8 @@ in
       "presets.vcs.sem.strict"
       "presets.vcs.weave.enable"
       "presets.vcs.weave.strict"
+      "python.extensionToolchain"
+      "pythonTypeChecker"
       "stdlib.categories.categoryRegistry.autofill"
       "stdlib.categories.categoryRegistry.nodes"
       "stdlib.categories.categoryRegistry.requireCensus"
@@ -590,6 +592,7 @@ in
       "tools.ty.enable"
       "tools.valgrind.enable"
       "tools.weave.enable"
+      "typescript.bundler"
     ];
   };
 
