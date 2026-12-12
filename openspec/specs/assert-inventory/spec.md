@@ -84,7 +84,7 @@ Inventory **#9**: import guard (I8 / MSG-IMPORT-GUARD), skills-lock ↔ `.agents
 
 #### Scenario: Skills-lock mismatch fails
 
-- **WHEN** `skills-lock.json` disagrees with `.agents/skills/`
+- **WHEN** `skills.lock.json` disagrees with `.agents/skills/`
 - **THEN** tree-integrity checks fail
 - **AND** failures match MSG-SKILLS-LOCK (INV-09)
 - **AND** skills-lock integrity stays separate from SKL-* skills mandate presence

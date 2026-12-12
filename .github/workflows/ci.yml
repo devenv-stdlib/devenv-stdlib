@@ -50,7 +50,7 @@ jobs:
               - 'includes/**'
               - '.agents/skills/**'
               - 'skills/**'
-              - 'skills-lock.json'
+              - 'skills.lock.json'
               # Keep tests/** inclusive: dorny/paths-filter@v3 default quantifier
               # "some" makes a lone '!tests/setup/**' match unrelated paths.
               - 'tests/**'
