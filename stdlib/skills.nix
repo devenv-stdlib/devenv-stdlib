@@ -515,6 +515,22 @@ let
             echo "skills: removed $ns/$name"
           fi
         done
+
+      # A namespace rename leaves the old copy behind: drop the same leaf
+      # under any namespace other than the one the lock names.
+      ${t.jq} -r '.skills | to_entries[] | "\(.value.namespace)/\(.key)"' "$lock" |
+        while IFS=/ read -r ns name; do
+          safe_segment "$ns"
+          safe_segment "$name"
+          for dir in "$skills_root"/*/"$name"; do
+            [ -d "$dir" ] || continue
+            other="$(basename "$(dirname "$dir")")"
+            [ "$other" = "$ns" ] && continue
+            safe_segment "$other"
+            rm -rf "$dir"
+            echo "skills: removed $other/$name (now $ns/$name)"
+          done
+        done
     '';
 
   # Re-pin every source at upstream HEAD and refresh the per-skill hashes.
@@ -567,6 +583,9 @@ let
 
       update_source() {
         local source="$1" url="$2" dir="$3" rev nar
+        case "$url" in
+          -*) echo "skills: unsafe url '$url' for $source" >&2; exit 1 ;;
+        esac
         rev="$(${t.git} ls-remote "$url" HEAD | cut -f1)"
         [ -n "$rev" ] || { echo "skills: could not resolve HEAD of $url" >&2; exit 1; }
         case "$rev" in *[!0-9a-f]*) echo "skills: unsafe rev '$rev' for $url" >&2; exit 1 ;; esac
