@@ -505,6 +505,7 @@ in
         stubJq = lib.hasInfix "stub-jq -r --arg s" script;
         hasHash = lib.hasInfix "skill_hash() (" script;
         failsClosed = lib.hasInfix "has no narHash" script;
+        prunesRenamedNamespace = lib.hasInfix "(now $ns/$name)" script;
       };
     expected = {
       fetches = [
@@ -521,6 +522,7 @@ in
       stubJq = true;
       hasHash = true;
       failsClosed = true;
+      prunesRenamedNamespace = true;
     };
   };
 
@@ -539,6 +541,7 @@ in
           line: lib.hasInfix "--argjson sources '[\"acme/skills\",\"other/tools\"]'" line
         ) (lib.splitString "\n" script);
         refusesForeignLock = lib.hasInfix "refusing to rewrite it" script;
+        rejectsOptionUrl = lib.hasInfix "unsafe url" script;
       };
     expected = {
       updates = [
@@ -553,6 +556,7 @@ in
       prunes = true;
       prunesSources = true;
       refusesForeignLock = true;
+      rejectsOptionUrl = true;
     };
   };
 }
