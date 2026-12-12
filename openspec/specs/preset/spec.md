@@ -85,20 +85,23 @@ priority 900, so a plain project definition can still turn an included preset of
 - **WHEN** `a` includes `b` and `b` includes `a`
 - **THEN** load fails naming the cycle (PRE-06)
 
-### Requirement: Trigger and requirements
+### Requirement: Trigger
 
 `when` SHALL be a bool or `cfg → bool`; omitting it SHALL inherit the category availability when the
-path is bound to a policy, else `true`. `requires` entries SHALL be
-`{ assertion = bool or cfg → bool; message = string; }`, checked only when triggered; a malformed
-entry SHALL be an error naming the preset even when not strict. A disabled preset SHALL NOT evaluate
-`when`, `tools` or `requires`. An unmet requirement SHALL throw when strict, and otherwise warn and
-leave the preset inert; `presets.strict` (default `true`) is the global default and a per-preset
-`strict` SHALL override it (PRE-07, PRE-08, PRE-09).
+path is bound to a policy, else `true`. A disabled preset SHALL NOT evaluate `when`, `tools` or
+`requires` (PRE-07).
 
 #### Scenario: Disabled preset evaluates nothing
 
 - **WHEN** `presets.<path>.enable = false` and `when`/`tools`/`requires` would throw
 - **THEN** evaluation succeeds and the result is inert (PRE-07)
+
+### Requirement: Requirements and strictness
+
+`requires` entries SHALL be `{ assertion = bool or cfg → bool; message = string; }`, checked only
+when triggered; a malformed entry SHALL be an error naming the preset even when not strict. An unmet
+requirement SHALL throw when strict, and otherwise warn and leave the preset inert. `presets.strict`
+(default `true`) is the global default and a per-preset `strict` SHALL override it (PRE-08, PRE-09).
 
 #### Scenario: Malformed requirement
 
