@@ -4,32 +4,44 @@
   "dead_code_entry_points": [],
   "accepted_secrets": [
     {
-      "path": ".agents/skills/mcp-builder/reference/evaluation.md",
+      "path": ".agents/skills/anthropics/mcp-builder/reference/evaluation.md",
       "pattern": "generic_credential_assignment",
       "match_preview": "sha256:766deb6ead1d"
     },
     {
-      "path": ".agents/skills/claude-api/shared/managed-agents-environments.md",
+      "path": ".agents/skills/anthropics/claude-api/ruby/managed-agents/README.md",
       "pattern": "generic_credential_assignment",
-      "match_preview": "sha256:e6f3db33e3db",
+      "match_preview": "sha256:d3df01b1ee05",
       "note": "vendored upstream skill doc placeholder, not a real credential"
     },
     {
-      "path": ".agents/skills/claude-api/ruby/managed-agents/README.md",
+      "path": ".agents/skills/anthropics/claude-api/ruby/managed-agents/README.md",
       "pattern": "generic_credential_assignment",
-      "match_preview": "sha256:700d0679e8d3",
+      "match_preview": "sha256:eb27c92d8415",
       "note": "vendored upstream skill doc placeholder, not a real credential"
     },
     {
-      "path": ".agents/skills/claude-api/ruby/managed-agents/README.md",
+      "path": ".agents/skills/anthropics/claude-api/shared/managed-agents-environments.md",
       "pattern": "generic_credential_assignment",
-      "match_preview": "sha256:840ce38e286a",
+      "match_preview": "sha256:64bbdaced255",
       "note": "vendored upstream skill doc placeholder, not a real credential"
     },
     {
-      "path": ".agents/skills/claude-api/typescript/managed-agents/README.md",
+      "path": ".agents/skills/anthropics/claude-api/typescript/managed-agents/README.md",
       "pattern": "generic_credential_assignment",
-      "match_preview": "sha256:a2504e49402c",
+      "match_preview": "sha256:c6d1e5eabfaf",
+      "note": "vendored upstream skill doc placeholder, not a real credential"
+    },
+    {
+      "path": ".agents/skills/anthropics/mcp-builder/reference/evaluation.md",
+      "pattern": "generic_credential_assignment",
+      "match_preview": "sha256:6bf4cd4b56b2",
+      "note": "vendored upstream skill doc placeholder, not a real credential"
+    },
+    {
+      "path": ".agents/skills/anthropics/mcp-builder/reference/node_mcp_server_v2.md",
+      "pattern": "generic_credential_assignment",
+      "match_preview": "sha256:b2869a0e4113",
       "note": "vendored upstream skill doc placeholder, not a real credential"
     }
   ]

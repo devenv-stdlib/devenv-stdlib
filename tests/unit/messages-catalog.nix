@@ -63,7 +63,7 @@ let
     "MSG-EXEC-ARGV" =
       "stdlib.assert.exec: {name}: argv must be a non-empty list (shell strings are not allowed)";
     "MSG-SKILL-MISSING" =
-      "stdlib.skills: required skill not installed: {skill} (expected under {root}/{skill})";
+      "stdlib.skills: required skill not installed: {skill} (expected under {root}/<namespace>/{skill})";
     "MSG-SKILL-PACK-MISSING" =
       "stdlib.skills: required skill pack not installed: {pack} (expected under {root})";
     "MSG-CI-MATRIX-EMPTY" = "stdlib.ci: language matrix has no runners for enabled languages";
@@ -85,7 +85,7 @@ let
     "MSG-LOAD-OBLIG" = "stdlib.assert.loader: obligation id collides with pin: {id}";
     "MSG-IMPORT-GUARD" = "stdlib.assert.import-guard: forbidden relative stdlib import: {path}";
     "MSG-SKILLS-LOCK" =
-      "stdlib.assert.skills-lock: vendored skills do not match skills-lock.json ({detail})";
+      "stdlib.assert.skills-lock: installed skills do not match skills.lock.json ({detail})";
     "MSG-OBLIG-OPEN" = "stdlib.policy: open obligations (warn): {ids}";
   };
 

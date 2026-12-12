@@ -21,7 +21,7 @@ let
 in
 {
   # Vendored skills / agent integration / Spec Kit scaffold — not ours to lint or reflow.
-  # .agents/skills: Vercel skills CLI + OpenSpec/Spec Kit copies
+  # .agents/skills: installed by the skills:install task (skills/ declarations + skills.lock.json)
   # .cursor/skills: Spec Kit cursor-agent skills
   # .opencode: Spec Kit OpenCode commands (kept for migrate)
   # .specify/{scripts,templates,workflows,integrations}: Spec Kit upstream scaffold
