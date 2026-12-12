@@ -14,7 +14,7 @@ Related specs: `openspec/specs/language/spec.md` (LAN-01 to LAN-14), `specs/013-
 **Outcome.** A consumer can turn on any devenv language, get the framework presets that belong to
 it, and pin exactly which versions CI tests - with one documented rule for where each knob lives
 (`languages.*` enables, `presets.*` selects framework behavior, `supported.*` bounds versions,
-`stdlib.categoryPolicies.*` overrides availability, `tools.*` enables one tool).
+`stdlib.categories.policies.*` overrides availability, `tools.*` enables one tool).
 
 **Touchpoint.** The only entry is the module `stdlib.devenv.load` returns, imported from
 `devenv.nix`:
@@ -54,7 +54,7 @@ tools path is skipped.
 | Attrpath | Tier | Meaning |
 | --- | --- | --- |
 | `stdlib.devenvSupported.{languages,services}` | experimental | Pin snapshot of devenv ids (58 languages, 43 services). |
-| `stdlib.categoryPolicy.{policies,policyIds,languageAvailable,…}` | experimental | Availability: `languages.<id>.enable` or `stdlib.categoryPolicies.<id>.available`. |
+| `stdlib.categories.policy.{policies,policyIds,languageAvailable,…}` | experimental | Availability: `languages.<id>.enable` or `stdlib.categories.policies.<id>.available`. |
 | `stdlib.categories.{tree,paths,resolve,supported,…}` | experimental | `lang.<id>` / `lang.<id>.linters` / `services.<id>` nodes. |
 | `stdlib.versions { }` (`jsRuntimes`, `pythonImpls`, `rustChannels`, `rustCompilers`, `rustEditions`, `problems`, `resolvedVersionsFor`, `languageMatrixPlan`, `languageMatrixReport`, …) | experimental | Version policy and the CI matrix IR. |
 | `stdlib.toolchainCatalog` | experimental | `modules/languages/catalog.json` as data. |
@@ -73,13 +73,15 @@ has not reviewed it yet. Items in section 7 are **OPEN** and are not implemented
 
 - **LAN-01 LOCKED (proposed)** The language/service snapshot is sorted, unique, and made of non-empty strings.
   `tests/unit/stdlib/languages.nix: testDevenvSupportedListsSortedUnique`
-- **LAN-02 LOCKED (proposed)** Every supported id has a category policy and its scaffold directories
-  (`presets/<id>/`, `tools/lang/<id>/`, `presets/services/<id>/`). Snapshot counts move only with a
-  devenv bump. `testEverySupportedIdHasCategoryPolicyAndScaffold`
+- **LAN-02 LOCKED (proposed)** Every id in the pinned snapshot has a category policy and its scaffold
+  directories (`presets/<id>/`, `tools/lang/<id>/`, `presets/services/<id>/`). Snapshot counts move
+  only with a devenv bump; `devenv.load { devenvModules = …; }` may union live ids on top, and unit
+  tests read the snapshot. `testEverySupportedIdHasCategoryPolicyAndScaffold`
 - **LAN-03 LOCKED (proposed)** Every language resolves to `lang.<id>` plus `lang.<id>.linters`, annotated with policy
   `<id>`; preset and tool paths bind to the same policy. `testEveryLanguageHasNodeAndPolicy`
 - **LAN-04 LOCKED (proposed)** Availability is `languages.<id>.enable` or the override, off by default (services use
-  `services.<id>.enable`). `testLanguageAvailabilityIsEnableOrOverride`
+  `services.<id>.enable`); `stdlib.categories.policies.<id>.mode` (`auto` / `on` / `off`) overrides
+  the result. `testLanguageAvailabilityEnableOverrideMode`
 - **LAN-05 LOCKED (proposed)** Version policy exists for exactly `go`, `javascript`, `python`, `rust` (the languages
   that ship `presets/<lang>/supported.nix`), and the loader declares `supported.<id>` for exactly
   those. No other language declares a `supported.<id>` of its own; TypeScript and the JavaScript
@@ -98,7 +100,7 @@ has not reviewed it yet. Items in section 7 are **OPEN** and are not implemented
   (default null) and `python.extensionToolchain` (default false).
   `testLoaderShipsLanguageOptions`
 - **LAN-10 LOCKED (proposed)** `pythonTypeChecker = "ty"` applies the ty preset and not pyright; the default applies
-  pyright. `testTypeCheckerSelectsTypePreset`
+  pyright. `testTypeCheckerSelectsExactlyOneTypePreset`
 - **LAN-11 LOCKED (proposed)** Setting `typescript.bundler` satisfies the bundler leaf; leaving it null fails closed
   with the bundler message instead of dead-ending on an undeclared option.
   `testTypescriptBundlerOptionSatisfiesLeaf`
@@ -169,16 +171,18 @@ The catalog is pure data read from the store; no path in the language layer fetc
 
 ## 7. Assumptions and open questions
 
-- `[⏳ ACK]` A1: `stdlib/devenv-supported.nix` matches cachix/devenv v2.4.0. Upstream source is not
-  available offline; the snapshot is locked by LAN-01/LAN-02 and regenerated on bump.
+- `[⏳ ACK]` A1: the base `stdlib/devenv-supported.nix` snapshot matches cachix/devenv v2.4.0.
+  Upstream source is not available offline; the snapshot is locked by LAN-01/LAN-02 and regenerated
+  on bump, and `devenvModules` can union live ids at load.
 - `[⏳ ACK]` A2: `supported.javascript.*` is shared by JavaScript and TypeScript by design.
 - OPEN: should all 58 languages eventually carry a version policy, or only the four with `supported.<id>` today?
 - OPEN: should `languages.deno` participate in the JS matrix without `languages.javascript`?
 - OPEN: should catalog EOL/unknown checks apply when a bound carries a patch?
 - OPEN: should an explicit `versions` entry dropped by the catalog be a problem instead of a
   silent drop?
-- OPEN: generate the supported snapshot from the pinned devenv input (hybrid discovery)?
-- OPEN: promote `versions` / `categoryPolicy` / `devenvSupported` to stable?
+- ANSWERED on main: hybrid discovery (`devenv.load { devenvModules = …; }` unions the pinned
+  snapshot with live devenv ids). Regenerating the base snapshot itself stays OPEN.
+- OPEN: promote `versions` / `categories.policy` / `devenvSupported` to stable?
 - OPEN: is `includes/toolchain-latest.yml` still needed?
 - OPEN: should `languageMatrixReport.runners` list the runner catalog or only the runners its
   cells use (an expansion profile such as `pr` filters cells but not the catalog)? `stdlib.ci.matrix.report`

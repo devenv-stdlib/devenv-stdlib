@@ -18,7 +18,7 @@ sibling lanes).
 
 As a consumer, I enable a language with `languages.<id>.enable`, select framework behavior with
 `presets.*`, bound versions with `supported.*`, override availability with
-`stdlib.categoryPolicies.*`, and enable one tool with `tools.*`, without guessing where a setting
+`stdlib.categories.policies.*`, and enable one tool with `tools.*`, without guessing where a setting
 lives.
 
 **Why this priority**: The language contract is the rule for every other language slice.
@@ -30,7 +30,7 @@ lives.
 
 1. **Given** a supported language, **When** only `languages.<id>.enable = true`, **Then** its category is available and its presets stay unapplied.
 2. **Given** a language outside the version-policy set, **When** it is enabled, **Then** no `supported.<id>` option is required.
-3. **Given** `stdlib.categoryPolicies.<id>.available = true`, **When** the language is disabled, **Then** its presets may still apply.
+3. **Given** `stdlib.categories.policies.<id>.available = true`, **When** the language is disabled, **Then** its presets may still apply.
 
 ### User Story 2 - Version policy only where it exists (Priority: P1)
 
@@ -88,7 +88,7 @@ As a maintainer, I read a language matrix report whose runners match the plan I 
 
 - **FR-001**: `stdlib/devenv-supported.nix` MUST be the single snapshot: sorted, unique, non-empty strings.
 - **FR-002**: Every supported id MUST have a category policy and scaffold directories; counts change only with a devenv bump.
-- **FR-003**: Availability MUST be enable-or-override, default off, inherited by descendants.
+- **FR-003**: Availability MUST be enable-or-override, default off, inherited by descendants; `stdlib.categories.policies.<id>.mode` (`auto` / `on` / `off`) overrides the result.
 - **FR-004**: Every language MUST resolve `lang.<id>` and `lang.<id>.linters` bound to policy `<id>`.
 - **FR-005**: Version policy MUST exist for exactly the languages shipping `presets/<lang>/supported.nix`; `supported.<id>` options are declared for exactly those. No other language declares its own, and TypeScript/JavaScript share `supported.javascript.*`.
 - **FR-006**: Catalog products MUST equal the version-policy products, and `stdlib.toolchainCatalog` MUST be `catalog.json`.

@@ -11,11 +11,12 @@ the preset/tool scaffolds, and the language options the published loader ships (
 
 ### Requirement: Supported snapshot and scaffolds
 
-The system SHALL ship `stdlib/devenv-supported.nix` as the single snapshot of devenv language
-and service ids: two sorted, unique lists of non-empty strings. Every id SHALL have a category
-node, a category policy, and its scaffold directories (`presets/<id>/`, `tools/lang/<id>/` for a
-language; `presets/services/<id>/` for a service). Snapshot counts SHALL change only with a
-devenv input bump. (LAN-01, LAN-02)
+The system SHALL ship `stdlib/devenv-supported.nix` as the base snapshot of devenv language and
+service ids: two sorted, unique lists of non-empty strings. `stdlib.devenv.load` MAY union live
+ids from its `devenvModules` argument; unit tests read the snapshot. Every id in the snapshot SHALL
+have a category node, a category policy, and its scaffold directories (`presets/<id>/`,
+`tools/lang/<id>/` for a language; `presets/services/<id>/` for a service). Snapshot counts SHALL
+change only with a devenv input bump. (LAN-01, LAN-02)
 
 #### Scenario: Snapshot lists are well formed
 
@@ -30,9 +31,10 @@ devenv input bump. (LAN-01, LAN-02)
 ### Requirement: Language availability
 
 A language SHALL be available when `languages.<id>.enable` is true or
-`stdlib.categoryPolicies.<id>.available = true`; a service when `services.<id>.enable` is true or
-`stdlib.categoryPolicies."services.<id>".available = true`. Availability SHALL be false by
-default, and descendants SHALL inherit it. Every language SHALL resolve as `lang.<id>` with a
+`stdlib.categories.policies.<id>.available = true`; a service when `services.<id>.enable` is true or
+`stdlib.categories.policies."services.<id>".available = true`. Availability SHALL be false by
+default, descendants SHALL inherit it, and `stdlib.categories.policies.<id>.mode`
+(`auto` / `on` / `off`) SHALL override the result. Every language SHALL resolve as `lang.<id>` with a
 `lang.<id>.linters` child, annotated with policy `<id>`, and preset/tool paths under it SHALL bind
 to that policy, except the shared JavaScript/TypeScript leaves which bind
 `javascript-or-typescript`. (LAN-03, LAN-04)

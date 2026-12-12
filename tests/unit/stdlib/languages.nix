@@ -25,7 +25,7 @@ let
   };
 
   # Every id has its category node, its policy, and its scaffold directories.
-  policyMissing = lib.filter (id: !(stdlib.categoryPolicy.policies ? ${id})) langs;
+  policyMissing = lib.filter (id: !(stdlib.categories.policy.policies ? ${id})) langs;
   presetDirMissing = lib.filter (id: !(builtins.pathExists (root + "/presets/${id}"))) langs;
   toolDirMissing = lib.filter (id: !(builtins.pathExists (root + "/tools/lang/${id}"))) langs;
   servicePresetDirMissing = lib.filter (
@@ -40,7 +40,7 @@ let
   availability =
     id:
     let
-      policy = stdlib.categoryPolicy.policies.${id};
+      policy = stdlib.categories.policy.policies.${id};
     in
     {
       off = policy.available { };
@@ -50,8 +50,21 @@ let
         };
       };
       override = policy.available {
-        stdlib.categoryPolicies = {
+        stdlib.categories.policies = {
           ${id}.available = true;
+        };
+      };
+      modeOn = policy.available {
+        stdlib.categories.policies = {
+          ${id}.mode = "on";
+        };
+      };
+      modeOff = policy.available {
+        languages = {
+          ${id}.enable = true;
+        };
+        stdlib.categories.policies = {
+          ${id}.mode = "off";
         };
       };
     };
@@ -212,8 +225,8 @@ in
       servicePresetDirMissing = servicePresetDirMissing;
       nLanguages = builtins.length langs;
       nServices = builtins.length svcs;
-      nPolicies = builtins.length stdlib.categoryPolicy.policyIds;
-      policyIds = stdlib.categoryPolicy.policyIds == policyIdsExpected;
+      nPolicies = builtins.length stdlib.categories.policy.policyIds;
+      policyIds = stdlib.categories.policy.policyIds == policyIdsExpected;
     };
     expected = {
       policyMissing = [ ];
@@ -231,8 +244,8 @@ in
     expr = {
       categoryPolicy = map (id: (stdlib.categories.resolve "lang.${id}").categoryPolicy) langs;
       lintersNode = lib.all (id: stdlib.categories.resolve "lang.${id}.linters" != null) langs;
-      presetPolicy = map (id: (stdlib.categoryPolicy.forPresetPath [ id ]).id) langs;
-      toolPolicy = map (id: (stdlib.categoryPolicy.forToolCategory "lang.${id}").id) langs;
+      presetPolicy = map (id: (stdlib.categories.policy.forPresetPath [ id ]).id) langs;
+      toolPolicy = map (id: (stdlib.categories.policy.forToolCategory "lang.${id}").id) langs;
     };
     expected = {
       categoryPolicy = langs;
@@ -242,7 +255,7 @@ in
     };
   };
 
-  testLanguageAvailabilityIsEnableOrOverride = {
+  testLanguageAvailabilityEnableOverrideMode = {
     expr = lib.genAttrs [
       "python"
       "haskell"
@@ -259,6 +272,8 @@ in
           off = false;
           on = true;
           override = true;
+          modeOn = true;
+          modeOff = false;
         });
   };
 
