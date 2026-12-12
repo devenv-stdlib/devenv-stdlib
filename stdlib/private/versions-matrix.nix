@@ -74,16 +74,28 @@ let
     label: edition: version:
     lib.optional (rustEditionTooOld edition version) "supported.rust.edition ${edition} requires rustc ${rustEditionSince.${edition}} or newer (${label} is ${version})";
 
-  # Host policy: the current Ubuntu LTS and the previous one.
+  # Host policy: the current Ubuntu LTS and the previous one. The default
+  # MatrixPlan runner profiles are the single policy list; releases and labels
+  # are read from their catalog entries (stdlib/ci/runners.nix).
+  ubuntuLtsProfiles = lib.sort (a: b: lib.versionOlder a.release b.release) (
+    lib.attrValues matrix.defaultRunnerProfiles
+  );
+
+  # A runner profile's GHA labels as one report string (comma-joined if multi).
+  profileOsLabel =
+    p:
+    let
+      runs = (p.providers or { }).github_actions.runs-on or [ ];
+      labels = if builtins.isList runs then runs else [ runs ];
+    in
+    if lib.length labels == 1 then lib.head labels else lib.concatStringsSep "," labels;
+
   ubuntuLts = {
-    previous = matrix.defaultRunnerProfiles.ubuntu-lts-prev.release;
-    current = matrix.defaultRunnerProfiles.ubuntu-lts-curr.release;
+    previous = (lib.head ubuntuLtsProfiles).release;
+    current = (lib.last ubuntuLtsProfiles).release;
   };
 
-  ubuntuRunners = [
-    "ubuntu-${ubuntuLts.previous}"
-    "ubuntu-${ubuntuLts.current}"
-  ];
+  ubuntuRunners = map profileOsLabel ubuntuLtsProfiles;
 
   crossOs = rows: lib.concatMap (os: map (row: { inherit os; } // row) rows) ubuntuRunners;
 
@@ -202,10 +214,7 @@ let
   nodePackage = version: "nodejs_${lib.versions.major version}";
 
   # Default runner profile ids (ubuntu LTS previous + current, x86_64).
-  defaultRunnerIds = [
-    "ubuntu-lts-prev"
-    "ubuntu-lts-curr"
-  ];
+  defaultRunnerIds = lib.attrNames matrix.defaultRunnerProfiles;
 
   # Build a MatrixPlan from the language-matrix snapshot (supported.* + flags).
   # Opt-in M3 dims (fixtures / processes / arches) default off so YAML stays byte-stable.
@@ -247,6 +256,46 @@ let
       extraDims =
         lib.optionalAttrs (fixtures != [ ]) { fixture = fixtures; }
         // lib.optionalAttrs (processes != [ ]) { process = processes; };
+      # Fixture/process values must resolve in their catalogs: an inert
+      # dimension would run a postgres cell without postgres.
+      checkedProvisioning =
+        map (f: matrix.fixtureProvisioning { } { fixture = f; }) fixtures
+        ++ map (p: matrix.fixtureProvisioning { } { process = p; }) processes;
+      # Fixture services become devenv options on the test command. When a job
+      # mixes fixture values the option is guarded per cell with a GHA
+      # expression; a single value is applied unconditionally. Processes have
+      # no CI provisioning shape yet (metadata only).
+      fixtureGuard = f: if lib.length fixtures == 1 then "true" else "\${{ matrix.fixture == '${f}' }}";
+      fixtureOption =
+        f: svc: k: v:
+        let
+          name = "services.${svc}.${k}";
+        in
+        if builtins.isBool v then
+          "--option ${name}:bool ${if v then fixtureGuard f else "false"}"
+        else if builtins.isInt v then
+          "--option ${name}:int ${toString v}"
+        else
+          "--option ${name}:string ${builtins.toJSON v}";
+      fixtureFlags =
+        f:
+        let
+          services = (matrix.fixtureProvisioning { } { fixture = f; }).services;
+        in
+        lib.concatMap (svc: lib.mapAttrsToList (fixtureOption f svc) services.${svc}) (
+          lib.attrNames services
+        );
+      fixtureArgs = lib.concatMapStrings (f: lib.concatMapStrings (flag: flag + " ") (fixtureFlags f)) (
+        lib.unique fixtures
+      );
+      # Prefix every devenv invocation with the fixture options (a no-op when no
+      # fixtures participate, keeping the default YAML byte-identical).
+      withFixtureArgs =
+        command:
+        if fixtureArgs == "" then
+          command
+        else
+          lib.replaceStrings [ "devenv " ] [ "devenv ${fixtureArgs}" ] command;
       mkJob = _name: rows: command: {
         dimensions = {
           runner = checkedRunners;
@@ -254,7 +303,7 @@ let
         // extraDims;
         seeds = rows;
         expansion = "cartesian";
-        inherit command;
+        command = withFixtureArgs command;
         strategy = {
           failFast = false;
         }
@@ -262,42 +311,44 @@ let
       };
       # Force the empty-runners check at plan construction (not only when cells expand).
       full = builtins.seq checkedRunners (
-        matrix.plan {
-          runnerProfiles = baseProfiles;
-          jobs =
-            lib.optionalAttrs pythonOn {
-              python =
-                mkJob "python" (pythonRows python)
-                  "devenv --option languages.python.enable:bool true --option languages.python.version:string \${{ matrix.python_version }} --option supported.python.min:string \${{ matrix.policy_min }} test";
-            }
-            // lib.optionalAttrs rustOn {
-              rust =
-                mkJob "rust" (rustRows rust)
-                  "devenv --option languages.rust.enable:bool true --option languages.rust.channel:string \${{ matrix.channel }} --option languages.rust.version:string \${{ matrix.version }} --option supported.rust.min:string \${{ matrix.policy_min }} test";
-            }
-            // lib.optionalAttrs goOn {
-              go =
-                mkJob "go" (goRows go)
-                  "devenv --option languages.go.enable:bool true --option languages.go.version:string \${{ matrix.version }} --option supported.go.min:string \${{ matrix.policy_min }} test";
-            }
-            // lib.optionalAttrs javascriptOn {
-              # Interpolated into gha.jobYaml after that string's indent strip. Body lines
-              # are already 8 spaces — same as `sudo mkdir` after jobYaml's 6-space strip.
-              # Trailing newline omitted: padJob would prefix that empty line with two spaces.
-              javascript = mkJob "javascript" (javascriptRows javascript) (
-                lib.removeSuffix "\n" ''
-                  |
-                          if [ "''${{ matrix.runtime }}" = nodejs ]; then
-                            devenv --option languages.javascript.enable:bool true --option languages.javascript.package:pkg ''${{ matrix.pkg }} test
-                          elif [ "''${{ matrix.runtime }}" = bun ]; then
-                            devenv --option languages.javascript.enable:bool true --option languages.javascript.bun.enable:bool true test
-                          else
-                            devenv --option languages.javascript.enable:bool true --option languages.deno.enable:bool true test
-                          fi
-                ''
-              );
-            };
-        }
+        builtins.seq (builtins.deepSeq checkedProvisioning null) (
+          matrix.plan {
+            runnerProfiles = baseProfiles;
+            jobs =
+              lib.optionalAttrs pythonOn {
+                python =
+                  mkJob "python" (pythonRows python)
+                    "devenv --option languages.python.enable:bool true --option languages.python.version:string \${{ matrix.python_version }} --option supported.python.min:string \${{ matrix.policy_min }} test";
+              }
+              // lib.optionalAttrs rustOn {
+                rust =
+                  mkJob "rust" (rustRows rust)
+                    "devenv --option languages.rust.enable:bool true --option languages.rust.channel:string \${{ matrix.channel }} --option languages.rust.version:string \${{ matrix.version }} --option supported.rust.min:string \${{ matrix.policy_min }} test";
+              }
+              // lib.optionalAttrs goOn {
+                go =
+                  mkJob "go" (goRows go)
+                    "devenv --option languages.go.enable:bool true --option languages.go.version:string \${{ matrix.version }} --option supported.go.min:string \${{ matrix.policy_min }} test";
+              }
+              // lib.optionalAttrs javascriptOn {
+                # Interpolated into gha.jobYaml after that string's indent strip. Body lines
+                # are already 8 spaces — same as `sudo mkdir` after jobYaml's 6-space strip.
+                # Trailing newline omitted: padJob would prefix that empty line with two spaces.
+                javascript = mkJob "javascript" (javascriptRows javascript) (
+                  lib.removeSuffix "\n" ''
+                    |
+                            if [ "''${{ matrix.runtime }}" = nodejs ]; then
+                              devenv --option languages.javascript.enable:bool true --option languages.javascript.package:pkg ''${{ matrix.pkg }} test
+                            elif [ "''${{ matrix.runtime }}" = bun ]; then
+                              devenv --option languages.javascript.enable:bool true --option languages.javascript.bun.enable:bool true test
+                            else
+                              devenv --option languages.javascript.enable:bool true --option languages.deno.enable:bool true test
+                            fi
+                  ''
+                );
+              };
+          }
+        )
       );
     in
     if expansionProfile == null then full else matrix.forProfile full expansionProfile;

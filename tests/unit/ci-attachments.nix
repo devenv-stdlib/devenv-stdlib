@@ -14,7 +14,7 @@ let
     runnerProfiles = matrix.defaultRunnerProfiles;
     jobs.python = {
       command = "true";
-      dimensions.runner = [ "ubuntu-lts-prev" ];
+      dimensions.runner = [ "ubuntu-2404-x86_64" ];
       seeds = [ { version = "3.12"; } ];
     };
   };
@@ -188,7 +188,7 @@ in
             runnerProfiles = matrix.defaultRunnerProfiles;
             jobs.rust = {
               command = "true";
-              dimensions.runner = [ "ubuntu-lts-prev" ];
+              dimensions.runner = [ "ubuntu-2404-x86_64" ];
               seeds = [ { version = "stable"; } ];
             };
           }
@@ -233,7 +233,7 @@ in
             runnerProfiles = matrix.defaultRunnerProfiles;
             jobs.rust = {
               command = "true";
-              dimensions.runner = [ "ubuntu-lts-prev" ];
+              dimensions.runner = [ "ubuntu-2404-x86_64" ];
               seeds = [ { version = "stable"; } ];
             };
           }
@@ -287,7 +287,7 @@ in
             runnerProfiles = matrix.defaultRunnerProfiles;
             jobs.python = {
               command = "true";
-              dimensions.runner = [ "ubuntu-lts-prev" ];
+              dimensions.runner = [ "ubuntu-2404-x86_64" ];
               seeds = [ { version = "3.12"; } ];
             };
           }
@@ -366,7 +366,7 @@ in
             runnerProfiles = matrix.defaultRunnerProfiles;
             jobs.rust = {
               command = "true";
-              dimensions.runner = [ "ubuntu-lts-prev" ];
+              dimensions.runner = [ "ubuntu-2404-x86_64" ];
               seeds = [ { version = "stable"; } ];
             };
           }
@@ -420,7 +420,7 @@ in
             runnerProfiles = matrix.defaultRunnerProfiles;
             jobs.python = {
               command = "true";
-              dimensions.runner = [ "ubuntu-lts-prev" ];
+              dimensions.runner = [ "ubuntu-2404-x86_64" ];
               seeds = [ { version = "3.12"; } ];
             };
           }
