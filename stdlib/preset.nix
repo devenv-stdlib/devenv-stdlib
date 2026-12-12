@@ -108,13 +108,40 @@ let
       ) grouped
     );
 
+  # Tool ref path: the reserved `_ref` payload wins over the top-level field,
+  # which a nested tool can shadow (#184). Keep the payload layout in sync with
+  # stdlib/tool.nix refsFromSpecs and stdlib/tasks.nix refPayload.
+  refPath =
+    item:
+    let
+      raw =
+        if builtins.isAttrs item && item ? _ref && item._ref ? path then
+          item._ref.path
+        else if builtins.isAttrs item && item ? path then
+          item.path
+        else
+          throw "preset tools: tool ref has no path; a loader ref carries it under the reserved `_ref` payload, so read the ref through exportTasks instead of tools.<...>.path";
+    in
+    toolLib.normalizePath raw;
+
   # tools= takes tool attrpath refs (same nesting as categories / presets),
   # never bare string literals like "pyright".
   normalizeTool =
     item:
-    if builtins.isAttrs item && item._type or null == "tool-ref" then
+    # A loader ref is recognized by its payload before any meta heuristic: a
+    # child tool named `name` or `category` must not make the ref look like a
+    # mkTool declaration (#184).
+    if builtins.isAttrs item && item ? _ref && builtins.isAttrs item._ref && item._ref ? path then
       let
-        path = toolLib.normalizePath item.path;
+        path = toolLib.normalizePath item._ref.path;
+      in
+      {
+        inherit path;
+        name = lib.last path;
+      }
+    else if builtins.isAttrs item && item._type or null == "tool-ref" then
+      let
+        path = refPath item;
       in
       {
         inherit path;
@@ -122,7 +149,7 @@ let
       }
     else if builtins.isAttrs item && item ? path && !(item ? name && item ? category) then
       let
-        path = toolLib.normalizePath item.path;
+        path = refPath item;
       in
       {
         inherit path;

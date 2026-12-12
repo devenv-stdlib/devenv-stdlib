@@ -119,29 +119,41 @@ let
       tree: path: lib.recursiveUpdate tree (lib.setAttrByPath (normalizePath path) (mkRef path))
     ) { } paths;
 
-  # Like refsFromPaths, but attach `name` + `tasks` from each spec so preset
-  # `exportTasks` can lower leaves even when devenv.load omitted tool roots
-  # (discoveredTools empty). Inclusion still keys only on `_type` + `path`.
+  # Like refsFromPaths, but attach a reserved `_ref` payload ({ path; name;
+  # tasks }) to each tool so preset `exportTasks` can lower leaves even when
+  # devenv.load omitted tool roots (discoveredTools empty).
+  #
+  # The payload is the only thing a ref carries: a nested tool named `tasks`,
+  # `name`, `path` or `_type` cannot overwrite it (#184), and `_ref` itself is
+  # reserved and rejected as a path segment. Inclusion still keys on the
+  # payload's path. Keep the payload layout in sync with stdlib/tasks.nix
+  # refPayload and stdlib/preset.nix refPath.
   refsFromSpecs =
     discovered:
     let
       paths = map (d: d.spec.path) discovered;
       ids = map pathString paths;
       dupes = lib.unique (lib.filter (id: lib.count (x: x == id) ids > 1) ids);
+      reserved = lib.filter (path: builtins.elem "_ref" path) paths;
     in
     if dupes != [ ] then
       throw "mkTool: duplicate tool attrpaths: ${toString dupes}"
+    else if reserved != [ ] then
+      throw "mkTool: _ref is reserved and cannot be a tool path segment: ${toString reserved}"
     else
       lib.foldl' (
         tree: d:
+        let
+          path = normalizePath d.spec.path;
+        in
         lib.recursiveUpdate tree (
-          lib.setAttrByPath (normalizePath d.spec.path) (
-            (mkRef d.spec.path)
-            // {
-              name = d.spec.name;
+          lib.setAttrByPath path {
+            _ref = {
+              inherit (d.spec) name;
+              inherit path;
               tasks = d.spec.tasks or { };
-            }
-          )
+            };
+          }
         )
       ) { } discovered;
 

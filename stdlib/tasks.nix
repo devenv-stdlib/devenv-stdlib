@@ -5,7 +5,8 @@
 # tasks into the devenv task graph and/or compose before/after edges around an
 # anchor task to form development workflows.
 #
-# See docs (Context): tool-devenv-tasks.md
+# See docs (Context): docs/content/stdlib.md (tool `tasks`, preset `exportTasks`
+# and `workflows`).
 { lib }:
 let
   taskId = toolName: leaf: "${toolName}:${leaf}";
@@ -87,37 +88,84 @@ let
     }:
     qualify name (select only (resolve moduleArgs tasks));
 
+  # The reserved payload a tool-ref carries (stdlib/tool.nix refsFromSpecs).
+  # Nested refs merge around it, never into it. Keep the layout in sync with
+  # stdlib/tool.nix refsFromSpecs and stdlib/preset.nix refPath.
+  refPayload =
+    item:
+    if builtins.isAttrs item && item ? _ref && builtins.isAttrs item._ref then item._ref else null;
+
+  # Tool paths reachable under a ref tree, used to explain a category export.
+  leafPathsUnder =
+    tree:
+    if refPayload tree != null then
+      [ (tree._ref.path or [ ]) ]
+    else if builtins.isAttrs tree then
+      lib.concatMap leafPathsUnder (builtins.attrValues tree)
+    else
+      [ ];
+
+  categoryExport =
+    item:
+    let
+      leaves = lib.filter (path: path != [ ]) (leafPathsUnder item);
+    in
+    "stdlib.tasks.export: that ref is a category, not a tool. Export one of its tools: ${
+      lib.concatStringsSep ", " (map (path: lib.concatStringsSep "." path) leaves)
+    }";
+
   # Normalize exportTasks items:
-  #   - tool-ref → export all leaves (from ref.tasks if present, else discovered)
+  #   - tool-ref (refsFromSpecs) → export all leaves from its `_ref` payload
   #   - { tool = <ref|name>; only = [ "gc" ]; } → subset
-  #   - string tool name (legacy tests) → export all
+  #   - { name = <tool>; only? } / string tool name → export all
+  # A category ref (a node holding tool refs) is an error: export a leaf.
   normalizeExport =
     item:
-    if builtins.isAttrs item && item._type or null == "tool-ref" then
+    if refPayload item != null then
       {
-        name = item.name or (lib.last item.path);
+        inherit (refPayload item) name tasks;
         only = null;
-        tasks = item.tasks or null;
+      }
+    else if builtins.isAttrs item && (item._type or null) == "tool-ref" then
+      # Plain ref from mkRef/refsFromPaths: a leaf, no task payload.
+      {
+        name =
+          if item ? path then
+            lib.last item.path
+          else
+            throw "stdlib.tasks.export: tool-ref has no path; a loader ref carries it under the reserved `_ref` payload, so pass the ref itself instead of reading tools.<...>.path";
+        only = null;
+        tasks = null;
       }
     else if builtins.isAttrs item && item ? tool then
       let
         inherit (item) tool;
+        payload = refPayload tool;
+        isCategory = payload == null && builtins.isAttrs tool && leafPathsUnder tool != [ ];
         name =
-          if builtins.isAttrs tool && tool._type or null == "tool-ref" then
-            tool.name or (lib.last tool.path)
+          if payload != null then
+            payload.name
           else if builtins.isAttrs tool && tool ? name then
             tool.name
           else if builtins.isString tool then
             tool
+          else if builtins.isAttrs tool && tool ? path then
+            lib.last tool.path
           else
             throw "stdlib.tasks.export: tool must be a tool-ref, mkTool meta, or name";
-        tasks =
-          if builtins.isAttrs tool && tool._type or null == "tool-ref" then tool.tasks or null else null;
+        tasks = if payload != null then payload.tasks else null;
       in
-      {
-        inherit name tasks;
-        only = item.only or null;
-      }
+      if isCategory then
+        throw (categoryExport tool)
+      else
+        {
+          inherit name tasks;
+          only = item.only or null;
+        }
+    else if builtins.isAttrs item && item ? name && !(builtins.isString item.name) then
+      # A bare category node with a child tool named `name`: report the
+      # category instead of coercing the child ref as an export item.
+      throw (categoryExport item)
     else if builtins.isAttrs item && item ? name then
       {
         inherit (item) name;
@@ -130,6 +178,8 @@ let
         only = null;
         tasks = null;
       }
+    else if builtins.isAttrs item then
+      throw (categoryExport item)
     else
       throw "stdlib.tasks.export: expected a tool-ref or { tool, only? }";
 

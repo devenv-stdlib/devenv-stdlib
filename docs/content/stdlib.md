@@ -376,7 +376,7 @@ A tool file under `tools/` returns a declaration: an attrset, or a function of `
 | `install` | Required. `install.kind` is `nix`, `catalog`, `vscode-extension`, `docker-image`, `binary` or `project`. |
 | `upgrade` | `flake`, `catalog`, `self` or `none`. |
 | `project` | devenv config applied when the tool is enabled: an attrset, or a function of the module arguments (`pkgs`, `config`, `options`, `lib`, `stdlib`). |
-| `tasks` | devenv tasks, registered as `<name>:<task>` when the tool is enabled. |
+| `tasks` | devenv tasks, registered as `<name>:<task>` when the tool is enabled and the host declares `options.tasks`. An attrset, or a function of the module arguments. |
 | `dependsOn` | Names of tools that are enabled together with this one. |
 | `requiresSkills` | Skill refs (`skills.<name>`) or names that are enabled and asserted with this tool. |
 | `provides` | Ids of the [obligations](#stdlib-obligations) the tool covers while it is enabled. |
@@ -399,5 +399,26 @@ A field that is not in the table is an error. The message names the file and, fo
 For binaries not in nixpkgs, use `install.kind = "binary"` with `install.package` as a `pkgs → derivation` function. The shared fetch helpers are `stdlib.binary.fromGithubRelease` and `stdlib.binary.fromZipRelease`; the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
 
 A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `provides`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy` and `extraOptions`. `provides` lists the ids of the [obligations](#stdlib-obligations) the preset covers while it applies. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
+
+`exportTasks` lowers tool-declared tasks into the devenv task graph; `workflows` composes edges around an anchor:
+
+```nix
+{ tools, ... }:
+{
+  tools = [ tools.cache.mr-boxington ];
+  exportTasks = [ { tool = tools.cache.mr-boxington; only = [ "doctor" ]; } ];
+  workflows = [
+    {
+      around = "rust:build";
+      before = [ "mr-boxington:doctor" ];
+      after = [ "mr-boxington:gc" ];
+    }
+  ];
+}
+```
+
+Enabling and exporting the same tool is safe for the task body, but edges a workflow declares on a field the tool also declares can still be dropped or duplicated across sources (OPEN Q1 in the PRD); keep workflow edges on fields the tool does not declare, or wait for the dedupe.
+
+An `exportTasks` item is a tool ref, `{ tool = <ref|name>; only = [ "<leaf>" ]; }`, `{ name = "<tool>"; only = [ "<leaf>" ]; }` or a tool name. `only` keeps unqualified leaf names. Exporting a category (a ref with tools under it) is an error that names its leaves. A task body has one source: an exported body is a default definition, so the enabled tool's own lowered body wins and edges are not duplicated within one preset (#180; cross-source edge dedupe is still open, see OPEN Q1 in the PRD). Tool refs carry their export payload under the reserved `_ref` attribute, which nested tools cannot overwrite; `_ref` is not a public API and is rejected as a tool path segment (#184).
 
 Language support is **not** a megapreset named Python/Rust/…. Local language leaves are tool declarations under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
