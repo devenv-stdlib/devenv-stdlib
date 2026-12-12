@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Tool-declared devenv task leaves (`<tool>:<leaf>`) and preset task export/workflow composition (`exportTasks`, `workflows`), with helpers under `lib.tasks.*`, plus the two defects the code carries: #180 (a preset that enables and exports the same tool defines its tasks twice) and #184 (nested tool refs leak into a parent tool's exported tasks). #217 tasks in #203. TASK-01-TASK-07 are local to this draft: there is no megapack e2e plan for #217 yet.
+Tool-declared devenv task leaves (`<tool>:<leaf>`) and preset task export/workflow composition (`exportTasks`, `workflows`), with helpers under `stdlib.tasks.*`, plus the two defects the code carries: #180 (a preset that enables and exports the same tool defines its tasks twice) and #184 (nested tool refs leak into a parent tool's exported tasks). #217 tasks in #203. TASK-01-TASK-07 are local to this draft: there is no megapack e2e plan for #217 yet.
 
 ## Requirements
 
@@ -88,7 +88,7 @@ The fields task/edge lowering reads from a tool-ref SHALL live under a reserved 
 
 ### Requirement: Helpers stay experimental
 
-`lib.tasks.*` and `lib.mkTool.tasks` SHALL remain experimental until a later revision of this PRD promotes them (TASK-07).
+`stdlib.tasks.*` and `stdlib.mkTool.tasks` SHALL remain experimental until a later revision of this PRD promotes them (TASK-07).
 
 #### Scenario: Tier golden
 

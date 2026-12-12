@@ -129,7 +129,11 @@ let
     else if builtins.isAttrs item && (item._type or null) == "tool-ref" then
       # Plain ref from mkRef/refsFromPaths: a leaf, no task payload.
       {
-        name = lib.last item.path;
+        name =
+          if item ? path then
+            lib.last item.path
+          else
+            throw "stdlib.tasks.export: tool-ref has no path; a loader ref carries it under the reserved `_ref` payload, so pass the ref itself instead of reading tools.<...>.path";
         only = null;
         tasks = null;
       }
@@ -158,6 +162,10 @@ let
           inherit name tasks;
           only = item.only or null;
         }
+    else if builtins.isAttrs item && item ? name && !(builtins.isString item.name) then
+      # A bare category node with a child tool named `name`: report the
+      # category instead of coercing the child ref as an export item.
+      throw (categoryExport item)
     else if builtins.isAttrs item && item ? name then
       {
         inherit (item) name;

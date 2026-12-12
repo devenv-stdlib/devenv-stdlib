@@ -23,7 +23,7 @@ Tasks and workflows that tools and presets export: a tool declares task leaves, 
 - #180: a preset that enables a tool **and** exports the same tool defines `tasks.<id>` twice; list edges (`before`/`after`) concatenate and duplicate.
 - #184: `refsFromSpecs` merges nested refs with `lib.recursiveUpdate`; a child tool named `tasks` (or `name`, `path`) merges into the parent ref's payload, so exporting the parent lowers invalid task bodies. No shipped tool has such a child today.
 - Dogfood: `presets/examples/rust-mbx-cache.nix` composes mr-boxington around `rust:build` and documents the #180 hazard. Cache presets include their tool and never export it (single definition).
-- Tests: `tests/unit/stdlib/tasks.nix`, `tests/unit/stdlib/presets-devenv.nix`, surface goldens in `tests/unit/surface.nix`.
+- Tests: `tests/unit/stdlib/tasks.nix`, `tests/unit/stdlib/presets-devenv.nix`, `tests/unit/stdlib/tools.nix`; no surface golden changes (the ref shape stays inside the experimental payload).
 
 ## 3. Objective
 
@@ -60,7 +60,7 @@ Key results:
 - Preset export: `exportTasks` items and `workflows` entries as today.
 - One body source: exported bodies are default priority; the enabled tool lowers at normal priority; exported and composed edges merge before the defaults are applied.
 
-Taken in this slice (PROPOSED): L1-L5 from the checklist (ids and host gate; export item shapes; workflow merge; one body source; reserved `_ref` payload). Open: the #180 residual (cross-source edge dedupe), an opaque ref payload, tier promotion, path-based spec resolution, scope with #222/#223/#224, qualified `only`, dangling anchors/cycles (section 7).
+Taken in this slice (PROPOSED): the five contract pieces (ids and host gate; export item shapes; workflow merge; one body source; reserved `_ref` payload). Open: the #180 residual (cross-source edge dedupe), an opaque ref payload, tier promotion, path-based spec resolution, scope with #222/#223/#224, qualified `only`, dangling anchors/cycles (section 7).
 
 ## 7. Release
 
@@ -160,7 +160,7 @@ After (target shape, unchanged by this PRD except the existing #213 rename to `l
 
 Exported task bodies are **default priority** (`lib.mkDefault` per field) and the enabled tool's auto-lowered body is **normal priority**. Workflow edges are merged with the exported body first (`mergeEdges`), so a workflow edge on an exported task unions with the exported edges rather than replacing them. Edges composed around a task the preset does not export keep normal priority, because they may target a devenv task whose own definition would drop a default edge. This needs no read of `config.tools.<name>.enable` inside `taskConfig`, so the cycle documented in `devenv-modules.nix` is not re-entered.
 
-Residual (OPEN): when the enabled tool and a workflow both declare the same list field on the same task, the tool's normal definition still wins and the workflow edge is dropped for that field; and two presets that export the same task both define it at default priority, so list edges can still concatenate. A post-merge dedupe or a devenv-side merge is needed. No issue filed yet.
+Residual (OPEN): when the enabled tool and a workflow both declare the same list field on the same task, the tool's normal definition still wins and the workflow edge is dropped for that field; and two presets that export the same task both define it at default priority, so list edges can still concatenate while `exec` (a string) is a hard merge conflict when the values differ, not concatenation. A post-merge dedupe or a devenv-side merge is needed. No issue filed yet.
 
 Alternative rejected for now: make `exportTasks` contribute only edges when the same preset enables the tool. It needs a static "same preset enables it" check (`decl.tools`), which misses the cross-preset case.
 
@@ -189,15 +189,15 @@ Call site in this repo: `modules/devenv.nix` loads the catalog; `presets/example
 
 Deletions: none required by this slice. `taskConfig` still calls `mergeEdges`, then applies per-field defaults to exported ids.
 
-Net line change: code and tests +347/−27 across 7 tracked files (`git diff --shortstat` at the time of writing, plus a 22-line fixture preset). Docs and specs add 409 lines in 3 new files (PRD 238, OpenSpec 96, Spec Kit 75).
+Net line change: code and tests +479/−32 across 9 tracked files (4 stdlib files, 3 test files, 2 fixture presets; `git diff --shortstat` against the merge-base). Docs and specs add 446 lines across 4 files (PRD 255, OpenSpec 96, Spec Kit 75, stdlib.md 20).
 
 ### 5. Migration and stability
 
 | Topic | Rule |
 | --- | --- |
 | `apiVersion` | No break planned: `exportTasks`/`workflows` keep their shapes. Tool refs built by the loader carry only the reserved `_ref` payload now; the old top-level `name`/`tasks`/`path`/`_type` fields were experimental and undocumented. If the #180 fix changes an edge list a consumer observes, it is a fix, not a break. |
-| Old path to new path | None for consumers; `stdlib.tasks.*` stays experimental. A preset that read `tools.<...>.path` or `.name`/`.tasks` on a loader ref reads `_ref` instead, but `_ref` is internal. |
-| Notes for #205 | `_ref` is internal, so it does not go in the migration notes; mention the behavior fixes only. |
+| Old path to new path | None for consumers; `stdlib.tasks.*` stays experimental. A preset that read `tools.<...>.path` or `.name`/`.tasks` on a loader ref must pass the ref to `exportTasks` instead; `_ref` stays internal and is not the migration path. A ref with no path now fails with a message that names the payload. |
+| Notes for #205 | `_ref` stays internal, so the migration note says "pass the ref to `exportTasks`", not "read `_ref`"; mention the behavior fixes only. |
 
 ### 6. CI cost and non-goals
 
@@ -226,6 +226,14 @@ OPEN Q6: `only` with already-qualified leaves; a tool declaring `tasks."<other>:
 OPEN Q7: dangling workflow anchors and before/after cycles are not detected.
 
 ## Review log
+
+**2026-12-12, EGM adversarial review (Major findings)**
+
+- Y1 `preset.normalizeTool` misclassified a ref node with children named `name` and `category` → accepted: `_ref` is now trusted first, before the meta heuristic; `testNormalizeToolPrefersRefPayload` adds that exact node.
+- Y2 loader refs dropped top-level `path`/`name`/`tasks` with no compat → decided payload-only stays (restoring them would re-open #184), added a pointed error when a ref has no path and a migration note in `docs/content/apply.md`; `_ref` is not presented as the migration path.
+- Y3 specs said `lib.tasks.*` → accepted: both specs now say `stdlib.tasks.*` / `stdlib.mkTool.tasks`.
+- G1-G6 stale PRD stats, surface-golden reference, checklist reference, residual wording, edge-dedupe overstatement, example caution and the rust-mbx-cache comment → accepted and updated.
+- G7 a category node with a child named `name` was coerced as an export item → accepted: a non-string `name` now reports the category; the message itself stays untestable in nix-unit.
 
 **2026-12-11, Goldfish diff review (round 3, after the resolution)**
 

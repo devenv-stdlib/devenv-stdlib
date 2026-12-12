@@ -643,6 +643,39 @@ in
       {
         payload = presetLib.normalizeTool ref;
         legacy = presetLib.normalizeTool plain;
+        # A ref whose children are named `name` and `category` still wins on
+        # `_ref`: the meta heuristic must not read it as a mkTool declaration.
+        childNamed = presetLib.normalizeTool {
+          _ref = {
+            path = [
+              "profilers"
+              "cpu"
+              "mock-cpu"
+            ];
+            name = "mock-cpu";
+            tasks = { };
+          };
+          name = {
+            _ref = {
+              path = [
+                "child"
+                "name"
+              ];
+              name = "name";
+              tasks = { };
+            };
+          };
+          category = {
+            _ref = {
+              path = [
+                "child"
+                "category"
+              ];
+              name = "category";
+              tasks = { };
+            };
+          };
+        };
       };
     expected = {
       payload = {
@@ -654,6 +687,14 @@ in
         name = "mock-cpu";
       };
       legacy = {
+        path = [
+          "profilers"
+          "cpu"
+          "mock-cpu"
+        ];
+        name = "mock-cpu";
+      };
+      childNamed = {
         path = [
           "profilers"
           "cpu"

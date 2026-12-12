@@ -65,7 +65,7 @@ As a preset author, enabling and exporting the same tool does not double-define 
 - **FR-003**: `workflows` composes `before`/`after` around an anchor; edges merge and dedupe within one preset.
 - **FR-004**: #180: one body source per task (exported body default priority, enabled tool normal priority).
 - **FR-005**: #184: ref payload fields live under a reserved attr a nested tool cannot overwrite.
-- **FR-006**: `lib.tasks.*` and `lib.mkTool.tasks` stay experimental.
+- **FR-006**: `stdlib.tasks.*` and `stdlib.mkTool.tasks` stay experimental.
 
 ## Success Criteria *(mandatory)*
 

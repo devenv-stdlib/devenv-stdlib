@@ -95,4 +95,6 @@ The package is devenv-only. It no longer installs or updates anything outside th
 
 Files Home Manager already wrote to your machine stay until you remove them. To keep the 1.x profile, add a second flake input pinned to `v1.0.1` and use its `homeConfigurations` from there.
 
+Within 2.x: a tool ref passed to a preset in `tools` now carries only the reserved `_ref` payload, not the old top-level `_type`/`path`/`name`/`tasks` fields (those were experimental and undocumented). A preset that read `tools.<…>.path`, `.name` or `.tasks` must pass the ref to `exportTasks` instead; `_ref` is internal. A ref with no path fails with a message that names the payload.
+
 Per-tag bump notes for consumers stay on [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205); this table is the 2.0 contract change set.
