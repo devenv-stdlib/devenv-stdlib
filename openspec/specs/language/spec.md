@@ -34,7 +34,8 @@ A language SHALL be available when `languages.<id>.enable` is true or
 `stdlib.categoryPolicies."services.<id>".available = true`. Availability SHALL be false by
 default, and descendants SHALL inherit it. Every language SHALL resolve as `lang.<id>` with a
 `lang.<id>.linters` child, annotated with policy `<id>`, and preset/tool paths under it SHALL bind
-to that policy. (LAN-03, LAN-04)
+to that policy, except the shared JavaScript/TypeScript leaves which bind
+`javascript-or-typescript`. (LAN-03, LAN-04)
 
 #### Scenario: Enable or override
 
@@ -52,8 +53,9 @@ to that policy. (LAN-03, LAN-04)
 
 Per-language version policy SHALL be opt-in and SHALL exist for exactly the languages that ship
 `presets/<lang>/supported.nix`: `go`, `javascript`, `python`, `rust`. `supported.<id>` options
-SHALL be declared for exactly those languages. The other supported languages are
-availability-only and SHALL NOT require a `supported.<id>` bound. (LAN-05)
+SHALL be declared for exactly those languages. No other language SHALL declare a
+`supported.<id>` of its own or require one to enable: TypeScript and the JavaScript runtimes share
+`supported.javascript.*`. (LAN-05)
 
 #### Scenario: Only matrix languages have a policy
 
@@ -132,9 +134,10 @@ its own enable flag, default false (decision 12). (LAN-13)
 
 ### Requirement: Language matrix report follows the plan
 
-`stdlib.versions.languageMatrixReport.runners` SHALL be the GHA runner labels of the plan it
-reports (`stdlib.ci.matrix.report`), sorted: not a fixed x86_64 list, so `arches` and
-`runnerProfiles` are reflected. (LAN-14)
+`stdlib.versions.languageMatrixReport.runners` SHALL be the GHA runner-profile labels of the plan
+it reports (`stdlib.ci.matrix.report`), sorted: not a fixed x86_64 list, so `arches` and
+`runnerProfiles` are reflected. Whether the list is the profile catalog or only the runners the
+expanded cells use is an OPEN question owned by `stdlib.ci.matrix.report`. (LAN-14)
 
 #### Scenario: aarch64 plan
 

@@ -153,17 +153,21 @@ let
     presets.typescript.bundler.enable = true;
     typescript.bundler = "vite";
   };
-  tsWithoutBundler = evalModulesWith { } {
+  tsLenientBundler = evalModulesWith { } {
     languages.typescript.enable = true;
     presets.typescript.bundler.enable = true;
+    presets.typescript.bundler.strict = false;
   };
+  # Both type presets on: exactly the one pythonTypeChecker names applies.
   ty = evalModulesWith { } {
     languages.python.enable = true;
     presets.python.type.ty.enable = true;
+    presets.python.type.pyright.enable = true;
     pythonTypeChecker = "ty";
   };
   pyright = evalModulesWith { } {
     languages.python.enable = true;
+    presets.python.type.ty.enable = true;
     presets.python.type.pyright.enable = true;
   };
   pythonOn = evalModulesWith { } { languages.python.enable = true; };
@@ -350,9 +354,10 @@ in
     };
   };
 
-  testTypeCheckerSelectsTypePreset = {
+  testTypeCheckerSelectsExactlyOneTypePreset = {
     expr = {
-      ty = applied ty [
+      # pythonTypeChecker = "ty": ty applies, pyright does not.
+      tyOn = applied ty [
         "presets"
         "python"
         "type"
@@ -368,7 +373,7 @@ in
         "result"
         "includeTools"
       ];
-      pyright = applied pyright [
+      pyrightOff = applied ty [
         "presets"
         "python"
         "type"
@@ -376,11 +381,30 @@ in
         "result"
         "applied"
       ];
+      # Default (pyright): the mirror image.
+      pyrightOn = applied pyright [
+        "presets"
+        "python"
+        "type"
+        "pyright"
+        "result"
+        "applied"
+      ];
+      tyOff = applied pyright [
+        "presets"
+        "python"
+        "type"
+        "ty"
+        "result"
+        "applied"
+      ];
     };
     expected = {
-      ty = true;
+      tyOn = true;
       tyTools = [ "ty" ];
-      pyright = true;
+      pyrightOff = false;
+      pyrightOn = true;
+      tyOff = false;
     };
   };
 
@@ -393,19 +417,25 @@ in
         "result"
         "applied"
       ];
-      # Without the option set the leaf fails closed instead of dead-ending.
-      missingFails =
-        applied tsWithoutBundler [
-          "presets"
-          "typescript"
-          "bundler"
-          "result"
-          "applied"
-        ] == null;
+      # Without the option set the leaf fails closed with the bundler message
+      # (strict off shows the warning instead of throwing).
+      missingInert = applied tsLenientBundler [
+        "presets"
+        "typescript"
+        "bundler"
+        "result"
+        "inert"
+      ];
+      missingWarns =
+        let
+          warnings = tryValue tsLenientBundler.config.warnings;
+        in
+        warnings != null && lib.any (w: lib.hasInfix "requires typescript.bundler" w) warnings;
     };
     expected = {
       applied = true;
-      missingFails = true;
+      missingInert = true;
+      missingWarns = true;
     };
   };
 
@@ -452,11 +482,23 @@ in
     };
   };
 
-  # F2: the language matrix report follows the plan's runner labels.
+  # F2: the language matrix report follows the plan's runner-profile labels.
   testLanguageMatrixReportRunnersFollowPlan = {
     expr = {
       default = (versions.languageMatrixReport { }).runners;
       aarch64 = (versions.languageMatrixReport { arches = [ "aarch64" ]; }).runners;
+      override =
+        (versions.languageMatrixReport {
+          runnerProfiles = {
+            only = {
+              os = "linux";
+              distro = "ubuntu";
+              release = "24.04";
+              arch = "x86_64";
+              providers.github_actions.runs-on = [ "self-hosted" ];
+            };
+          };
+        }).runners;
     };
     expected = {
       default = [
@@ -467,6 +509,7 @@ in
         "ubuntu-24.04-arm"
         "ubuntu-26.04-arm"
       ];
+      override = [ "self-hosted" ];
     };
   };
 }

@@ -90,7 +90,7 @@ As a maintainer, I read a language matrix report whose runners match the plan I 
 - **FR-002**: Every supported id MUST have a category policy and scaffold directories; counts change only with a devenv bump.
 - **FR-003**: Availability MUST be enable-or-override, default off, inherited by descendants.
 - **FR-004**: Every language MUST resolve `lang.<id>` and `lang.<id>.linters` bound to policy `<id>`.
-- **FR-005**: Version policy MUST exist for exactly the languages shipping `presets/<lang>/supported.nix`; `supported.<id>` options are declared for exactly those.
+- **FR-005**: Version policy MUST exist for exactly the languages shipping `presets/<lang>/supported.nix`; `supported.<id>` options are declared for exactly those. No other language declares its own, and TypeScript/JavaScript share `supported.javascript.*`.
 - **FR-006**: Catalog products MUST equal the version-policy products, and `stdlib.toolchainCatalog` MUST be `catalog.json`.
 - **FR-007**: Catalog rows MUST carry cycle/latest/eol with unique cycles, a newest non-EOL top-level latest, and `toolchain-latest.yml` MUST list the same products.
 - **FR-008**: Every catalog product MUST resolve its newest cycle through the catalog-backed version policy.
@@ -115,4 +115,4 @@ As a maintainer, I read a language matrix report whose runners match the plan I 
 - LAN-01 to LAN-14 have a named nix-unit test each, and the main suite is green.
 - A consumer importing only the loader can set every option the framework language presets read.
 - Default generated `test.yml` output is unchanged.
-- No `stdlib.*` attrpath is removed; `apiVersion` stays 0.
+- No `stdlib.*` attrpath is removed; the major does not move (`apiVersion` stays 1).

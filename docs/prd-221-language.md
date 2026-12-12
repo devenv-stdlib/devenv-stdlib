@@ -61,47 +61,54 @@ tools path is skipped.
 | `modules/languages` options: `pythonTypeChecker`, `typescript.bundler`, `python.extensionToolchain` | experimental (devenv option surface, `tests/unit/surface.nix`) | Shipped by the loader since this slice. |
 
 No language attrpath is stable yet: tier promotion of `versions`, `categoryPolicy` and
-`devenvSupported` is OPEN. Private: `stdlib/load.nix` helpers (`discover`, `defaultRoots`, `mkRef`),
-`stdlib/preset.nix` helpers, and `categoryPolicy` internals such as `bindPreset`.
+`devenvSupported` is OPEN. Private (not on the published attrset): `stdlib/load.nix`'s
+`defaultRoots`, the `stdlib/preset.nix` and `stdlib/tool.nix` helpers outside `mkTool`, and the
+internals of `stdlib/devenv.nix` (only `devenv.load` is exported; `declsOf` / `refsOf` are not).
+`stdlib.discover` and every `categoryPolicy` helper in the table are experimental public.
 
 ### Numbered invariants (each names its test)
 
-- **LAN-01** The language/service snapshot is sorted, unique, and made of non-empty strings.
+Every invariant below is **LOCKED (proposed)**: it describes current, tested behavior and Omer
+has not reviewed it yet. Items in section 7 are **OPEN** and are not implemented.
+
+- **LAN-01 LOCKED (proposed)** The language/service snapshot is sorted, unique, and made of non-empty strings.
   `tests/unit/stdlib/languages.nix: testDevenvSupportedListsSortedUnique`
-- **LAN-02** Every supported id has a category policy and its scaffold directories
+- **LAN-02 LOCKED (proposed)** Every supported id has a category policy and its scaffold directories
   (`presets/<id>/`, `tools/lang/<id>/`, `presets/services/<id>/`). Snapshot counts move only with a
   devenv bump. `testEverySupportedIdHasCategoryPolicyAndScaffold`
-- **LAN-03** Every language resolves to `lang.<id>` plus `lang.<id>.linters`, annotated with policy
+- **LAN-03 LOCKED (proposed)** Every language resolves to `lang.<id>` plus `lang.<id>.linters`, annotated with policy
   `<id>`; preset and tool paths bind to the same policy. `testEveryLanguageHasNodeAndPolicy`
-- **LAN-04** Availability is `languages.<id>.enable` or the override, off by default (services use
+- **LAN-04 LOCKED (proposed)** Availability is `languages.<id>.enable` or the override, off by default (services use
   `services.<id>.enable`). `testLanguageAvailabilityIsEnableOrOverride`
-- **LAN-05** Version policy exists for exactly `go`, `javascript`, `python`, `rust` (the languages
+- **LAN-05 LOCKED (proposed)** Version policy exists for exactly `go`, `javascript`, `python`, `rust` (the languages
   that ship `presets/<lang>/supported.nix`), and the loader declares `supported.<id>` for exactly
-  those. The other 54 languages are availability-only.
+  those. No other language declares a `supported.<id>` of its own; TypeScript and the JavaScript
+  runtimes share `supported.javascript.*` (A2).
   `testVersionPolicyLanguagesAreExactlyTheMatrixLanguages`
-- **LAN-06** Catalog products are exactly the version-policy products
+- **LAN-06 LOCKED (proposed)** Catalog products are exactly the version-policy products
   (`bun deno go nodejs python rust`), and `stdlib.toolchainCatalog` is `catalog.json`.
   `testToolchainCatalogProductsAreThePolicyProducts`
-- **LAN-07** Each catalog product has releases; each release has `cycle`, `latest`, bool `eol`;
+- **LAN-07 LOCKED (proposed)** Each catalog product has releases; each release has `cycle`, `latest`, bool `eol`;
   cycles are unique; the top-level `latest` is the newest non-EOL latest; `toolchain-latest.yml`
   lists exactly the catalog products. `testToolchainCatalogShape`
-- **LAN-08** Every catalog product resolves its newest cycle to that cycle's latest patch through
+- **LAN-08 LOCKED (proposed)** Every catalog product resolves its newest cycle to that cycle's latest patch through
   `stdlib.versions { catalog = stdlib.toolchainCatalog; }`.
   `testToolchainCatalogResolvesNewestCycle`
-- **LAN-09** The loader declares `pythonTypeChecker` (default `pyright`), `typescript.bundler`
+- **LAN-09 LOCKED (proposed)** The loader declares `pythonTypeChecker` (default `pyright`), `typescript.bundler`
   (default null) and `python.extensionToolchain` (default false).
   `testLoaderShipsLanguageOptions`
-- **LAN-10** `pythonTypeChecker = "ty"` applies the ty preset and not pyright; the default applies
+- **LAN-10 LOCKED (proposed)** `pythonTypeChecker = "ty"` applies the ty preset and not pyright; the default applies
   pyright. `testTypeCheckerSelectsTypePreset`
-- **LAN-11** Setting `typescript.bundler` satisfies the bundler leaf; leaving it null fails closed
+- **LAN-11 LOCKED (proposed)** Setting `typescript.bundler` satisfies the bundler leaf; leaving it null fails closed
   with the bundler message instead of dead-ending on an undeclared option.
   `testTypescriptBundlerOptionSatisfiesLeaf`
-- **LAN-12** `python.extensionToolchain` adds `cc`, `make`, `pkg-config`, `rustc`, `cargo` to the
+- **LAN-12 LOCKED (proposed)** `python.extensionToolchain` adds `cc`, `make`, `pkg-config`, `rustc`, `cargo` to the
   shell only when on. `testPythonExtensionToolchainAddsCompilers`
-- **LAN-13** Enabling a language does not enable its presets or tools.
+- **LAN-13 LOCKED (proposed)** Enabling a language does not enable its presets or tools.
   `testEnablingLanguageDoesNotAutoEnablePresets`
-- **LAN-14** The language matrix report's `runners` are the plan's GHA labels, sorted (so
-  aarch64 and runner overrides are reflected). `testLanguageMatrixReportRunnersFollowPlan`
+- **LAN-14 LOCKED (proposed)** The language matrix report's `runners` are the plan's runner-profile GHA labels,
+  sorted (so aarch64 and runner overrides are reflected), consistent with `stdlib.ci.matrix.report`.
+  `testLanguageMatrixReportRunnersFollowPlan`
 
 Adjacent invariants owned elsewhere: version-policy problems (`tests/unit/problems.nix`), matrix
 rows (`tests/unit/matrices.nix`), resolved versions (`tests/unit/versions.nix`), option surface
@@ -134,7 +141,8 @@ The catalog is pure data read from the store; no path in the language layer fetc
 
 - No `stdlib.*` attrpath is removed or renamed. Three devenv option paths are added to the pin's
   surface (`python.extensionToolchain`, `pythonTypeChecker`, `typescript.bundler`), which is
-  additive: a minor release, `apiVersion` stays `0`.
+  additive: a minor release, and the major does not move (`apiVersion` stays `1`; no
+  `stdlib.*` path is removed or renamed).
 - `stdlib.versions.languageMatrixReport.runners` now follows the plan instead of the fixed x86_64
   LTS pair. Same value and order for default settings; different for `arches = [ "aarch64" ]` or a
   `runnerProfiles` override. It is experimental, so this ships with one migration line.
@@ -151,7 +159,7 @@ The catalog is pure data read from the store; no path in the language layer fetc
   network use stays developer-only.
 - **Non-goals.**
   - No new `stdlib.*` attribute and no tier promotion in this slice.
-  - No version policy for the 54 availability-only languages (OPEN, not implemented).
+  - No `supported.<id>` of their own for the other 54 languages (OPEN, not implemented).
   - No change to how devenv itself installs a language toolchain.
   - No docs prose rewrite: `docs/content/languages.md` and `docs/content/stdlib.md` belong to the
     docs slice.
@@ -164,7 +172,7 @@ The catalog is pure data read from the store; no path in the language layer fetc
 - `[⏳ ACK]` A1: `stdlib/devenv-supported.nix` matches cachix/devenv v2.4.0. Upstream source is not
   available offline; the snapshot is locked by LAN-01/LAN-02 and regenerated on bump.
 - `[⏳ ACK]` A2: `supported.javascript.*` is shared by JavaScript and TypeScript by design.
-- OPEN: should all 58 languages eventually carry a version policy, or stay availability-only?
+- OPEN: should all 58 languages eventually carry a version policy, or only the four with `supported.<id>` today?
 - OPEN: should `languages.deno` participate in the JS matrix without `languages.javascript`?
 - OPEN: should catalog EOL/unknown checks apply when a bound carries a patch?
 - OPEN: should an explicit `versions` entry dropped by the catalog be a problem instead of a
@@ -172,3 +180,6 @@ The catalog is pure data read from the store; no path in the language layer fetc
 - OPEN: generate the supported snapshot from the pinned devenv input (hybrid discovery)?
 - OPEN: promote `versions` / `categoryPolicy` / `devenvSupported` to stable?
 - OPEN: is `includes/toolchain-latest.yml` still needed?
+- OPEN: should `languageMatrixReport.runners` list the runner catalog or only the runners its
+  cells use (an expansion profile such as `pr` filters cells but not the catalog)? `stdlib.ci.matrix.report`
+  owns that decision.
