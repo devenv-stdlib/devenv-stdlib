@@ -22,7 +22,7 @@ installed outside the project shell.
 
 ## Quickstart
 
-Pin the flake in your monorepo:
+Start from the Copier template (`copier copy gh:devenv-stdlib/devenv-stdlib-template my-project`, then `copier update` to stay in sync), or pin the flake in your monorepo by hand:
 
 ```yaml
 # devenv.yaml

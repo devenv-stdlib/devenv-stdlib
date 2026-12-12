@@ -27,6 +27,17 @@ Languages stay **off** in this publisher checkout, so work on the framework pull
 
 ## Try it
 
+Start a new project from the [Copier](https://copier.readthedocs.io/en/stable) template:
+
+```bash
+# inside devenv shell, from the parent directory
+copier copy gh:devenv-stdlib/devenv-stdlib-template my-project
+cd my-project
+devenv shell
+```
+
+Or clone this repository to develop or dogfood the package itself:
+
 ```bash
 git clone https://github.com/devenv-stdlib/devenv-stdlib
 cd devenv-stdlib

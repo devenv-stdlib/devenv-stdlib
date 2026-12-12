@@ -31,7 +31,7 @@ User-facing behavior changes are unfinished until **`docs/content/`** matches. U
 
 - Name the real option, script, workflow, or file.
 - Add or drop sidenav headings by editing `##` lines; `sections.ts` derives ids from those titles.
-- Document package-first consumption (flake pin), not Copier template copy.
+- Document both consumption paths: the Copier template for new projects, and the flake pin for hand-configured trees.
 - Link the live site as `https://devenv-stdlib.github.io/devenv-stdlib/` (section hashes like `#contributing`).
 
 ```
@@ -42,5 +42,5 @@ User-facing behavior changes are unfinished until **`docs/content/`** matches. U
 ## Do not
 
 - Mirror docs tables into `README.md`.
-- Leave Copier questionnaire / answers-file language in user-facing docs.
+- Edit `.copier-answers.yml` by hand; `copier update` owns it.
 - Invent flags or paths that are not in the tree.
