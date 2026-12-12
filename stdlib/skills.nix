@@ -465,20 +465,21 @@ let
         nar="$(source_field "$source" narHash)"
         [ -n "$url" ] || { echo "skills: $source has no url in $lock" >&2; exit 1; }
         [ -n "$rev" ] || { echo "skills: $source is unpinned; run ${taskIds.update}" >&2; exit 1; }
+        [ -n "$nar" ] || { echo "skills: $source has no narHash; run ${taskIds.update}" >&2; exit 1; }
         safe_url "$url"
         safe_rev "$rev"
+        case "$nar" in
+          sha256-*) ;;
+          *) echo "skills: $source narHash is not a sha256 SRI" >&2; exit 1 ;;
+        esac
         mkdir -p "$dir"
         ${t.git} -C "$dir" init -q
         ${t.git} -C "$dir" remote add origin "$url"
         ${t.git} -C "$dir" fetch -q --depth 1 origin "$rev"
         ${t.git} -C "$dir" checkout -q FETCH_HEAD
         rm -rf "$dir/.git"
-        if [ -n "$nar" ]; then
-          actual="$(${t.nix} --extra-experimental-features nix-command hash path --sri "$dir")"
-          [ "$actual" = "$nar" ] || { echo "skills: $source narHash mismatch (lock $nar, source $actual); run ${taskIds.update}" >&2; exit 1; }
-        else
-          echo "skills: warning: $source has no narHash; content is not verified" >&2
-        fi
+        actual="$(${t.nix} --extra-experimental-features nix-command hash path --sri "$dir")"
+        [ "$actual" = "$nar" ] || { echo "skills: $source narHash mismatch (lock $nar, source $actual); run ${taskIds.update}" >&2; exit 1; }
       }
 
       install_skill() {
