@@ -104,9 +104,10 @@ non-empty job SHALL fail. An empty workflow with no resolvable runner labels SHA
 
 Fixture and process dimension values SHALL be resolved against their catalogs
 (`matrix.fixtureProvisioning`), and an unknown value SHALL fail. Fixture services SHALL be
-rendered as devenv options on the language-matrix test command: guarded per cell with
-`${{ matrix.fixture == '<value>' }}` when a job mixes fixture values, unconditional for a
-single value. Process profiles carry no CI provisioning shape yet.
+rendered as devenv options on the language-matrix test command: each cell carries its own
+fixture's flags as a `fixture_args` matrix value, and the command interpolates them
+(`devenv${{ matrix.fixture_args }}`), so no cell applies another fixture's options. Process
+profiles carry no CI provisioning shape yet.
 
 #### Scenario: Unknown fixture
 
@@ -117,8 +118,9 @@ single value. Process profiles carry no CI provisioning shape yet.
 
 - **GIVEN** fixtures `[ "none" "postgres" ]`
 - **WHEN** the workflow renders
-- **THEN** the Test command carries
-  `--option services.postgres.enable:bool ${{ matrix.fixture == 'postgres' }}`
+- **THEN** the Test command interpolates `devenv${{ matrix.fixture_args }}`, and each cell
+  carries its own value: `--option services.postgres.enable:bool true` for the postgres cell,
+  empty for the none cell
 
 ### Requirement: Reserved cell keys
 

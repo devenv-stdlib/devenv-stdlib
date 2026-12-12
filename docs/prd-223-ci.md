@@ -114,9 +114,10 @@ DOCUMENTED (a policy with no unit test in this slice).
   `testMatrixExplicitAllowEmptyThrows`, `testMatrixPlanZeroCellCheckIsEager`
 - **CI-07 LOCKED, implemented for fixture services** Fixture and process dimension values are
   consumed, never inert: they resolve against their catalogs (`matrix.fixtureProvisioning`),
-  an unknown value fails, and fixture services become devenv options on the test command
-  (guarded per cell with `${{ matrix.fixture == '<value>' }}` when a job mixes fixture values,
-  unconditional for a single value). Process profiles carry no CI provisioning shape yet
+  an unknown value fails, and fixture services become devenv options on the test command.
+  Each cell carries its own fixture's flags as a `fixture_args` matrix value, and the command
+  interpolates them (`devenv${{ matrix.fixture_args }}`), so a mixed job never applies one
+  fixture's options to another cell. Process profiles carry no CI provisioning shape yet
   (metadata only; the default process profile is empty).
   `testFixtureProcessValuesAreProvisioned`, `testLanguagePlanUnknownFixtureThrows`,
   `testLanguagePlanFixtureProvisionsService`
@@ -155,7 +156,7 @@ DOCUMENTED (a policy with no unit test in this slice).
 | User selects OS / arch / cpu / memory | LOCKED | partly (`runners.select`; only `arches` is wired into the matrix, other dimensions via a `runnerProfiles` override) |
 | Empty matrix: all languages off is fine, enabled with zero cells fails | LOCKED | yes |
 | A declared zero-cell job fails (PROPOSED mechanism for lock 2) | PROPOSED | yes |
-| Fixtures/processes are used, never inert | LOCKED | fixture services rendered as guarded devenv options; process provisioning still metadata |
+| Fixtures/processes are used, never inert | LOCKED | fixture services rendered per cell as `fixture_args` devenv options; process provisioning still metadata |
 | Services axis for database-version testing | LOCKED | partly: fixture services wire; a version dimension is OPEN |
 | No default expansion policy | LOCKED | no (every call site must state its choice) |
 | Permissions are user-specifiable | LOCKED | no (OPEN shape) |
@@ -224,12 +225,12 @@ DOCUMENTED (a policy with no unit test in this slice).
 These are not implemented; each needs a decision before code.
 
 1. **Fixture/service provisioning (CI-07, CI-09).** GitHub Actions `services:` is static per
-   job, so a per-cell fixture value cannot toggle services directly. PROPOSED (implemented for
-   services): append devenv options to the Test command, guarded per cell with
-   `${{ matrix.fixture == '<value>' }}` (works for today's boolean `enable` payloads; a
-   service version becomes another guarded option such as
-   `--option services.postgres.version:string ${{ matrix.postgres_version }}`). The
-   alternative (one job per fixture value, `python-postgres`) is not implemented. Process
+   job, so a per-cell fixture value cannot toggle services directly. IMPLEMENTED for services:
+   append devenv options to the Test command through a per-cell `fixture_args` matrix value
+   (`devenv${{ matrix.fixture_args }}`), so each cell gets exactly its own fixture's options
+   (works for today's boolean `enable` payloads, and for typed values such as
+   `--option services.postgres.version:string 15`). A service version dimension is still OPEN.
+   The alternative (one job per fixture value, `python-postgres`) is not implemented. Process
    profiles still have no provisioning shape.
 2. **Expansion policy (CI-08).** PROPOSED: make `expansionProfile` required (a default that
    throws with the valid choices), and have the dogfood preset pass `null` explicitly until it

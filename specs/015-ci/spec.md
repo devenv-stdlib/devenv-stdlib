@@ -141,7 +141,8 @@ As a repository owner, I declare the workflow permissions and the default is rea
   language with zero cells SHALL fail loudly (LOCKED).
 - **FR-006**: A declared job with zero cells SHALL fail at plan construction (LOCKED).
 - **FR-007**: Fixture and process dimensions SHALL be consumed, never inert (LOCKED). Fixture
-  services render as guarded devenv options; process provisioning has no shape yet.
+  services render as per-cell `fixture_args` devenv options; process provisioning has no
+  shape yet.
 - **FR-008**: Expansion SHALL have no default; the caller picks a profile or turns it off
   (LOCKED).
 - **FR-009**: A services axis SHALL support testing against several service versions (LOCKED).
