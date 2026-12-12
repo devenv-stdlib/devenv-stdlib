@@ -1,5 +1,5 @@
 ---
-name: spec-kit-code-review
+name: code-review
 description: Reviews Spec Kit code changes for consistency with applicable design documents, positive and negative test coverage, regression evidence for bug fixes, and consistent repository terminology. Use when reviewing a diff or pull request. Do not use for implementing changes or posting GitHub review actions.
 argument-hint: 'Diff or pull request to review'
 ---

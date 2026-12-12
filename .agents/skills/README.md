@@ -1,15 +1,23 @@
 # Vendored agent skills
 
-Cursor loads every `*/SKILL.md` here (project skills). The files are upstream
-copies installed with the [Vercel skills CLI](https://github.com/vercel-labs/skills);
-`skills-lock.json` at the repo root records source and content hash.
+Upstream agent skills installed from their git repositories. The tree is
+generated data: `skills/` at the repository root declares the pinned skills,
+`skills.lock.json` pins each source (`rev` + `narHash`) and each installed
+folder hash, and the `skills:install` devenv task materializes
+`.agents/skills/<namespace>/<name>/`. `skills:update` re-pins every source at
+upstream HEAD, refreshes the hashes and prunes entries that are no longer
+declared.
 
-Template checkouts refresh them with `update` (runs `npx skills update -y -p`).
-Consumers receive skill/pin changes by bumping the devenv-stdlib flake pin. To add or drop one here:
+We install the tree ourselves instead of using the [Vercel skills
+CLI](https://github.com/vercel-labs/skills) because the CLI only installs flat
+`<name>/` directories and cannot namespace. A namespace is one directory level,
+by default the source owner (lowercased), which groups a source's skills. Agents
+key a skill by its leaf directory name, so leaf names stay globally unique: the
+catalog rejects a duplicate rather than letting one shadow the other.
 
 ```bash
-npx skills add owner/repo --skill <name> -a cursor -y
-npx skills remove <name>
+devenv tasks run skills:update    # re-pin sources at upstream HEAD
+devenv tasks run skills:install   # materialize the enabled skills
 ```
 
 Skills run with the agent's permissions. Review the diff of every update.
@@ -24,11 +32,9 @@ Skills run with the agent's permissions. Review the diff of every update.
 | [phuryn/pm-skills](https://github.com/phuryn/pm-skills) © Pawel Huryn | [MIT](https://github.com/phuryn/pm-skills/blob/main/LICENSE) | `pm-execution`: `brainstorm-okrs`, `create-prd`, `dummy-dataset`, `job-stories`, `outcome-roadmap`, `pre-mortem`, `prioritization-frameworks`, `release-notes`, `retro`, `sprint-plan`, `stakeholder-map`, `strategy-red-team`, `summarize-meeting`, `test-scenarios`, `user-stories`, `wwas`; `pm-product-discovery`: `analyze-feature-requests`, `brainstorm-experiments-existing`, `brainstorm-experiments-new`, `brainstorm-ideas-existing`, `brainstorm-ideas-new`, `identify-assumptions-existing`, `identify-assumptions-new`, `interview-script`, `metrics-dashboard`, `opportunity-solution-tree`, `prioritize-assumptions`, `prioritize-features`, `summarize-interview`; `pm-product-strategy`: `product-strategy`, `product-vision` |
 | [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model) © Google LLC | [Apache-2.0](https://github.com/google/elephant-goldfish-model/blob/main/LICENSE) | `egm-bootstrap`, `egm-brainstorm`, `egm-draft`, `egm-drift-report`, `egm-lite`, `egm-resolve`, `egm-review`, `egm-review-loop` (skills CLI copies; full Goldfish review also needs plugin `agents/` + `resources/` — see [EGM harnesses](https://github.com/google/elephant-goldfish-model/blob/main/docs/harnesses.md)) |
 | [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) © Fission AI | [MIT](https://github.com/Fission-AI/OpenSpec/blob/main/LICENSE) | `openspec`, `openspec-explore`, `openspec-propose`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`, `openspec-new-change`, `openspec-continue-change`, `openspec-ff-change`, `openspec-verify-change`, `openspec-bulk-archive-change`, `openspec-onboard` (via `skills add Fission-AI/OpenSpec`) |
-| [github/spec-kit](https://github.com/github/spec-kit) © GitHub | [MIT](https://github.com/github/spec-kit/blob/main/LICENSE) | `add-community-extension` (via `skills add github/spec-kit`), `speckit-constitution`, `speckit-specify`, `speckit-clarify`, `speckit-plan`, `speckit-checklist`, `speckit-tasks`, `speckit-analyze`, `speckit-implement`, `speckit-converge` (from `specify init --integration cursor-agent`; also under `.cursor/skills/`), `spec-kit-code-review` (renamed `code-review`) |
-| [github/spec-kit](https://github.com/github/spec-kit) © GitHub | [MIT](https://github.com/github/spec-kit/blob/main/LICENSE) | `add-community-extension` (via `skills add github/spec-kit`), `speckit-constitution`, `speckit-specify`, `speckit-clarify`, `speckit-plan`, `speckit-checklist`, `speckit-tasks`, `speckit-analyze`, `speckit-implement`, `speckit-converge` (from `specify init --integration cursor-agent`; also under `.cursor/skills/`) |
+| [github/spec-kit](https://github.com/github/spec-kit) © GitHub | [MIT](https://github.com/github/spec-kit/blob/main/LICENSE) | `add-community-extension` (via `skills add github/spec-kit`), `spec-kit-code-review` (upstream `.github/skills/code-review`, renamed to avoid a clash with mattpocock/skills) |
 | [devenv-stdlib/jj-agent-kit](https://github.com/devenv-stdlib/jj-agent-kit) © Omer Katz | [MIT](https://github.com/devenv-stdlib/jj-agent-kit/blob/main/LICENSE) | `jj` (via `skills add devenv-stdlib/jj-agent-kit`; bundles jj 0.48 typed tools, pinned docs and evals) |
-| [github/spec-kit](https://github.com/github/spec-kit) © GitHub | [MIT](https://github.com/github/spec-kit/blob/main/LICENSE) | `speckit-constitution`, `speckit-specify`, `speckit-clarify`, `speckit-plan`, `speckit-checklist`, `speckit-tasks`, `speckit-analyze`, `speckit-implement`, `speckit-converge` (from `specify init --integration cursor-agent`; also under `.cursor/skills/`) |
 | [devenv-stdlib/devenv-skills](https://github.com/devenv-stdlib/devenv-skills) © devenv-stdlib contributors | [MIT](https://github.com/devenv-stdlib/devenv-skills/blob/main/LICENSE) | `devenv-interview`, `devenv-setup`, `devenv-languages`, `devenv-authoring`, `devenv-policy-waivers`, `devenv-ci`, `devenv-hooks`, `devenv-non-nix-catalog`, `devenv-troubleshooting`, `devenv-migrate`, `devenv-maintainer` |
 | [devenv-stdlib/vcs-agent-kit](https://github.com/devenv-stdlib/vcs-agent-kit) © devenv-stdlib contributors | [MIT](https://github.com/devenv-stdlib/vcs-agent-kit/blob/main/LICENSE) | `entire`, `inspect`, `lane`, `sem`, `weave` (VCS agent skills) |
-| [lukeed/lane](https://github.com/lukeed/lane) © Luke Edwards | [MIT](https://github.com/lukeed/lane/blob/main/LICENSE) | `lane` (copy-on-write worktrees with persistent memory notes; from `lane install skill`) |
 | [tkellogg/dura](https://github.com/tkellogg/dura) © Tim Kellogg | [MIT](https://github.com/tkellogg/dura/blob/master/LICENSE) | `dura` (background snapshots of uncommitted work for recovery; repository-local skill, not upstream) |
+| `specify init --integration cursor-agent` (local) | generated by the Spec Kit CLI | `speckit-analyze`, `speckit-checklist`, `speckit-clarify`, `speckit-constitution`, `speckit-converge`, `speckit-implement`, `speckit-plan`, `speckit-specify`, `speckit-tasks` (repository-local, not vendored from github/spec-kit; also under `.cursor/skills/`) |
