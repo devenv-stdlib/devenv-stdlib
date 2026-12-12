@@ -280,7 +280,7 @@ let
       fixtureFlags =
         f:
         let
-          services = (matrix.fixtureProvisioning { } { fixture = f; }).services;
+          inherit ((matrix.fixtureProvisioning { } { fixture = f; })) services;
         in
         lib.concatMap (svc: lib.mapAttrsToList (fixtureOption f svc) services.${svc}) (
           lib.attrNames services

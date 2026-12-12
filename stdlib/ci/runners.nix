@@ -136,7 +136,8 @@ rec {
   # One entry by id; an unknown id is a loud error, never null.
   get =
     id:
-    entries.${id} or (throw "ci.runners: unknown runner id '${id}' (known: ${lib.concatStringsSep ", " (lib.attrNames entries)})");
+    entries.${id}
+      or (throw "ci.runners: unknown runner id '${id}' (known: ${lib.concatStringsSep ", " (lib.attrNames entries)})");
 
   # MatrixPlan runner profile for an id: catalog facts plus the provider bag.
   # Every entry's runsOn is a GitHub Actions label list (GitHub-hosted or an
