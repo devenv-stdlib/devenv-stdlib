@@ -504,6 +504,7 @@ in
         lockLine = lib.any (line: line == "lock=\"$root\"/custom.lock.json") (lib.splitString "\n" script);
         stubJq = lib.hasInfix "stub-jq -r --arg s" script;
         hasHash = lib.hasInfix "skill_hash() (" script;
+        failsClosed = lib.hasInfix "has no narHash" script;
       };
     expected = {
       fetches = [
@@ -519,6 +520,7 @@ in
       lockLine = true;
       stubJq = true;
       hasHash = true;
+      failsClosed = true;
     };
   };
 
