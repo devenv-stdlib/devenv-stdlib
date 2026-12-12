@@ -1,6 +1,5 @@
 # docs trigger sources: which project files a docs preset keys on.
-# A directory or named file counts at the repo root and one level down
-# (see _presence.nix, which does the scan).
+# A directory or named file counts at the repo root (see _presence.nix).
 {
   # Requested trigger list plus conventional prose files. Root markdown covers
   # docs.md and SECURITY.md at the root without listing every name.

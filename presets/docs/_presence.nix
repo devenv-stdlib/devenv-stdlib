@@ -3,25 +3,22 @@
 # meaningful in impure evaluation: under pure evaluation (nix flake check)
 # builtins.pathExists returns false for the project root outside the store
 # (tryEval cannot catch the restricted-path error from readDir itself),
-# `readable` is false and the preset stays off. Named directories and prose
-# files count at the root and one level down; root markdown counts at the top
-# level. `parts` is for the report and tests.
+# `readable` is false and the preset stays off.
+#
+# Only the root is read. Top-level entries are never descended into:
+# readDir's I/O errors (a dangling symlink, a symlink to a file, an
+# unreadable directory) are not catchable in Nix, and pathExists itself can
+# throw under a permission-denied directory. A permission-denied root is the
+# same Nix limitation; it is documented, not handled.
+#
+# Named directories and prose files count at the root; root markdown counts
+# at the top level. `parts` is for the report and tests.
 {
   lib,
   trigger ? import ./_triggers.nix,
 }:
 root:
 let
-  readNames =
-    dir:
-    if !(builtins.pathExists dir) then
-      [ ]
-    else
-      let
-        entries = builtins.tryEval (builtins.readDir dir);
-      in
-      if entries.success then builtins.attrNames entries.value else [ ];
-
   rootEntries =
     if builtins.pathExists root then
       builtins.tryEval (builtins.readDir root)
@@ -31,29 +28,11 @@ let
         value = { };
       };
   names = if rootEntries.success then builtins.attrNames rootEntries.value else [ ];
-  # One level down: a docs/ directory can sit under any top-level folder
-  # (documentation/, site/docs/), and prose files deeper than that are
-  # normally under such a directory. Only directories (or symlinks to them)
-  # are read.
-  childNames = lib.concatMap (
-    dir:
-    if
-      builtins.elem rootEntries.value.${dir} [
-        "directory"
-        "symlink"
-      ]
-    then
-      readNames (root + "/${dir}")
-    else
-      [ ]
-  ) names;
-
-  allNames = names ++ childNames;
   parts = {
-    # False when the root cannot be read (pure evaluation, permissions).
+    # False when the root cannot be read (pure evaluation, missing path).
     readable = rootEntries.success;
-    anyFile = lib.any (name: builtins.elem name trigger.fileNames) allNames;
-    anyDir = lib.any (name: builtins.elem name trigger.dirNames) allNames;
+    anyFile = lib.any (name: builtins.elem name trigger.fileNames) names;
+    anyDir = lib.any (name: builtins.elem name trigger.dirNames) names;
     anyRootMarkdown = trigger.rootMarkdown && lib.any (name: lib.hasSuffix ".md" name) names;
   };
 in

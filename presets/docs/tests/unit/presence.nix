@@ -8,6 +8,7 @@ let
   triggers = import ../../_triggers.nix;
   docs = ../fixtures/docs-present;
   noDocs = ../fixtures/no-docs;
+  links = ../fixtures/links;
 
   evalLinters =
     root: extra:
@@ -51,11 +52,23 @@ in
     expected = false;
   };
 
-  # An unreadable or missing root is reported, not thrown.
-  testDocsTriggerUnreadableRootStaysOff = {
+  # A missing root is reported, not thrown (also the pure-eval case).
+  testDocsTriggerMissingRootStaysOff = {
     expr = presence (noDocs + "/does-not-exist");
     expected = {
       readable = false;
+      any = false;
+      anyDir = false;
+      anyFile = false;
+      anyRootMarkdown = false;
+    };
+  };
+
+  # A dangling symlink or a symlink to a file is never descended into.
+  testDocsTriggerSkipsSymlinks = {
+    expr = presence links;
+    expected = {
+      readable = true;
       any = false;
       anyDir = false;
       anyFile = false;
@@ -141,7 +154,7 @@ in
   };
 
   # Opting in on an unreadable root warns instead of staying silently inert.
-  testDocsLintWarnsWhenRootUnreadable = {
+  testDocsLintWarnsWhenRootMissing = {
     expr =
       let
         e = lib.evalModules {

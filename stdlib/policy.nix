@@ -51,7 +51,9 @@ let
   # reproducible; DEVENV_STDLIB_TODAY serves scripts and is used only when it
   # is a YYYY-MM-DD string. In pure evaluation getEnv is empty and
   # builtins.currentTime does not exist, so grace is inactive and the policy
-  # stays deterministic (fail closed).
+  # stays deterministic (fail closed). The env branch depends on the driver's
+  # environment (nix-unit has no per-test env); run the suite with
+  # DEVENV_STDLIB_TODAY set to exercise it.
   todayOf =
     policy:
     let
@@ -236,8 +238,6 @@ let
       {
         held = false;
         by = "";
-        # Every loaded leaf that *can* provide it, for the message.
-        providers = coveringLeaves args entry.id;
       };
 
   # Providers to suggest in the failure message: all loaded leaves that list

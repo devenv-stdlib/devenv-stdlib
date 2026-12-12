@@ -36,7 +36,8 @@
       };
     };
   # The module is loaded even when the preset does not apply: warn when the
-  # user opted in but the root cannot be read (pure evaluation, permissions).
+  # user opted in but the root cannot be read (pure evaluation or a missing
+  # root). A permission-denied root throws in Nix before this can warn.
   module =
     { config, ... }:
     let
@@ -45,7 +46,7 @@
     in
     lib.mkIf ((config.presets.docs.lint.enable or false) && !presence.readable) {
       warnings = [
-        "docs.lint is enabled but ${toString root} cannot be read (pure evaluation or permissions); the preset did not apply."
+        "docs.lint is enabled but ${toString root} cannot be read (pure evaluation or a missing root); the preset did not apply."
       ];
     };
 }
