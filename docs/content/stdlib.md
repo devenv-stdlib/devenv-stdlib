@@ -146,7 +146,7 @@ Dates are ISO `YYYY-MM-DD`; any other value fails option checking. Pure evaluati
 
 `stdlib.devenv.load` ships the debtmap policy too: `debtmap.*` options (thresholds, ignore patterns, entropy, constructors, god-object limits, scoring, output format, `extra`) and the generated `.debtmap.toml` (gitignored; devenv writes it on `devenv:files`). `debtmap.extra` merges last into the generated TOML.
 
-Debtmap is opt-in per supported language, like the opengrep scanner: `debtmap.enable` defaults to true only after a language's debtmap preset applied (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go). Until then neither the file nor the `debtmap` prek hook is active. Set `debtmap.enable` to force it either way. The hook reads the generated file; the `debtmap` binary comes from the non-Nix catalog (`modules/non-nix/catalog.toml`).
+Debtmap is opt-in per supported language, like the opengrep scanner: `debtmap.enable` defaults to true only after a language's debtmap preset applied (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go). Until then neither the file nor the `debtmap` prek hook is active. Set `debtmap.enable = false` to force it off; forcing it on still requires at least one language preset (evaluation fails otherwise). Upgrading from a version where debtmap was always-on: set `presets.<lang>.debtmap.enable = true` for each language to keep the hook. The hook reads the generated file; the `debtmap` binary comes from the non-Nix catalog (`modules/non-nix/catalog.toml`).
 
 ## Categories
 

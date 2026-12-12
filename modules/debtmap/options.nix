@@ -35,7 +35,7 @@ in
       description = ''
         Generate .debtmap.toml and enable the debtmap prek hook. On for the
         languages whose presets opted in: debtmap is opt-in per language,
-        not always-on.
+        not always-on. Forcing it on still needs at least one language.
       '';
     };
 
@@ -216,6 +216,11 @@ in
   };
 
   config = {
+    assertions = lib.optional (config.debtmap.enable && config.debtmap.languages == [ ]) {
+      assertion = false;
+      message = "debtmap.enable = true requires at least one language debtmap preset: set presets.<lang>.debtmap.enable = true (rust, python, javascript, typescript or go).";
+    };
+
     debtmap.ignore.patterns = lib.mkDefault (dlib.ignorePatterns config.debtmap.languages);
 
     files = lib.mkIf config.debtmap.enable {

@@ -114,6 +114,19 @@ in
     };
   };
 
+  # Forcing enable without a language would generate an empty `files` regex
+  # (match-all) and `enabled = []`; fail closed instead.
+  testDebtmapEnableNeedsALanguage = {
+    expr = {
+      forced = map (a: a.assertion) (eval { debtmap.enable = true; }).assertions;
+      withLanguage = (evalWith exePkgs { languages.python.enable = true; }).assertions;
+    };
+    expected = {
+      forced = [ false ];
+      withLanguage = [ ];
+    };
+  };
+
   testDebtmapThresholdsFlowIntoTheToml = {
     expr =
       (eval {
