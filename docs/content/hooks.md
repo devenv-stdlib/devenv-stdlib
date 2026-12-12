@@ -10,10 +10,12 @@ Linting is first-class under `linters.*`, parallel to `languages.*`. Most format
 | --- | --- | --- |
 | treefmt | `nixfmt`, `statix`, `deadnix`, `nixf-diagnose`, `shellcheck`, `yamlfmt`, `typos`, `actionlint`, `taplo` | Format / lint files through one `treefmt` config and one git-hooks entry (`treefmt`) |
 | treefmt (off) | `shfmt` | Shell formatter. Set `linters.shfmt.enable = true` to turn it on |
-| prek | `commitlint`, `gitleaks`, `proselint`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, JSON/TOML syntax, hygiene |
+| prek | `commitlint`, `gitleaks`, `proselint`, `vale`, `harper`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, JSON/TOML syntax, hygiene |
 | prek (off) | `lychee` | Link checker. Keep `lychee.toml` and the retry wrapper; set `linters.lychee.enable = true` to turn it on |
 
 Toggle any of them with `linters.<name>.enable` in `devenv.local.nix` (or `devenv.nix`). The catalog and backends live in `stdlib/linters.nix`; the wiring is `modules/linters` (treefmt) and `modules/hooks/common.nix` (prek residual). Both modules ship through `stdlib.devenv.load`, so a consumer that imports only the loader gets `linters.*`, the same path this repository uses. `trim-trailing-whitespace` and `end-of-file-fixer` skip `devenv.lock` so lock refreshes are not rewritten by the hygiene fixers.
+
+`vale` and `harper` are opt-in prose linters (both provide `text.prose`, like `proselint`). The `docs.lint` preset enables them only when you set `presets.docs.lint.enable = true` and the project has docs; it does not supply their config. `vale` lints `*.md`, needs `.vale.ini` (with `StylesPath`) in the project root, and is only enabled by the preset when that file exists. `harper` runs `harper-cli lint` from the harper package and lints Markdown and MDX; harper's config file (`.harper.toml`) is read by `harper-ls`, not `harper-cli`, so a hook run uses harper's default rules. Add a project dictionary through the hook args, for example `git-hooks.hooks.harper.args = [ "--user-dict-path" ".harper-dictionary.txt" ];` (this repository does); without one harper-cli reads the user dictionary at `~/.config/harper-ls/dictionary.txt` (or its built-in word list when that file is absent).
 
 `shfmt` formats `*.sh`, `*.bash` and `.envrc` files with two-space indentation, the treefmt-nix default. Change the style with `linters.shfmt.settings`: `indent_size = 4;`, or `useEditorConfig = true;` to take it from `.editorconfig`.
 

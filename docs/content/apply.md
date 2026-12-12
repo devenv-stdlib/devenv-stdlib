@@ -91,7 +91,7 @@ The package is devenv-only. It no longer installs or updates anything outside th
 | Catalog linters and most presets on by default | Off by default. Turn each on, or copy `examples/starter-presets/starter/` to `presets/starter/`. |
 | Uncovered obligations were silent | Evaluation fails until each applicable id is covered, `providedBy`, or waived (`stdlib.policy.<family>.<capability>`). |
 | `defaultEnable` on a leaf | Absent → off. An explicit `defaultEnable = true` still defaults that leaf on; remove or set `false` for fully explicit enablement. |
-| Importing the pin's `modules/debtmap`, `modules/linters` or `modules/hooks` by path | Unsupported. `lib.devenv.load` returns the one module that declares `linters.*`, `debtmap.*` and `stdlib.policy.*`; import its result from your `devenv.nix`. |
+| Importing the pin's `modules/debtmap`, `modules/linters` or `modules/hooks/common.nix` by path | Unsupported. `lib.devenv.load` returns the one module that declares `linters.*`, `debtmap.*` and `stdlib.policy.*`; import its result from your `devenv.nix`. |
 
 Files Home Manager already wrote to your machine stay until you remove them. To keep the 1.x profile, add a second flake input pinned to `v1.0.1` and use its `homeConfigurations` from there.
 

@@ -38,9 +38,8 @@ in
   };
 
   # vale is a prose linter (a prek hook, not a treefmt formatter): it covers
-  # text.prose, stays off by default, and lints Markdown / text. .mdx / .rst
-  # are left out: vale needs mdx2vast / rst2html for those and pkgs.vale ships
-  # neither.
+  # text.prose, stays off by default, and lints Markdown. .mdx is left out:
+  # vale needs mdx2vast for it and pkgs.vale ships neither.
   testValeIsAnOptInProseLinter = {
     expr = {
       inherit (linters.catalog.vale)
@@ -55,7 +54,7 @@ in
     expected = {
       backend = "prek";
       program = null;
-      files = "\\.(md|mdx)$";
+      files = "\\.md$";
       provides = [ "text.prose" ];
       defaultEnable = false;
       alwaysOn = false;
@@ -63,7 +62,8 @@ in
   };
 
   # harper is a prose linter (a prek hook, not a treefmt formatter): it
-  # covers text.prose, stays off by default, and lints Markdown only.
+  # covers text.prose, stays off by default, and lints Markdown and MDX
+  # (harper parses MDX as text).
   testHarperIsAnOptInProseLinter = {
     expr = {
       inherit (linters.catalog.harper)

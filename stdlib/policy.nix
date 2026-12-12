@@ -6,7 +6,8 @@ let
   obligations = import ./obligations.nix { inherit lib; };
 
   # ISO calendar date. Dates in this shape also compare correctly as strings.
-  dateType = lib.types.strMatching "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])";
+  datePattern = "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])";
+  dateType = lib.types.strMatching datePattern;
   modeType = lib.types.enum [
     "strict"
     "warn"
@@ -47,15 +48,21 @@ let
     "${pad 4 (if m <= 2 then y + 1 else y)}-${pad 2 m}-${pad 2 d}";
 
   # The date grace is compared against. Pinning `today` keeps checks
-  # reproducible; DEVENV_STDLIB_TODAY serves scripts. In pure evaluation,
+  # reproducible; DEVENV_STDLIB_TODAY serves scripts and is used only when it
+  # is a YYYY-MM-DD string. In pure evaluation getEnv is empty and
   # builtins.currentTime does not exist, so grace is inactive and the policy
-  # stays deterministic (fail closed).
+  # stays deterministic (fail closed). The env branch depends on the driver's
+  # environment (nix-unit has no per-test env); run the suite with
+  # DEVENV_STDLIB_TODAY set to exercise it.
   todayOf =
     policy:
+    let
+      envToday = builtins.getEnv "DEVENV_STDLIB_TODAY";
+    in
     if (policy.today or null) != null then
       policy.today
-    else if builtins.getEnv "DEVENV_STDLIB_TODAY" != "" then
-      builtins.getEnv "DEVENV_STDLIB_TODAY"
+    else if builtins.match datePattern envToday != null then
+      envToday
     else if builtins ? currentTime then
       civilFromDays (builtins.currentTime / 86400)
     else
@@ -231,8 +238,6 @@ let
       {
         held = false;
         by = "";
-        # Every loaded leaf that *can* provide it, for the message.
-        providers = coveringLeaves args entry.id;
       };
 
   # Providers to suggest in the failure message: all loaded leaves that list

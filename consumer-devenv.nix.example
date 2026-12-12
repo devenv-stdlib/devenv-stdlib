@@ -26,5 +26,5 @@
   # debtmap.extra.output.default_format = "json";
   # stdlib.policy.docs.link-check.waiver = "checked by the scheduled link job";
   # stdlib.policy.python.mode = "warn"; # strict | warn | off per family
-  # stdlib.policy.ci.graceUntil = "2026-12-31"; # ISO date, per id or global
+  # stdlib.policy.ci.pipeline.graceUntil = "2026-12-31"; # ISO date, per id (or stdlib.policy.graceUntil)
 }

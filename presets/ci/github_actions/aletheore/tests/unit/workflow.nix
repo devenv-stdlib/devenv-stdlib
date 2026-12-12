@@ -101,6 +101,13 @@ let
               type = freeform;
               default = { };
             };
+            # The docs.lint preset is loaded from defaultRoots and sets
+            # project.linters; stub the option so evals without devenv's
+            # linters module type-check.
+            linters = lib.mkOption {
+              type = freeform;
+              default = { };
+            };
             files = lib.mkOption {
               type = lib.types.attrsOf freeform;
               default = { };
@@ -111,12 +118,6 @@ let
             };
             # Aletheore CLI leaf adds aletheore:install when tasks exist.
             tasks = lib.mkOption {
-              type = freeform;
-              default = { };
-            };
-            # docs.lint sets project.linters; stub so loading the whole preset
-            # root without devenv's linters module still type-checks.
-            linters = lib.mkOption {
               type = freeform;
               default = { };
             };

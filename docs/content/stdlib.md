@@ -30,6 +30,8 @@ A breaking change to exported attribute paths needs a `!` before the colon in th
 
 The snapshot has two tiers. A path in `stablePaths` is kept through the major version. A path in `experimentalPaths` is exported and tested, and may change in a minor version with a line in the migration notes.
 
+The policy modules of the pin are stable: the pure `stdlib.linters`, `stdlib.debtmap` and `stdlib.policy` helpers, and the option surface reached through `stdlib.devenv.load` (`linters.*`, `debtmap.*`, `stdlib.policy.*`). Repo-private material (`bundle/`, `modules/hooks/import-guard.nix`) is not part of the pin.
+
 `tests/unit/surface.nix` snapshots the rest of what a consumer types: the option paths, task names and script names that loading the catalog declares.
 
 ## Helpers
@@ -110,6 +112,8 @@ An obligation holds when one of these is true:
 2. `stdlib.policy.<family>.<capability>.providedBy = [ "…" ];` names what covers it outside devenv.
 3. `stdlib.policy.<family>.<capability>.waiver = "…";` waives it with a non-empty reason.
 
+A `graceUntil` date does not hold an obligation; it postpones the failure (see [Policy](#stdlib-policy)).
+
 | Obligations | Framework leaf (turn on explicitly) |
 | --- | --- |
 | `shell.format` | `linters.shfmt` |
@@ -120,7 +124,35 @@ An obligation holds when one of these is true:
 
 Copy `examples/starter-presets/starter/` to your `presets/starter/` for a composition that meets every id when the matching languages are on. See [Consume the package](#apply).
 
+## Policy
+
+`stdlib/policy.nix` (exported as `stdlib.policy`) is the fail-closed obligation policy loaded by `stdlib.devenv.load`. Each applicable obligation resolves in this order:
+
+1. **Met** - a covering leaf is on, `providedBy` is non-empty, or a waiver with a reason is set.
+2. **Grace** - the id's `graceUntil` date is today or later.
+3. **Family mode** - `stdlib.policy.<family>.mode` (`strict`, `warn`, `off`), else `stdlib.policy.<family>.strict` (`false` = `warn`), else the global mode.
+4. **Global** - `stdlib.policy.strict` (default `true`) decides between failing and warning; a valid global `stdlib.policy.graceUntil` passes instead of failing.
+
+| Option | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `stdlib.policy.strict` | bool | `true` | `false` warns instead of failing for open obligations. |
+| `stdlib.policy.graceUntil` | `YYYY-MM-DD` or null | null | Global grace date. |
+| `stdlib.policy.today` | `YYYY-MM-DD` or null | null | Date grace is compared against. Defaults to `DEVENV_STDLIB_TODAY` when it is `YYYY-MM-DD`, else the evaluator's current date when it exposes a clock, else none (grace inactive, still fail closed). |
+| `stdlib.policy.<family>.mode` | `strict`, `warn`, `off` or null | null | Per-family override. `off` neither fails nor warns. |
+| `stdlib.policy.<family>.strict` | bool or null | null | Shorthand when `mode` is unset: `false` = `warn`. |
+| `stdlib.policy.<family>.<capability>.providedBy` | list of strings | `[ ]` | What covers the id outside devenv. |
+| `stdlib.policy.<family>.<capability>.waiver` | string or null | null | Why it does not apply here. |
+| `stdlib.policy.<family>.<capability>.graceUntil` | `YYYY-MM-DD` or null | null | Per-id grace date; it wins over the family mode. |
+
+Dates are `YYYY-MM-DD`; the options check that shape, not the calendar (an impossible day such as `2026-02-31` is not rejected). Pure evaluation has no clock and an empty environment, so pin `stdlib.policy.today` there. `stdlib.policy` also exports the helpers `families`, `policyOf`, `coveringLeaves`, `statusOf`, `suggestProviders`, `openMessage`, `resolve`, `graceActive` and `todayOf` for inspection and tests; `todayOf` reads the pinned `today`, `DEVENV_STDLIB_TODAY` or the clock, so it is not pure.
+
 The open-obligation message names each unmet id, the loaded leaves that can provide it (or `(no framework provider)`), and the `providedBy` / `waiver` hint lines. Ids are aligned in a 32-column field; a consumer extra id longer than that renders with one separating space instead of failing the message.
+
+## Debtmap
+
+`stdlib.devenv.load` ships the debtmap policy too: `debtmap.*` options (thresholds, ignore patterns, entropy, constructors, god-object limits, scoring, output format, `extra`) and the generated `.debtmap.toml` (gitignored; devenv writes it on `devenv:files`). `debtmap.extra` merges last into the generated TOML.
+
+Debtmap is opt-in per supported language, like the opengrep scanner: `debtmap.enable` defaults to true only after a language's debtmap preset applied (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go). Until then neither the file nor the `debtmap` prek hook is active. Set `debtmap.enable = false` to force it off; forcing it on still requires at least one language preset (evaluation fails otherwise). Upgrading from a version where debtmap was always-on: set `presets.<lang>.debtmap.enable = true` for each language to keep the hook. The hook reads the generated file; the `debtmap` binary comes from the non-Nix catalog (`modules/non-nix/catalog.toml`).
 
 ## Categories
 
@@ -312,6 +344,8 @@ stdlib.devenv.load {
   devenvModules = inputs.devenv;
 }
 ```
+
+The loader also carries the policy modules: `linters.*` (catalog formatters and residual prek hooks), `debtmap.*` (options and the generated `.debtmap.toml`) and `stdlib.policy.*` (fail-closed obligations). A consumer that imports only the loader gets all three; nothing is enabled by default.
 
 - A `presets` directory holds one directory per category: `presets/acme/baseline.nix` is `presets.acme.baseline`, and `presets/acme/default.nix` is `presets.acme`. A preset file directly in a `presets` directory has no category and is an error — the same diagnostic when a category directory that contains such a file is passed where the presets directory belongs. A category directory that only has nested leaves (for example `presets/acme/type/pyright.nix` with no `path`) does not trip that check and loads under names that omit the category; pass `./presets`, not one category.
 - A `tools` directory holds tool files at any depth.

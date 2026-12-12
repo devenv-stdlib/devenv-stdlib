@@ -79,32 +79,46 @@ in
       enable = true;
       files = "\\.(md|rst|txt)$";
       # Lane-managed memory notes carry generated ids (ULIDs ending in "AM"
-      # trip dates_times.am_pm) and are not prose we author.
-      excludes = [ "^\\.lane/" ];
+      # trip dates_times.am_pm), vale vocabulary files and the harper
+      # dictionary are word lists - none is prose we author.
+      excludes = [
+        "^\\.lane/"
+        "^\\.vale/"
+        "^\\.harper-dictionary\\.txt$"
+      ];
       # git-hooks.nix still calls `proselint FILE`; 0.16 needs `check`.
       entry = "${pkgs.proselint}/bin/proselint check";
     };
 
-    # vale and harper are prose linters for docs projects (presets/docs/lint.nix
-    # turns them on when a docs/ directory, README, AGENTS.md, ... is present).
-    # They are CLI linters that print findings per file, not formatters, so they
-    # stay on prek like proselint. Both read their config from the repo root.
+    # vale and harper are prose linters for docs projects. The docs.lint preset
+    # enables them only when the user opts in and docs are present; vale also
+    # needs a project .vale.ini. They are CLI linters that print findings per
+    # file, not formatters, so they stay on prek like proselint. Vale reads
+    # .vale.ini from the repo root; harper reads its user dictionary unless
+    # args pass one.
     vale = lib.mkIf (cfg.vale.enable && hasPkg "vale") {
       enable = true;
-      files = "\\.(md|mdx)$";
-      # TokenIgnores in .vale.ini only silences findings inside a file; the
-      # vendored trees must not be passed to vale at all, hence --glob.
+      # .md only: vale needs mdx2vast for .mdx and pkgs.vale ships neither.
+      files = "\\.md$";
+      # Lane notes are generated, not prose we author.
+      excludes = [ "^\\.lane/" ];
+      # Vendored trees must not be passed to vale at all, hence --glob
+      # (a TokenIgnores entry would only silence findings inside a file).
       entry = "${pkgs.vale}/bin/vale --glob='!{.agents/skills,.cursor/skills,.opencode,.specify}/**'";
     };
 
     harper = lib.mkIf (cfg.harper.enable && hasPkg "harper") {
       enable = true;
       files = "\\.(md|mdx)$";
+      # Lane notes are generated, not prose we author.
+      excludes = [ "^\\.lane/" ];
       # harper's mainProgram is the harper-ls language server, not the CLI:
       # name the linter binary explicitly. harper-cli does not read
-      # .harper.toml (harper-ls config), so this runs the default rules plus
-      # the repo dictionary of product names and identifiers.
-      entry = "${pkgs.harper}/bin/harper-cli lint -u .harper-dictionary.txt";
+      # .harper.toml (harper-ls config), so this runs harper's default rules.
+      # Without --user-dict-path harper-cli reads the user dictionary at
+      # ~/.config/harper-ls/dictionary.txt (or its built-in word list when
+      # absent); a project dictionary goes through args.
+      entry = "${pkgs.harper}/bin/harper-cli lint";
     };
 
     lychee = lib.mkIf (cfg.lychee.enable && hasPkg "lychee" && pkgs ? writeShellScriptBin) (

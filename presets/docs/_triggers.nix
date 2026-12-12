@@ -1,9 +1,8 @@
 # docs trigger sources: which project files a docs preset keys on.
-# A directory counts as present anywhere under the repo root; a named file
-# counts at any depth (a nested README.md is still prose).
+# A directory or named file counts at the repo root (see _presence.nix).
 {
-  # Omer's list plus conventional prose files. Root markdown covers docs.md
-  # and SECURITY.md at the root without listing every name.
+  # Requested trigger list plus conventional prose files. Root markdown covers
+  # docs.md and SECURITY.md at the root without listing every name.
   fileNames = [
     "README.md"
     "AGENTS.md"
