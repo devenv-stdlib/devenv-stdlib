@@ -120,7 +120,7 @@ DOCUMENTED (a policy with no unit test in this slice).
   fixture's options to another cell. Process profiles carry no CI provisioning shape yet
   (metadata only; the default process profile is empty).
   `testFixtureProcessValuesAreProvisioned`, `testLanguagePlanUnknownFixtureThrows`,
-  `testLanguagePlanFixtureProvisionsService`
+  `testLanguagePlanFixtureProvisionsService`, `testLanguagePlanFixtureNonBooleanOption`
 - **CI-08 LOCKED, NOT IMPLEMENTED** There is no default expansion policy: a plan either names
   an expansion profile (`pr` / `schedule` / `push` / inline) or explicitly turns expansion off.
   Today `languageMatrixPlan` still defaults to no expansion (full matrix); the change requires
@@ -165,7 +165,7 @@ DOCUMENTED (a policy with no unit test in this slice).
 | Sharding / staged fan-out | DEFERRED (#359, #360) | no |
 | Fail closed on empty matrix, bad fixture | LOCKED | yes |
 | Reserved cell keys cannot be overwritten | PROPOSED | yes |
-| Exact fixture/service provisioning syntax | OPEN | no |
+| Exact fixture/service provisioning syntax | LOCKED | yes (per-cell `fixture_args`, `devenv${{ matrix.fixture_args }}`) |
 | Permissions option shape | OPEN | no |
 | Runner catalog entry ids | PROPOSED | yes (`ubuntu-2604-x86_64`, …) |
 | `stdlib.ci.runners` tier | PROPOSED experimental | yes (api snapshot) |
@@ -222,7 +222,7 @@ DOCUMENTED (a policy with no unit test in this slice).
 
 ## 7. Open items and proposed shapes
 
-These are not implemented; each needs a decision before code.
+These are open or only partly implemented; most still need a decision before code.
 
 1. **Fixture/service provisioning (CI-07, CI-09).** GitHub Actions `services:` is static per
    job, so a per-cell fixture value cannot toggle services directly. IMPLEMENTED for services:

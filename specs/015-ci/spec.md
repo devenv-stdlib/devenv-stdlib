@@ -73,13 +73,13 @@ several database versions.
 **Why this priority**: Omer's locks 4 and 6: fixture/process dimensions must not be inert; a
 services axis is included.
 
-**Independent Test**: A cell with `fixture = "postgres"` carries the postgres service and its
-version in the rendered job; a plan with a fixture but no provisioning fails.
+**Independent Test**: A cell with `fixture = "postgres"` carries the postgres service options
+in the rendered job; a plan with a fixture but no provisioning fails.
 
 **Acceptance Scenarios**:
 
-1. **Given** fixture `postgres`, **When** the job renders, **Then** the service is declared and
-   the command can read its version.
+1. **Given** fixture `postgres`, **When** the job renders, **Then** the service options appear
+   on the command.
 2. **Given** a fixture the backend cannot provision, **When** the plan is built, **Then**
    evaluation fails instead of running a green cell without the service.
 
@@ -175,10 +175,11 @@ As a repository owner, I declare the workflow permissions and the default is rea
   verified offline.
 - Implemented in this slice: the runner catalog and selection (FR-001 to FR-004, FR-011), the
   fail-loud empty matrix (FR-005, FR-006), reserved cell keys, and fixture/process value
-  validation (FR-007, partly).
-- Not implemented (documented in `docs/prd-223-ci.md` section 7): fixture/service rendering
-  (FR-007 remainder, FR-009), no-default expansion policy (FR-008), and the permissions option
-  (FR-010).
-- OPEN: the exact fixture/service provisioning syntax in the rendered job.
+  validation and fixture-service rendering (FR-007).
+- Fixture services render as per-cell `fixture_args` devenv options, interpolated as
+  `devenv${{ matrix.fixture_args }}`; process provisioning has no shape yet.
+- Not implemented (documented in `docs/prd-223-ci.md` section 7): the services version axis
+  (FR-009), no-default expansion policy (FR-008), and the permissions option (FR-010).
+- OPEN: the service version-seeding shape (a version dimension for FR-009).
 - OPEN: the exact `permissions` option name on the language-matrix preset.
 - OPEN: whether `stdlib.ci.runners` stays experimental or is promoted.
