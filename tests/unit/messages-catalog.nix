@@ -63,7 +63,7 @@ let
     "MSG-EXEC-ARGV" =
       "stdlib.assert.exec: {name}: argv must be a non-empty list (shell strings are not allowed)";
     "MSG-SKILL-MISSING" =
-      "stdlib.skills: required skill not installed: {skill} (expected under {root}/{skill})";
+      "stdlib.skills: required skill not installed: {skill} (expected under {root}/<namespace>/{skill})";
     "MSG-SKILL-PACK-MISSING" =
       "stdlib.skills: required skill pack not installed: {pack} (expected under {root})";
     "MSG-CI-MATRIX-EMPTY" = "stdlib.ci: language matrix has no runners for enabled languages";

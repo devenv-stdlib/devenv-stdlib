@@ -111,7 +111,7 @@ let
     (mk {
       id = "MSG-SKILL-MISSING";
       channel = "error";
-      template = "stdlib.skills: required skill not installed: {skill} (expected under {root}/{skill})";
+      template = "stdlib.skills: required skill not installed: {skill} (expected under {root}/<namespace>/{skill})";
     })
     (mk {
       id = "MSG-SKILL-PACK-MISSING";

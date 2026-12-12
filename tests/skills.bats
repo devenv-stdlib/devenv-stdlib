@@ -29,20 +29,15 @@ is_local_namespaced() {
   return 1
 }
 
-# Same folder hash the install/update tasks use: sha256 over each file's
-# relative path then content, sorted by path.
+# Same folder hash the install/update tasks use: the NAR hash of the
+# directory (names, contents, symlinks and the executable bit).
 skill_hash() (
-  cd "$1" || { echo "no such directory: $1" >&2; return 1; }
-  find . -type f | sed 's#^\./##' | LC_ALL=C sort | while IFS= read -r file; do
-    printf '%s' "$file"
-    cat "$file"
-  done | sha256sum | cut -d' ' -f1
+  nix --extra-experimental-features nix-command hash path --sri "$1"
 )
 
 @test "skill_hash fails on a missing directory instead of hashing the cwd" {
   run skill_hash "$SKILLS_DIR/does-not-exist"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"no such directory"* ]]
 }
 
 @test "every skills.lock.json skill has a namespaced SKILL.md" {

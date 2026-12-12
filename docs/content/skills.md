@@ -54,7 +54,7 @@ devenv tasks run skills:update    # re-pin sources at upstream HEAD
 devenv tasks run skills:install   # materialize the enabled skills
 ```
 
-Installation is explicit: no task edge installs skills at shell entry. The install script reads the lock at run time, so running update and install in one devenv invocation works; update is ordered before install when both are requested. A source with `rev = null` is not installed until an update pins it. The tasks need `git`, `jq`, `nix` and coreutils on `PATH` and stop with a message that names a missing one.
+Installation is explicit: no task edge installs skills at shell entry, and `skills:install` never re-pins - it materializes exactly what the lock says. `skills:update` is the only task that resolves upstream `HEAD`, rewrites the lock and prunes entries no declaration names; run it first, then `install`. Every source in the lock is pinned (`rev` + a sha256 `narHash`), and `checkLock` rejects an unpinned one. The tasks need `git`, `jq`, `nix` and coreutils on `PATH` and stop with a message that names a missing one.
 
 ## Tools that require skills
 
@@ -91,6 +91,8 @@ Enabling the tool enables the required skills and asserts they are enabled. A re
 ## Repository-local skills
 
 A skill may be maintained here instead of vendored from a registry. `dura` lives at `.agents/skills/dura/SKILL.md` and is attributed in the README table without a `skills.lock.json` entry, since the lock tracks installed upstream sources.
+
+Coming from the old flat layout, remove the leftover `.agents/skills/<name>/` directories once: the install task only manages the namespaced `<namespace>/<name>/` tree, and a flat directory that is not a repository-local skill is rejected by `tests/skills.bats`.
 
 ## This repository
 
