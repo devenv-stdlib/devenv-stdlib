@@ -77,13 +77,12 @@ _: {
     # Dogfood-default catalog CLIs (PATH wrappers; mise:install pulls the pins).
     command -v openspec
     command -v specify
-    # Vendored agent skills (namespaced by source owner; Cursor reads the
-    # tree, OpenCode scans it recursively).
-    test -f "$DEVENV_ROOT/.agents/skills/fission-ai/openspec/SKILL.md"
+    # Vendored agent skills / integrations (Cursor primary; OpenCode kept for migrate).
+    test -f "$DEVENV_ROOT/.agents/skills/openspec/SKILL.md"
     test -f "$DEVENV_ROOT/.agents/skills/.openspec-target"
     grep -qx cursor "$DEVENV_ROOT/.agents/skills/.openspec-target"
     grep -qx opencode "$DEVENV_ROOT/.agents/skills/.openspec-target"
-    test -f "$DEVENV_ROOT/.agents/skills/github/speckit-specify/SKILL.md"
+    test -f "$DEVENV_ROOT/.agents/skills/speckit-specify/SKILL.md"
     test -f "$DEVENV_ROOT/.cursor/skills/speckit-specify/SKILL.md"
     test -f "$DEVENV_ROOT/.opencode/commands/speckit.specify.md"
     git --version
