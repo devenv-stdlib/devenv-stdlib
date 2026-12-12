@@ -37,6 +37,54 @@ in
     };
   };
 
+  # vale is a prose linter (a prek hook, not a treefmt formatter): it covers
+  # text.prose, stays off by default, and lints Markdown / text. .mdx / .rst
+  # are left out: vale needs mdx2vast / rst2html for those and pkgs.vale ships
+  # neither.
+  testValeIsAnOptInProseLinter = {
+    expr = {
+      inherit (linters.catalog.vale)
+        backend
+        program
+        files
+        provides
+        defaultEnable
+        ;
+      alwaysOn = lib.elem "vale" linters.alwaysOn;
+    };
+    expected = {
+      backend = "prek";
+      program = null;
+      files = "\\.(md|mdx)$";
+      provides = [ "text.prose" ];
+      defaultEnable = false;
+      alwaysOn = false;
+    };
+  };
+
+  # harper is a prose linter (a prek hook, not a treefmt formatter): it
+  # covers text.prose, stays off by default, and lints Markdown only.
+  testHarperIsAnOptInProseLinter = {
+    expr = {
+      inherit (linters.catalog.harper)
+        backend
+        program
+        files
+        provides
+        defaultEnable
+        ;
+      alwaysOn = lib.elem "harper" linters.alwaysOn;
+    };
+    expected = {
+      backend = "prek";
+      program = null;
+      files = "\\.(md|mdx)$";
+      provides = [ "text.prose" ];
+      defaultEnable = false;
+      alwaysOn = false;
+    };
+  };
+
   testTrimTrailingWhitespaceExcludesDevenvLock = {
     expr = linters.catalog.trim-trailing-whitespace.excludes;
     expected = [ "^devenv\\.lock$" ];

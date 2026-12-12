@@ -50,6 +50,15 @@ let
       // covers [ "shell.format" ];
     yamlfmt = mkTreefmt "yamlfmt" false "Format YAML with yamlfmt." // covers [ "data.yaml" ];
     typos = mkTreefmt "typos" false "Spell-check source with typos." // covers [ "text.typos" ];
+    vale = mkPrek false "Lint prose in Markdown with vale." {
+      files = "\\.(md|mdx)$";
+      provides = [ "text.prose" ];
+    };
+    # .mdx is included because it is mostly prose; harper parses it as text.
+    harper = mkPrek false "Grammar and style in Markdown with harper (docs projects)." {
+      files = "\\.(md|mdx)$";
+      provides = [ "text.prose" ];
+    };
     actionlint =
       mkTreefmt "actionlint" false "Lint GitHub Actions workflows with actionlint."
       // covers [ "actions.lint" ];

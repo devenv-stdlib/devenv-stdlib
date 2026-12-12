@@ -4,6 +4,7 @@ _: {
     "typescript"
     "debtmap"
   ];
-  description = "debtmap typescript language id when TypeScript is available.";
+  description = "Opt-in: debtmap typescript language id when TypeScript is available.";
+  defaultEnable = false;
   project.stdlib.lang.typescript.debtmap = [ "typescript" ];
 }

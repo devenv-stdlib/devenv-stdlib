@@ -71,4 +71,14 @@
   # debtmap.scoring.coverage = 0.50;
   # debtmap.scoring.complexity = 0.35;
   # debtmap.scoring.dependency = 0.15;
+  # debtmap.enable = true; # opt in without a language debtmap preset
+
+  # Fail-closed obligations (see docs/content/stdlib.md#policy). Soft knobs are
+  # explicit; defaults stay strict.
+  # stdlib.policy.strict = false; # warn instead of fail globally
+  # stdlib.policy.python.mode = "warn"; # strict | warn | off per family
+  # stdlib.policy.shell.strict = false; # shorthand: false = warn
+  # stdlib.policy.ci.graceUntil = "2026-12-31"; # ISO date, per family id
+  # stdlib.policy.docs.link-check.graceUntil = "2026-12-31"; # per id
+  # stdlib.policy.today = "2026-12-11"; # pin the date grace is checked against
 }

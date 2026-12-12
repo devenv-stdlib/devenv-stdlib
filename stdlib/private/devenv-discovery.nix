@@ -55,6 +55,7 @@ let
     "defaultEnable"
     "categoryPolicy"
     "extraOptions"
+    "gitignore"
   ];
 
   # A preset file is a declaration: an attrset, or a function that returns
@@ -99,6 +100,13 @@ let
           inherit (entry) path;
           inherit provides;
           name = presetLib.pathString entry.path;
+          gitignore =
+            if decl.gitignore or [ ] == [ ] then
+              [ ]
+            else if builtins.isList decl.gitignore && lib.all builtins.isString decl.gitignore then
+              decl.gitignore
+            else
+              throw "stdlib.devenv.load: ${toString entry.file} gitignore must be a list of strings";
         }
       );
 

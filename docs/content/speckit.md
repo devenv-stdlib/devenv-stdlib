@@ -18,7 +18,7 @@ Consumers who want the same workflow can copy the thin pattern: ship or add a ca
 devenv tasks run speckit:version   # or: mise exec 'pipx:specify-cli@1.5.0' -- specify version
 ```
 
-- Docs: [github.github.io/spec-kit](https://github.github.io/spec-kit/) · source: [github/spec-kit](https://github.com/github/spec-kit) (MIT)
+- Docs: [spec-kit documentation](https://github.github.io/spec-kit/) · source: [github/spec-kit](https://github.com/github/spec-kit) (MIT)
 
 ## Opt-in tasks (dogfood)
 

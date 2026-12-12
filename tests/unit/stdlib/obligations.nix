@@ -160,6 +160,7 @@ in
       "linters.deadnix" = [ "nix.lint" ];
       "linters.end-of-file-fixer" = [ "hygiene.eof-newline" ];
       "linters.gitleaks" = [ "secrets.scan" ];
+      "linters.harper" = [ "text.prose" ];
       "linters.lychee" = [ "docs.link-check" ];
       "linters.nixf-diagnose" = [ "nix.lint" ];
       "linters.nixfmt" = [ "nix.format" ];
@@ -171,6 +172,7 @@ in
       "linters.taplo-lint" = [ "data.toml" ];
       "linters.trim-trailing-whitespace" = [ "hygiene.trailing-whitespace" ];
       "linters.typos" = [ "text.typos" ];
+      "linters.vale" = [ "text.prose" ];
       "linters.yamlfmt" = [ "data.yaml" ];
       "presets.ci.github_actions.advisories" = [ "supply.advisories" ];
       "presets.ci.github_actions.language-matrix" = [

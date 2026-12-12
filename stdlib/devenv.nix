@@ -77,6 +77,7 @@ let
   tasksLib = import ./tasks.nix { inherit lib; };
   skillsLib = import ./skills.nix { inherit lib stdlib; };
   loadLib = import ./load.nix { inherit lib; };
+  gitignore = import ./gitignore.nix { inherit lib; };
   inherit (stdlib) log report;
 
   discovery = import ./private/devenv-discovery.nix {
@@ -104,7 +105,8 @@ let
   };
   # One root per devenv language dir under presets/, plus services/, ci/,
   # fixtures/, cache/ (compile-cache / cleaner presets such as mr-boxington),
-  # and vcs/ (forge CLIs such as entire).
+  # vcs/ (forge CLIs such as entire), scanners/, durability/ and docs/ (prose
+  # linters for projects with documentation).
   # Missing dirs are skipped so scaffolds can land before leaves exist.
   defaultRoots =
     root:
@@ -119,7 +121,8 @@ let
     ++ existing (root + "/vcs")
     ++ existing (root + "/scanners")
     ++ existing (root + "/cache")
-    ++ existing (root + "/durability");
+    ++ existing (root + "/durability")
+    ++ existing (root + "/docs");
   # Ordinary modules loaded beside the catalog can name `stdlib` too.
   stdlibArgModule = {
     _module.args.stdlib = stdlib;
@@ -160,6 +163,7 @@ let
         stdlibArgModule
         scope.categoryPolicy.optionsModule
         scope.categoryWarnings.optionsModule
+        gitignore.optionsModule
         categoryCardinality.optionsModule
         categoryRegistry.optionsModule
         (modules.presetOptions decls)
@@ -176,6 +180,7 @@ let
           inherit toolSpecs;
           presetDecls = decls;
         })
+        gitignore.module
         (categoryCardinality.module {
           inherit (scope) categories categoryPolicy;
           inherit toolSpecs;
@@ -258,9 +263,9 @@ in
   # Form A / Form B overlay on the pin category tree
   # (stdlib/category-overlay.nix). `devenvModules` (for example
   # inputs.devenv) adds the language/service ids devenv ships to the
-  # snapshot (stdlib/category-discovery.nix). The linter catalog and
-  # fail-closed policy are on this path only — not on modulesFor, which
-  # mock / unit fixtures call without a full host (#225 / decision 12–13).
+  # snapshot (stdlib/category-discovery.nix). The linter catalog, debtmap
+  # policy and fail-closed policy are on this path only — not on modulesFor,
+  # which mock / unit fixtures call without a full host (#225 / decision 12–13).
   load =
     args:
     let
@@ -300,6 +305,7 @@ in
           ++ [
             ../modules/linters
             ../modules/hooks/common.nix
+            ../modules/debtmap
             (policy.module {
               presetDecls = decls;
               toolSpecs = map (found: found.spec) discoveredTools;

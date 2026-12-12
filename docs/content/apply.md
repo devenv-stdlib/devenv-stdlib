@@ -48,7 +48,7 @@ The consumer has one nixpkgs input to follow: the pin's. No copied `modules/` or
 
 Enable languages and version bounds in **your** `devenv.local.nix`; there is no questionnaire. Copy patterns from `devenv.local.nix.example`.
 
-Nothing auto-enables. Evaluation fails closed until every applicable [obligation](#stdlib-obligations) is met, named under `stdlib.policy.*.providedBy`, or waived with a non-empty reason. The starter bundle covers all 35 ids when every language family is on.
+Nothing auto-enables. Evaluation fails closed until every applicable [obligation](#stdlib-obligations) is met, named under `stdlib.policy.*.providedBy`, or waived with a non-empty reason. The starter bundle covers all 35 ids when every language family is on. Softening is explicit and opt-in (`stdlib.policy.strict`, per-family `mode` / `strict`, `graceUntil`); see [Policy](#stdlib-policy).
 
 Optional Brave / Firecrawl keys stay in SecretSpec or a gitignored `.env`; this dogfood checkout uses the dotenv provider.
 
@@ -91,6 +91,7 @@ The package is devenv-only. It no longer installs or updates anything outside th
 | Catalog linters and most presets on by default | Off by default. Turn each on, or copy `examples/starter-presets/starter/` to `presets/starter/`. |
 | Uncovered obligations were silent | Evaluation fails until each applicable id is covered, `providedBy`, or waived (`stdlib.policy.<family>.<capability>`). |
 | `defaultEnable` on a leaf | Absent → off. An explicit `defaultEnable = true` still defaults that leaf on; remove or set `false` for fully explicit enablement. |
+| Importing the pin's `modules/debtmap`, `modules/linters` or `modules/hooks` by path | Unsupported. `lib.devenv.load` returns the one module that declares `linters.*`, `debtmap.*` and `stdlib.policy.*`; import its result from your `devenv.nix`. |
 
 Files Home Manager already wrote to your machine stay until you remove them. To keep the 1.x profile, add a second flake input pinned to `v1.0.1` and use its `homeConfigurations` from there.
 

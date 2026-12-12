@@ -15,8 +15,8 @@ in
 {
   imports = [
     ./packages
-    # linters.* and residual prek hooks ship through stdlib.devenv.load below
-    # (consumer path). Import-guard stays dogfood-only.
+    # linters.*, debtmap.* and residual prek hooks ship through
+    # stdlib.devenv.load below (consumer path). Import-guard stays dogfood-only.
     ./hooks/import-guard.nix
     # Tool declarations under tools/lang/... plus thin presets under
     # presets/<lang>/<category>/ (attrpaths like python.lint.ruff) come from
@@ -34,9 +34,7 @@ in
     # Evidence-grounded PR review diffs are
     # presets/ci/github_actions/aletheore.nix
     # (attrpath ci.github_actions.aletheore → aletheore.yml).
-    ./debtmap/hooks.nix
     ./languages
-    ./debtmap
     # container:build / container:push: layered Docker image of this devenv
     # (modules/container/image.nix explains the Nix/Docker cache bridge).
     ./container
@@ -49,9 +47,10 @@ in
     ./update
     ./test/devenv.nix
     # Same entry point as consumers, plus this repository's private bundle
-    # outside presets/ (#219). Catalog linters ship through load (#225).
-    # devenvModules adds language/service ids from the pinned devenv input to
-    # the stdlib/devenv-supported.nix snapshot.
+    # outside presets/ (#219). Catalog linters, debtmap policy and the
+    # fail-closed policy ship through load (#225). devenvModules adds
+    # language/service ids from the pinned devenv input to the
+    # stdlib/devenv-supported.nix snapshot.
     (stdlib.devenv.load {
       presets = [ ../bundle ];
       devenvModules = inputs.devenv or null;

@@ -18,4 +18,13 @@
 
   # After copying examples/starter-presets/starter/ → presets/starter/:
   # presets.starter.baseline.enable = true;
+
+  # Project policy (all shipped by the loader above; the starter baseline
+  # enables the providers these need):
+  # linters.nixfmt.enable = true;
+  # debtmap.thresholds.complexity = 15;
+  # debtmap.extra.output.default_format = "json";
+  # stdlib.policy.docs.link-check.waiver = "checked by the scheduled link job";
+  # stdlib.policy.python.mode = "warn"; # strict | warn | off per family
+  # stdlib.policy.ci.graceUntil = "2026-12-31"; # ISO date, per id or global
 }

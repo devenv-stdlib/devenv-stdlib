@@ -1,9 +1,9 @@
-# when inherits rust category policy (languages.rust.enable or override).
 _: {
   path = [
     "rust"
     "debtmap"
   ];
-  description = "debtmap rust language id when Rust is available.";
+  description = "Opt-in: debtmap rust language id when Rust is available.";
+  defaultEnable = false;
   project.stdlib.lang.rust.debtmap = [ "rust" ];
 }

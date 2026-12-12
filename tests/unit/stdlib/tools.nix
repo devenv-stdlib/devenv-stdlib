@@ -410,6 +410,7 @@ in
       "categoryPolicy"
       "options"
       "imports"
+      "gitignore"
       "minVersion"
     ];
   };

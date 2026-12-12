@@ -1,3 +1,5 @@
+# The debtmap prek hook. Imports options.nix so it also works without the
+# aggregate in default.nix.
 {
   pkgs,
   lib,
@@ -41,22 +43,21 @@ let
         ''}
         exec ${lib.getExe pkgs.mise} exec -- ${bin} "$@"
       '';
-  enabled =
-    if config ? stdlib.lang then
-      stdlib.debtmap.languagesFromPresets config.stdlib.lang
-    else
-      project.debtmapLanguages (config.languages or { });
-  on = enabled != [ ];
 in
 {
-  git-hooks.hooks.debtmap = {
-    enable = on;
+  imports = [ ./options.nix ];
+
+  # Conditional so a disabled hook costs nothing: with debtmap off there is
+  # no package/entry thunk to force (the test host reads git-hooks as a plain
+  # attrset, which forces every value it finds).
+  git-hooks.hooks.debtmap = lib.mkIf config.debtmap.enable {
+    enable = true;
     name = "debtmap";
     description = "Analyze technical debt for enabled languages";
     package = debtmapPkg;
     entry = "${lib.getExe debtmapPkg} analyze . --no-tui --quiet";
     files = project.debtmapFiles (
-      lib.genAttrs enabled (_: {
+      lib.genAttrs config.debtmap.languages (_: {
         enable = true;
       })
     );

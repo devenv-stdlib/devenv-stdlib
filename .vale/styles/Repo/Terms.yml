@@ -1,0 +1,12 @@
+# Product and tool names have one spelling. Case-sensitive: only the wrong
+# casing is flagged.
+extends: substitution
+message: "Use '%s' instead of '%s'."
+level: error
+ignorecase: false
+swap:
+  Github: GitHub
+  Nixos: NixOS
+  Nixpkgs: nixpkgs
+  Prek: prek
+  Treefmt: treefmt
