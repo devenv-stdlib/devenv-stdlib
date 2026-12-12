@@ -247,7 +247,7 @@ The specs and tests pin today's behavior (REP-11: both channels by default). A q
 
 **2026-12-12, rebuild onto the rewritten main (`59740bc`)**
 
-- `origin/main` was rewritten after this lane was cut. The old base `9e5111c` carried the obligations soft-knobs commit and the flat category-warning options; the new main nests the warning options under `stdlib.categories.warnings`, counts enabled tools (`usageTools`), keeps `unusedPaths` / `unusedWarnings` private, and exports the `stdlib.policy` helpers in the experimental tier.
+- `origin/main` was rewritten after this lane was cut. The old base `9e5111c` carried the obligations soft-knobs commit and the flat category-warning options; the new main nests the warning options under `stdlib.categories.warnings`, counts enabled tools (`usageTools`), keeps `unusedPaths` / `unusedWarnings` private, and exports the `stdlib.policy` helpers in the stable tier.
 - Resolution: kept main's newer content in every conflicting file and replayed the six commits on top. The policy tests use `stdlib.policy` from the index; the category-warning option test reads `stdlib.categories.warnings`; `testPolicyOpenMessageSoftOnce` is not carried because the soft suffix assertion stays with the obligations spec (the implementation is in `stdlib/policy.nix` and main's policy tests cover the soft modes). The Background, tiers, REP-12/15, open questions and migration notes above were reconciled with the new trunk.
 - The open-message docs paragraph no longer claims a public helper; one pre-existing harper lint in `docs/content/stdlib.md` (the pin cardinality wording) was fixed so the file could be committed.
 
@@ -272,4 +272,4 @@ The specs and tests pin today's behavior (REP-11: both channels by default). A q
 - M2 the soft wrap is implemented (`soft` argument, family modes, grace) and covered by main's policy tests → corrected in the Background, the REP-15 note and both specs; only the exactly once suffix assertion stays with the obligations spec.
 - M3/M4 Background facts and the suite count re-measured at the branch head: merge-base `62d94f4`, `policy.nix` 414 lines (`openMessage` 258), `report.nix` 350, `reportModule` 412, `modulesFor` 139, suite 631/631.
 - M5 `mode = "block"` runs `<script> --dry-run`: REP-08/REP-09, the trust boundary and `docs/content/stdlib.md` say so, and `testReportBlockModeDryRunsScript` pins it.
-- m1-m5, m7 net-line counts re-measured; the matrix header is named; REP-02 maps to `testReportFormatOmitsEmptyGeneratedSection`; Q3/Q4/Q7 wording reconciled; Q1 names `testReportDefaultPrintsBothChannels`; the status says "reviewed twice".
+- m1-m5, m7 net-line counts re-measured; the matrix header is named; REP-02 maps to `testReportFormatOmitsEmptyGeneratedSection`; Q3/Q4/Q7 wording reconciled; Q1 names `testReportDefaultPrintsBothChannels`; the status says "reviewed three times".
