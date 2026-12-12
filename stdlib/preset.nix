@@ -97,7 +97,14 @@ let
     in
     fromTree ++ fromSpecs;
 
-  resolveCategory = dotted: if categories ? resolve then categories.resolve dotted else null;
+  # A caller's tool may sit under a category this tree does not know (a live
+  # discovered language): no check, not an error.
+  resolveCategory =
+    dotted:
+    if (categories ? resolve) && builtins.elem dotted (categories.paths or [ ]) then
+      categories.resolve dotted
+    else
+      null;
 
   # A preset that selects more than one tool on an exactly-one / zero-or-one
   # node fails its requirements. `registered` adds the caller's own tool specs

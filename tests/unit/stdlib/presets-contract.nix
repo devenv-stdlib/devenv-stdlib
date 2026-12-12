@@ -491,10 +491,23 @@ in
       {
         withoutRegistered = realizes args;
         withRegistered = realizes (args // { registeredTools = registered; });
+        # A caller tool under a category this tree does not know is skipped,
+        # not an error (live-discovered languages).
+        unknownCategory = realizes {
+          name = "demo.unknown";
+          tools = [ (toolLib.mkRef [ "newlang-lint" ]) ];
+          registeredTools = [
+            {
+              name = "newlang-lint";
+              category = "lang.newlang.linters";
+            }
+          ];
+        };
       };
     expected = {
       withoutRegistered = true;
       withRegistered = false;
+      unknownCategory = true;
     };
   };
 
