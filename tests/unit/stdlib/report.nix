@@ -308,6 +308,40 @@ in
     };
   };
 
+  # Block mode: the writer owns the splice, so its --dry-run is the only check.
+  testReportBlockModeDryRunsScript = {
+    expr =
+      let
+        inv = stdlib.report.inventory {
+          generated = [
+            {
+              path = ".gitignore";
+              task = "stdlib:update-gitignore";
+              script = "sync-gitignore";
+              mode = "block";
+            }
+          ];
+        };
+        enter = stdlib.report.mkEnterShellSnippet inv;
+        runs = lib.splitString "sync-gitignore" enter;
+        dryRuns = lib.splitString "sync-gitignore --dry-run" enter;
+      in
+      {
+        inherit ((builtins.head inv.generated)) mode;
+        scriptDryRun = builtins.length dryRuns == 2;
+        onlyDryRun = builtins.length runs == builtins.length dryRuns;
+        noCmp = !(contains "cmp -s" enter);
+        namesFile = contains ".gitignore is stale" enter;
+      };
+    expected = {
+      mode = "block";
+      scriptDryRun = true;
+      onlyDryRun = true;
+      noCmp = true;
+      namesFile = true;
+    };
+  };
+
   testMockCiLanguageMatrixPresetOwnsWorkflow = {
     expr =
       let
@@ -707,6 +741,39 @@ in
     expected = {
       warning = true;
       enter = false;
+    };
+  };
+
+  # Both channels are on by default (Q1 would change this).
+  testReportDefaultPrintsBothChannels = {
+    expr =
+      let
+        cfg = eval { };
+        hasSummary = text: lib.hasInfix "stdlib status:" text;
+      in
+      {
+        warning = lib.any hasSummary cfg.warnings;
+        enterShell = hasSummary cfg.enterShell;
+      };
+    expected = {
+      warning = true;
+      enterShell = true;
+    };
+  };
+
+  # REP-02: no Generated files section when the inventory has none.
+  testReportFormatOmitsEmptyGeneratedSection = {
+    expr =
+      let
+        text = stdlib.report.formatReport (stdlib.report.inventory { });
+      in
+      {
+        noGeneratedSection = !(contains "Generated files" text);
+        hasMatrix = contains "Build matrix:" text;
+      };
+    expected = {
+      noGeneratedSection = true;
+      hasMatrix = true;
     };
   };
 

@@ -90,14 +90,14 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 - **FR-005**: treefmt inventory SHALL union enabled programs (minus the obsolete `ruff` alias) with formatter entry names (REP-05).
 - **FR-006**: hook inventory SHALL list enabled hook names sorted (REP-06).
 - **FR-007**: the matrix section SHALL render null, empty and populated states and omit disabled languages (REP-07).
-- **FR-008**: generated entries SHALL normalize with documented defaults and list `path ← task` (REP-08).
-- **FR-009**: the enterShell generated check SHALL be read-only and mode-aware (REP-09).
+- **FR-008**: generated entries SHALL normalize with documented defaults (`mode` is `copy`, `ensure-newline` or `block`) and list `path ← task` (REP-08).
+- **FR-009**: the enterShell generated check SHALL be read-only and mode-aware: `cmp` for copy, the last byte for ensure-newline, and `<script> --dry-run` for block (REP-09).
 - **FR-010**: the enterShell summary SHALL be single-quoted with `'\''` escapes (REP-10).
 - **FR-011**: `stdlib.report.enable = false` SHALL remove both channels; `enterShell = false` only the shell text (REP-11).
 - **FR-012**: category warnings SHALL fire only for available, unused categories, counting sibling usage, and SHALL honor the opt-out (REP-12).
 - **FR-013**: the warning SHALL be one exact line with no trailing newline (REP-13).
 - **FR-014**: prefix matching SHALL be segment-wise (REP-14).
-- **FR-015**: `openMessage` SHALL keep the locked MSG-OBLIG-OPEN body: singular/plural header, aligned rows, provider fallback, hints (REP-15). The soft variant is #203-locked but not implemented in this lineage.
+- **FR-015**: `openMessage` SHALL keep the locked MSG-OBLIG-OPEN body: singular/plural header, aligned rows, provider fallback, hints (REP-15). The soft variant is #203-locked, implemented in `stdlib/policy.nix`, and covered by the policy tests; the exactly once suffix assertion stays with the obligations spec.
 - **FR-016**: `openMessage` SHALL be total over id lengths and keep a separator at 32 chars (REP-16).
 - **FR-017**: `stdlib.log` SHALL stay the only logging API with the offline fallback surface (REP-17).
 
@@ -106,6 +106,6 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 ### Measurable Outcomes
 
 - REP-01-REP-17 are each covered by a named nix-unit test; the mapping is in `docs/prd-224-report-and-status.md`.
-- The main suite passes: 577/577 at the branch head (`origin/main` @ `02658c8` plus this slice; last verified 2026-12-12).
+- The main suite passes: 630/630 at the branch head (`origin/main` @ `62d94f4` plus this slice; last verified 2026-12-12).
 - No exported API path is added or removed (`tests/unit/stdlib/api.nix` unchanged), and no option path changes (`tests/unit/surface.nix` unchanged).
 - The report path writes nothing at evaluation or shell entry (REP-09 pins the dry-run text).

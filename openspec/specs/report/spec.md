@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The status surface a project sees after evaluation and on shell entry: the `stdlib status:` summary (applied/inert presets, enabled tools, treefmt linters, git hooks, unused categories, CI matrix, generated files), the unused-category warnings, and the obligation open-id message.
+The status surface a project sees after evaluation and on shell entry: the `stdlib status:` summary (applied/inert presets, enabled tools, treefmt linters, git hooks, unused categories, CI matrix, generated files), the unused-category warnings, and the obligation open-id message. The summary is emitted on both channels today (module `warnings` and `enterShell`); `stdlib.report.enable` and `stdlib.report.enterShell` decide each channel (REP-11).
 
 ## Requirements
 
@@ -99,7 +99,7 @@ The matrix section SHALL distinguish three states: `null` prints `Build matrix: 
 
 ### Requirement: Generated files inventory and summary
 
-The generated inventory SHALL normalize `{ path, task, script ?, source ?, mode ? }` with defaults `script = null`, `source = ""`, `mode = "copy"`, and the summary SHALL list `path ← task` only when the list is non-empty (REP-08).
+The generated inventory SHALL normalize `{ path, task, script ?, source ?, mode ? }` with defaults `script = null`, `source = ""`, `mode = "copy"` (`mode` is `copy`, `ensure-newline` or `block`), and the summary SHALL list `path ← task` only when the list is non-empty (REP-08).
 
 #### Scenario: Defaults
 
@@ -109,7 +109,7 @@ The generated inventory SHALL normalize `{ path, task, script ?, source ?, mode 
 
 ### Requirement: Read-only enterShell dry-run
 
-The enterShell generated check SHALL be read-only. Copy mode SHALL compare with `cmp -s <source> "$DEVENV_ROOT/<path>"`; ensure-newline mode SHALL check the last byte with `tail -c1` and SHALL NOT compare against a source. It SHALL name the per-file task for a stale file, name the composite `stdlib:update-generated` once, and print up to date otherwise (REP-09).
+The enterShell generated check SHALL be read-only. Copy mode SHALL compare with `cmp -s <source> "$DEVENV_ROOT/<path>"`; ensure-newline mode SHALL check the last byte with `tail -c1` and SHALL NOT compare against a source; block mode SHALL run `<script> --dry-run` (the writer owns the splice, so read-only holds only if the writer honors `--dry-run`). It SHALL name the per-file task for a stale file, name the composite `stdlib:update-generated` once, and print up to date otherwise (REP-09).
 
 #### Scenario: Copy mode stale hint
 
@@ -122,6 +122,12 @@ The enterShell generated check SHALL be read-only. Copy mode SHALL compare with 
 - **GIVEN** a generated file in ensure-newline mode with no source
 - **WHEN** the snippet is built
 - **THEN** it uses `tail -c1` and does not compare against an empty source (REP-09)
+
+#### Scenario: Block mode
+
+- **GIVEN** a generated file in block mode with a writer script
+- **WHEN** the snippet is built
+- **THEN** it runs `<script> --dry-run`, emits no `cmp`, and names the file when stale (REP-09)
 
 ### Requirement: EnterShell quoting
 
@@ -186,7 +192,7 @@ Prefix matching SHALL be segment-wise: `lang.python` matches `lang.python` and `
 
 ### Requirement: Obligation open message
 
-`openMessage` SHALL render the header `devenv-stdlib: <n> obligation(s) is/are open.` (singular at 1), one row per open id (two spaces, the id right-aligned in a 32-column field, then the providers - one separating space when the id is 32+ chars - or `(no framework provider)`), and the action hints (REP-15). The soft variant is locked by #203 (MSG-OBLIG-OPEN) but this lineage has no soft-knob implementation, so it is not specified here.
+`openMessage` SHALL render the header `devenv-stdlib: <n> obligation(s) is/are open.` (singular at 1), one row per open id (two spaces, the id right-aligned in a 32-column field, then the providers - one separating space when the id is 32+ chars - or `(no framework provider)`), and the action hints (REP-15). The soft variant is locked by #203 (MSG-OBLIG-OPEN); `stdlib/policy.nix` implements it and the policy tests cover the soft modes, while the exactly once suffix assertion stays with the obligations spec.
 
 #### Scenario: One open id
 
