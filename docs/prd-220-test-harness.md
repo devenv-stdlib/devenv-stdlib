@@ -7,7 +7,7 @@
 | Related | [#213](https://github.com/devenv-stdlib/devenv-stdlib/issues/213) public surface · [#217](https://github.com/devenv-stdlib/devenv-stdlib/issues/217) tasks · [#222](https://github.com/devenv-stdlib/devenv-stdlib/issues/222) generated files · [#224](https://github.com/devenv-stdlib/devenv-stdlib/issues/224) report · [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205) migration notes |
 | Status | **DRAFT** - not reviewed. No decision is locked until Omer locks it. |
 | Trunk | `main` @ `9e5111c` |
-| Version on tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
+| Version on the tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
 | Wiki PRD | none yet; the Wiki has 203/213/214/215/216/336. This draft is the first #220 text. |
 | Specs | `openspec/specs/test-harness/spec.md` · `specs/014-test-harness/spec.md` |
 
@@ -40,7 +40,7 @@ One written contract for the harness, each invariant enforced by a named test, a
 
 Key results:
 
-1. TH-01..TH-19 in `openspec/specs/test-harness/spec.md`, each naming its enforcing test; `specs/014-test-harness/spec.md` mirrors them.
+1. TH-01…TH-19 in `openspec/specs/test-harness/spec.md`, each naming its enforcing test; `specs/014-test-harness/spec.md` mirrors them.
 2. New nix-unit coverage: `tests/unit/stdlib/suite.nix`, `tests/unit/stdlib/shared-fixtures.nix`, `tests/unit/stdlib/nix-unit-module.nix`, `tests/unit/test-modules.nix` (29 tests), plus pruning fixtures under `tests/fixtures/suite-discover/` and a load fixture under `tests/fixtures/suite-load/`.
 3. The integration log slug uses the same `--` encoding as the nix-unit JUnit slug.
 4. The main suite is green apart from the pre-existing `testSurfaceOptionPaths` failure (uncommitted `vcs/weave` files in the main worktree, not carried into this lane).
@@ -66,7 +66,7 @@ Key results:
 
 - Who: edits `tests/lib/suite.nix`, `harness.nix`, `devenv-host.nix` or `stdlib/nix-unit.nix`.
 - Why: these are the seams every test depends on; a lazy regression here shows up as a confusing failure elsewhere.
-- How: TH-01..TH-05 and TH-07..TH-15 are unit tests of the seams themselves, including the host-shape guards (`options.tasks`/`options.scripts` present or absent).
+- How: TH-01…TH-05 and TH-07…TH-15 are unit tests of the seams themselves, including the host-shape guards (`options.tasks`/`options.scripts` present or absent).
 - What after: the main suite fails at the seam, with the name of the invariant.
 
 **Pin consumer**
@@ -166,7 +166,7 @@ suite.load ./.
 | TH-03 | Two topics defining the same test name fail loudly; distinct names merge. | `suite.nix` → `testSuiteMergeRejectsDuplicate`, `testSuiteMergeKeepsDistinct` |
 | TH-04 | `tests/lib/harness.nix` forwards `lib`, `stdlib`, `ci`, `project`, `debtmap`, `versions`, and provides `policy` (defaults `max = null`, `versions = []`, `unsupported = []`) and `contains`. | `tests/unit/stdlib/shared-fixtures.nix` → `testHarnessForwardsSharedFixtures`, `testHarnessPolicyDefaultsAndOverrides`, `testHarnessContains` |
 | TH-05 | `tests/lib/devenv-host.nix` declares the devenv option surface the loader writes to, with every language/service disabled and no tasks by default. | `shared-fixtures.nix` → `testHostDeclaresDevenvSurface`, `testHostEnablesNothingByDefault` |
-| TH-06 | Owner suites are exactly `tools|presets/**/tests/{unit,integration}/default.nix`: `_`-prefixed directories are pruned and discovery stops at the first `tests/`. | `tests/unit/stdlib/discover-suites.nix` → `testDiscoverUnitSuitesFindsOwnerDefaults`, `testDiscoverIntegrationSuitesFindsOwnerDefaults` |
+| TH-06 | Owner suites are exactly `tools|presets/**/tests/{unit, integration}/default.nix`: `_`-prefixed directories are pruned, and discovery stops at the first `tests/`. | `tests/unit/stdlib/discover-suites.nix` → `testDiscoverUnitSuitesFindsOwnerDefaults`, `testDiscoverIntegrationSuitesFindsOwnerDefaults` |
 | TH-07 | The main suite imports only its own directory and `stdlib/`, never production `tools/` or `presets/`. | `suite.nix` → `testMainSuiteEntryImportsOnlyLocalRoots` |
 | TH-08 | `stdlib.nixUnit` defaults are `enable = true`, `includeMain = true`, `nixPathRootName = null`. | `tests/unit/stdlib/nix-unit-module.nix` → `testNixUnitOptionsDefault` |
 | TH-09 | With `options.scripts`, the `nix-unit:test` task runs the `nix-unit-test` script and sets `showOutput`; without it the run body is inline. | `nix-unit-module.nix` → `testNixUnitTaskWiring`, `testNixUnitTaskWithoutScriptsOption` |
