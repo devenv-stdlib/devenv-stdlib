@@ -20,6 +20,8 @@ let
       s;
 in
 {
+  # The fixture tree also holds a `_`-prefixed owner and a tests/ nested under
+  # another tests/: both are pruned, so the expected lists stay this short.
   testDiscoverUnitSuitesFindsOwnerDefaults = {
     expr = lib.sort (a: b: a < b) (
       map classify (
