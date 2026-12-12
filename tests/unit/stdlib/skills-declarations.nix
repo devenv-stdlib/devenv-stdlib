@@ -11,7 +11,6 @@ let
   # Declarations whose name differs from the upstream directory leaf, with
   # the leaf they install from. Keep in sync with .agents/skills/README.md.
   upstreamLeaf = {
-    mattpocock-retro = "retro";
     spec-kit-code-review = "code-review";
     template-skill = "template";
   };
