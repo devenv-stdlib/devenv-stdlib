@@ -1,0 +1,103 @@
+#!/usr/bin/env bats
+# Executes the generated skills:install / skills:update shell against a local
+# git fixture and a temp DEVENV_ROOT, so quoting, hashing and prune bugs fail
+# here instead of shipping green.
+
+setup_file() {
+  REPO_DIR="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  FIX="$(mktemp -d)"
+  export FIX REPO_DIR
+  SRC="$FIX/src"
+  mkdir -p "$SRC/skills/alpha"
+  printf '# alpha\n' > "$SRC/skills/alpha/SKILL.md"
+  git -C "$SRC" init -q
+  git -C "$SRC" add -A
+  git -C "$SRC" -c user.email=t@example.com -c user.name=t commit -qm init
+  cp -a "$SRC" "$FIX/src-nogit"
+  rm -rf "$FIX/src-nogit/.git"
+  NAR="$(nix --extra-experimental-features nix-command hash path --sri "$FIX/src-nogit")"
+  HASH="$(nix --extra-experimental-features nix-command hash path --sri "$SRC/skills/alpha")"
+  REV="$(git -C "$SRC" rev-parse HEAD)"
+  SOURCE="file://$SRC"
+  export SRC NAR HASH REV SOURCE
+  # Generate the two scripts once from this catalog.
+  gen() {
+    nix eval --raw --impure --expr "
+      let
+        lib = (import <nixpkgs> { }).lib;
+        s = import $REPO_DIR/stdlib { inherit lib; };
+        skills = [ (s.skills.meta { name = \"alpha\"; source = \"$SOURCE\"; path = \"skills/alpha\"; namespace = \"acme\"; }) ];
+      in
+      s.skills.$1 { inherit skills; }" 2>/dev/null
+  }
+  gen installScript > "$FIX/install.sh"
+  gen updateScript > "$FIX/update.sh"
+  [ -s "$FIX/install.sh" ] && [ -s "$FIX/update.sh" ]
+}
+
+teardown_file() {
+  rm -rf "$FIX"
+}
+
+setup() {
+  ROOT="$BATS_TEST_TMPDIR/root"
+  mkdir -p "$ROOT"
+  export DEVENV_ROOT="$ROOT"
+  cat > "$ROOT/skills.lock.json" <<EOF
+{
+  "version": 1,
+  "sources": {
+    "$SOURCE": { "url": "$SOURCE", "rev": "$REV", "narHash": "$NAR" }
+  },
+  "skills": {
+    "alpha": { "source": "$SOURCE", "path": "skills/alpha", "namespace": "acme", "hash": "$HASH" }
+  }
+}
+EOF
+}
+
+@test "install materializes an enabled skill from the lock" {
+  run bash "$FIX/install.sh"
+  [ "$status" -eq 0 ]
+  [ -f "$ROOT/.agents/skills/acme/alpha/SKILL.md" ]
+}
+
+@test "install fails on a hash mismatch and installs nothing" {
+  jq '.skills.alpha.hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="' \
+    "$ROOT/skills.lock.json" > "$ROOT/lock.tmp" && mv "$ROOT/lock.tmp" "$ROOT/skills.lock.json"
+  run bash "$FIX/install.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"content mismatch"* ]]
+  [ ! -d "$ROOT/.agents/skills/acme/alpha" ]
+}
+
+@test "install prunes a skill that is in the lock but no longer enabled" {
+  mkdir -p "$ROOT/.agents/skills/acme/beta"
+  printf '# beta\n' > "$ROOT/.agents/skills/acme/beta/SKILL.md"
+  jq '.skills.beta = { source: .skills.alpha.source, path: "skills/alpha", namespace: "acme", hash: .skills.alpha.hash }' \
+    "$ROOT/skills.lock.json" > "$ROOT/lock.tmp" && mv "$ROOT/lock.tmp" "$ROOT/skills.lock.json"
+  run bash "$FIX/install.sh"
+  [ "$status" -eq 0 ]
+  [ ! -d "$ROOT/.agents/skills/acme/beta" ]
+}
+
+@test "update refuses to rewrite a lock without sources" {
+  printf '{"version":2,"skills":{}}\n' > "$ROOT/skills.lock.json"
+  run bash "$FIX/update.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"refusing to rewrite"* ]]
+  [ "$(cat "$ROOT/skills.lock.json")" = '{"version":2,"skills":{}}' ]
+}
+
+@test "update pins the source and keeps the lock on a failed fetch" {
+  run bash "$FIX/update.sh"
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.version' "$ROOT/skills.lock.json")" = "1" ]
+  [ "$(jq -r --arg s "$SOURCE" '.sources[$s].rev' "$ROOT/skills.lock.json")" = "$REV" ]
+  before="$(cat "$ROOT/skills.lock.json")"
+  mv "$SRC" "$SRC.gone"
+  run bash "$FIX/update.sh"
+  mv "$SRC.gone" "$SRC"
+  [ "$status" -ne 0 ]
+  [ "$(cat "$ROOT/skills.lock.json")" = "$before" ]
+}
