@@ -487,6 +487,12 @@ let
         src="$srcdir/$path"
         safe_segment "$name"
         safe_segment "$namespace"
+        # The lock decides where the rename prune looks; a stale lock would
+        # make it delete what this just installed.
+        [ "$(skill_field "$name" namespace)" = "$namespace" ] && [ "$(skill_field "$name" path)" = "$path" ] || {
+          echo "skills: $name: lock is stale (namespace/path); run ${taskIds.update}" >&2
+          exit 1
+        }
         dest="$skills_root/$namespace/$name"
         [ -f "$src/SKILL.md" ] || { echo "skills: $name: $source has no $path/SKILL.md" >&2; exit 1; }
         want="$(skill_field "$name" hash)"
