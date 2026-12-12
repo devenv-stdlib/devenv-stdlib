@@ -13,8 +13,11 @@ and service policy feeds both the shell and CI (#223, part of #203). Assert cont
 
 `stdlib/ci/runners.nix` SHALL be the only source of runner labels and runner facts for the
 MatrixPlan/language-matrix path. The catalog SHALL be exported as `stdlib.ci.runners`, and
-MatrixPlan runner profiles SHALL be derived from it by id (`matrix.defaultRunnerProfiles`,
-`matrix.aarch64RunnerProfiles`, `matrix.allRunnerProfiles`, `matrix.preferredRunnerOrder`).
+MatrixPlan runner profiles SHALL be resolved from it by id (`runners.profilesFor`). The
+participating ids are a selection policy in `stdlib/ci/matrix.nix` (`defaultRunnerProfiles`,
+`aarch64RunnerProfiles`, `allRunnerProfiles`, `preferredRunnerOrder`), not a second label list:
+`runners.select` selects ids by OS, architecture, provider and cpu/memory floors, and consumers
+compose `runnerProfiles = runners.profilesFor (runners.select { ... })`.
 The opt-in host workflows (anti-slop, pr-metrics, aletheore, advisories) keep their own static
 runner label until they are migrated.
 

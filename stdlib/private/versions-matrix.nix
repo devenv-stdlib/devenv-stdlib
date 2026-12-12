@@ -236,6 +236,8 @@ let
       arches ? [ "x86_64" ],
       # Override profile catalog (still filtered by arches); null → built-in catalog.
       runnerProfiles ? null,
+      # Override fixture catalog (services per fixture value); null → built-in.
+      fixtureProfiles ? null,
       # Named expansion profile (pr / schedule / push); null = full matrix.
       expansionProfile ? null,
     }:
@@ -258,44 +260,75 @@ let
         // lib.optionalAttrs (processes != [ ]) { process = processes; };
       # Fixture/process values must resolve in their catalogs: an inert
       # dimension would run a postgres cell without postgres.
+      effectiveFixtureProfiles =
+        if fixtureProfiles != null then fixtureProfiles else matrix.defaultFixtureProfiles;
+      provisionFixture =
+        f: matrix.fixtureProvisioning { fixtureProfiles = effectiveFixtureProfiles; } { fixture = f; };
       checkedProvisioning =
-        map (f: matrix.fixtureProvisioning { } { fixture = f; }) fixtures
-        ++ map (p: matrix.fixtureProvisioning { } { process = p; }) processes;
-      # Fixture services become devenv options on the test command. When a job
-      # mixes fixture values the option is guarded per cell with a GHA
-      # expression; a single value is applied unconditionally. Processes have
-      # no CI provisioning shape yet (metadata only).
-      fixtureGuard = f: if lib.length fixtures == 1 then "true" else "\${{ matrix.fixture == '${f}' }}";
+        map provisionFixture fixtures ++ map (p: matrix.fixtureProvisioning { } { process = p; }) processes;
+      # Fixture services become devenv options on the test command. The flag
+      # string is computed per fixture in Nix and carried as the cell's
+      # `fixture_args` matrix value, so every cell gets exactly its own
+      # fixture's options: no guards, no duplicate flags when two fixtures touch
+      # the same service, and each value renders with its real devenv type.
+      # Processes have no CI provisioning shape yet (metadata only).
       fixtureOption =
-        f: svc: k: v:
+        svc: k: v:
         let
           name = "services.${svc}.${k}";
         in
         if builtins.isBool v then
-          "--option ${name}:bool ${if v then fixtureGuard f else "false"}"
+          "--option ${name}:bool ${if v then "true" else "false"}"
         else if builtins.isInt v then
           "--option ${name}:int ${toString v}"
+        else if builtins.isFloat v then
+          "--option ${name}:float ${builtins.toJSON v}"
+        else if builtins.isString v then
+          "--option ${name}:string ${lib.escapeShellArg v}"
+        else if builtins.isPath v then
+          "--option ${name}:path ${lib.escapeShellArg (toString v)}"
         else
-          "--option ${name}:string ${builtins.toJSON v}";
+          throw "versions.languageMatrixPlan: fixture service option '${name}' has an unsupported value type; use bool, int, float, string or path";
       fixtureFlags =
         f:
         let
-          inherit ((matrix.fixtureProvisioning { } { fixture = f; })) services;
+          inherit (provisionFixture f) services;
         in
-        lib.concatMap (svc: lib.mapAttrsToList (fixtureOption f svc) services.${svc}) (
+        lib.concatMap (svc: lib.mapAttrsToList (fixtureOption svc) services.${svc}) (
           lib.attrNames services
         );
-      fixtureArgs = lib.concatMapStrings (f: lib.concatMapStrings (flag: flag + " ") (fixtureFlags f)) (
-        lib.unique fixtures
-      );
-      # Prefix every devenv invocation with the fixture options (a no-op when no
+      # Leading space per flag keeps the command template single-spaced for a
+      # fixture that provisions nothing (e.g. "none").
+      fixtureArgsFor = f: lib.concatMapStrings (flag: " " + flag) (fixtureFlags f);
+      attachFixtureArgs =
+        plan:
+        if fixtures == [ ] then
+          plan
+        else
+          plan
+          // {
+            jobs = lib.mapAttrs (
+              _: job:
+              job
+              // {
+                cells = map (
+                  cell:
+                  cell
+                  // {
+                    fixture_args = if cell ? fixture then fixtureArgsFor cell.fixture else "";
+                  }
+                ) (job.cells or [ ]);
+              }
+            ) plan.jobs;
+          };
+      # Reference the per-cell args in every devenv invocation (a no-op when no
       # fixtures participate, keeping the default YAML byte-identical).
       withFixtureArgs =
         command:
-        if fixtureArgs == "" then
+        if fixtures == [ ] then
           command
         else
-          lib.replaceStrings [ "devenv " ] [ "devenv ${fixtureArgs}" ] command;
+          lib.replaceStrings [ "devenv " ] [ "devenv\${{ matrix.fixture_args }} " ] command;
       mkJob = _name: rows: command: {
         dimensions = {
           runner = checkedRunners;
@@ -312,42 +345,45 @@ let
       # Force the empty-runners check at plan construction (not only when cells expand).
       full = builtins.seq checkedRunners (
         builtins.seq (builtins.deepSeq checkedProvisioning null) (
-          matrix.plan {
-            runnerProfiles = baseProfiles;
-            jobs =
-              lib.optionalAttrs pythonOn {
-                python =
-                  mkJob "python" (pythonRows python)
-                    "devenv --option languages.python.enable:bool true --option languages.python.version:string \${{ matrix.python_version }} --option supported.python.min:string \${{ matrix.policy_min }} test";
-              }
-              // lib.optionalAttrs rustOn {
-                rust =
-                  mkJob "rust" (rustRows rust)
-                    "devenv --option languages.rust.enable:bool true --option languages.rust.channel:string \${{ matrix.channel }} --option languages.rust.version:string \${{ matrix.version }} --option supported.rust.min:string \${{ matrix.policy_min }} test";
-              }
-              // lib.optionalAttrs goOn {
-                go =
-                  mkJob "go" (goRows go)
-                    "devenv --option languages.go.enable:bool true --option languages.go.version:string \${{ matrix.version }} --option supported.go.min:string \${{ matrix.policy_min }} test";
-              }
-              // lib.optionalAttrs javascriptOn {
-                # Interpolated into gha.jobYaml after that string's indent strip. Body lines
-                # are already 8 spaces — same as `sudo mkdir` after jobYaml's 6-space strip.
-                # Trailing newline omitted: padJob would prefix that empty line with two spaces.
-                javascript = mkJob "javascript" (javascriptRows javascript) (
-                  lib.removeSuffix "\n" ''
-                    |
-                            if [ "''${{ matrix.runtime }}" = nodejs ]; then
-                              devenv --option languages.javascript.enable:bool true --option languages.javascript.package:pkg ''${{ matrix.pkg }} test
-                            elif [ "''${{ matrix.runtime }}" = bun ]; then
-                              devenv --option languages.javascript.enable:bool true --option languages.javascript.bun.enable:bool true test
-                            else
-                              devenv --option languages.javascript.enable:bool true --option languages.deno.enable:bool true test
-                            fi
-                  ''
-                );
-              };
-          }
+          attachFixtureArgs (
+            matrix.plan {
+              runnerProfiles = baseProfiles;
+              fixtureProfiles = effectiveFixtureProfiles;
+              jobs =
+                lib.optionalAttrs pythonOn {
+                  python =
+                    mkJob "python" (pythonRows python)
+                      "devenv --option languages.python.enable:bool true --option languages.python.version:string \${{ matrix.python_version }} --option supported.python.min:string \${{ matrix.policy_min }} test";
+                }
+                // lib.optionalAttrs rustOn {
+                  rust =
+                    mkJob "rust" (rustRows rust)
+                      "devenv --option languages.rust.enable:bool true --option languages.rust.channel:string \${{ matrix.channel }} --option languages.rust.version:string \${{ matrix.version }} --option supported.rust.min:string \${{ matrix.policy_min }} test";
+                }
+                // lib.optionalAttrs goOn {
+                  go =
+                    mkJob "go" (goRows go)
+                      "devenv --option languages.go.enable:bool true --option languages.go.version:string \${{ matrix.version }} --option supported.go.min:string \${{ matrix.policy_min }} test";
+                }
+                // lib.optionalAttrs javascriptOn {
+                  # Interpolated into gha.jobYaml after that string's indent strip. Body lines
+                  # are already 8 spaces — same as `sudo mkdir` after jobYaml's 6-space strip.
+                  # Trailing newline omitted: padJob would prefix that empty line with two spaces.
+                  javascript = mkJob "javascript" (javascriptRows javascript) (
+                    lib.removeSuffix "\n" ''
+                      |
+                              if [ "''${{ matrix.runtime }}" = nodejs ]; then
+                                devenv --option languages.javascript.enable:bool true --option languages.javascript.package:pkg ''${{ matrix.pkg }} test
+                              elif [ "''${{ matrix.runtime }}" = bun ]; then
+                                devenv --option languages.javascript.enable:bool true --option languages.javascript.bun.enable:bool true test
+                              else
+                                devenv --option languages.javascript.enable:bool true --option languages.deno.enable:bool true test
+                              fi
+                    ''
+                  );
+                };
+            }
+          )
         )
       );
     in

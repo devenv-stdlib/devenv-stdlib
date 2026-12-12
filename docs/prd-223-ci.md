@@ -94,9 +94,13 @@ DOCUMENTED (a policy with no unit test in this slice).
 - **CI-03 LOCKED, implemented** External providers (Depot, RunsOn, …) are catalog entries only:
   their provider-specific labels live in the entry and the backend reads only `runsOn`.
   `testRunnersExternalProvidersAreEntries`
-- **CI-04 LOCKED, implemented** Users select which OSes, architectures, and cpu/memory floors
-  participate (`runners.select`); the default MatrixPlan profiles stay the current Ubuntu LTS
-  pair on x86_64, so the default generated workflow is byte-identical.
+- **CI-04 LOCKED, partly implemented** `runners.select` selects participating ids by OS,
+  architecture, provider and cpu/memory floors (omitted keys match everything; cpu/memory are
+  minimum floors). The matrix path wires only architecture filtering (`languageMatrixPlan.arches`)
+  plus a `runnerProfiles` override; OS/release/provider/cpu/memory selection is composed by the
+  caller (`runnerProfiles = runners.profilesFor (runners.select { ... })`). The default MatrixPlan
+  profiles stay the current Ubuntu LTS pair on x86_64 (ids in `stdlib/ci/matrix.nix`), so the
+  default generated workflow is byte-identical.
   `testRunnersSelectByDimensions`, `testMatrixProfilesForArches`
 - **CI-05 LOCKED, implemented (middle ground)** If every language is disabled, the matrix is
   legitimately empty and `gha.render` emits the explicit skip workflow. If a language is
@@ -148,7 +152,7 @@ DOCUMENTED (a policy with no unit test in this slice).
 | Committed workflow artifacts; the task writes, the shell does not | LOCKED | yes (unchanged) |
 | Runner catalog is the single source of truth, referenced by id | LOCKED | yes (`stdlib/ci/runners.nix`) |
 | External providers are catalog entries | LOCKED | yes (Depot/RunsOn entries) |
-| User selects OS / arch / cpu / memory | LOCKED | yes (`runners.select`, `arches`) |
+| User selects OS / arch / cpu / memory | LOCKED | partly (`runners.select`; only `arches` is wired into the matrix, other dimensions via a `runnerProfiles` override) |
 | Empty matrix: all languages off is fine, enabled with zero cells fails | LOCKED | yes |
 | A declared zero-cell job fails (PROPOSED mechanism for lock 2) | PROPOSED | yes |
 | Fixtures/processes are used, never inert | LOCKED | fixture services rendered as guarded devenv options; process provisioning still metadata |

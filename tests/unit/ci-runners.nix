@@ -450,8 +450,9 @@ in
     expected = false;
   };
 
-  # Fixture services are provisioned on the test command: guarded per cell when
-  # a job mixes fixture values, unconditional for a single value.
+  # Fixture services are provisioned on the test command per cell: each cell
+  # carries its own fixture's flags as `fixture_args`, so a mixed job cannot
+  # apply one fixture's options to another.
   testLanguagePlanFixtureProvisionsService = {
     expr =
       let
@@ -465,23 +466,68 @@ in
             "postgres"
           ];
         };
-        mixed = gha.render (versions.languageMatrixPlan args);
+        plan = versions.languageMatrixPlan args;
+        cells = plan.jobs.python.cells;
+        argsFor = f: (lib.findFirst (c: (c.fixture or null) == f) null cells).fixture_args or null;
+        mixed = gha.render plan;
         single = gha.render (versions.languageMatrixPlan (args // { fixtures = [ "postgres" ]; }));
       in
       {
-        guarded = contains "--option services.postgres.enable:bool \${{ matrix.fixture == 'postgres' }}" mixed;
-        mixedGhaExpr = contains "matrix.fixture == 'postgres'" mixed;
-        unguarded = contains "--option services.postgres.enable:bool true" single;
+        mixedUsesCellArgs = contains "devenv\${{ matrix.fixture_args }}" mixed;
+        noneArgs = argsFor "none";
+        postgresArgs = argsFor "postgres";
+        singlePostgres = contains ''fixture_args: " --option services.postgres.enable:bool true"'' single;
         noneHasNoService =
           !(contains "services.postgres" (
             gha.render (versions.languageMatrixPlan (args // { fixtures = [ "none" ]; }))
           ));
       };
     expected = {
-      guarded = true;
-      mixedGhaExpr = true;
-      unguarded = true;
+      mixedUsesCellArgs = true;
+      noneArgs = "";
+      postgresArgs = " --option services.postgres.enable:bool true";
+      singlePostgres = true;
       noneHasNoService = true;
+    };
+  };
+
+  # Non-boolean service options are typed and scoped to their fixture: two
+  # fixtures setting the same service option never duplicate or leak a value.
+  testLanguagePlanFixtureNonBooleanOption = {
+    expr =
+      let
+        fixtureProfiles = {
+          none.services = { };
+          pg15.services.postgres.version = "15";
+          pg16.services = {
+            postgres.enable = true;
+            postgres.version = "16";
+          };
+        };
+        plan = versions.languageMatrixPlan {
+          pythonOn = true;
+          python = versions.emptyPython // {
+            min = "3.12";
+          };
+          fixtures = [
+            "none"
+            "pg15"
+            "pg16"
+          ];
+          inherit fixtureProfiles;
+        };
+        cells = plan.jobs.python.cells;
+        argsFor = f: (lib.findFirst (c: (c.fixture or null) == f) null cells).fixture_args or null;
+      in
+      {
+        noneArgs = argsFor "none";
+        pg15Args = argsFor "pg15";
+        pg16Args = argsFor "pg16";
+      };
+    expected = {
+      noneArgs = "";
+      pg15Args = " --option services.postgres.version:string 15";
+      pg16Args = " --option services.postgres.enable:bool true --option services.postgres.version:string 16";
     };
   };
 
