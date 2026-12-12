@@ -78,9 +78,20 @@ in
                 )
               }:$PATH
               export MISE_PIPX_UVX=1
+              # Install an explicit tool spec, ignoring the project config:
+              # this leaf ships to consumers via lib.devenv.load, where the
+              # dogfood-only mise:install task (modules/mise) may not exist and
+              # mise.toml may be untrusted. Do not `mise trust` here -- trust is
+              # persisted per project directory and would silently bypass
+              # mise's consent gate for all future config content in every
+              # consumer tree. MISE_NO_CONFIG avoids the "not trusted" error.
               # Pin from modules/non-nix/catalog.toml (pipx:aletheore).
-              mise install ${lib.escapeShellArg "${miseKey}@${pin}"}
+              MISE_NO_CONFIG=1 mise install ${lib.escapeShellArg "${miseKey}@${pin}"}
             '';
+            # devenv:files is a devenv built-in (always present): mise.toml is
+            # written before this runs. Do not depend on mise:install -- that
+            # task only exists in the dogfood tree and a dangling edge aborts
+            # `devenv shell` / `devenv tasks run` in consumer trees.
             after = [ "devenv:files" ];
           };
           tasks."devenv:enterShell".after = [ "aletheore:install" ];

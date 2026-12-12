@@ -58,6 +58,13 @@ let
             };
           };
         }
+        # Model devenv's built-in task so graph-consistency assertions on
+        # `after` can distinguish built-ins from tasks a shipped leaf must not
+        # depend on (e.g. dogfood-only mise:install). Assumption tied to the
+        # supported devenv version: revisit if devenv renames/drops the task.
+        {
+          config.tasks."devenv:files" = { };
+        }
         {
           options = {
             name = lib.mkOption {
@@ -146,6 +153,13 @@ in
         marker = cfg.stdlib.markers.aletheore or { };
         sync = cfg.scripts.sync-aletheore-workflow.exec or "";
         includeTools = cfg.presets.ci.github_actions.aletheore.result.includeTools or [ ];
+        # Command lines only: comments may mention the banned commands.
+        installCommands =
+          let
+            execLines = lib.splitString "\n" (cfg.tasks."aletheore:install".exec or "");
+            isComment = l: builtins.match "[[:space:]]*#.*" l != null;
+          in
+          lib.concatStringsSep "\n" (lib.filter (l: !(isComment l)) execLines);
       in
       {
         applied = cfg.presets.ci.github_actions.aletheore.result.applied or false;
@@ -167,6 +181,19 @@ in
         toolEnable = (cfg.tools.aletheore or { }).enable or false;
         hasAletheorePackage = lib.any (p: (p.name or "") == "aletheore") cfg.packages;
         hasInstallTask = cfg.tasks ? "aletheore:install";
+        installAfter = cfg.tasks."aletheore:install".after;
+        # Every `after` target must exist here: this eval is consumer-shaped
+        # (loader only, no dogfood modules/mise), so a dogfood-only edge would
+        # show up as a missing task and abort `devenv shell` downstream.
+        installAfterResolved = lib.all (dep: cfg.tasks ? ${dep}) cfg.tasks."aletheore:install".after;
+        # Never persist trust for the consumer's mise config directory; the
+        # install is an explicit spec and must run with MISE_NO_CONFIG=1.
+        installDoesNotTrust = !(contains "mise trust" installCommands);
+        installNoConfigBeforeInstall =
+          let
+            parts = lib.splitString "mise install" installCommands;
+          in
+          lib.length parts > 1 && contains "MISE_NO_CONFIG=1" (builtins.head parts);
         # Wrapper prefixes nixpkgs libstdc++ for pipx/uv numpy wheels.
         wrapperExportsLibstdcxx =
           let
@@ -194,6 +221,10 @@ in
       toolEnable = true;
       hasAletheorePackage = true;
       hasInstallTask = true;
+      installAfter = [ "devenv:files" ];
+      installAfterResolved = true;
+      installDoesNotTrust = true;
+      installNoConfigBeforeInstall = true;
       wrapperExportsLibstdcxx = true;
     };
   };
