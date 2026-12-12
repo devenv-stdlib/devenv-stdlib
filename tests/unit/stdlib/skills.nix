@@ -479,6 +479,7 @@ in
         prunesSources = lib.any (
           line: lib.hasInfix "--argjson sources '[\"acme/skills\",\"other/tools\"]'" line
         ) (lib.splitString "\n" script);
+        refusesForeignLock = lib.hasInfix "refusing to rewrite it" script;
       };
     expected = {
       updates = [
@@ -492,6 +493,7 @@ in
       ];
       prunes = true;
       prunesSources = true;
+      refusesForeignLock = true;
     };
   };
 }
