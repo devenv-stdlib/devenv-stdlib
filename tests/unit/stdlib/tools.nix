@@ -110,14 +110,6 @@ let
     install.kind = "project";
   };
 
-  # A host declaring one skill option, for requiresSkills.
-  skillHost = _: {
-    options.skills.demo-skill.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-    };
-  };
-
   enabledTools =
     cfg: lib.sort (a: b: a < b) (lib.attrNames (lib.filterAttrs (_: t: t.enable) cfg.tools));
 in
@@ -404,7 +396,6 @@ in
       "project"
       "tasks"
       "dependsOn"
-      "requiresSkills"
       "provides"
       "defaultEnable"
       "categoryPolicy"
@@ -499,22 +490,6 @@ in
       description = "sees lib and stdlib ${stdlib.apiVersion}";
       enterShell = "echo ${stdlib.version}";
     };
-  };
-
-  # Tool declarations receive the loaded catalog's skill refs.
-  testToolFileReceivesSkillRefs = {
-    expr =
-      let
-        refs = {
-          demo-skill = {
-            _type = "skill-ref";
-            name = "demo-skill";
-          };
-        };
-        found = toolLib.specsWith { skills = refs; } [ (shapes + "/requires-skill.nix") ];
-      in
-      (builtins.head found).spec.requiresSkills;
-    expected = [ "demo-skill" ];
   };
 
   # Errors and option declarations name the tool file, not the loader.
@@ -620,93 +595,5 @@ in
       in
       result.success;
     expected = false;
-  };
-
-  # requiresSkills normalizes refs to names and rejects anything else.
-  testToolRequiresSkillsField = {
-    expr = {
-      names =
-        (specOf (
-          demoProject
-          // {
-            requiresSkills = [
-              "a"
-              {
-                _type = "skill-ref";
-                name = "b";
-              }
-            ];
-          }
-        )).requiresSkills;
-      bad =
-        (builtins.tryEval (
-          builtins.head (specOf (demoProject // { requiresSkills = [ 1 ]; })).requiresSkills
-        )).success;
-      default = (specOf demoProject).requiresSkills;
-    };
-    expected = {
-      names = [
-        "a"
-        "b"
-      ];
-      bad = false;
-      default = [ ];
-    };
-  };
-
-  # Enabling a tool with a declared skill enables it and the assertion holds.
-  testToolRequiresSkillsEnablesThem = {
-    expr =
-      let
-        cfg =
-          evalWith
-            [
-              skillHost
-              (toolLib.moduleOf (
-                toolLib.fromDeclaration "inline" (
-                  demoProject
-                  // {
-                    requiresSkills = [
-                      {
-                        _type = "skill-ref";
-                        name = "demo-skill";
-                      }
-                    ];
-                  }
-                )
-              ))
-            ]
-            {
-              tools.demo.enable = true;
-            };
-      in
-      {
-        skill = cfg.skills.demo-skill.enable;
-        failed = lib.filter (a: !a.assertion) cfg.assertions;
-      };
-    expected = {
-      skill = true;
-      failed = [ ];
-    };
-  };
-
-  # An undeclared skill fails closed with a message that names it.
-  testToolRequiresUndeclaredSkillFails = {
-    expr =
-      let
-        cfg =
-          evalWith
-            [
-              (toolLib.moduleOf (
-                toolLib.fromDeclaration "inline" (demoProject // { requiresSkills = [ "demo-skill" ]; })
-              ))
-            ]
-            {
-              tools.demo.enable = true;
-            };
-        failed = lib.filter (a: !a.assertion) cfg.assertions;
-      in
-      map (a: lib.hasInfix "no skill declaration named demo-skill" a.message) failed;
-    expected = [ true ];
   };
 }

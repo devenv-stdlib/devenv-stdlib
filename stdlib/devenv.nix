@@ -145,8 +145,7 @@ let
     let
       scope = scopeFor { inherit categories devenvModules; };
       discoveredSkills = skillsLib.specs (loadLib.discover skills);
-      skillRefs = skillsLib.refsFromSpecs discoveredSkills;
-      discoveredTools = scope.toolLib.specsWith { skills = skillRefs; } (loadLib.discover tools);
+      discoveredTools = scope.toolLib.specs (loadLib.discover tools);
       toolSpecs = map (found: found.spec) discoveredTools;
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
       decls = discovery.declsFromEntries (
@@ -272,9 +271,7 @@ in
       presetDirs = args.presets or [ ];
       tools = [ ../tools ] ++ (args.tools or [ ]);
       skills = args.skills or [ ];
-      discoveredSkills = skillsLib.specs (loadLib.discover skills);
-      skillRefs = skillsLib.refsFromSpecs discoveredSkills;
-      discoveredTools = scope.toolLib.specsWith { skills = skillRefs; } (loadLib.discover tools);
+      discoveredTools = scope.toolLib.specs (loadLib.discover tools);
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
       decls = discovery.declsFromEntries (
         discovery.entriesOf categoryRoots ++ discovery.entriesOfDirs presetDirs

@@ -238,7 +238,6 @@ let
     "mkTool.policyArgOf"
     "mkTool.refsFromSpecs"
     "mkTool.specs"
-    "mkTool.specsWith"
     "mkTool.tasks"
     "mkTool.upgradeKinds"
     "nixUnit.module"
