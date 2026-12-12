@@ -329,6 +329,24 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 
 Some asserts need to run a program during evaluation (today: the `minVersion` probe on a tool leaf). This repository may not be trusted, so running CLIs at evaluation time is **off by default**. `stdlib.assert.exec.enable = true`, `devenv.local.nix`, or `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation only) turns it on; there is no `enableInCI`, and `CI=true` alone does nothing. A configured check that is disabled warns once with the affected names instead of failing. Probes run in the Nix sandbox, with no network.
 
+## Generated files
+
+`stdlib.generated` is the registry of git-tracked files that stdlib writers own. Each entry is `{ path; task; script; source ? ""; mode ? "copy"; }`:
+
+| Field | Meaning |
+| --- | --- |
+| `path` | File relative to `DEVENV_ROOT`. Absolute paths, `..` segments and `""` are rejected. |
+| `task` | The devenv task that writes it (`ci:update-language-matrix`, `stdlib:update-gitignore`, …). |
+| `script` | PATH command that writes it. The composite task runs it with its own arguments. |
+| `source` | Desired contents for `mode = "copy"` (a store path). The copy writer fails without one instead of reporting stale forever. |
+| `mode` | `copy` (default): replace the file with `source` bytes. `ensure-newline`: keep the contents, add only the missing trailing newline (an empty file is up to date). `block` (from #356): splice a managed section, preserving everything outside it. |
+
+One entry per path: a duplicate is a failed assertion (`stdlib.generated: duplicate path <p>`) rather than two writers racing the same file.
+
+The writers are `stdlib.generate.mkSyncFileExec` (copy) and `stdlib.generate.mkEnsureTrailingNewlineExec` (newline); both take `--dry-run` or `DEVENV_STDLIB_DRY_RUN=1` to compare only (exit 1 when stale), reject any other argument, and keep the target's mode (a new file gets the umask mode, not `mktemp`'s 0600).
+
+`devenv tasks run stdlib:update-generated` runs every entry in order and exits non-zero if any writer failed; it forwards its arguments, so `devenv tasks run stdlib:update-generated -- --dry-run` compares all of them. `enterShell` never writes these files: it dry-runs them and the status report names the stale ones.
+
 ## Loaders
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
