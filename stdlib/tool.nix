@@ -52,7 +52,6 @@ let
     "project"
     "tasks"
     "dependsOn"
-    "requiresSkills"
     "provides"
     "defaultEnable"
     "categoryPolicy"
@@ -143,16 +142,6 @@ let
       install = spec.install or (throw "mkTool ${name}: install is required");
       kind = install.kind or (throw "mkTool ${name}: install.kind is required");
       upgrade = spec.upgrade or (throw "mkTool ${name}: upgrade is required");
-      # Skill refs (skills.<name>) or plain names this tool needs.
-      requiresSkills = map (
-        item:
-        if builtins.isString item then
-          item
-        else if builtins.isAttrs item && item._type or null == "skill-ref" then
-          item.name
-        else
-          throw "mkTool ${name}: requiresSkills takes skill refs (skills.<name>) or names"
-      ) (spec.requiresSkills or [ ]);
       # categories.resolve throws on an unknown path.
       node = categories.resolve category;
       path = if spec ? path then normalizePath spec.path else pathFromCategory category name;
@@ -223,7 +212,6 @@ let
       categoryNode = node;
       defaultEnable = spec.defaultEnable or false;
       dependsOn = spec.dependsOn or [ ];
-      inherit requiresSkills;
       # Obligation ids this tool covers while it is enabled.
       provides = spec.provides or [ ];
       # Declared devenv task leaves (unqualified). Empty means none.
@@ -269,34 +257,6 @@ let
       raw = spec.project or { };
       rendered = if builtins.isFunction raw then raw moduleArgs else raw;
       deps = checked.dependsOn;
-      # A required skill must be declared by the loaded catalog and enabled.
-      # `options.skills` is static: checking it does not read config. Callers
-      # that evaluate applyLocal without `options` (unit fixtures) just get
-      # the assertion.
-      skillDeps = checked.requiresSkills;
-      hostOptions = moduleArgs.options or { };
-      skillDeclared = dep: (hostOptions.skills or { }) ? ${dep};
-      # Only define skills.* when the host has the options (the assertion
-      # below carries the friendly message otherwise).
-      skillEnable =
-        let
-          enabled = lib.filter skillDeclared skillDeps;
-        in
-        lib.optionalAttrs ((hostOptions ? skills) && enabled != [ ]) {
-          # Default priority: a user's explicit false wins and the
-          # assertion below then carries the friendly message.
-          skills = lib.genAttrs enabled (_: {
-            enable = lib.mkDefault true;
-          });
-        };
-      skillAssertions = map (dep: {
-        assertion = skillDeclared dep && moduleArgs.config.skills.${dep}.enable;
-        message =
-          if skillDeclared dep then
-            "tools.${checked.name}.enable requires skills.${dep}.enable"
-          else
-            "tools.${checked.name}.enable requires skill ${dep}, but no skill declaration named ${dep} is loaded";
-      }) skillDeps;
       policyAssertions = categoryPolicy.toolAssertions moduleArgs.config (policyArgOf checked);
       # Exec asserts are opt-in (#216): the env path is impure, so in pure
       # evaluation only the option enables probing.
@@ -334,14 +294,12 @@ let
               enable = true;
             });
           })
-          skillEnable
           {
             assertions =
               (map (dep: {
                 assertion = moduleArgs.config.tools.${dep}.enable;
                 message = "tools.${checked.name}.enable requires tools.${dep}.enable";
               }) deps)
-              ++ skillAssertions
               ++ policyAssertions
               ++ versionAssertions;
           }
@@ -405,19 +363,13 @@ let
       spec = builtins.seq provides (meta (withKindDefaults (checked // { inherit provides; })));
     };
 
-  # Read one tool file without evaluating any devenv module. `skills` are the
-  # nested skill refs of the loaded catalog (stdlib.skills.refsFromSpecs), so a
-  # declaration can write `requiresSkills = [ skills.egm-lite ]`.
+  # Read one tool file without evaluating any devenv module.
   readLeaf =
-    {
-      skills ? { },
-    }:
     file:
     let
       raw = import file;
       named = if builtins.isFunction raw then builtins.functionArgs raw else { };
-      decl =
-        if builtins.isFunction raw then leafLib.call raw { } (leafArgs // { inherit skills; }) else raw;
+      decl = if builtins.isFunction raw then leafLib.call raw { } leafArgs else raw;
     in
     if named ? config || named ? pkgs || named ? options then
       throw ''
@@ -430,19 +382,14 @@ let
       fromDeclaration file decl;
 
   # Read tool declarations without evaluating any devenv module.
-  specsWith =
-    {
-      skills ? { },
-    }:
+  specs =
     files:
     let
-      discovered = map (readLeaf { inherit skills; }) files;
+      discovered = map readLeaf files;
       names = map (d: d.spec.name) discovered;
       dupes = lib.unique (lib.filter (n: lib.count (x: x == n) names > 1) names);
     in
     if dupes != [ ] then throw "mkTool: duplicate tool name(s): ${toString dupes}" else discovered;
-
-  specs = specsWith { };
 
   # devenv module for one discovered tool. Project and task functions also
   # receive the arguments a tool file may name. `_file` makes the module
@@ -467,7 +414,6 @@ in
     declarationFields
     fromDeclaration
     specs
-    specsWith
     moduleOf
     installKinds
     upgradeKinds
