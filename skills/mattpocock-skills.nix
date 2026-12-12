@@ -1,6 +1,10 @@
 # mattpocock/skills - agent skills.
 # Installed by the skills:install task; the source is pinned in
 # the repository skill lock at the root.
+#
+# `mattpocock-retro` is not declared here: it is the upstream
+# skills/engineering/retro renamed to avoid a clash with phuryn's `retro`,
+# so it is a repository-local skill (see .agents/skills/README.md).
 let
   defaults = {
     source = "mattpocock/skills";
@@ -118,13 +122,6 @@ in
     // {
       name = "loop-me";
       path = "skills/in-progress/loop-me";
-    }
-  )
-  (
-    defaults
-    // {
-      name = "mattpocock-retro";
-      path = "skills/engineering/retro";
     }
   )
   (
