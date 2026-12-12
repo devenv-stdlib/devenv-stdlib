@@ -98,6 +98,18 @@ EOF
   [ ! -d "$ROOT/.agents/skills/acme/beta" ]
 }
 
+@test "install refuses a stale lock instead of deleting what it installed" {
+  mkdir -p "$ROOT/.agents/skills/old-ns/alpha"
+  printf '# old\n' > "$ROOT/.agents/skills/old-ns/alpha/SKILL.md"
+  jq '.skills.alpha.namespace = "old-ns"' "$ROOT/skills.lock.json" > "$ROOT/lock.tmp" &&
+    mv "$ROOT/lock.tmp" "$ROOT/skills.lock.json"
+  run bash "$FIX/install.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"lock is stale"* ]]
+  [ -f "$ROOT/.agents/skills/old-ns/alpha/SKILL.md" ]
+  [ ! -d "$ROOT/.agents/skills/acme/alpha" ]
+}
+
 @test "install drops the same leaf left under a renamed namespace" {
   mkdir -p "$ROOT/.agents/skills/old-ns/alpha"
   printf '# old\n' > "$ROOT/.agents/skills/old-ns/alpha/SKILL.md"
