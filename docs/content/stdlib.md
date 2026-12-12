@@ -108,7 +108,7 @@ An obligation holds when one of these is true:
 2. `stdlib.policy.<family>.<capability>.providedBy = [ "…" ];` names what covers it outside devenv.
 3. `stdlib.policy.<family>.<capability>.waiver = "…";` waives it with a non-empty reason.
 
-A `graceUntil` date does not hold an obligation; it postpones the failure (see [Policy](#policy)).
+A `graceUntil` date does not hold an obligation; it postpones the failure (see [Policy](#stdlib-policy)).
 
 | Obligations | Framework leaf (turn on explicitly) |
 | --- | --- |
