@@ -82,7 +82,6 @@ lib.fix (self: {
       meta
       applyLocal
       specs
-      specsWith
       installKinds
       upgradeKinds
       policyArgOf
