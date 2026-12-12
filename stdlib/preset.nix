@@ -16,20 +16,28 @@ let
   load = import ./load.nix { inherit lib; };
 
   # Attrpath segments for a preset. Accept a list, or a single undotted leaf name.
+  # One segment is one path level: a segment that is empty or holds a dot would
+  # make the id ambiguous with a nested attrpath, so both are rejected.
   normalizePath =
     value:
-    if builtins.isList value then
-      assert lib.assertMsg (
-        value != [ ] && lib.all builtins.isString value
-      ) "preset path: expected a non-empty list of attrpath segments";
-      value
-    else if builtins.isString value then
-      assert lib.assertMsg (
-        value != "" && !(lib.hasInfix "." value)
-      ) "preset path: use a segment list (e.g. [ \"python\" \"lint\" \"ruff\" ]), not a dotted string";
-      [ value ]
-    else
-      throw "preset path: expected attrpath segments (list of strings) or one leaf name";
+    let
+      segments =
+        if builtins.isList value then
+          value
+        else if builtins.isString value then
+          [ value ]
+        else
+          throw "preset path: expected attrpath segments (list of strings) or one leaf name";
+    in
+    assert lib.assertMsg (
+      segments != [ ] && lib.all builtins.isString segments
+    ) "preset path: expected a non-empty list of attrpath segments";
+    assert lib.assertMsg (lib.all (
+      segment: segment != ""
+    ) segments) "preset path: attrpath segments must be non-empty";
+    assert lib.assertMsg (lib.all (segment: !(lib.hasInfix "." segment)) segments)
+      "preset path: each attrpath segment is one level, so it cannot contain '.' (got ${builtins.toJSON (lib.concatStringsSep "." segments)}); pass separate segments (e.g. [ \"python\" \"lint\" \"ruff\" ]) or rename the file";
+    segments;
 
   pathString = path: lib.concatStringsSep "." path;
 
@@ -50,6 +58,10 @@ let
     lib.attrByPath (path ++ [ attr ]) null (cfg.presets or { });
 
   isExclusive = cardinality: cardinality == "exactly-one" || cardinality == "zero-or-one";
+
+  # A node with a multiCardinality lets a multi-tool preset select under it:
+  # harness is exactly-one, and a multi-harness preset switches it to any-of.
+  effectiveCardinality = node: node.multiCardinality or node.cardinality;
 
   indexTree =
     tree:
@@ -85,14 +97,24 @@ let
     in
     fromTree ++ fromSpecs;
 
-  grouped = lib.groupBy (entry: entry.category) registry;
-
-  resolveCategory = dotted: if categories ? resolve then categories.resolve dotted else null;
+  # A caller's tool may sit under a category this tree does not know (a live
+  # discovered language): no check, not an error.
+  resolveCategory =
+    dotted:
+    if (categories ? resolve) && builtins.elem dotted (categories.paths or [ ]) then
+      categories.resolve dotted
+    else
+      null;
 
   # A preset that selects more than one tool on an exactly-one / zero-or-one
-  # node fails its requirements.
-  registryFailures =
-    presetName: selectedNames:
+  # node fails its requirements. `registered` adds the caller's own tool specs
+  # (devenv.load passes what it discovered), because this module only knows the
+  # framework tools under ../tools.
+  registryFailuresWith =
+    registered: presetName: selectedNames:
+    let
+      groupedAll = lib.groupBy (entry: entry.category) (registry ++ registered);
+    in
     lib.concatLists (
       lib.mapAttrsToList (
         category: entries:
@@ -101,11 +123,16 @@ let
           chosen = lib.filter (name: builtins.elem name selectedNames) names;
           node = resolveCategory category;
         in
-        lib.optional (node != null && isExclusive node.cardinality && builtins.length chosen > 1) {
-          assertion = false;
-          message = "preset ${presetName}: category ${category} is ${node.cardinality} but selects ${lib.concatStringsSep ", " chosen}";
-        }
-      ) grouped
+        lib.optional (node != null && isExclusive (effectiveCardinality node) && builtins.length chosen > 1)
+          {
+            assertion = false;
+            message = "preset ${presetName}: category ${category} is ${node.cardinality}${
+              lib.optionalString (
+                effectiveCardinality node != node.cardinality
+              ) " (multi: ${effectiveCardinality node})"
+            } but selects ${lib.concatStringsSep ", " chosen}";
+          }
+      ) groupedAll
     );
 
   # Tool ref path: the reserved `_ref` payload wins over the top-level field,
@@ -196,17 +223,31 @@ let
 
   predicate = cfg: value: if builtins.isFunction value then value cfg else value;
 
+  # One requires entry: { assertion = bool or cfg → bool; message = string; }.
+  # A malformed entry is an error here, not a silently failed requirement.
   checkRequires =
-    cfg: reqs:
+    presetName: cfg: reqs:
     map (
       req:
-      let
-        raw = req.assertion or false;
-      in
-      {
-        assertion = if builtins.isFunction raw then raw cfg else raw;
-        message = req.message or "preset requirement failed";
-      }
+      if !(builtins.isAttrs req) then
+        throw "preset ${presetName}: each requires entry is an attrset { assertion = <bool or cfg → bool>; message = <string>; }, got a ${builtins.typeOf req}"
+      else if !(req ? assertion) then
+        throw "preset ${presetName}: requires entry has no assertion (set assertion = <bool or cfg → bool>)"
+      else if req ? message && !(builtins.isString req.message) then
+        throw "preset ${presetName}: requires message must be a string, got a ${builtins.typeOf req.message}"
+      else
+        let
+          raw = req.assertion;
+          assertion = if builtins.isFunction raw then raw cfg else raw;
+        in
+        {
+          assertion =
+            if builtins.isBool assertion then
+              assertion
+            else
+              throw "preset ${presetName}: requires assertion must evaluate to a bool, got a ${builtins.typeOf assertion}";
+          message = req.message or "preset requirement failed";
+        }
     ) reqs;
 
   realize =
@@ -219,13 +260,19 @@ let
       when ? (_: true),
       requires ? [ ],
       tools ? [ ],
+      # Extra { name; category; } tool entries for cardinality checks; the
+      # framework registry already covers ../tools.
+      registeredTools ? [ ],
     }:
     let
       triggered = enable && predicate cfg when;
       normalized = if triggered then normalizeTools cfg tools else [ ];
       selectedNames = map (tool: tool.name) normalized;
       checked =
-        if triggered then checkRequires cfg (requires ++ registryFailures name selectedNames) else [ ];
+        if triggered then
+          checkRequires name cfg (requires ++ registryFailuresWith registeredTools name selectedNames)
+        else
+          [ ];
       failed = lib.filter (req: !req.assertion) checked;
       useStrict = strict && globalStrict;
       strictFail = triggered && failed != [ ] && useStrict;
