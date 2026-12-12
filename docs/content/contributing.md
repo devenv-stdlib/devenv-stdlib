@@ -35,7 +35,7 @@ devenv update git-hooks      # refresh only the git-hooks lock input
 
 `direnv allow` uses the committed `.envrc`. Alternatively `eval "$(devenv hook bash)"` plus `devenv allow`.
 
-Do not edit `.devenv/` or other generated files. User-facing Nix is `devenv.nix`, `devenv.yaml`, `flake.nix`, and `modules/`.
+Do not edit `.devenv/` or other generated files. User-facing Nix is `devenv.nix`, `devenv.yaml`, `flake.nix`, `modules/`, `presets/`, `tools/`, `stdlib/`, `skills/` and `bundle/`.
 
 Product behavior locks for the #203 megapack live as OpenSpec living specs under `openspec/specs/` (brownfield) and Spec Kit SDD feature specs under `specs/` plus `.specify/memory/constitution.md` (stricter gates). See [OpenSpec](#openspec) and [Spec Kit](#speckit).
 

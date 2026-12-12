@@ -35,7 +35,7 @@ Fail-closed mandate that named skills and/or skill pack directories installed by
 
 ### Requirement: Require skill packs
 
-`stdlib.skills.requirePacks` SHALL treat a pack as a directory under the skills root (path escape allowed) and assert presence only — not `skills-lock.json` agreement. Missing packs fail with MSG-SKILL-PACK-MISSING.
+`stdlib.skills.requirePacks` SHALL treat a pack as a directory under the skills root (path escape allowed) and assert presence only — not `skills.lock.json` agreement. Missing packs fail with MSG-SKILL-PACK-MISSING.
 
 #### Scenario: Pack by name present
 

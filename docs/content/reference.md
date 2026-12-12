@@ -29,7 +29,7 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `includes/shell/` | `nix-path.sh`, `docker-rootless.sh`, `ensure-git-rerere.sh` (setup, tests, `enterShell`) |
 | `flake.nix` | Publisher flake: exposes the framework attrset as `lib` |
 | `stdlib/` | Framework import (`version`, categories, harness foundations, `mkTool`, `devenv.load`) |
-| `modules/` | Languages, linters, hooks, debtmap, openspec, speckit, packages, mise, non-nix, `update`, `test` |
+| `modules/` | Languages, linters, hooks, container, debtmap, openspec, speckit, packages, mise, non-nix, `update`, `test` |
 | `modules/languages/catalog.json` | Cycle → latest patch and EOL |
 | `hooks/reference-transaction` | Tag guard, installed on `devenv shell` |
 | `.github/workflows/ci.yml` | Lint (prek) first (treefmt + residual), then unit tests, integration tests, generated `test.yml`, semantic-release |

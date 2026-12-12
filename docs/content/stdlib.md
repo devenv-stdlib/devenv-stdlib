@@ -102,7 +102,7 @@ An obligation is something a project has to cover, written as `<family>.<capabil
 
 A leaf lists only what it does. Ruff covers the four Python style obligations and not `python.types`. Prettier covers the two format obligations and no lint one. Biome, run as a linter, covers the two lint obligations and no format one. `tests/unit/stdlib/obligations.nix` holds the ids and what each framework leaf provides.
 
-Every obligation has a framework leaf that covers it. Nothing auto-enables: catalog linters and presets default off. An applicable obligation that is not covered fails evaluation with one message that names each open id and the loaded leaves that can cover it.
+Every obligation has a framework leaf that covers it. Nothing auto-enables: catalog linters and presets default off unless the declaration sets `defaultEnable = true`. An applicable obligation that is not covered fails evaluation with one message that names each open id and the loaded leaves that can cover it.
 
 An obligation holds when one of these is true:
 

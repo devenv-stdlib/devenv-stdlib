@@ -85,7 +85,7 @@ let
     "MSG-LOAD-OBLIG" = "stdlib.assert.loader: obligation id collides with pin: {id}";
     "MSG-IMPORT-GUARD" = "stdlib.assert.import-guard: forbidden relative stdlib import: {path}";
     "MSG-SKILLS-LOCK" =
-      "stdlib.assert.skills-lock: vendored skills do not match skills-lock.json ({detail})";
+      "stdlib.assert.skills-lock: installed skills do not match skills.lock.json ({detail})";
     "MSG-OBLIG-OPEN" = "stdlib.policy: open obligations (warn): {ids}";
   };
 

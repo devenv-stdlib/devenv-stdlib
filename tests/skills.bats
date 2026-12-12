@@ -68,6 +68,7 @@ skill_hash() (
       continue
     fi
     for dir in "$entry"/*/; do
+      [ -d "$dir" ] || continue
       skill=$(basename "$dir")
       is_local_namespaced "$name/$skill" && continue
       jq -e --arg n "$skill" '.skills[$n]' "$LOCK" >/dev/null || {
@@ -95,11 +96,19 @@ skill_hash() (
 }
 
 @test "every repository-local skill is attributed in .agents/skills/README.md" {
-  local skill
+  local skill rel
   for skill in $LOCAL_SKILLS; do
     [ -f "$SKILLS_DIR/$skill/SKILL.md" ] || continue
     grep -q "\`$skill\`" "$SKILLS_DIR/README.md" || {
       echo "$skill missing from .agents/skills/README.md"
+      return 1
+    }
+  done
+  for rel in $LOCAL_NAMESPACED; do
+    skill=$(basename "$rel")
+    [ -f "$SKILLS_DIR/$rel/SKILL.md" ] || continue
+    grep -q "\`$skill\`" "$SKILLS_DIR/README.md" || {
+      echo "$rel missing from .agents/skills/README.md"
       return 1
     }
   done

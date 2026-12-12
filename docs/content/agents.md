@@ -33,8 +33,8 @@ lane merge                      # land locally, then prune
 ```
 
 Non-interactive callers (agents, scripts) must pass the worktree path explicitly and use it as
-the working directory for every command. `lane install skill` writes the full workflow if
-`.agents/skills/devenv-stdlib/lane/` is missing.
+the working directory for every command. `devenv tasks run skills:install` materializes the full workflow if
+`.agents/skills/devenv-stdlib/lane/` is missing (the lane skill comes from `devenv-stdlib/vcs-agent-kit`).
 
 ## Skills the repo ships
 
@@ -118,12 +118,9 @@ reviewable changes. Use one per project, not both scaffolds by default.
 
 ## Adding a skill
 
-```bash
-skills add owner/repo --skill <name> -a cursor -y   # run from the repo root in the project shell
-skills list
-```
-
-Then add a declaration under `skills/` and list the source in `.agents/skills/README.md`.
+Declare the skill in `skills/<source>.nix` (one file per source), list the source in
+`.agents/skills/README.md`, then run `devenv tasks run skills:update` and `skills:install`.
+`skills find` / `skills list` are still useful for discovery.
 `tests/skills.bats` checks that the tree, `skills.lock.json`, and the attributions agree.
 The `skills` CLI is pinned in `modules/non-nix/catalog.toml`; `devenv tasks run skills:update`
 re-pins the sources and `skills:install` materializes the tree.
