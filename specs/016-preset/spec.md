@@ -1,6 +1,6 @@
 # Feature Specification: Preset declaration contract (#218, part of #203)
 
-**Feature Branch**: `014-preset`
+**Feature Branch**: `016-preset`
 
 **Created**: 2026-12-12
 
@@ -9,8 +9,8 @@
 **Input**: #218 preset megapack slice; PRE-01 to PRE-19; PRD `docs/prd-218-preset.md`; living spec
 `openspec/specs/preset/spec.md`.
 
-**Numbering**: 014 is the next free feature number (main has 001-009; 010-tasks, 011-report,
-012-generated-files and 013-language are in flight in sibling lanes).
+**Numbering**: 016 is the next free feature number (main carries 010-tasks, 011-report,
+013-language, 014-test-harness and 015-ci; 012 is the generated-files slice in a sibling lane).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -33,8 +33,8 @@ declared path, and a dotted file stem; compare ids and failures.
 ### User Story 2 - A declaration says what it does (Priority: P1)
 
 As a preset author, I declare `when`, `requires`, `tools`, `includes`, `project`, `module`,
-`exportTasks`, `workflows`, `provides`, `defaultEnable`, `categoryPolicy` and `extraOptions` with a
-known shape, and a mistake is an error that names my preset.
+`exportTasks`, `workflows`, `provides`, `defaultEnable`, `categoryPolicy`, `extraOptions` and
+`gitignore` with a known shape, and a mistake is an error that names my preset.
 
 **Why this priority**: the field contract is the whole public surface of a preset file.
 
@@ -111,7 +111,7 @@ caller's tools registered; a harness preset selects two harness tools (multi any
 - **FR-014**: Every preset MUST declare `enable` (default `defaultEnable` or false), `strict` and an internal `result`; `extraOptions` MUST be declared beside them.
 - **FR-015**: `categoryPolicy` MUST be `false`, an existing policy id (unknown id fails) or omitted (path head); the category availability MUST be the `when` when the preset declares none, and its `requires` MUST always be appended.
 - **FR-016**: The registry MUST be the category tree plus every loaded tool; one preset selecting more than one tool on an effectively exclusive node MUST fail (strict) or warn and enable none (non-strict).
-- **FR-017**: `multiCardinality` MUST be one of the four cardinality names and MUST relax the exclusive upper bound for preset selections.
+- **FR-017**: `multiCardinality` MUST be one of the four cardinality names and MUST relax the exclusive upper bound for preset selections and for the merged-set cardinality assertion.
 - **FR-018**: Preset ids MUST be unique across loaded roots.
 - **FR-019**: Tiers MUST hold: `devenv.load` stable; preset options and category/task/tool helpers experimental; `stdlib/preset.nix` helpers private.
 

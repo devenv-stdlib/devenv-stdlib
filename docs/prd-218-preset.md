@@ -5,7 +5,7 @@ draft derives the contract from the code, tests and docs it formalizes. Decision
 proposed locks backed by current behavior (or by a fix in this slice) and a named test; Omer has not
 reviewed them yet. OPEN items are not implemented.
 
-Related specs: `openspec/specs/preset/spec.md` (PRE-01 to PRE-19), `specs/014-preset/spec.md`
+Related specs: `openspec/specs/preset/spec.md` (PRE-01 to PRE-19), `specs/016-preset/spec.md`
 (FR-001 to FR-019). Sibling slices: tasks (#217), language (#221), generated files (#222), report
 (#224), categories (#215).
 
@@ -14,8 +14,8 @@ Related specs: `openspec/specs/preset/spec.md` (PRE-01 to PRE-19), `specs/014-pr
 | Issue | [#218](https://github.com/devenv-stdlib/devenv-stdlib/issues/218) |
 | Parent | [#203](https://github.com/devenv-stdlib/devenv-stdlib/issues/203) |
 | Related | [#215](https://github.com/devenv-stdlib/devenv-stdlib/issues/215), [#217](https://github.com/devenv-stdlib/devenv-stdlib/issues/217), [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205) |
-| Trunk | `main` @ `77ac7e3` |
-| Version on tree | `version = "1.0.1"`, `apiVersion = "1"` (see `stdlib/version.nix`) |
+| Trunk | `origin/main` @ `eea345d` |
+| Versions in the tree | `version = "1.0.1"`, `apiVersion = "1"` (see `stdlib/version.nix`) |
 | Wiki PRD | none yet; this draft is the first #218 text |
 
 ## 1. Consumer outcome and touchpoint
@@ -76,7 +76,7 @@ A preset file is a thin declaration:
 | `presets.<attrpath>.{enable,strict}` and `presets.strict` | experimental (devenv option surface, `tests/unit/surface.nix`) | Options every loaded preset declares. |
 | `presets.<attrpath>.<extra option>` | experimental | Options a declaration adds beside `enable`/`strict`/`result` (`extraOptions`). |
 | `presets.<attrpath>.result` | private (`internal = true`) | `applied`, `triggered`, `inert`, `warnings`, `includeTools`; read by `stdlib.report`. |
-| `stdlib.categories.*`, `stdlib.categoryPolicy.*` | experimental | Category tree, availability and the preset binding. |
+| `stdlib.categories.*` (including `policy` and `warnings`) | experimental | Category tree, availability and the preset binding. |
 | `stdlib.tasks.*`, `stdlib.mkTool.*` | experimental | Task export/compose helpers and the tool schema presets reference. |
 | `stdlib/preset.nix` helpers (`realize`, `normalizePath`, `mkRef`, `refsFromPaths`, `normalizeTool(s)`, `getPresetAttr`, `pathString`) | private | Not attributes of the published attrset. |
 | Preset file fields | public file contract (not a `lib` attrpath) | See [Declaration fields](#declaration-fields). |
@@ -87,8 +87,8 @@ No new public attrpath is added in this slice.
 
 The field set is closed (`presetFields` in `stdlib/devenv.nix`): `path`, `description`, `when`,
 `requires`, `tools`, `includes`, `provides`, `project`, `module`, `exportTasks`, `workflows`,
-`defaultEnable`, `categoryPolicy`, `extraOptions`. Any other field is an error that names the file
-and, for a near miss, the field meant.
+`defaultEnable`, `categoryPolicy`, `extraOptions`, `gitignore`. Any other field is an error that names
+the file and, for a near miss, the field meant.
 
 | Field | Shape | Meaning |
 | --- | --- | --- |
@@ -105,6 +105,7 @@ and, for a near miss, the field meant.
 | `defaultEnable` | bool | Default of the enable option (else `false`). |
 | `categoryPolicy` | policy id, `false` or null | Category binding override. |
 | `extraOptions` | attrset of options | Declared beside `enable`/`strict`/`result`. |
+| `gitignore` | list of strings | Managed `.gitignore` entries while the preset applies (gitignore slice). |
 
 ### Numbered invariants (each names its test)
 
@@ -177,8 +178,9 @@ and, for a near miss, the field meant.
   `presets-contract.nix: testRegistryRejectsTwoToolsInExclusiveCategory,
   testRegistryNonStrictWarnsAndEnablesNothing, testRegistryTakesRegisteredTools`.
 - **PRE-17** A node's `multiCardinality` (one of the four cardinality names) relaxes its exclusive
-  upper bound for preset selections.
-  `presets-contract.nix: testRegistryMultiCardinalityRelaxesExclusive`.
+  upper bound for preset selections and for the merged-set cardinality assertion.
+  `presets-contract.nix: testRegistryMultiCardinalityRelaxesExclusive`; `api.nix:
+  testStdlibExactlyOneViolation`.
 - **PRE-18** Preset ids are unique across the loaded roots; a duplicate fails load.
   `load.nix: testLoadRejectsWhatItCannotUse` (`duplicateOfFramework`).
 - **PRE-19** The tiers hold: `devenv.load` stable; the preset option surface and the category/task/
@@ -193,13 +195,14 @@ and, for a near miss, the field meant.
 | --- | --- |
 | Installs | Nothing at evaluation. A preset selects tools, and a tool installs only when it is enabled: a nixpkgs attribute (`install.kind = nix`), a catalog pin (`catalog`), or an in-repo binary recipe with hashes (`binary`). Pin type: the consumer's `devenv-stdlib` flake input at a GitHub tag/SHA, with `nixpkgs.follows`; there is no binary cache. |
 | Executes | Evaluation only: `when`/`requires`/`tools`/`project` functions run in the Nix evaluator. A `project` payload adds devenv config (enterShell lines, tasks, files); those run at shell entry or task run, not at evaluation. No network at evaluation. |
-| Writes | Repository: tracked generated files through tasks (`ci:update-*` → `.github/workflows/*.yml`, dry-run on enterShell) and the gitignored `.debtmap.toml` through `devenv:files`. `$HOME`: only through an enabled tool's shell hooks (for example mr-boxington's PATH shim and `mbx setup --local`); harness config paths are relative to `$HOME` but nothing here writes them at evaluation. Nothing writes `~/.cursor`. |
+| Writes | Repository: tracked generated files through tasks (`ci:update-*` → `.github/workflows/*.yml`, dry-run on enterShell) and the gitignored `.debtmap.toml` through `devenv:files`; the managed `.gitignore` section only when `stdlib.gitignore.enable` is on (off by default). `$HOME`: only through an enabled tool's shell hooks (for example mr-boxington's PATH shim and `mbx setup --local`); harness config paths are relative to `$HOME` but nothing here writes them at evaluation. Nothing writes `~/.cursor`. |
 | Tokens / permissions | No token is read, stored or written at evaluation. CI presets generate workflows whose jobs use the CI provider's token at run time, and the advisories scan uses the network only in CI. Harness `secretEnv` entries are env var names; values never enter the store. |
 
 ## 4. Dogfood proof and deletions
 
 - **Dogfood proof.** This repository loads the catalog exactly as a consumer does:
-  `modules/devenv.nix` imports `stdlib.devenv.load { presets = [ ../bundle ]; }`, and the private
+  `modules/devenv.nix` imports `stdlib.devenv.load` with its private bundle (`presets = [ ../bundle ]`)
+  and the pinned devenv modules, and the private
   `bundle/` composition roots (`project/baseline.nix`, `languages/matrix-cells.nix`, `ci/dogfood.nix`,
   `quality/linters.nix`) include framework presets. The root `devenv.nix` enables the dogfood baseline
   bundle, which includes the CI presets the workflow files are generated from. The main suite covers the contract with the mock framework
@@ -216,7 +219,7 @@ and, for a near miss, the field meant.
   was silent:
   - An unknown explicit `categoryPolicy` id now fails instead of silently unbinding the preset
     (which disabled `when` inheritance and category requires). Migration: use an id from
-    `stdlib.categoryPolicy.policyIds`, or `categoryPolicy = false` to unbind on purpose.
+    `stdlib.categories.policy.policyIds`, or `categoryPolicy = false` to unbind on purpose.
   - A `requires` entry that is not `{ assertion; message; }` now fails with a message naming the
     preset instead of becoming a generic failed requirement or a warning.
   - A preset path segment that is empty or holds a dot is rejected (a file named `ruff.extra.nix`
@@ -224,20 +227,19 @@ and, for a near miss, the field meant.
   - Preset cardinality now sees the caller's own tools, and `multiCardinality` relaxes an exclusive
     upper bound. A preset that selects two tools of one exactly one category now fails instead of
     silently enabling both.
-- Specs #010-#013 are in flight in sibling lanes; this slice adds `014-preset`.
+- Sibling slices already use 010-tasks, 011-report, 013-language, 014-test-harness and 015-ci on
+  `main` (012 generated files is in flight); this slice adds `016-preset`.
 
 ## 6. CI cost and non-goals
 
-- **CI cost.** +15 nix-unit assertions in the main suite (`tests/unit/stdlib/presets-contract.nix`,
+- **CI cost.** +17 nix-unit assertions in the main suite (`tests/unit/stdlib/presets-contract.nix`,
   one new file) and no new workflow job or runner; the added evaluation is a handful of small mock
   module evaluations. No generated workflow changes.
 - **Non-goals.**
-  - Cross-preset / direct-enable / `dependsOn` exclusivity enforcement over the merged enabled tool
-    set: the categories contract (CAT-07) owns it (#215). OPEN.
-  - `mustPick`, `autofill` and `requireCensus` from the categories spec: not implemented (#215).
-  - The export tier of `categories.cardinalityViolation` (CAT-24 calls it private; it is exported
-    experimental): #215.
-  - Tier promotion of `categories`, `categoryPolicy`, `tasks` or `mkTool`: OPEN.
+  - The merged-set exclusivity assertions, must-pick, the category registry knobs and the private
+    cardinality predicate: `stdlib/category-cardinality.nix` and `stdlib/category-registry.nix`
+    own them (#215). This slice only adds the per-preset early check and the multi relaxation.
+  - Tier promotion of `categories` (with `policy` and `warnings`), `tasks` or `mkTool`: OPEN.
   - Category refs in `tools` (a ref to `tools.profilers.cpu`) are silently dropped; failing with the
     leaves to use is OPEN.
   - A docs prose rewrite: only the preset sections of `docs/content/stdlib.md` change here.
@@ -249,11 +251,12 @@ and, for a near miss, the field meant.
   flat name; a declared `path` exists only for hubs and migration.
 - `[⏳ ACK]` A2: `module` is imported unconditionally on purpose (it declares options), while
   `project` is conditional. The asymmetry is documented, not removed.
-- OPEN Q1: Should exclusive cardinality be enforced across all sources (two presets, a preset plus a
-  direct enable, `dependsOn`)? Today only one preset's own selection is checked.
+- OPEN Q1: Keep the per-preset registry check now that the merged-set assertions catch the same
+  mistake? It gives an earlier error that names the preset, but it is a second implementation of
+  one rule.
 - OPEN Q2: Is "selecting more than one tool is what switches `multiCardinality`" the right reading
   for harness, or should a preset declare the switch explicitly?
 - OPEN Q3: Should a category ref in `tools` fail with the leaves to use (as `exportTasks` does)?
 - OPEN Q4: Should `presets.<path>.result` become a public (documented) option instead of internal?
-- OPEN Q5: Promote `categories` / `categoryPolicy` / `tasks` / `mkTool` to stable, or keep them
-  experimental through 2.0?
+- OPEN Q5: Promote `categories` (with `policy` and `warnings`) / `tasks` / `mkTool` to stable, or
+  keep them experimental through 2.0?

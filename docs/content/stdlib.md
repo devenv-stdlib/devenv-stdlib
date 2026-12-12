@@ -30,7 +30,7 @@ A breaking change to exported attribute paths needs a `!` before the colon in th
 
 The snapshot has two tiers. A path in `stablePaths` is kept through the major version. A path in `experimentalPaths` is exported and tested, and may change in a minor version with a line in the migration notes.
 
-In the preset layer the only stable attrpath is `devenv.load`. The `presets.*` option surface, `stdlib.categories.*`, `stdlib.categoryPolicy.*`, `stdlib.tasks.*` and `stdlib.mkTool.*` are experimental. The helpers in `stdlib/preset.nix` are private: they are not attributes of the published attrset.
+In the preset layer the only stable attrpath is `devenv.load`. The `presets.*` option surface, `stdlib.categories.*`, `stdlib.categories.policy.*`, `stdlib.tasks.*` and `stdlib.mkTool.*` are experimental. The helpers in `stdlib/preset.nix` are private: they are not attributes of the published attrset.
 
 The policy modules of the pin are stable: the pure `stdlib.linters`, `stdlib.debtmap` and `stdlib.policy` helpers, and the option surface reached through `stdlib.devenv.load` (`linters.*`, `debtmap.*`, `stdlib.policy.*`). Repo-private material (`bundle/`, `modules/hooks/import-guard.nix`) is not part of the pin.
 
@@ -109,12 +109,13 @@ A preset file returns a thin declaration: an attrset, or a function of `lib`, `t
 | `defaultEnable` | bool | Default of `presets.<path>.enable` (else `false`). |
 | `categoryPolicy` | policy id, `false` or null | Category binding override. |
 | `extraOptions` | attrset of options | Declared beside `enable`, `strict` and `result`. |
+| `gitignore` | list of strings | Paths the managed `.gitignore` section adds while the preset applies; the gitignore generator validates it. |
 
 Every preset gets `presets.<path>.enable`, `presets.<path>.strict` and an internal `presets.<path>.result` (`applied`, `triggered`, `inert`, `warnings`, `includeTools`). `presets.strict` (default `true`) makes an unmet requirement fail evaluation; `presets.<path>.strict = false` warns and leaves the preset inert instead. A per-preset `strict` only defaults from the global knob: a global `presets.strict = false` downgrades every preset to a warning, even one that sets `strict = true`, while a per-preset `false` never re-enables throwing. A `requires` entry that is not an attrset with an `assertion`, a non-string `message`, or an assertion that is not a bool is an error either way.
 
 `categoryPolicy = false` unbinds the preset from its category. A string selects that policy id and must be one that exists. Omitted, the policy comes from the path head (`python.*` → `python`, `services.postgres.*` → `services.postgres`): its availability becomes the `when` when the preset declares none, and its `requires` are always appended, even when the preset sets an explicit `when`.
 
-A preset that selects more than one tool on an exactly one or zero or one node fails its requirements (or warns and goes inert when not strict). A node's `multiCardinality` (one of the four cardinality names) relaxes that upper bound: the harness node is exactly one with `any-of`, so a multi-harness preset may select more than one. The registry is the category tree plus every loaded tool, so the caller's own tools count too.
+A preset that selects more than one tool on an exactly one or zero or one node fails its requirements (or warns and goes inert when not strict); this is the per-preset early check beside the merged-set assertions in [Category cardinality](#stdlib-category-cardinality). A node's `multiCardinality` relaxes that upper bound in both places: the harness node is exactly one with `any-of`, so a multi-harness setup may select more than one. The registry is the category tree plus every loaded tool, so the caller's own tools count too.
 
 ## Obligations
 
@@ -194,7 +195,7 @@ Profilers are not one flat node. `profilers.cpu` and `profilers.memory` are sepa
 
 ## Category cardinality
 
-`stdlib.devenv.load` enforces the two exclusive cardinalities through module `assertions`. A node with the exactly one or the zero or one cardinality fails when more than one loaded tool whose `category` is that exact path is enabled. Tools on child nodes count for the child, not the parent. Any of and bundle nodes never fail.
+`stdlib.devenv.load` enforces the two exclusive cardinalities through module `assertions`. A node with the exactly one or the zero or one cardinality fails when more than one loaded tool whose `category` is that exact path is enabled. Tools on child nodes count for the child, not the parent. Any of and bundle nodes never fail. A node's `multiCardinality` is its effective cardinality, so the harness node (exactly one, multi `any-of`) allows more than one enabled harness tool.
 
 ```text
 stdlib.categories: category shell.prompt: zero-or-one node allows at most one enabled tool (got 2: oh-my-posh, starship)

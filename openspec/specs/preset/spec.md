@@ -39,8 +39,8 @@ declared path (PRE-01, PRE-02).
 A preset file SHALL return an attrset, or a function that returns one; a function SHALL always
 receive `lib` and `tools`, and `presets`/`stdlib` when it names them. The field set SHALL be exactly
 `path`, `description`, `when`, `requires`, `tools`, `includes`, `provides`, `project`, `module`,
-`exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy`, `extraOptions`; any other field SHALL
-fail naming the file and, for a near miss, the field meant (PRE-03, PRE-04).
+`exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy`, `extraOptions`, `gitignore`; any other
+field SHALL fail naming the file and, for a near miss, the field meant (PRE-03, PRE-04).
 
 #### Scenario: Function declaration
 
@@ -195,7 +195,8 @@ The preset registry SHALL be the category tree's tool names plus every loaded to
 the caller's own tools. A preset selecting more than one tool on an effectively exactly one or
 zero or one node SHALL fail its requirements (strict) or warn, go inert and enable none of them
 (non-strict). A node's `multiCardinality` (one of the four cardinality names) SHALL relax its
-exclusive upper bound for preset selections (PRE-16, PRE-17).
+exclusive upper bound for preset selections and for the merged-set cardinality assertion
+(PRE-16, PRE-17).
 
 #### Scenario: Two tools on an exactly one node
 
@@ -212,7 +213,7 @@ exclusive upper bound for preset selections (PRE-16, PRE-17).
 
 - **GIVEN** the harness node is exactly one with `multiCardinality = any-of`
 - **WHEN** a preset selects two harness tools
-- **THEN** the preset applies (PRE-17)
+- **THEN** the preset applies, and the merged-set cardinality assertion allows both (PRE-17)
 
 ### Requirement: Unique ids
 
@@ -226,7 +227,7 @@ Preset ids SHALL be unique across the loaded roots; a duplicate SHALL fail load 
 ### Requirement: Preset surface tiers
 
 `stdlib.devenv.load` SHALL be stable. The `presets.*` option surface and `stdlib.categories.*`,
-`stdlib.categoryPolicy.*`, `stdlib.tasks.*` and `stdlib.mkTool.*` SHALL be experimental.
+`stdlib.categories.policy.*`, `stdlib.tasks.*` and `stdlib.mkTool.*` SHALL be experimental.
 `stdlib/preset.nix` helpers SHALL NOT be attributes of the published attrset (PRE-19).
 
 #### Scenario: Helpers stay private
