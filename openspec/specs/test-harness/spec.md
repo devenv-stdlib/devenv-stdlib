@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The runners, suites and reports that test devenv-stdlib: the main nix-unit suite under `tests/unit/`, per-owner nix-unit suites under `tools|presets/**/tests/`, BATS for shell/install mechanics, the nixosTest + act integration suite, the shared fixtures in `tests/lib/`, and the `stdlib.nixUnit` module behind the `nix-unit:test` task. TH-01-TH-20 are local to this draft (#220 in #203); product choices are OPEN in `docs/prd-220-test-harness.md` (Q1-Q7). Runner ownership and the JUnit report names are the contract; the private reporter is an implementation detail.
+The runners, suites and reports that test devenv-stdlib: the main nix-unit suite under `tests/unit/`, per-owner nix-unit suites under `tools|presets/**/tests/`, BATS for shell/install mechanics, the nixosTest + act integration suite, the shared fixtures in `tests/lib/`, and the `stdlib.nixUnit` module behind the `nix-unit:test` task. TH-01-TH-20 are the harness invariants (#220 in #203). Runner ownership and the JUnit report names are the contract; the private reporter is an implementation detail.
 
 ## Requirements
 
@@ -100,7 +100,7 @@ With `options.scripts`, the `nix-unit:test` task SHALL run the `nix-unit-test` s
 
 ### Requirement: Host shape guards
 
-A host that declares neither `tasks` nor `scripts` SHALL evaluate without error and register nothing (TH-11).
+A host that declares neither `tasks` nor `scripts` SHALL evaluate without error and register nothing, and a host that declares `scripts` but not `tasks` SHALL register nothing: task and script wiring is gated on `options.tasks` (TH-11).
 
 #### Scenario: Bare host
 
@@ -135,7 +135,7 @@ The task SHALL write `junit/nix-unit.xml` for the main suite and `junit/nix-unit
 - **GIVEN** `tools/a-b` and `tools/a/b`
 - **THEN** their report basenames differ (TH-14)
 
-A path component that itself contains `--` can still collide (`tools/a--b` and `tools/a/b` both encode to `tools--a--b`); whether the slug must be fully reversible is open (PRD Q2).
+The slug encoding is pinned: `/` SHALL be encoded as `--` and the suffix (`/tests/{unit,integration}/default.nix`) SHALL be dropped before encoding. The encoding is not reversible: a path component that itself contains `--` can still collide (`tools/a--b` and `tools/a/b` both encode to `tools--a--b`). Consumers SHALL treat `nix-unit-<slug>.xml` and `integration-<slug>.log` basenames as stable, and SHALL NOT parse the slug back into a path.
 
 ### Requirement: Tool PATH
 

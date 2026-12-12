@@ -6,7 +6,7 @@
 | Parent | [#203](https://github.com/devenv-stdlib/devenv-stdlib/issues/203) |
 | Related | [#213](https://github.com/devenv-stdlib/devenv-stdlib/issues/213) public surface · [#217](https://github.com/devenv-stdlib/devenv-stdlib/issues/217) tasks · [#222](https://github.com/devenv-stdlib/devenv-stdlib/issues/222) generated files · [#224](https://github.com/devenv-stdlib/devenv-stdlib/issues/224) report · [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205) migration notes |
 | Status | **DRAFT** - not reviewed. No decision is locked until Omer locks it. |
-| Trunk | `main` @ `9e5111c` |
+| Trunk | `main` @ `a1d62af` (24 owner unit suites, 17 BATS files, 530 main-suite tests) |
 | Version on the tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
 | Wiki PRD | none yet; the Wiki has 203/213/214/215/216/336. This draft is the first #220 text. |
 | Specs | `openspec/specs/test-harness/spec.md` · `specs/014-test-harness/spec.md` |
@@ -25,11 +25,11 @@ The test harness: one main nix-unit suite (`tests/unit/`), per-owner nix-unit su
 - `tests/lib/suite.nix` (36 lines): `load` reads every regular `*.nix` in a directory except `default.nix` and `harness.nix`, sorted, imports each with the harness argument set and merges; `mergeTests` throws on a duplicate test name.
 - `tests/lib/harness.nix` (28 lines): `lib`, `stdlib`, `ci`, `project`, `debtmap`, `versions`, `policy { min, max, versions, unsupported }`, `contains`. Shared by every topic file; not itself a suite.
 - `tests/lib/devenv-host.nix` (49 lines): the devenv options the loader's modules write to (`assertions`, `warnings`, `enterShell`, `name`, `packages`, `env`, `scripts`, `files`, `git-hooks`, `treefmt`, `processes`, `tasks`, `languages.*`, `services.*`), so loader tests evaluate without devenv.
-- `tests/lib/discover-suites.nix` (43 lines): `discoverUnder kind roots` walks `tools|presets`, prunes `_`-prefixed directories, stops at the first `tests/` directory and returns its `{unit,integration}/default.nix`. 19 owner unit suites on this tree; no owner integration suite.
+- `tests/lib/discover-suites.nix` (43 lines): `discoverUnder kind roots` walks `tools|presets`, prunes `_`-prefixed directories, stops at the first `tests/` directory and returns its `{unit,integration}/default.nix`. 24 owner unit suites on this tree; no owner integration suite.
 - `stdlib/nix-unit.nix` (182 lines): `taskId = "nix-unit:test"`, `mkRunScript { nixPathRootName, junitDir, includeMain, binPath }` and the devenv `module` with `stdlib.nixUnit.{enable,includeMain,nixPathRootName}`. The task runs `nix-unit-test` (a script) when the host has `options.scripts`, the run body inline otherwise, and does nothing when the host has no `options.tasks`. The run body calls the private reporter (`stdlib/private/nix-unit-junit.py`) once for the main suite (`junit/nix-unit.xml`) and once per discovered owner suite (`junit/nix-unit-<slug>.xml`, `/` encoded as `--`), with `-I <root_name>=$DEVENV_ROOT`.
 - `modules/test/{unit,integration,devenv}.nix`: the dogfood scripts `test-devenv-unit` (`nix-unit-test` then BATS), `test-devenv-bats` (BATS only), `test-devenv-integration` (nixosTest, actionlint, act, then owner integration suites) and `test-devenv` (unit, then integration only when unit passed). BATS runs serially: `bats --jobs 1 --formatter tap --report-formatter junit --output "$junit_dir" --print-output-on-failure --recursive "$DEVENV_ROOT/tests"`, then `tests/junit-report.py enrich-bats` writes `junit/bats.xml`.
 - Goldens: `tests/unit/surface.nix` snapshots `stdlib.nixUnit.enable/includeMain/nixPathRootName`, the `nix-unit:test` task and the `nix-unit-test` script; `tests/unit/stdlib/api.nix` tiers `nixUnit.module` and `nixUnit.taskId` as experimental.
-- BATS: 13 `*.bats` files under `tests/` (setup, update, skills, tag hook, import guard, JUnit helpers, toolchain catalog, act token, shell helpers, edit-catalog).
+- BATS: 17 `*.bats` files under `tests/` (setup, update, skills, skills tasks, tag hook, import guard, JUnit helpers, toolchain catalog, act token, container, edit-catalog, shell helpers).
 - Docs: `tests/README.md` (convention table), `docs/content/contributing.md` (Tests, Test layout), `docs/content/ci.md` (which workflow runs what).
 
 **Why now:** the harness contract exists only as prose and scattered code, and the two discovery implementations (Nix in `discover-suites.nix`, shell in `nix-unit.nix` and `integration.nix`) are not checked against each other. `stdlib.nixUnit` has no nix-unit coverage of its own: its options, its task/script wiring, its `enable`/`includeMain`/`nixPathRootName` behavior and the JUnit naming are only pinned indirectly by the `surface.nix` golden. Writing the contract down and testing it found that integration logs encoded `/` as a single `-`, so `tools/a-b` and `tools/a/b` shared one log file.
@@ -40,10 +40,10 @@ One written contract for the harness, each invariant enforced by a named test, a
 
 Key results:
 
-1. TH-01…TH-19 in `openspec/specs/test-harness/spec.md`, each naming its enforcing test; `specs/014-test-harness/spec.md` mirrors them.
+1. TH-01…TH-20 in `openspec/specs/test-harness/spec.md`, each naming its enforcing test; `specs/014-test-harness/spec.md` mirrors them.
 2. New nix-unit coverage: `tests/unit/stdlib/suite.nix`, `tests/unit/stdlib/shared-fixtures.nix`, `tests/unit/stdlib/nix-unit-module.nix`, `tests/unit/test-modules.nix` (29 tests), plus pruning fixtures under `tests/fixtures/suite-discover/` and a load fixture under `tests/fixtures/suite-load/`.
 3. The integration log slug uses the same `--` encoding as the nix-unit JUnit slug.
-4. The main suite is green apart from the pre-existing `testSurfaceOptionPaths` failure (uncommitted `vcs/weave` files in the main worktree, not carried into this lane).
+4. The main suite is green: 638/638 tests pass at this head (530/530 on `main`), including `testSurfaceOptionPaths`.
 
 ## 4. Market segments
 
@@ -190,7 +190,7 @@ Also enforced by goldens (`tests/unit/stdlib/api.nix`, `tests/unit/surface.nix`)
 #### Open product questions (not implemented)
 
 - **Q1 - tier.** `nixUnit.module` and `nixUnit.taskId` are experimental. Do `stdlib.nixUnit.*` and the task move to stable, and is the option surface tiered separately from the module? #213 owns the surface rule.
-- **Q2 - slug contract.** Is `nix-unit-<slug>.xml` a consumer contract (CI may key on file names), or an implementation detail free to change? This PRD proposes: names are stable, the exact slug encoding is an implementation detail. The `--` encoding is not reversible: a path component containing `--` collides with a `/` separator (`tools/a--b` vs `tools/a/b`). Should it percent-encode instead?
+- **Q2 - slug contract (answered).** `nix-unit-<slug>.xml` and `integration-<slug>.log` basenames are a consumer contract: CI may key on them, so they are stable. The encoding is pinned to `sed 's|/|--|g'` after dropping the `/tests/{unit,integration}/default.nix` suffix (TH-14, TH-18, `tests/unit/stdlib/nix-unit-module.nix`, `tests/unit/test-modules.nix`). It is not reversible: a path component containing `--` collides with a `/` separator (`tools/a--b` vs `tools/a/b`), and consumers must not parse the slug back into a path. Percent-encoding stays a future option only if the basename contract changes with it.
 - **Q3 - parallelism.** BATS is serial (`--jobs 1`) and each nix-unit suite is single-process. Should owner suites run in parallel, or BATS at `--jobs >1`? Not verified under parallelism today.
 - **Q4 - main-suite exceptions.** `tests/unit/devenv-shell.nix` and `surface.nix` evaluate the production catalog inside the main suite. Should they move to an owner-style suite so the main suite stays mock-only?
 - **Q5 - reporter migration.** When nix-unit gains native JUnit output, the task implementation swaps and `stdlib/private/nix-unit-junit.py` is deleted. Who owns that change?
@@ -204,13 +204,13 @@ Also enforced by goldens (`tests/unit/stdlib/api.nix`, `tests/unit/surface.nix`)
 | Installs (pin type) | A flake pin; the dogfood shell installs `nix-unit`, `act`, `actionlint`, `python3` from `modules/test/devenv.nix` and `bats` (with GNU parallel) from `modules/packages/`. Consumers bring their own `nix-unit`/`python3`; the task PATH uses `pkgs.nix-unit`/`pkgs.python3` when present. | Same |
 | Executes | `nix-unit` per suite through the private reporter; `bats` over `tests/`; `nix-build` for nixosTest and owner integration suites; `act` (skipped inside act and on GitHub-hosted CI); `actionlint`. `enterShell` executes none of them. | Same |
 | Writes | `junit/` under `$DEVENV_ROOT` (XML + logs). The BATS backend creates `$HOME/.parallel/will-cite` and uses `$XDG_CACHE_HOME`; owner integration logs and act logs go to `junit/`. | Same |
-| `$HOME` | Only `~/.parallel` (GNU parallel citation marker) from the BATS script. | Same, documented |
+| `$HOME` | `~/.parallel` (GNU parallel citation marker) and `$XDG_CACHE_HOME` (defaults to `~/.cache`) from the BATS script. | Same, documented |
 | Network | Tests must not use a live registry (stubs only); `nix-build` may fetch when the store lacks a path; act pulls the local image only (`--pull=false`). | Same |
 | Tokens / permissions | None to evaluate. Act passes a prepared GitHub token; the reporter emits GitHub annotations only when `GITHUB_ACTIONS=true`. | Same |
 
 ### 4. Dogfood proof and deletions
 
-Call sites in this repo: `modules/devenv.nix` imports `modules/test`, so the dogfood shell has `nix-unit:test`, `devenv:test-devenv-unit`, `devenv:test-devenv-bats`, `devenv:test-devenv-integration` and `devenv:test-devenv`. CI runs `nix-unit:test` and `devenv:test-devenv-bats` as separate steps and `devenv:test-devenv-integration` in the integration job. This lane's run discovers 19 owner unit suites and runs 426 main-suite tests.
+Call sites in this repo: `modules/devenv.nix` imports `modules/test`, so the dogfood shell has `nix-unit:test`, `devenv:test-devenv-unit`, `devenv:test-devenv-bats`, `devenv:test-devenv-integration` and `devenv:test-devenv`. CI runs `nix-unit:test` and `devenv:test-devenv-bats` as separate steps and `devenv:test-devenv-integration` in the integration job. This lane's run discovers 24 owner unit suites and runs 638 main-suite tests (530 on `main`).
 
 Deletions: none. This slice adds tests, fixtures and one line change in the integration script.
 

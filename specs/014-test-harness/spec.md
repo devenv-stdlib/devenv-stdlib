@@ -115,7 +115,7 @@ As a contributor, I know which runner owns which test: BATS for shell/install me
 ## Success Criteria *(measurable outcomes)*
 
 - 29 new nix-unit tests pass: `suite.nix` (6), `shared-fixtures.nix` (5), `nix-unit-module.nix` (10), `test-modules.nix` (8).
-- The main nix-unit suite is green apart from `testSurfaceOptionPaths`, the pre-existing failure from uncommitted `vcs/weave` files in the main worktree.
+- The main nix-unit suite is green: 638/638 tests pass at this head, including `testSurfaceOptionPaths`.
 - The integration owner log slug uses the same `--` encoding as the nix-unit JUnit slug.
 - The import guard passes for every new file (allowlist entries added).
 

@@ -15,10 +15,14 @@ let
 in
 {
   # nix-unit first, then BATS: the order is the contract, not just presence.
+  # `after` drops only the first occurrence of `first`, so the BATS match is the
+  # main TAP run (line 45), not the JUnit fallback (line 55).
   testUnitScriptRunsNixUnitTask = {
     expr = {
       runs = lib.hasInfix "nix-unit-test || status=1" unitScript;
-      nixUnitBeforeBats = lib.hasInfix "bats --jobs 1" (after "nix-unit-test || status=1" unitScript);
+      nixUnitBeforeBats = lib.hasInfix "bats --jobs 1 --formatter tap" (
+        after "nix-unit-test || status=1" unitScript
+      );
     };
     expected = {
       runs = true;
