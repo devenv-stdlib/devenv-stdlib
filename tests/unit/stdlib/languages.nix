@@ -219,10 +219,10 @@ in
 
   testEverySupportedIdHasCategoryPolicyAndScaffold = {
     expr = {
-      policyMissing = policyMissing;
-      presetDirMissing = presetDirMissing;
-      toolDirMissing = toolDirMissing;
-      servicePresetDirMissing = servicePresetDirMissing;
+      inherit policyMissing;
+      inherit presetDirMissing;
+      inherit toolDirMissing;
+      inherit servicePresetDirMissing;
       nLanguages = builtins.length langs;
       nServices = builtins.length svcs;
       nPolicies = builtins.length stdlib.categories.policy.policyIds;
@@ -279,9 +279,9 @@ in
 
   testVersionPolicyLanguagesAreExactlyTheMatrixLanguages = {
     expr = {
-      supportedPresetOwners = supportedPresetOwners;
+      inherit supportedPresetOwners;
       # The options the loader declares: exactly those languages, nothing else.
-      supportedOwners = supportedOwners;
+      inherit supportedOwners;
     };
     expected = {
       supportedPresetOwners = [
@@ -301,8 +301,8 @@ in
 
   testToolchainCatalogProductsAreThePolicyProducts = {
     expr = {
-      catalogKeys = catalogKeys;
-      policyProducts = policyProducts;
+      inherit catalogKeys;
+      inherit policyProducts;
       matchesPolicy = catalogKeys == policyProducts;
       exported = catalog == catalogJson;
     };
@@ -331,7 +331,7 @@ in
   testToolchainCatalogShape = {
     expr = {
       shape = catalogShape;
-      ymlKeys = ymlKeys;
+      inherit ymlKeys;
       ymlMatchesCatalog = ymlKeys == catalogKeys;
     };
     expected = {
@@ -354,7 +354,7 @@ in
   };
 
   testToolchainCatalogResolvesNewestCycle = {
-    expr = lib.genAttrs catalogKeys (product: resolveNewest product);
+    expr = lib.genAttrs catalogKeys resolveNewest;
     expected = lib.genAttrs catalogKeys (product: [ (firstSupported product).latest ]);
   };
 
