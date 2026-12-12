@@ -38,7 +38,7 @@ in
 | `description` | Optional text added to the enable option. |
 | `defaultEnable` | Optional bool (default `false`): the `skills.<name>.enable` default. |
 
-Each declaration adds a `skills.<name>.enable` option. The install task materializes the enabled ones.
+Each declaration adds a `skills.<name>.enable` option (the generic `skills` namespace: a consumer that already has its own `skills` option shares it, so leaf names must not collide). The install task materializes the enabled ones.
 
 ## Install and update
 

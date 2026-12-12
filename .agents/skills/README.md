@@ -10,7 +10,10 @@ declared.
 
 We install the tree ourselves instead of using the [Vercel skills
 CLI](https://github.com/vercel-labs/skills) because the CLI only installs flat
-`<name>/` directories and cannot namespace. A namespace is one directory level,
+`<name>/` directories and cannot namespace. Agent-side discovery of the
+nested layout was verified against the Cursor docs ("Nested skill
+directories": the skills root is walked recursively and any `SKILL.md` is
+picked up, <https://cursor.com/docs/context/skills>). A namespace is one directory level,
 by default the source owner (lowercased), which groups a source's skills. Agents
 key a skill by its leaf directory name, so leaf names stay globally unique: the
 catalog rejects a duplicate rather than letting one shadow the other.
