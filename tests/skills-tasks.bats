@@ -20,18 +20,20 @@ setup_file() {
   REV="$(git -C "$SRC" rev-parse HEAD)"
   SOURCE="file://$SRC"
   export SRC NAR HASH REV SOURCE
-  # Generate the two scripts once from this catalog.
+  # Generate the two scripts once from this catalog, using the repo's locked
+  # nixpkgs so the test does not depend on an ambient NIX_PATH (which CI
+  # points at a channel that would need a network fetch).
   gen() {
-    nix eval --raw --impure --expr "
+    nix eval --raw --impure --extra-experimental-features 'nix-command flakes' --expr "
       let
-        lib = (import <nixpkgs> { }).lib;
+        lib = (builtins.getFlake (toString $REPO_DIR)).inputs.nixpkgs.lib;
         s = import $REPO_DIR/stdlib { inherit lib; };
         skills = [ (s.skills.meta { name = \"alpha\"; source = \"$SOURCE\"; path = \"skills/alpha\"; namespace = \"acme\"; }) ];
       in
-      s.skills.$1 { inherit skills; }" 2>/dev/null
+      s.skills.$1 { inherit skills; }"
   }
-  gen installScript > "$FIX/install.sh"
-  gen updateScript > "$FIX/update.sh"
+  gen installScript > "$FIX/install.sh" || return 1
+  gen updateScript > "$FIX/update.sh" || return 1
   [ -s "$FIX/install.sh" ] && [ -s "$FIX/update.sh" ]
 }
 
