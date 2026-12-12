@@ -690,6 +690,47 @@ in
     };
   };
 
+  # A user's explicit false wins over the tool's default enable, and the
+  # assertion explains the requirement.
+  testToolRequiresSkillUserCanDisable = {
+    expr =
+      let
+        cfg =
+          evalWith
+            [
+              skillHost
+              (toolLib.moduleOf (
+                toolLib.fromDeclaration "inline" (
+                  demoProject
+                  // {
+                    requiresSkills = [
+                      {
+                        _type = "skill-ref";
+                        name = "demo-skill";
+                      }
+                    ];
+                  }
+                )
+              ))
+            ]
+            {
+              tools.demo.enable = true;
+              skills.demo-skill.enable = false;
+            };
+        failed = lib.filter (a: !a.assertion) cfg.assertions;
+      in
+      {
+        skill = cfg.skills.demo-skill.enable;
+        messages = map (
+          a: lib.hasInfix "tools.demo.enable requires skills.demo-skill.enable" a.message
+        ) failed;
+      };
+    expected = {
+      skill = false;
+      messages = [ true ];
+    };
+  };
+
   # An undeclared skill fails closed with a message that names it.
   testToolRequiresUndeclaredSkillFails = {
     expr =

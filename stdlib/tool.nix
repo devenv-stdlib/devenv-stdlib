@@ -283,8 +283,10 @@ let
           enabled = lib.filter skillDeclared skillDeps;
         in
         lib.optionalAttrs ((hostOptions ? skills) && enabled != [ ]) {
+          # Default priority: a user's explicit false wins and the
+          # assertion below then carries the friendly message.
           skills = lib.genAttrs enabled (_: {
-            enable = true;
+            enable = lib.mkDefault true;
           });
         };
       skillAssertions = map (dep: {
