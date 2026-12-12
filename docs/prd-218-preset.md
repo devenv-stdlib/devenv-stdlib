@@ -74,12 +74,12 @@ A preset file is a thin declaration:
 | --- | --- | --- |
 | `stdlib.devenv.load` | stable | The one preset/tool entry point. |
 | `presets.<attrpath>.{enable,strict}` and `presets.strict` | experimental (devenv option surface, `tests/unit/surface.nix`) | Options every loaded preset declares. |
-| `presets.<attrpath>.extraOptions` | experimental | Options a declaration adds beside `enable`/`strict`/`result`. |
+| `presets.<attrpath>.<extra option>` | experimental | Options a declaration adds beside `enable`/`strict`/`result` (`extraOptions`). |
 | `presets.<attrpath>.result` | private (`internal = true`) | `applied`, `triggered`, `inert`, `warnings`, `includeTools`; read by `stdlib.report`. |
 | `stdlib.categories.*`, `stdlib.categoryPolicy.*` | experimental | Category tree, availability and the preset binding. |
 | `stdlib.tasks.*`, `stdlib.mkTool.*` | experimental | Task export/compose helpers and the tool schema presets reference. |
 | `stdlib/preset.nix` helpers (`realize`, `normalizePath`, `mkRef`, `refsFromPaths`, `normalizeTool(s)`, `getPresetAttr`, `pathString`) | private | Not attributes of the published attrset. |
-| Preset file fields | public file contract (not a `lib` attrpath) | `presetFields` below. |
+| Preset file fields | public file contract (not a `lib` attrpath) | See [Declaration fields](#declaration-fields). |
 
 No new public attrpath is added in this slice.
 
@@ -143,7 +143,8 @@ and, for a near miss, the field meant.
   `presets-contract.nix: testPresetRequiresShapeIsValidated`; `presets.nix: testPresetStrictThrows,
   testPresetStrictFalseWarnsAndInert`.
 - **PRE-09** An unmet requirement throws when strict; otherwise the preset warns and stays inert;
-  `presets.strict` is the global default and a per-preset `strict` wins.
+  `presets.strict` is the global default, a per-preset `strict` defaults from it, and a global
+  `false` is a hard veto (an explicit per-preset `true` does not re-enable throwing).
   `presets-devenv.nix: testMockStrictGateThrows, testMockStrictGateWarnsWhenNotStrict,
   testMockGlobalStrictFalseWarns`; `presets-contract.nix: testPresetDefaultEnableAndStrictDefaults`.
 - **PRE-10** `project` applies only when the preset applies; it is an attrset or a function of the

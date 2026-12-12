@@ -63,7 +63,7 @@ observe throw, warning or quiet.
 
 1. **Given** a disabled preset whose fields throw, **When** it evaluates, **Then** nothing is forced.
 2. **Given** an unmet requirement and `strict = false`, **Then** the preset is inert with a warning and no tools enabled.
-3. **Given** `presets.strict = false` and a per-preset `strict = true`, **Then** the preset throws.
+3. **Given** `presets.strict = false` and a per-preset `strict = true`, **Then** the preset warns and stays inert: the global knob is a veto.
 
 ### User Story 4 - One choice per single-choice category (Priority: P2)
 
@@ -103,13 +103,13 @@ caller's tools registered; a harness preset selects two harness tools (multi any
 - **FR-006**: `includes` MUST take preset refs only; unknown includes and cycles MUST fail; includes MUST enable at priority 900.
 - **FR-007**: `when` MUST be a bool or `cfg → bool`, MUST inherit category availability when omitted, and a disabled preset MUST evaluate nothing.
 - **FR-008**: `requires` entries MUST be `{ assertion = bool or cfg → bool; message = string; }`; a malformed entry MUST fail naming the preset.
-- **FR-009**: Strict failure MUST throw; non-strict MUST warn and leave the preset inert; `presets.strict` is the default and per-preset `strict` overrides it.
+- **FR-009**: Strict failure MUST throw; non-strict MUST warn and leave the preset inert; `presets.strict` is the default of per-preset `strict`, and a global `false` vetoes throwing.
 - **FR-010**: `project` MUST apply only when the preset applies and MUST accept an attrset or a module-args function.
 - **FR-011**: `module` MUST be imported whether or not the preset applies.
 - **FR-012**: `exportTasks`/`workflows` MUST lower only when applied on a host with `options.tasks` (#217 contract).
 - **FR-013**: `provides` MUST be validated obligation ids at load.
 - **FR-014**: Every preset MUST declare `enable` (default `defaultEnable` or false), `strict` and an internal `result`; `extraOptions` MUST be declared beside them.
-- **FR-015**: `categoryPolicy` MUST be `false`, an existing policy id (unknown id fails) or omitted (path head); category `when`/`requires` MUST be appended.
+- **FR-015**: `categoryPolicy` MUST be `false`, an existing policy id (unknown id fails) or omitted (path head); the category availability MUST be the `when` when the preset declares none, and its `requires` MUST always be appended.
 - **FR-016**: The registry MUST be the category tree plus every loaded tool; one preset selecting more than one tool on an effectively exclusive node MUST fail (strict) or warn and enable none (non-strict).
 - **FR-017**: `multiCardinality` MUST relax the exclusive upper bound for preset selections.
 - **FR-018**: Preset ids MUST be unique across loaded roots.

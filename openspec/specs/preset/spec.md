@@ -65,7 +65,8 @@ SHALL NOT fail the preset (PRE-05).
 
 #### Scenario: Unknown tool root
 
-- **WHEN** a preset selects `tools.harness.opencode` and no harness tool file is loaded
+- **WHEN** a preset selects a tool ref whose root is not loaded (a ref built with `mkRef`, for
+  example `[ "harness" "opencode" ]` while no harness tool file exists)
 - **THEN** the preset may still apply and no `tools.opencode` option is enabled (PRE-05)
 
 ### Requirement: Includes
@@ -101,7 +102,8 @@ path is bound to a policy, else `true`. A disabled preset SHALL NOT evaluate `wh
 `requires` entries SHALL be `{ assertion = bool or cfg → bool; message = string; }`, checked only
 when triggered; a malformed entry SHALL be an error naming the preset even when not strict. An unmet
 requirement SHALL throw when strict, and otherwise warn and leave the preset inert. `presets.strict`
-(default `true`) is the global default and a per-preset `strict` SHALL override it (PRE-08, PRE-09).
+(default `true`) is the global default of a per-preset `strict`, and a global `false` SHALL veto
+throwing (PRE-08, PRE-09).
 
 #### Scenario: Malformed requirement
 

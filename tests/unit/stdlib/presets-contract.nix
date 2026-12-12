@@ -168,6 +168,7 @@ in
       in
       {
         inherit (decision) triggered applied inert;
+        bareApplied = (presetLib.realize { name = "demo.bare"; }).applied;
         boolWhen =
           (presetLib.realize {
             name = "demo.bool";
@@ -178,6 +179,7 @@ in
       triggered = false;
       applied = false;
       inert = true;
+      bareApplied = true;
       boolWhen = true;
     };
   };
@@ -375,6 +377,29 @@ in
       onEnable = true;
       offMarker = false;
       onMarker = true;
+    };
+  };
+
+  # presets.strict = false is a hard veto: a preset set to strict = true
+  # still only warns.
+  testPresetGlobalStrictIsAVeto = {
+    expr =
+      let
+        cfg = eval {
+          presets.strict = false;
+          presets.demo.required-project.enable = true;
+          presets.demo.required-project.strict = true;
+        };
+        result = cfg.presets.demo.required-project.result;
+      in
+      {
+        inherit (result) applied inert;
+        warned = lib.any (w: lib.hasInfix "always unmet" w) cfg.warnings;
+      };
+    expected = {
+      applied = false;
+      inert = true;
+      warned = true;
     };
   };
 
