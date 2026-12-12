@@ -89,11 +89,30 @@ let
   );
 
   releasesOf = product: catalog.${product}.releases or [ ];
+  # The catalog is newest-first, so the first non-EOL release is the newest
+  # supported one. The fallback keeps an all-EOL list from throwing on `head`;
+  # a malformed row reports `eol = null`, which fails the `releaseShape` check.
   firstSupported =
-    product: lib.findFirst (r: !r.eol) (lib.head (releasesOf product)) (releasesOf product);
+    product:
+    let
+      rel = releasesOf product;
+    in
+    if rel == [ ] then
+      { latest = null; }
+    else
+      lib.findFirst (r: (r.eol or true) == false) (lib.head rel) rel;
 
   catalogShape = lib.genAttrs catalogKeys (product: {
     hasReleases = releasesOf product != [ ];
+    # `firstSupported` relies on the head being the newest supported release:
+    # it must be non-EOL and no other release may be newer. (The EOL tail is
+    # not version-ordered, so this checks the head, not the whole list.)
+    newestFirst =
+      let
+        rel = releasesOf product;
+        head = lib.head rel;
+      in
+      rel != [ ] && head.eol == false && lib.all (r: !(lib.versionOlder head.cycle r.cycle)) rel;
     topLatestIsNewestSupported = catalog.${product}.latest == (firstSupported product).latest;
     cyclesUnique =
       map (r: r.cycle) (releasesOf product) == lib.unique (map (r: r.cycle) (releasesOf product));
@@ -114,6 +133,8 @@ let
   ymlKeys = sorted (
     map (m: builtins.head m) (
       builtins.filter (m: m != null) (
+        # builtins.match requires the whole line to match, so indented keys
+        # (a product moved under a parent) already never match.
         map (line: builtins.match "([a-z]+): \".*\"" line) (lib.splitString "\n" ymlText)
       )
     )
@@ -159,6 +180,11 @@ let
     bundler =
       if base.options ? typescript.bundler then base.options.typescript.bundler.default else null;
     hasExtensionToolchain = base.options ? python.extensionToolchain;
+    extensionToolchain =
+      if base.options ? python.extensionToolchain then
+        base.options.python.extensionToolchain.default
+      else
+        null;
   };
 
   ts = evalModulesWith { } {
@@ -170,6 +196,10 @@ let
     languages.typescript.enable = true;
     presets.typescript.bundler.enable = true;
     presets.typescript.bundler.strict = false;
+  };
+  tsStrictBundler = evalModulesWith { } {
+    languages.typescript.enable = true;
+    presets.typescript.bundler.enable = true;
   };
   # Both type presets on: exactly the one pythonTypeChecker names applies.
   ty = evalModulesWith { } {
@@ -337,6 +367,7 @@ in
     expected = {
       shape = lib.genAttrs catalogKeys (_: {
         hasReleases = true;
+        newestFirst = true;
         topLatestIsNewestSupported = true;
         cyclesUnique = true;
         releaseShape = true;
@@ -366,6 +397,7 @@ in
       hasBundler = true;
       bundler = null;
       hasExtensionToolchain = true;
+      extensionToolchain = false;
     };
   };
 
@@ -452,6 +484,14 @@ in
       missingInert = true;
       missingWarns = true;
     };
+  };
+
+  # Default strictness: the missing bundler fails closed with the bundler
+  # message instead of dead-ending on an undeclared option.
+  testTypescriptBundlerMissingFailsClosed = {
+    expr = tsStrictBundler.config.presets.typescript.bundler.result.applied;
+    expectedError.type = "ThrownError";
+    expectedError.msg = "languages[.]typescript[.]enable requires typescript[.]bundler";
   };
 
   testPythonExtensionToolchainAddsCompilers = {

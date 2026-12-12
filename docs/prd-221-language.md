@@ -43,9 +43,9 @@ it, and pin exactly which versions CI tests - with one documented rule for where
 }
 ```
 
-Enabling a language turns on that language's git hooks through the presets, but no framework
-preset and no tool auto-enables (decision 12). A missing presets path fails evaluation; a missing
-tools path is skipped.
+Enabling a language does not turn on its git hooks: devenv's own language module may install that
+language's hooks, but the stdlib presets (including the hook presets) and tools never auto-enable
+(decision 12, LAN-13). A missing presets path fails evaluation; a missing tools path is skipped.
 
 ## 2. Public contract
 
@@ -60,11 +60,11 @@ tools path is skipped.
 | `stdlib.toolchainCatalog` | experimental | `modules/languages/catalog.json` as data. |
 | `modules/languages` options: `pythonTypeChecker`, `typescript.bundler`, `python.extensionToolchain` | experimental (devenv option surface, `tests/unit/surface.nix`) | Shipped by the loader since this slice. |
 
-No language attrpath is stable yet: tier promotion of `versions`, `categoryPolicy` and
+No language attrpath is stable yet: tier promotion of `versions`, `stdlib.categories.policy` and
 `devenvSupported` is OPEN. Private (not on the published attrset): `stdlib/load.nix`'s
 `defaultRoots`, the `stdlib/preset.nix` and `stdlib/tool.nix` helpers outside `mkTool`, and the
 internals of `stdlib/devenv.nix` (only `devenv.load` is exported; `declsOf` / `refsOf` are not).
-`stdlib.discover` and every `categoryPolicy` helper in the table are experimental public.
+`stdlib.discover` and every `stdlib.categories.policy` helper in the table are experimental public.
 
 ### Numbered invariants (each names its test)
 
@@ -90,9 +90,9 @@ has not reviewed it yet. Items in section 7 are **OPEN** and are not implemented
 - **LAN-06 LOCKED (proposed)** Catalog products are exactly the version-policy products
   (`bun deno go nodejs python rust`), and `stdlib.toolchainCatalog` is `catalog.json`.
   `testToolchainCatalogProductsAreThePolicyProducts`
-- **LAN-07 LOCKED (proposed)** Each catalog product has releases; each release has `cycle`, `latest`, bool `eol`;
-  cycles are unique; the top-level `latest` is the newest non-EOL latest; `toolchain-latest.yml`
-  lists exactly the catalog products. `testToolchainCatalogShape`
+- **LAN-07 LOCKED (proposed)** Each catalog product has releases (newest cycle first); each release has `cycle`,
+  `latest`, bool `eol`; cycles are unique; the top-level `latest` is the newest non-EOL latest; the
+  keys at the top level of `toolchain-latest.yml` are exactly the catalog products. `testToolchainCatalogShape`
 - **LAN-08 LOCKED (proposed)** Every catalog product resolves its newest cycle to that cycle's latest patch through
   `stdlib.versions { catalog = stdlib.toolchainCatalog; }`.
   `testToolchainCatalogResolvesNewestCycle`
@@ -101,9 +101,10 @@ has not reviewed it yet. Items in section 7 are **OPEN** and are not implemented
   `testLoaderShipsLanguageOptions`
 - **LAN-10 LOCKED (proposed)** `pythonTypeChecker = "ty"` applies the ty preset and not pyright; the default applies
   pyright. `testTypeCheckerSelectsExactlyOneTypePreset`
-- **LAN-11 LOCKED (proposed)** Setting `typescript.bundler` satisfies the bundler leaf; leaving it null fails closed
-  with the bundler message instead of dead-ending on an undeclared option.
-  `testTypescriptBundlerOptionSatisfiesLeaf`
+- **LAN-11 LOCKED (proposed)** Setting `typescript.bundler` satisfies the bundler leaf; leaving it null throws
+  the bundler message at default strictness instead of dead-ending on an undeclared option (with
+  `presets.typescript.bundler.strict = false` it is inert and warns instead).
+  `testTypescriptBundlerOptionSatisfiesLeaf`, `testTypescriptBundlerMissingFailsClosed`
 - **LAN-12 LOCKED (proposed)** `python.extensionToolchain` adds `cc`, `make`, `pkg-config`, `rustc`, `cargo` to the
   shell only when on. `testPythonExtensionToolchainAddsCompilers`
 - **LAN-13 LOCKED (proposed)** Enabling a language does not enable its presets or tools.
@@ -136,8 +137,10 @@ The catalog is pure data read from the store; no path in the language layer fetc
 - **Deletions.** Dogfood dropped its private `./languages` import (`modules/devenv.nix`): the
   language options now ship through the loader beside `modules/linters`, `modules/hooks/common.nix`
   and `modules/debtmap`. No other file was deleted.
-- **Not deleted (OPEN).** `includes/toolchain-latest.yml` has no consumer in the repository beyond the refresh
-  script and its bats test; whether it is legacy Copier output is OPEN.
+- **Not deleted (OPEN).** `includes/toolchain-latest.yml` consumers are the refresh script
+  (`includes/toolchain-latest.py`), its bats test, this PR's `tests/unit/stdlib/languages.nix`
+  (`testToolchainCatalogShape` reads its keys), and the prose in `docs/content/languages.md`; whether
+  it is legacy Copier output is OPEN. Deleting the file would break that unit test.
 
 ## 5. Migration and apiVersion impact (notes for #205)
 
@@ -183,7 +186,8 @@ The catalog is pure data read from the store; no path in the language layer fetc
 - ANSWERED on main: hybrid discovery (`devenv.load { devenvModules = …; }` unions the pinned
   snapshot with live devenv ids). Regenerating the base snapshot itself stays OPEN.
 - OPEN: promote `versions` / `categories.policy` / `devenvSupported` to stable?
-- OPEN: is `includes/toolchain-latest.yml` still needed?
+- OPEN: is `includes/toolchain-latest.yml` still needed? If it is deleted, drop `tests/unit/stdlib/languages.nix`'s
+  YAML key check (`testToolchainCatalogShape`) in the same change.
 - OPEN: should `languageMatrixReport.runners` list the runner catalog or only the runners its
   cells use (an expansion profile such as `pr` filters cells but not the catalog)? `stdlib.ci.matrix.report`
   owns that decision.
