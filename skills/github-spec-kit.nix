@@ -3,9 +3,9 @@
 # the repository skill lock at the root.
 #
 # Only the skills that live in the spec-kit repository are declared here.
-# `specify init --integration cursor-agent` generates the ten `speckit-*`
-# skills locally; they are repository-local skills (see
-# .agents/skills/README.md) and are not vendored from github/spec-kit.
+# `specify init --integration cursor-agent` generates the nine `speckit-*`
+# skills locally; they are tracked as repository-local skills, not declared
+# from github/spec-kit.
 let
   defaults = {
     source = "github/spec-kit";
