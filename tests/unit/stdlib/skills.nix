@@ -28,12 +28,12 @@ let
       "acme/skills" = {
         url = "https://github.com/acme/skills";
         rev = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-        narHash = "sha256-aaa";
+        narHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
       };
       "other/tools" = {
         url = "https://github.com/other/tools";
         rev = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-        narHash = "sha256-bbb";
+        narHash = "sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=";
       };
     };
     skills = {
@@ -397,6 +397,14 @@ in
             };
           };
         };
+        # A narHash missing one base64 character.
+        truncatedNar = goodLock // {
+          sources = goodLock.sources // {
+            "acme/skills" = goodLock.sources."acme/skills" // {
+              narHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+            };
+          };
+        };
         noHash = goodLock // {
           skills = goodLock.skills // {
             beta = removeAttrs goodLock.skills.beta [ "hash" ];
@@ -424,6 +432,7 @@ in
         numberRev = check numberRev;
         noRev = check noRev;
         noNar = check noNar;
+        truncatedNar = check truncatedNar;
         injectedRev = check injectedRev;
         # The namespace disagrees with the declaration and is unsafe.
         escapingNamespace = check escapingNamespace;
@@ -442,6 +451,7 @@ in
       numberRev = 1;
       noRev = 1;
       noNar = 1;
+      truncatedNar = 1;
       injectedRev = 1;
       escapingNamespace = 2;
       noHash = 1;
