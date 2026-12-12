@@ -119,7 +119,11 @@ let
         lib.optional (node != null && isExclusive (effectiveCardinality node) && builtins.length chosen > 1)
           {
             assertion = false;
-            message = "preset ${presetName}: category ${category} is ${effectiveCardinality node} but selects ${lib.concatStringsSep ", " chosen}";
+            message = "preset ${presetName}: category ${category} is ${node.cardinality}${
+              lib.optionalString (
+                effectiveCardinality node != node.cardinality
+              ) " (multi: ${effectiveCardinality node})"
+            } but selects ${lib.concatStringsSep ", " chosen}";
           }
       ) groupedAll
     );

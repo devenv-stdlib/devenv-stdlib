@@ -26,9 +26,13 @@ let
     cardinality: description: extra:
     let
       tools = extra.tools or [ ];
+      multi = extra.multiCardinality or null;
     in
     assert lib.assertMsg (lib.elem cardinality cardinalities)
       "stdlib.categories: bad cardinality ${cardinality}";
+    assert lib.assertMsg (
+      multi == null || lib.elem multi cardinalities
+    ) "stdlib.categories: bad multiCardinality ${toString multi}";
     assert lib.assertMsg (
       tools == lib.unique tools
     ) "stdlib.categories: duplicate tools under one node";

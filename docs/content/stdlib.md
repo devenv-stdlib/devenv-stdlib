@@ -114,7 +114,7 @@ Every preset gets `presets.<path>.enable`, `presets.<path>.strict` and an intern
 
 `categoryPolicy = false` unbinds the preset from its category. A string selects that policy id and must be one that exists. Omitted, the policy comes from the path head (`python.*` → `python`, `services.postgres.*` → `services.postgres`): its availability becomes the `when` when the preset declares none, and its `requires` are always appended, even when the preset sets an explicit `when`.
 
-A preset that selects more than one tool on an exactly one or zero or one node fails its requirements (or warns and goes inert when not strict). A node's `multiCardinality` relaxes that upper bound: the harness node is exactly one with `any-of`, so a multi-harness preset may select more than one. The registry is the category tree plus every loaded tool, so the caller's own tools count too.
+A preset that selects more than one tool on an exactly one or zero or one node fails its requirements (or warns and goes inert when not strict). A node's `multiCardinality` (one of the four cardinality names) relaxes that upper bound: the harness node is exactly one with `any-of`, so a multi-harness preset may select more than one. The registry is the category tree plus every loaded tool, so the caller's own tools count too.
 
 ## Obligations
 

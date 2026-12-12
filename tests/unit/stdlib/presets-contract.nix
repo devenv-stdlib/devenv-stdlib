@@ -139,6 +139,12 @@ in
     expected = true;
   };
 
+  # An empty segment in the location (a file named `.nix`) is rejected too.
+  testPresetEmptyFileStemIsRejected = {
+    expr = throws (devenvLoad.declsOf [ (shapes + "/empty-name/shapes") ] { });
+    expected = true;
+  };
+
   # A declared path is normalized like the location it must equal.
   testPresetDeclaredPathIsNormalized = {
     expr = throws (devenvLoad.declsOf [ (shapes + "/path-dotted/shapes") ] { });
@@ -222,6 +228,14 @@ in
           requires = [ { assertion = "yes"; } ];
         }
       );
+      functionReturnsNonBool = throws (
+        presetLib.realize {
+          name = "demo.req";
+          cfg = { };
+          strict = false;
+          requires = [ { assertion = _: "yes"; } ];
+        }
+      );
       functionAssertion = realizes {
         name = "demo.req";
         cfg = {
@@ -250,6 +264,7 @@ in
       missingAssertion = true;
       nonStringMessage = true;
       nonBoolAssertion = true;
+      functionReturnsNonBool = true;
       functionAssertion = true;
       validEntry = true;
     };

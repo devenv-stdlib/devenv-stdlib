@@ -111,7 +111,7 @@ caller's tools registered; a harness preset selects two harness tools (multi any
 - **FR-014**: Every preset MUST declare `enable` (default `defaultEnable` or false), `strict` and an internal `result`; `extraOptions` MUST be declared beside them.
 - **FR-015**: `categoryPolicy` MUST be `false`, an existing policy id (unknown id fails) or omitted (path head); the category availability MUST be the `when` when the preset declares none, and its `requires` MUST always be appended.
 - **FR-016**: The registry MUST be the category tree plus every loaded tool; one preset selecting more than one tool on an effectively exclusive node MUST fail (strict) or warn and enable none (non-strict).
-- **FR-017**: `multiCardinality` MUST relax the exclusive upper bound for preset selections.
+- **FR-017**: `multiCardinality` MUST be one of the four cardinality names and MUST relax the exclusive upper bound for preset selections.
 - **FR-018**: Preset ids MUST be unique across loaded roots.
 - **FR-019**: Tiers MUST hold: `devenv.load` stable; preset options and category/task/tool helpers experimental; `stdlib/preset.nix` helpers private.
 

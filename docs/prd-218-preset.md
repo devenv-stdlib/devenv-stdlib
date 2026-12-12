@@ -176,7 +176,8 @@ and, for a near miss, the field meant.
   registry is the category tree plus every loaded tool, including the caller's.
   `presets-contract.nix: testRegistryRejectsTwoToolsInExclusiveCategory,
   testRegistryNonStrictWarnsAndEnablesNothing, testRegistryTakesRegisteredTools`.
-- **PRE-17** A node's `multiCardinality` relaxes its exclusive upper bound for preset selections.
+- **PRE-17** A node's `multiCardinality` (one of the four cardinality names) relaxes its exclusive
+  upper bound for preset selections.
   `presets-contract.nix: testRegistryMultiCardinalityRelaxesExclusive`.
 - **PRE-18** Preset ids are unique across the loaded roots; a duplicate fails load.
   `load.nix: testLoadRejectsWhatItCannotUse` (`duplicateOfFramework`).

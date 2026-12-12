@@ -194,8 +194,8 @@ The category's `when` (when the preset declares none) and its `requires` (always
 The preset registry SHALL be the category tree's tool names plus every loaded tool spec, including
 the caller's own tools. A preset selecting more than one tool on an effectively exactly one or
 zero or one node SHALL fail its requirements (strict) or warn, go inert and enable none of them
-(non-strict). A node's `multiCardinality` SHALL relax its exclusive upper bound for preset selections
-(PRE-16, PRE-17).
+(non-strict). A node's `multiCardinality` (one of the four cardinality names) SHALL relax its
+exclusive upper bound for preset selections (PRE-16, PRE-17).
 
 #### Scenario: Two tools on an exactly one node
 
