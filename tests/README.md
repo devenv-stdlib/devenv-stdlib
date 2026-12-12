@@ -21,3 +21,5 @@ Owner suites are discovered additively: any `tools/**/tests/unit/default.nix` or
 `stdlib.discover` and devenv preset collection skip `tests/` directories so colocated suites are not loaded as tools or presets.
 
 Shared loaders live in `tests/lib/` (`suite.nix`, `discover-suites.nix`, `harness.nix`, `mock-framework.nix`).
+
+The harness contract (suite loading, owner discovery, the `stdlib.nixUnit` module, runner ownership, JUnit report names) is TH-01 to TH-20 in `openspec/specs/test-harness/spec.md`; the product view is `docs/prd-220-test-harness.md`. Runner ownership: BATS owns shell/install mechanics, nix-unit owns Nix evaluation and message/product rows, nixosTest + act own integration, and OpenSpec/Spec Kit own product e2e contracts.
