@@ -54,9 +54,10 @@ let
       ) categoryPolicy.anyOfLanguageGroups
     );
 
-  mkWarning = path: ''
-    category ${path}: available but unused (no enabled tool or applied preset under this category)
-  '';
+  # One line: a warning string is a line in the module warnings list.
+  mkWarning =
+    path:
+    "category ${path}: available but unused (no enabled tool or applied preset under this category)";
 
   checks =
     let

@@ -321,4 +321,82 @@ in
       strictWithoutAssertionsFails = true;
     };
   };
+
+  # A service preset under services.<id> clears the service category.
+  testCategoryWarningsServicePresetClears = {
+    expr =
+      let
+        ws = warnFor {
+          config.services.postgres.enable = true;
+          leaves = [
+            {
+              path = [
+                "services"
+                "postgres"
+              ];
+              result.applied = true;
+            }
+          ];
+        };
+      in
+      hasWarn "services.postgres" ws;
+    expected = false;
+  };
+
+  # One line per warning: no trailing newline in a warnings-list entry.
+  testCategoryWarningsWarningText = {
+    expr = categoryWarnings.mkWarning "lang.zig";
+    expected = "category lang.zig: available but unused (no enabled tool or applied preset under this category)";
+  };
+
+  testCategoryWarningsPrefixesAreSegmentWise = {
+    expr = {
+      dotPath = categoryWarnings.pathHasPrefix [ "python" ] [ "python" "lint" "ruff" ];
+      nearMiss = categoryWarnings.pathHasPrefix [ "python" ] [ "pythonista" ];
+      exact = categoryWarnings.pathHasPrefix [ "python" "lint" ] [ "python" "lint" ];
+      longerPrefix = categoryWarnings.pathHasPrefix [ "python" "lint" "ruff" ] [ "python" "lint" ];
+      categoryExact = categoryWarnings.categoryHasPrefix "lang.python" "lang.python";
+      categoryChild = categoryWarnings.categoryHasPrefix "lang.python" "lang.python.linters";
+      categoryNearMiss = categoryWarnings.categoryHasPrefix "lang.python" "lang.pythonx";
+    };
+    expected = {
+      dotPath = true;
+      nearMiss = false;
+      exact = true;
+      longerPrefix = false;
+      categoryExact = true;
+      categoryChild = true;
+      categoryNearMiss = false;
+    };
+  };
+
+  testCategoryWarningsSiblings = {
+    expr = {
+      tsOfJs = categoryWarnings.siblingsOf "javascript";
+      jsOfTs = categoryWarnings.siblingsOf "typescript";
+      noneForPython = categoryWarnings.siblingsOf "python";
+    };
+    expected = {
+      tsOfJs = [ "typescript" ];
+      jsOfTs = [ "javascript" ];
+      noneForPython = [ ];
+    };
+  };
+
+  testCategoryWarningsOptionsDefaults = {
+    expr = {
+      inherit
+        ((lib.evalModules {
+          modules = [ categoryWarnings.optionsModule ];
+        }).config.stdlib.categories.warnings
+        )
+        enable
+        toolIndex
+        ;
+    };
+    expected = {
+      enable = true;
+      toolIndex = [ ];
+    };
+  };
 }
