@@ -51,7 +51,8 @@ let
     yamlfmt = mkTreefmt "yamlfmt" false "Format YAML with yamlfmt." // covers [ "data.yaml" ];
     typos = mkTreefmt "typos" false "Spell-check source with typos." // covers [ "text.typos" ];
     vale = mkPrek false "Lint prose in Markdown with vale." {
-      files = "\\.(md|mdx)$";
+      # .md only: vale needs mdx2vast for .mdx and pkgs.vale ships neither.
+      files = "\\.md$";
       provides = [ "text.prose" ];
     };
     # .mdx is included because it is mostly prose; harper parses it as text.

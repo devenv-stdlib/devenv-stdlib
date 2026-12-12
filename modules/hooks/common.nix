@@ -77,11 +77,12 @@ in
       enable = true;
       files = "\\.(md|rst|txt)$";
       # Lane-managed memory notes carry generated ids (ULIDs ending in "AM"
-      # trip dates_times.am_pm) and vale vocabulary files are word
-      # lists - neither is prose we author.
+      # trip dates_times.am_pm), vale vocabulary files and the harper
+      # dictionary are word lists - none is prose we author.
       excludes = [
         "^\\.lane/"
         "^\\.vale/"
+        "^\\.harper-dictionary\\.txt$"
       ];
       # git-hooks.nix still calls `proselint FILE`; 0.16 needs `check`.
       entry = "${pkgs.proselint}/bin/proselint check";
@@ -93,9 +94,10 @@ in
     # stay on prek like proselint. Both read their config from the repo root.
     vale = lib.mkIf (cfg.vale.enable && hasPkg "vale") {
       enable = true;
-      files = "\\.(md|mdx)$";
-      # TokenIgnores in .vale.ini only silences findings inside a file; the
-      # vendored trees must not be passed to vale at all, hence --glob.
+      # .md only: vale needs mdx2vast for .mdx and pkgs.vale ships neither.
+      files = "\\.md$";
+      # Vendored trees must not be passed to vale at all, hence --glob
+      # (a TokenIgnores entry would only silence findings inside a file).
       entry = "${pkgs.vale}/bin/vale --glob='!{.agents/skills,.cursor/skills,.opencode,.specify}/**'";
     };
 
@@ -104,9 +106,10 @@ in
       files = "\\.(md|mdx)$";
       # harper's mainProgram is the harper-ls language server, not the CLI:
       # name the linter binary explicitly. harper-cli does not read
-      # .harper.toml (harper-ls config), so this runs the default rules plus
-      # the repo dictionary of product names and identifiers.
-      entry = "${pkgs.harper}/bin/harper-cli lint -u .harper-dictionary.txt";
+      # .harper.toml (harper-ls config), so this runs harper's default rules.
+      # A project dictionary goes through args (--user-dict-path); the shared
+      # hook cannot assume one exists in the consumer tree.
+      entry = "${pkgs.harper}/bin/harper-cli lint";
     };
 
     lychee = lib.mkIf (cfg.lychee.enable && hasPkg "lychee" && pkgs ? writeShellScriptBin) (

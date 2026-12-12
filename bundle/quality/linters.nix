@@ -14,8 +14,10 @@
           enable = true;
         });
     # harper-cli has no config file (harper-ls reads .harper.toml through the
-    # editor), so this repo's rule exceptions ride on the hook args. Ignored
-    # rules are wrong for technical docs, not for prose:
+    # editor), so this repo's dictionary and rule exceptions ride on the hook
+    # args. The dictionary is repo-local; the shared hook stays dictionary-free
+    # so consumers are not pointed at a file they do not have.
+    # Ignored rules are wrong for technical docs, not for prose:
     # - UseTitleCase: headings are sentence case in docs/content.
     # - SentenceCapitalization: table cells and command lists are fragments.
     # - OrthographicConsistency: identifiers (aarch64, GitHub, ids) as written.
@@ -38,6 +40,8 @@
     # - OkToOkay / AnA / Codebase / CompoundNouns / NounVerbConfusion: style
     #   preferences or flags on quoted fragments in design notes.
     git-hooks.hooks.harper.args = [
+      "--user-dict-path"
+      ".harper-dictionary.txt"
       "--ignore"
       (lib.concatStringsSep "," [
         "UseTitleCase"
