@@ -346,6 +346,19 @@ The loader also carries the policy modules: `linters.*` (catalog formatters and 
 
 This repository loads the catalog the same way. `modules/devenv.nix` reads the repository's own `lib` flake output (callable `outputs`) and imports `lib.devenv.load { presets = [ ../bundle ]; devenvModules = inputs.devenv or null; }`. Consumers put that load call in their own `devenv.nix` — see [Consume the package](#apply).
 
+## Skills
+
+A skill is a first-class entity beside tools and presets: an agent skill installed from an external git repository into `<root>/<namespace>/<name>`. A `skills` directory holds one declaration file per source (a list of `{ name, source, path, namespace?, description?, defaultEnable? }`); pass it to the loader:
+
+```nix
+stdlib.devenv.load {
+  presets = [ ./presets ];
+  skills = [ ./skills ];
+}
+```
+
+The loader declares `skills.<name>.enable` (default `defaultEnable`, else `false`) and two tasks: `skills:install` materializes the enabled skills from their pinned sources, and `skills:update` re-pins every source at upstream HEAD and refreshes the lock. `stdlib.skills.root` (default `.agents/skills`) and `stdlib.skills.lockFile` (default `skills.lock.json`) tune the paths; the lock is read at task run time, so `update` then `install` sees the new pins. `stdlib.skills` also exposes the building blocks (`specs`, `checkLock`, `installScript`, `updateScript`, `taskIds`).
+
 ## Compatibility
 
 The old `modules/hooks/*.nix`, `modules/ides/{cursor,vscode}` and `modules/languages/serena.nix` paths were removed without re-export shims. Callers use `presets/<lang>/<category>/*.nix` through `stdlib.devenv.load`. Do not add dead shim files for removed paths.
