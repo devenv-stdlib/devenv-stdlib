@@ -1,19 +1,13 @@
-# Gap-filling docs checks: vale and harper, enabled when the project has docs.
+# Gap-filling docs checks: vale and harper, when a project with docs opts in.
 # Attrpath: docs.lint.
 #
-# when = docs.any: a docs/ or documentation/ directory (any depth), a
-# README / AGENTS / CLAUDE / CONTRIBUTING / CHANGELOG file (any depth), or
-# any Markdown at the repository root. See _triggers.nix for the list and
-# _presence.nix for the test. Root is devenv.root (the project root).
+# when reads config at realize time: `devenv.root` is the project root, so
+# the presence test runs against the consumer tree, not this preset's
+# directory. See _triggers.nix for the names and _presence.nix for the test.
 {
   lib,
-  config ? { },
   ...
 }:
-let
-  root = (config.devenv or { }).root or ./.;
-  docs = import ./_presence.nix { inherit lib; } root;
-in
 {
   path = [
     "docs"
@@ -21,11 +15,12 @@ in
   ];
   description = "Vale and harper prose linters when the project has docs.";
   categoryPolicy = false;
-  # Presence alone turns this on: unlike the opt-in language presets, the
-  # `when` condition (docs exist) is the whole decision. Set
-  # presets.docs.lint.enable = false to opt out.
-  defaultEnable = true;
-  when = _: docs.any;
+  # Opt-in like every other preset (decision 12): presence of docs is not a
+  # reason to turn on linters whose config files (.vale.ini, a harper
+  # dictionary) live in the project. Set presets.docs.lint.enable = true and
+  # see docs/content/hooks.md for the files the hooks read.
+  defaultEnable = false;
+  when = config: (import ./_presence.nix { inherit lib; } ((config.devenv or { }).root or ./.)).any;
   project.linters = {
     vale.enable = true;
     harper.enable = true;
