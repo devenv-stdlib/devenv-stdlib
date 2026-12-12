@@ -77,7 +77,7 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 - A generated entry with defaults (`script = null`, `source = ""`, `mode = "copy"`).
 - A summary containing a single quote (escaped in the enterShell printf).
 - An obligation id longer than the 32-column padding.
-- `stdlib.report` helpers stay experimental; the `stdlib.policy.*` options and `stdlib.log.*` stay; the policy helper module is private.
+- `stdlib.report` helpers stay experimental; the `stdlib.policy.*` options and `stdlib.log.*` stay; the `stdlib.policy` helpers are exported in the stable tier (`tests/unit/stdlib/api.nix`) and `unusedPaths` / `unusedWarnings` are private.
 
 ## Requirements *(mandatory)*
 
@@ -106,6 +106,6 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 ### Measurable Outcomes
 
 - REP-01-REP-17 are each covered by a named nix-unit test; the mapping is in `docs/prd-224-report-and-status.md`.
-- The main suite passes: 630/630 at the branch head (`origin/main` @ `62d94f4` plus this slice; last verified 2026-12-12).
+- The main suite passes: 631/631 at the branch head (`origin/main` @ `62d94f4` plus this slice; last verified 2026-12-12).
 - No exported API path is added or removed (`tests/unit/stdlib/api.nix` unchanged), and no option path changes (`tests/unit/surface.nix` unchanged).
 - The report path writes nothing at evaluation or shell entry (REP-09 pins the dry-run text).

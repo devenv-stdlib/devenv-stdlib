@@ -81,18 +81,29 @@ let
   contains = needle: haystack: lib.hasInfix needle haystack;
 in
 {
+  # REP-17: every documented function, not a sample.
   testStdlibLogApiSurface = {
-    expr = {
-      inherit (stdlib.log) usingNixLog;
-      hasDebug = builtins.isFunction stdlib.log.debug;
-      hasWarnIf = builtins.isFunction stdlib.log.warnIf;
-      hasDebugPrime = builtins.isFunction stdlib.log.debug';
-    };
+    expr =
+      let
+        names = [
+          "trace"
+          "debug"
+          "info"
+          "warn"
+          "warnIf"
+          "trace'"
+          "debug'"
+          "info'"
+          "warn'"
+        ];
+      in
+      {
+        inherit (stdlib.log) usingNixLog;
+        allFunctions = lib.all (name: builtins.isFunction stdlib.log.${name}) names;
+      };
     expected = {
       usingNixLog = false;
-      hasDebug = true;
-      hasWarnIf = true;
-      hasDebugPrime = true;
+      allFunctions = true;
     };
   };
 
@@ -775,6 +786,21 @@ in
       noGeneratedSection = true;
       hasMatrix = true;
     };
+  };
+
+  # REP-02: every empty section reads (none); Generated files is absent.
+  testReportFormatEmptyInventoryGolden = {
+    expr = stdlib.report.formatReport (stdlib.report.inventory { });
+    expected = ''
+      stdlib status:
+      Applied presets: (none)
+      Inert presets (triggered, not applied): (none)
+      Enabled tools: (none)
+      Use navi <tool name> to understand its usage.
+      Enabled linters (treefmt): (none)
+      Enabled git-hooks / pre-commit: (none)
+      Unused available categories: (none)
+      Build matrix: (not available in this evaluator)'';
   };
 
   testReportOptionsDefault = {

@@ -5,7 +5,7 @@
 | Issue | [#224](https://github.com/devenv-stdlib/devenv-stdlib/issues/224) |
 | Parent | [#203](https://github.com/devenv-stdlib/devenv-stdlib/issues/203) |
 | Related | [#213](https://github.com/devenv-stdlib/devenv-stdlib/issues/213) public surface · [#215](https://github.com/devenv-stdlib/devenv-stdlib/issues/215) categories (warnings nesting) · [#217](https://github.com/devenv-stdlib/devenv-stdlib/issues/217) tasks · [#222](https://github.com/devenv-stdlib/devenv-stdlib/issues/222) generated files · [#223](https://github.com/devenv-stdlib/devenv-stdlib/issues/223) CI presets · [#225](https://github.com/devenv-stdlib/devenv-stdlib/issues/225) catalog · [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205) migration notes |
-| Status | **PROPOSED** - reviewed twice (see Review log), not locked. The product questions in section 2 are proposals; Omer locks them in #224. |
+| Status | **PROPOSED** - reviewed three times (see Review log), not locked. The product questions in section 2 are proposals; Omer locks them in #224. |
 | Trunk | `main` @ `62d94f4` (merge-base of the branch and `origin/main`, 2026-12-12) |
 | Version on the tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
 | Wiki PRD | none yet; the Wiki has 203/213/214/215/216/336. This draft is the first #224 text. |
@@ -24,9 +24,9 @@ This PRD writes the contract down (section order, inventory rules, matrix states
 **Today on `main`:**
 
 - `stdlib/report.nix` (350 lines) is pure formatting and sink building: `inventory`, `formatReport` (aliased `mkEvalWarning`), `mkEnterShellSnippet`, `enabledHookNames`, `enabledTreefmtPrograms`, `matrixInventory`, `flattenPresetLeaves`, `flattenToolLeaves`, `logInventory`, `toolsNaviHint`, `formatGenerated`, `mkEnterShellGeneratedCheck`.
-- The options are declared by the loader: `stdlib.report.enable` / `stdlib.report.enterShell` (booleans, both default `true`) in `stdlib/private/devenv-modules.nix` (`presetOptions`); and `stdlib.categories.warnings.{enable, toolIndex, strict, unrelatedParticipation}` in `stdlib/category-warnings.nix` (`optionsModule`, line 137). `reportModule` (`stdlib/private/devenv-modules.nix:412`) builds the inventory and writes `warnings = [ summary ]` and `enterShell = mkEnterShellSnippet inv`; `modulesFor` (`stdlib/devenv.nix:139`) registers `categories.policy.optionsModule`, `categoryWarnings.optionsModule`, `categoryWarnings.moduleFor`, `reportModule`.
+- The options are declared by the loader: `stdlib.report.enable` / `stdlib.report.enterShell` (booleans, both default `true`) in `stdlib/private/devenv-modules.nix` (`presetOptions`); and `stdlib.categories.warnings.{enable, toolIndex, strict, unrelatedParticipation.enable}` in `stdlib/category-warnings.nix` (`optionsModule`, line 137). `reportModule` (`stdlib/private/devenv-modules.nix:412`) builds the inventory and writes `warnings = [ summary ]` and `enterShell = mkEnterShellSnippet inv`; `modulesFor` (`stdlib/devenv.nix:139`) registers `categories.policy.optionsModule`, `categoryWarnings.optionsModule`, `categoryWarnings.moduleFor`, `reportModule`.
 - `stdlib/category-warnings.nix` decides which available language/service categories are unused (no enabled tool under the category prefix, no applied preset under the matching attrpath) and emits one warning string per path. `usageTools` counts the loader's enabled tools (`toolSpecs` read against `config.tools`) plus the optional `toolIndex`; `unusedPaths` / `unusedWarnings` are private (not on the published attrset).
-- `stdlib/policy.nix` (414 lines) resolves obligations and renders the open-id message in `openMessage` (line 258) for the failing assertion. The module declares the `stdlib.policy.*` options; the helper attrset is exported as `stdlib.policy` in the experimental tier (`tests/unit/stdlib/api.nix`). The megapack locks the soft wrap as **MSG-OBLIG-OPEN** ([#203](https://github.com/devenv-stdlib/devenv-stdlib/issues/203) Q5); it is implemented here (`soft` argument, family modes, grace) and covered by the policy tests on `main` (`testPolicyGlobalSoftWarns`, `testPolicyFamilyWarn`, `testPolicyPerIdGraceBeatsFamilyStrict`).
+- `stdlib/policy.nix` (414 lines) resolves obligations and renders the open-id message in `openMessage` (line 258) for the failing assertion. The module declares the `stdlib.policy.*` options; the helper attrset is exported as `stdlib.policy` in the stable tier (`tests/unit/stdlib/api.nix`). The megapack locks the soft wrap as **MSG-OBLIG-OPEN** ([#203](https://github.com/devenv-stdlib/devenv-stdlib/issues/203) Q5); it is implemented here (`soft` argument, family modes, grace) and covered by the policy tests on `main` (`testPolicyGlobalSoftWarns`, `testPolicyFamilyWarn`, `testPolicyPerIdGraceBeatsFamilyStrict`).
 - `stdlib/log.nix` is the only logging API (`stdlib.log`), wrapping nix-log privately with an offline fallback. `NIX_LOG` gates the level. The function paths are in the stable tier, `log.usingNixLog` is experimental.
 - Tests: the suites under `tests/unit/stdlib/` (`report.nix`, `category-warnings.nix`, `policy.nix`), the API tier snapshot `tests/unit/stdlib/api.nix` and the option golden `tests/unit/surface.nix`.
 - The #213 PRD's trust-boundary table states the after-state for this issue: "The status prints once and lists only what runs (#224)". Nothing in the code implements "prints once" today: the summary is set both as a warning and as an `enterShell` line.
@@ -42,7 +42,7 @@ Key results:
 1. REP-01-REP-17 in `openspec/specs/report/spec.md` are covered by nix-unit tests; `specs/011-report/spec.md` mirrors them.
 2. `policy.openMessage` never throws for any obligation id length, and a 32-char id keeps a separator before its providers.
 3. The unused-category warning is one line (no trailing newline) and its text is pinned.
-4. The main suite passes: 630/630 at the branch head (`origin/main` @ `62d94f4` plus this slice; last verified 2026-12-12).
+4. The main suite passes: 631/631 at the branch head (`origin/main` @ `62d94f4` plus this slice; last verified 2026-12-12).
 
 ## 4. Market segments
 
@@ -143,7 +143,7 @@ Regenerate all with: devenv tasks run stdlib:update-generated
 | option `stdlib.report.enterShell` | stable option name | Print the summary + generated dry-run on shell entry; default `true` |
 | `stdlib.categories.warnings.*` helpers | experimental | Walk/format helpers; `unusedPaths` / `unusedWarnings` / `usageTools` are private |
 | options `stdlib.categories.warnings.{enable, toolIndex}` | #215's surface | Read by the report; this PRD does not own the nesting |
-| `stdlib.policy.*` helpers and options | helpers experimental (`tests/unit/stdlib/api.nix`), options kept | Exported policy helpers; `openMessage` renders the open-id message |
+| `stdlib.policy.*` helpers and options | helpers stable (`tests/unit/stdlib/api.nix`), options kept | Exported policy helpers; `openMessage` renders the open-id message |
 | `stdlib.log.*` | stable function paths, `log.usingNixLog` experimental | The only logging API |
 
 #### Numbered invariants
@@ -153,7 +153,7 @@ Every id is a test in the main suite (`tests/unit/stdlib/...`) unless it names a
 | # | Invariant | Enforcing test |
 | --- | --- | --- |
 | REP-01 | `formatReport` emits, in order: `stdlib status:`, Applied presets, Inert presets (triggered, not applied), Enabled tools, the navi hint, Enabled linters (treefmt), Enabled git-hooks / pre-commit, Unused available categories, Build matrix, Generated files. | `report.nix` → `testReportFormatSectionOrderGolden` |
-| REP-02 | An empty section prints `<Title>: (none)`; the Generated files section is omitted when empty; the navi hint always follows Enabled tools. | `report.nix` → `testReportFormatSectionOrderGolden`, `testReportFormatOmitsEmptyGeneratedSection`, `testReportHintsNaviForToolUsage` |
+| REP-02 | An empty section prints `<Title>: (none)`; the Generated files section is omitted when empty; the navi hint always follows Enabled tools. | `report.nix` → `testReportFormatSectionOrderGolden`, `testReportFormatEmptyInventoryGolden`, `testReportFormatOmitsEmptyGeneratedSection`, `testReportHintsNaviForToolUsage` |
 | REP-03 | Preset inventory: applied = `result.applied`, inert = `triggered && !applied`, disabled = `!enable`; nested hub children are leaves; `strict` is never a leaf. | `report.nix` → `testReportInventoryListsHooksAndPresets`, `testFlattenPresetLeavesIncludesHubChildren`, `testReportInventoryPresetDisabled` |
 | REP-04 | Tool inventory walks nested `tools.*`; a leaf is an attrset with a bool `enable`; the walk stops at a leaf (module internals under a leaf are never listed); enabled ids are sorted. | `report.nix` → `testReportInventoryWalksNamespacedToolTrees`, `testReportToolInventoryStopsAtEnableLeaf` |
 | REP-05 | treefmt inventory = enabled `treefmt.config.programs` (skipping the obsolete `ruff` alias) ∪ `settings.formatter` entry names, sorted unique. | `linters.nix` → `testReportEnabledTreefmtPrograms`, `testReportEnabledTreefmtProgramsSkipsRuffAlias`, `testReportInventoryListsTreefmtFormatterEntries` |
@@ -210,14 +210,14 @@ The specs and tests pin today's behavior (REP-11: both channels by default). A q
 
 **Deletions:** none required. Q3 proposes printing `presets.disabled` and Q4 proposes keeping `mkEvalWarning`; neither is a decision.
 
-**Net line change:** +1146/−6 across 9 files against `origin/main` (`62d94f4`, `git diff --shortstat origin/main...HEAD`): code +9/−4 (`stdlib/policy.nix`, `stdlib/category-warnings.nix`), tests +517/−1, docs and specs +620/−1 (`docs/content/stdlib.md` edited; the PRD, the OpenSpec spec and the Spec Kit spec are new files).
+**Net line change:** +1182/−15 across 9 files against `origin/main` (`62d94f4`, `git diff --shortstat origin/main...HEAD`): code +9/−4 (`stdlib/policy.nix`, `stdlib/category-warnings.nix`), tests +553/−10, docs and specs +620/−1 (`docs/content/stdlib.md` edited; the PRD, the OpenSpec spec and the Spec Kit spec are new files).
 
 ### 5. Migration and stability
 
 | Topic | Rule |
 | --- | --- |
 | `apiVersion` | No break: no exported path is removed and no option is renamed. The long-id padding and the warning newline are fixes to experimental output; the `openMessage` body is a locked message (MSG-OBLIG-OPEN) whose text is unchanged for every existing id. |
-| Old path to new path | `stdlib.categoryWarnings.*` → `stdlib.categories.warnings.*` already happened on this trunk (#215); `unusedPaths` / `unusedWarnings` are private now. The `stdlib.policy` helpers stay exported in the experimental tier (the `stdlib.policy.*` options remain; unit tests use `stdlib.policy` from the index). |
+| Old path to new path | `stdlib.categoryWarnings.*` → `stdlib.categories.warnings.*` already happened on this trunk (#215); `unusedPaths` / `unusedWarnings` are private now. The `stdlib.policy` helpers stay exported in the stable tier (the `stdlib.policy.*` options remain; unit tests use `stdlib.policy` from the index). |
 | Notes for #205 | No consumer action for `stdlib.report.*`. Mention that the report stays experimental and that the obligation message helper is experimental. If Q1 or Q3/Q4 are accepted later, the migration notes mention the removed duplicate print / alias. |
 
 ### 6. CI cost and non-goals
@@ -268,8 +268,8 @@ The specs and tests pin today's behavior (REP-11: both channels by default). A q
 
 **2026-12-12, EGM review (round 3)**
 
-- M1 the `stdlib.policy` helpers are exported in the experimental tier (`stdlib/default.nix`, `tests/unit/stdlib/api.nix`) and the tests use the index → corrected in the Background, tiers, migration row and the round-2 entry.
+- M1 the `stdlib.policy` helpers are exported in the stable tier (`stdlib/default.nix`, `tests/unit/stdlib/api.nix`) and the tests use the index → corrected in the Background, tiers, migration row and the round-2 entry (the first correction said experimental; the second review showed `api.nix` lists them under `stablePaths`).
 - M2 the soft wrap is implemented (`soft` argument, family modes, grace) and covered by main's policy tests → corrected in the Background, the REP-15 note and both specs; only the exactly once suffix assertion stays with the obligations spec.
-- M3/M4 Background facts and the suite count re-measured at the branch head: merge-base `62d94f4`, `policy.nix` 414 lines (`openMessage` 258), `report.nix` 350, `reportModule` 412, `modulesFor` 139, suite 630/630.
+- M3/M4 Background facts and the suite count re-measured at the branch head: merge-base `62d94f4`, `policy.nix` 414 lines (`openMessage` 258), `report.nix` 350, `reportModule` 412, `modulesFor` 139, suite 631/631.
 - M5 `mode = "block"` runs `<script> --dry-run`: REP-08/REP-09, the trust boundary and `docs/content/stdlib.md` say so, and `testReportBlockModeDryRunsScript` pins it.
 - m1-m5, m7 net-line counts re-measured; the matrix header is named; REP-02 maps to `testReportFormatOmitsEmptyGeneratedSection`; Q3/Q4/Q7 wording reconciled; Q1 names `testReportDefaultPrintsBothChannels`; the status says "reviewed twice".

@@ -129,7 +129,8 @@ in
     };
   };
 
-  # The id field is 32 columns wide: providers of a short id start at column 34.
+  # The id field is 32 columns wide: providers of a short id start at
+  # index 34 (the 35th column; substring is 0-based).
   testPolicyOpenMessageAlignment = {
     expr =
       let
