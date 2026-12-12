@@ -9,4 +9,10 @@
     kind = "nix";
     attr = "foundry";
   };
+  # forge writes these at the project root; anchored so a nested out/ or
+  # cache/ directory stays tracked.
+  gitignore = [
+    "/out/"
+    "/cache/"
+  ];
 }

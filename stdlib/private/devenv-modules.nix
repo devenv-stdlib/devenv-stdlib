@@ -36,11 +36,15 @@ let
         type = lib.types.enum [
           "copy"
           "ensure-newline"
+          "block"
         ];
         default = "copy";
         description = ''
           copy: replace the file with source bytes.
           ensure-newline: leave contents in place; only add a trailing newline.
+          block: source is a managed section the writer splices into the file
+          (everything outside it is preserved). Staleness is the writer's own
+          --dry-run, not a cmp against source.
         '';
       };
     };
@@ -273,6 +277,20 @@ let
           {
             tasks = merged;
           };
+      # An applied preset contributes its gitignore lines to the managed
+      # section (stdlib/gitignore.nix). Only when the host declares the option.
+      gitignoreConfig =
+        if (moduleArgs.options.stdlib or { }) ? gitignore && (decl.gitignore or [ ]) != [ ] then
+          {
+            stdlib.gitignore.declarations = [
+              {
+                inherit (decl) name;
+                entries = decl.gitignore;
+              }
+            ];
+          }
+        else
+          { };
     in
     {
       imports = lib.optional (decl ? module && decl.module != null) decl.module;
@@ -285,6 +303,7 @@ let
         # so tools.* merges do not re-enter realize via mkIf logged.applied.
         (lib.mkIf logged.applied projectConfig)
         (lib.mkIf logged.applied taskConfig)
+        (lib.mkIf logged.applied gitignoreConfig)
       ];
     };
 

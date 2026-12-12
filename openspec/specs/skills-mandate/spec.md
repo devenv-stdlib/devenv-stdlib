@@ -17,14 +17,14 @@ Fail-closed mandate that named skills and/or skill pack directories installed by
 
 #### Scenario: Required skill present
 
-- **GIVEN** `require` lists `writing-plans` and `.agents/skills/writing-plans/` exists
+- **GIVEN** `require` lists `writing-plans` and `.agents/skills/obra/writing-plans/` exists
 - **WHEN** load evaluates
 - **THEN** evaluation passes (SKL-02)
 
 #### Scenario: Missing required skill fails
 
 - **GIVEN** `stdlib.skills.require` lists `writing-plans`
-- **WHEN** `.agents/skills/writing-plans/` is absent
+- **WHEN** `.agents/skills/obra/writing-plans/` is absent
 - **THEN** evaluation fails with MSG-SKILL-MISSING (SKL-03)
 
 #### Scenario: Multiple requires names the missing one
@@ -35,7 +35,7 @@ Fail-closed mandate that named skills and/or skill pack directories installed by
 
 ### Requirement: Require skill packs
 
-`stdlib.skills.requirePacks` SHALL treat a pack as a directory under the skills root (path escape allowed) and assert presence only — not `skills-lock.json` agreement. Missing packs fail with MSG-SKILL-PACK-MISSING.
+`stdlib.skills.requirePacks` SHALL treat a pack as a directory under the skills root (path escape allowed) and assert presence only — not `skills.lock.json` agreement. Missing packs fail with MSG-SKILL-PACK-MISSING.
 
 #### Scenario: Pack by name present
 

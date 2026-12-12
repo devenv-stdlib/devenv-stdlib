@@ -55,6 +55,7 @@ let
     "defaultEnable"
     "categoryPolicy"
     "extraOptions"
+    "gitignore"
   ];
 
   # A preset file is a declaration: an attrset, or a function that returns
@@ -99,10 +100,25 @@ let
           inherit (entry) path;
           inherit provides;
           name = presetLib.pathString entry.path;
+          gitignore =
+            if decl.gitignore or [ ] == [ ] then
+              [ ]
+            else if builtins.isList decl.gitignore && lib.all builtins.isString decl.gitignore then
+              decl.gitignore
+            else
+              throw "stdlib.devenv.load: ${toString entry.file} gitignore must be a list of strings";
         }
       );
 
-  refsOfTools = toolRoots: toolLib.refsFromSpecs (toolLib.specs (loadLib.discover toolRoots));
+  # A tool may name skill refs (mkTool requiresSkills); pass them as
+  # `{ toolRoots = [...]; skills = ...; }` or just the roots.
+  refsOfTools =
+    arg:
+    let
+      toolRoots = if builtins.isAttrs arg then arg.toolRoots else arg;
+      skills = if builtins.isAttrs arg then arg.skills or { } else { };
+    in
+    toolLib.refsFromSpecs (toolLib.specsWith { inherit skills; } (loadLib.discover toolRoots));
 
   # A category root contributes its own directory name as the first segment
   # (presets/python → python.*).

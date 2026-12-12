@@ -27,6 +27,16 @@ let
       ];
     };
 
+  # The same host with a skills directory loaded, for the skills surface.
+  skillsEval = lib.evalModules {
+    modules = [
+      { _module.args.pkgs = pkgs; }
+      host
+      { skills.single.enable = true; }
+      (stdlib.devenv.load { skills = [ ../fixtures/skill-shapes/single ]; })
+    ];
+  };
+
   # Nothing set beyond what the catalog does by default.
   base = evalWith { };
 
@@ -50,26 +60,34 @@ let
     };
     presets.durability.dura.enable = true;
     presets.scanners.opengrep.enable = true;
+    stdlib.gitignore.enable = true;
   };
 
   # Public option paths: no host options, no internal options, and none of
   # the module system's own entries under submodules.
-  optionPaths = sort (
-    map (option: option.name) (
-      lib.filter (
-        option:
-        !(option.internal or false)
-        && !(lib.hasInfix "._module." option.name)
-        && !(lib.elem (lib.head (lib.splitString "." option.name)) hostRoots)
-      ) (lib.optionAttrSetToDocList base.options)
-    )
-  );
+  optionPathsOf =
+    evaluated:
+    sort (
+      map (option: option.name) (
+        lib.filter (
+          option:
+          !(option.internal or false)
+          && !(lib.hasInfix "._module." option.name)
+          && !(lib.elem (lib.head (lib.splitString "." option.name)) hostRoots)
+        ) (lib.optionAttrSetToDocList evaluated.options)
+      )
+    );
+
+  optionPaths = optionPathsOf base;
 
   # Task names the catalog owns. `devenv:*` names are devenv's; a leaf may add
   # an edge to one, which does not make the name ours.
   taskNames =
     evaluated:
     lib.filter (name: !(lib.hasPrefix "devenv:" name)) (builtins.attrNames evaluated.config.tasks);
+
+  skillsOptionPaths = lib.filter (path: lib.hasPrefix "skills." path) (optionPathsOf skillsEval);
+  skillsTaskNames = lib.filter (name: lib.hasPrefix "skills:" name) (taskNames skillsEval);
 in
 {
   testSurfaceOptionPaths = {
@@ -297,6 +315,11 @@ in
       "stdlib.generated.*.script"
       "stdlib.generated.*.source"
       "stdlib.generated.*.task"
+      "stdlib.gitignore.enable"
+      "stdlib.gitignore.extra"
+      "stdlib.gitignore.languages"
+      "stdlib.gitignore.path"
+      "stdlib.gitignore.services"
       "stdlib.lang"
       "stdlib.lang.<name>.ciMatrix"
       "stdlib.lang.<name>.debtmap"
@@ -497,6 +520,8 @@ in
       "stdlib.policy.typescript.types.waiver"
       "stdlib.report.enable"
       "stdlib.report.enterShell"
+      "stdlib.skills.lockFile"
+      "stdlib.skills.root"
       "supported.go"
       "supported.go.max"
       "supported.go.min"
@@ -576,6 +601,20 @@ in
     ];
   };
 
+  # A skills directory adds per-skill options and the install/update tasks.
+  testSurfaceSkillOptionPaths = {
+    expr = skillsOptionPaths;
+    expected = [ "skills.single.enable" ];
+  };
+
+  testSurfaceSkillTaskNames = {
+    expr = skillsTaskNames;
+    expected = [
+      "skills:install"
+      "skills:update"
+    ];
+  };
+
   testSurfaceScriptNames = {
     expr = builtins.attrNames base.config.scripts;
     expected = [
@@ -597,6 +636,7 @@ in
       "mr-boxington:gc"
       "mr-boxington:setup"
       "mr-boxington:stats"
+      "stdlib:update-gitignore"
     ];
   };
 
@@ -609,6 +649,7 @@ in
       "sync-advisories-workflow"
       "sync-aletheore-workflow"
       "sync-anti-slop-workflow"
+      "sync-gitignore"
       "sync-pr-metrics-workflow"
     ];
   };

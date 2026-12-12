@@ -99,6 +99,9 @@ in
         ".specify/templates/*"
         ".specify/workflows/*"
         ".specify/integrations/*"
+        # github/gitignore data, copied verbatim (not ours to reformat or
+        # spell-check).
+        "stdlib/gitignore/templates/*"
         ".devenv/*"
         ".git/*"
         ".pre-commit-config.yaml"

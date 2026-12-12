@@ -1,10 +1,10 @@
 # Standard library
 
-The framework API that tools, presets, and consumer modules import: `stdlib/` in this repository, published as the flake output `lib`.
+`stdlib/` is the framework tools and presets import. The directory name stays `stdlib`. A top-level `lib/` directory is not the public import path. The flake publishes the attrset as its one output, `lib`.
 
 ## Import path
 
-Nix code in this repo imports `stdlib/default.nix`, or a shim that re-exports it. `flake.nix` builds the attrset from `stdlib/default.nix` and publishes it as `lib`:
+Nix in this repo imports `stdlib/default.nix`, or a shim that re-exports it. `flake.nix` builds the attrset from `stdlib/default.nix` and publishes it as `lib`:
 
 ```nix
 inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<commit>";
@@ -14,17 +14,19 @@ inputs.devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<commit>";
 # inputs.devenv-stdlib.lib.devenv.load
 ```
 
-Preset helpers (`realize`, `mkRef`, `refsFromPaths`, …) live in `stdlib/preset.nix`, outside the published attrset. Consumers pin the GitHub input and read the attrset from `inputs.devenv-stdlib.lib`.
+Preset helpers (`realize`, `mkRef`, `refsFromPaths`, …) live in `stdlib/preset.nix`. They are not attributes of the published attrset.
+
+Consumers pin that GitHub input and read the attrset from `inputs.devenv-stdlib.lib` (they do not vendor the tree by copying this repo).
 
 ## Version and stability
 
-`stdlib/version.nix` holds `version`; `apiVersion` is its major component (`0` while the version is `0.y.z`).
+`stdlib/version.nix` holds `version`. `apiVersion` is that version's major component (`0` while the version is `0.y.z`).
 
 On a release, semantic-release runs `includes/update/stdlib-version.sh` and commits the rewritten `version`. `@semantic-release/git` records `stdlib/version.nix`.
 
 A breaking change to exported attribute paths needs a `!` before the colon in the subject (`feat(stdlib)!:`) or a `BREAKING CHANGE:` footer. semantic-release uses the conventionalcommits preset, which reads either one and bumps the major, so `apiVersion` follows. New attributes that keep the old paths use `feat(stdlib):`.
 
-`tests/unit/stdlib/api.nix` snapshots every exported path, so an API edit that does not update that list fails nix-unit. The snapshot has two tiers: a path in `stablePaths` is kept through the major version; a path in `experimentalPaths` is exported and tested, and may change in a minor version with a line in the migration notes.
+`tests/unit/stdlib/api.nix` snapshots every exported path. An API edit that does not update that list fails nix-unit.
 
 The snapshot has two tiers. A path in `stablePaths` is kept through the major version. A path in `experimentalPaths` is exported and tested, and may change in a minor version with a line in the migration notes.
 
@@ -34,15 +36,17 @@ The policy modules of the pin are stable: the pure `stdlib.linters`, `stdlib.deb
 
 ## Helpers
 
-The pure helpers live under `stdlib/`, including `stdlib/project.nix` and `stdlib/versions.nix`. `tests/integration/default.nix` copies the repository into the Nix store and evaluates those two files from the copy. Nothing under `modules/` re-exports a helper.
+The pure helpers live under `stdlib/`, including `stdlib/project.nix` and `stdlib/versions.nix`. `tests/integration/default.nix` copies the repository into the Nix store and evaluates those two files from the copy. No path under `modules/` re-exports a helper.
 
 `stdlib.mkTool` is the tool schema from `stdlib/tool.nix`: `meta` checks one declaration and `specs` reads tool files.
+
+`stdlib.skills` is the skill entity library from `stdlib/skills.nix`: `meta` checks one declaration, `specs` reads a catalog, `refsFromSpecs` builds the refs tools require, `checkLock` compares a lock with the declarations, and `installScript` / `updateScript` generate the `skills:install` / `skills:update` task shell. The loader turns `skills = [ ./skills ]` into `skills.<name>.enable` options and those tasks. See [Agent skills](#skills).
 
 `stdlib.toolchainCatalog` is the release-cycle catalog in `modules/languages/catalog.json`. Pass it to `stdlib.versions { catalog = stdlib.toolchainCatalog; }` to resolve a version policy against it.
 
 ## The `stdlib` argument
 
-The loader hands the published attrset to what it loads as an argument named `stdlib`. Five places can name it:
+The loader hands the published attrset to what it loads, as an argument named `stdlib`. Five places can name it:
 
 | Where | Beside |
 | --- | --- |
@@ -64,11 +68,11 @@ The loader hands the published attrset to what it loads as an argument named `st
 
 A file that does not name `stdlib` is called with the arguments it got before. In a module, `stdlib` works like `pkgs`: use it in `config` and `options`, not in `imports`.
 
-Presets, tools and modules take the argument; the import guard described in the [contribution guide](#contributing) rejects a file that imports `stdlib/` by relative path.
+Presets, tools and modules do not import `stdlib/` by relative path. They take the argument. The import guard described in the [contribution guide](#contributing) rejects a file that does.
 
 ## Preset attrpaths
 
-Building-block presets keep the hierarchy of their tools. Identity is a nested attrpath that comes from the file location: `presets/python/lint/ruff.nix` is `presets.python.lint.ruff`. A file may also declare `path`; it then has to match the location. Compose with attrpath refs:
+Building-block presets keep the hierarchy of their tools. Identity is a nested attrpath, not a flat string name, and it comes from the file location: `presets/python/lint/ruff.nix` is `presets.python.lint.ruff`. A file may also declare `path`; it then has to match the location. Compose with attrpath refs:
 
 ```nix
 # presets/acme/baseline.nix
@@ -82,7 +86,7 @@ Building-block presets keep the hierarchy of their tools. Identity is a nested a
 
 When a preset applies, each preset it includes is turned on. A project can still turn an included preset off with `presets.<attrpath>.enable = false`. An include of a preset that is not loaded, or a cycle of includes, fails when the presets load, and the message names the presets.
 
-Pass refs: `includes` takes preset refs and `tools` takes tool refs; a string literal is rejected. Prefer explicit `tools.<attrpath>` over `with tools;` when a binding would shadow the registry.
+`includes` and `tools` take refs, not string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a binding would shadow the registry.
 
 ## Obligations
 
@@ -98,9 +102,9 @@ An obligation is something a project has to cover, written as `<family>.<capabil
 | `languages.typescript.enable` | `typescript.format`, `typescript.lint`, `typescript.types` |
 | Any of those five languages | `supply.advisories` |
 
-A leaf lists only what it does. Ruff covers the four Python style obligations; `python.types` needs a type checker. Prettier covers the two format obligations. Biome, run as a linter, covers the two lint obligations. `tests/unit/stdlib/obligations.nix` holds the ids and what each framework leaf provides.
+A leaf lists only what it does. Ruff covers the four Python style obligations and not `python.types`. Prettier covers the two format obligations and no lint one. Biome, run as a linter, covers the two lint obligations and no format one. `tests/unit/stdlib/obligations.nix` holds the ids and what each framework leaf provides.
 
-Every obligation has a framework leaf that can cover it. Catalog linters and presets default off unless a declaration sets `defaultEnable = true`. An applicable obligation that is not covered fails evaluation with one message that names each open id and the loaded leaves that can cover it.
+Every obligation has a framework leaf that covers it. Nothing auto-enables: catalog linters and presets default off unless the declaration sets `defaultEnable = true`. An applicable obligation that is not covered fails evaluation with one message that names each open id and the loaded leaves that can cover it.
 
 An obligation holds when one of these is true:
 
@@ -150,13 +154,13 @@ Debtmap is opt-in per supported language, like the opengrep scanner: `debtmap.en
 
 ## Categories
 
-`stdlib/categories.nix` is a tree, and each node has one cardinality: exactly one, any of, zero or one, or bundle. Resolve a node with a dotted path such as `lang.python.linters` or `harness`. Sibling exclusion, when presets grow it, stays inside that node.
+`stdlib/categories.nix` is a tree. Each node has one cardinality. The names in the tree are hyphenated compounds: exactly one, any of, zero or one, and bundle. Resolve a node with a dotted path such as `lang.python.linters` or `harness`. Sibling exclusion, when presets grow it, stays inside that node.
 
-Profilers are separate nodes. `profilers.cpu` holds the CPU names (`samply`, `py-spy`, `cargo-flamegraph`, `pprof`); `profilers.memory` holds `valgrind` and `cargo-valgrind`. The tree registers names; tool modules live under `tools/`.
+Profilers are not one flat node. `profilers.cpu` and `profilers.memory` are separate. `valgrind` and `cargo-valgrind` are registered on `profilers.memory`. CPU names (`samply`, `py-spy`, `cargo-flamegraph`, `pprof`) sit on `profilers.cpu`. A name in the tree is not a tool module.
 
-`harness` is exactly one; a multi-harness preset may switch that node to `any-of`. The registered names are `opencode`, `claude-code`, and `codex`.
+`harness` uses the exactly one cardinality. A multi-harness preset may switch that node to `any-of`. The registered names are `opencode`, `claude-code`, and `codex`.
 
-`ai-gateways` is `zero-or-one`. `9router` and `litellm` are shelved, with no registered tool.
+`ai-gateways` is zero-or-one. `9router` and `litellm` are shelved and are not registered tools.
 
 ## Category cardinality
 
@@ -304,19 +308,19 @@ Only enabled tools and applied presets are checked. Silence one policy with `std
 
 `stdlib/harness.nix` is the shared foundation from [issue #32](https://github.com/devenv-stdlib/devenv-stdlib/issues/32): option shapes, a config path under `$HOME`, install kinds (`nix`, `catalog`, `self`), and the devenv `project` payload tools use via `mkTool`.
 
-`secretEnv` entries are environment variable names; a literal is rejected. Values are not written into the Nix store.
+`secretEnv` entries are environment variable names. A literal is rejected. Values are not written into the Nix store.
 
 OpenCode, Claude Code, and Codex product modules are [issue #33](https://github.com/devenv-stdlib/devenv-stdlib/issues/33), [issue #34](https://github.com/devenv-stdlib/devenv-stdlib/issues/34), and [issue #35](https://github.com/devenv-stdlib/devenv-stdlib/issues/35). This file does not install them. Follow-up tools land at `tools/harness/<name>.nix`.
 
 ## Logging
 
-`stdlib.log` is the only logging API for tools and presets (`trace` / `debug` / `info` / `warn` / `warnIf` and the `'` variants). It wraps [nix-log](https://github.com/rvolosatovs/nix-log) privately via `mkLog`. Do not import `inputs.nix-log` or the raw nix-log library; nix-log is an implementation detail of `stdlib/log.nix`. The level is gated by `NIX_LOG` (default `WARN`).
+`stdlib.log` is the only logging API for tools and presets (`trace` / `debug` / `info` / `warn` / `warnIf` and the `'` variants). It wraps [nix-log](https://github.com/rvolosatovs/nix-log) privately via `mkLog`. Do **not** import `inputs.nix-log` or the raw nix-log library — nix-log is an implementation detail of `stdlib/log.nix`. Level is gated by `NIX_LOG` (default `WARN`).
 
 ## Status report
 
-`stdlib.report` builds an inventory of applied presets (nested attrpaths like `python.lint.ruff`), enabled tools, enabled `git-hooks` / pre-commit hooks, and the CI build matrix. Tool inventory walks nested `tools.*` trees and lists every attrs leaf with a bool `enable` (today `tools.<leaf>.enable`; dotted paths if enable ever nests). After **Enabled tools**, the summary prints `Use navi <tool name> to understand its usage.`: each stdlib tool leaf has a matching sheet in `cheats/<leaf>.cheat` (first tag = leaf name; `NAVI_PATH` prepends `cheats/` in `devenv shell`). The devenv loader forces that summary through module `warnings` and a Nix-built `enterShell` `printf` (no wrapper scripts). Toggle with `stdlib.report.enable` and `stdlib.report.enterShell`.
+`stdlib.report` builds an inventory of applied presets (nested attrpaths like `python.lint.ruff`), enabled tools, enabled `git-hooks` / pre-commit hooks, and the CI build matrix. Tool inventory walks nested `tools.*` trees and lists every attrs leaf with a bool `enable` (today `tools.<leaf>.enable`; dotted paths if enable ever nests). After **Enabled tools**, the summary prints `Use navi <tool name> to understand its usage.` — each stdlib tool leaf has a matching sheet in `cheats/<leaf>.cheat` (first tag = leaf name; `NAVI_PATH` prepends `cheats/` in `devenv shell`). The devenv loader forces that summary through module `warnings` and a Nix-built `enterShell` `printf` (no wrapper scripts). Toggle with `stdlib.report.enable` and `stdlib.report.enterShell`.
 
-The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); GHA YAML is `stdlib.ci.backends.github_actions.render`, and `stdlib.versions` exposes `languageMatrixPlan` and `languageMatrixReport` on top of it. Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; an empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
+The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); GHA YAML is `stdlib.ci.backends.github_actions.render` (the `versions.workflowText` and `versions.matrixReport` shims are removed). Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
 
 ## Exec asserts and tempered codebases
 
@@ -326,7 +330,7 @@ Some asserts need to run a program during evaluation (today: the `minVersion` pr
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
 
-`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; }` returns one devenv module: the framework catalog plus the caller's own directories. Both arguments are optional; with none, the module is the framework catalog. An optional `categories` argument adds a Form A or Form B overlay to the category tree — see [Category overlays](#stdlib-category-overlays).
+`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; skills = [ ./skills ]; }` returns one devenv module: the framework catalog plus the caller's own directories. All arguments are optional; with none, the module is the framework catalog. An optional `categories` argument adds a Form A or Form B overlay to the category tree — see [Category overlays](#stdlib-category-overlays).
 
 An optional `devenvModules` argument is the devenv modules tree: the devenv input, or a path to its `src/modules` (a checkout root also works). The loader reads the language and service ids in its `languages/` and `services/` directories (`<id>.nix`, or `<id>/default.nix`) and adds any the `stdlib/devenv-supported.nix` snapshot lacks, with their `lang.<id>` / `services.<id>` nodes and policies. Snapshot ids always stay. Without `devenvModules`, the snapshot is the whole list.
 
@@ -341,8 +345,9 @@ The loader also carries the policy modules: `linters.*` (catalog formatters and 
 
 - A `presets` directory holds one directory per category: `presets/acme/baseline.nix` is `presets.acme.baseline`, and `presets/acme/default.nix` is `presets.acme`. A preset file directly in a `presets` directory has no category and is an error — the same diagnostic when a category directory that contains such a file is passed where the presets directory belongs. A category directory that only has nested leaves (for example `presets/acme/type/pyright.nix` with no `path`) does not trip that check and loads under names that omit the category; pass `./presets`, not one category.
 - A `tools` directory holds tool files at any depth.
-- Names starting with `_` and `tests/` directories are skipped in both.
-- Never pass the framework's own `presets/` or `tools/`: `load` rejects them, and it rejects the 1.x list form, with a message that shows the call to write.
+- A `skills` directory holds skill declaration files at any depth (each file may declare several skills).
+- Names starting with `_` and `tests/` directories are skipped in all of them.
+- A caller never passes the framework's own `presets/` or `tools/`. `load` rejects them, and it rejects the 1.x list form, with a message that shows the call to write.
 
 This repository loads the catalog the same way. `modules/devenv.nix` reads the repository's own `lib` flake output (callable `outputs`) and imports `lib.devenv.load { presets = [ ../bundle ]; devenvModules = inputs.devenv or null; }`. Consumers put that load call in their own `devenv.nix` — see [Consume the package](#apply).
 
@@ -357,42 +362,27 @@ stdlib.devenv.load {
 }
 ```
 
-The loader declares `skills.<name>.enable` (default `defaultEnable`, else `false`) and two tasks: `skills:install` materializes the enabled skills from their pinned sources, and `skills:update` re-pins every source at upstream HEAD and refreshes the lock. `stdlib.skills.root` (default `.agents/skills`) and `stdlib.skills.lockFile` (default `skills.lock.json`) tune the paths; the lock is read at task run time, so `update` then `install` sees the new pins. `stdlib.skills` also exposes the building blocks (`specs`, `checkLock`, `installScript`, `updateScript`, `taskIds`).
+The loader declares `skills.<name>.enable` (default `defaultEnable`, else `false`) and two tasks: `skills:install` materializes the enabled skills from their pinned sources, and `skills:update` re-pins every source at upstream HEAD and refreshes the lock. `stdlib.skills.root` (default `.agents/skills`) and `stdlib.skills.lockFile` (default `skills.lock.json`) tune the paths; the lock is read at task run time, so `update` then `install` sees the new pins. `stdlib.skills` also exposes the building blocks (`specs`, `checkLock`, `installScript`, `updateScript`, `taskIds`), and `mkTool` accepts `requiresSkills = [ skills.<name> ]` to enable and require a skill alongside a tool.
 
-## Compatibility
+## No compat shims (pre-release)
 
-The old `modules/hooks/*.nix`, `modules/ides/{cursor,vscode}` and `modules/languages/serena.nix` paths were removed without re-export shims. Callers use `presets/<lang>/<category>/*.nix` through `stdlib.devenv.load`. Do not add dead shim files for removed paths.
+There is no released public API yet, so empty re-export shims for old
+`modules/hooks/*.nix`, `modules/ides/{cursor,vscode}`, and
+`modules/languages/serena.nix` paths are **not** kept. Callers use
+`presets/<lang>/<category>/*.nix` via `stdlib.devenv.load`. Do not reintroduce
+dead shim files for paths that never shipped.
 
 ## What consumers pin
 
-The pin's only flake output is `lib`. Wire it from `devenv.nix` (primary) after declaring the input in `devenv.yaml`; `consumer-devenv.yaml.example` and `consumer-devenv.nix.example` show both. An optional separate flake that only pins and follows nixpkgs is `consumer-flake.nix.example`:
+The pin's only flake output is `lib`. Wire it from `devenv.nix` (primary) after declaring the input in `devenv.yaml` — `consumer-devenv.yaml.example` and `consumer-devenv.nix.example`. An optional separate flake that only pins and follows nixpkgs is `consumer-flake.nix.example`:
 
 ```nix
 devenv-stdlib.url = "github:devenv-stdlib/devenv-stdlib/<tag-or-sha>";
-# follows reuses the pin's locked inputs (lockfile wiring)
+# follows = lockfile reuse of the pin's inputs (not a binary cache)
 nixpkgs.follows = "devenv-stdlib/nixpkgs";
 ```
 
-A minimal consumer wires the pin like this (create `./presets` and `./tools` first; omit an argument until that directory exists):
-
-```nix
-# devenv.nix
-{ inputs, ... }:
-{
-  imports = [
-    (inputs.devenv-stdlib.lib.devenv.load {
-      presets = [ ./presets ];
-      tools = [ ./tools ];
-    })
-  ];
-}
-```
-
-```bash
-devenv shell   # from the consumer project root
-```
-
-Bump the input (and lock) when you want a newer framework revision. `mkTool` and preset helpers come from the pin; import them through `stdlib.devenv.load` from `devenv.nix`.
+Bump the input (and lock) when you want a newer framework revision. `mkTool` and preset helpers come from the pin; import them with `stdlib.devenv.load` from `devenv.nix`.
 
 ## Community tools and presets
 
@@ -418,6 +408,7 @@ A tool file under `tools/` returns a declaration: an attrset, or a function of `
 | `project` | devenv config applied when the tool is enabled: an attrset, or a function of the module arguments (`pkgs`, `config`, `options`, `lib`, `stdlib`). |
 | `tasks` | devenv tasks, registered as `<name>:<task>` when the tool is enabled. |
 | `dependsOn` | Names of tools that are enabled together with this one. |
+| `requiresSkills` | Skill refs (`skills.<name>`) or names that are enabled and asserted with this tool. |
 | `provides` | Ids of the [obligations](#stdlib-obligations) the tool covers while it is enabled. |
 | `minVersion` | Fail-closed version gate: the installed CLI must report at least this version when exec asserts are enabled. Only for `nix`, `binary` and `catalog` install kinds. |
 | `description` | Text added to the description of the enable option. |
@@ -433,10 +424,10 @@ A tool file under `tools/` returns a declaration: an attrset, or a function of `
 
 A `project` in the declaration replaces the default one. The other kinds need `upgrade` written out.
 
-A field that is not in the table is an error. The message names the file and, for a near miss, the field you probably meant. A tool file written as a devenv module (the 1.x shape) is rejected with a message that says how to convert it.
+A field that is not in the table is an error. The message names the file and, for a near miss, the field you probably meant. A tool file written as a devenv module, the 1.x shape, is rejected with a message that says how to convert it.
 
-For binaries not in nixpkgs, use `install.kind = "binary"` with `install.package` as a `pkgs → derivation` function. The shared fetch helpers are `stdlib.binary.fromGithubRelease` and `stdlib.binary.fromZipRelease`; the tool file owns version pins and hashes, so do not add one-off package modules under `stdlib/`.
+For binaries not in nixpkgs, use `install.kind = "binary"` with `install.package` as a `pkgs → derivation` function. The shared fetch helpers are `stdlib.binary.fromGithubRelease` and `stdlib.binary.fromZipRelease`; the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
 
-A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `provides`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy` and `extraOptions`. `provides` lists the ids of the [obligations](#stdlib-obligations) the preset covers while it applies. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default to one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
+A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `provides`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy` and `extraOptions`. `provides` lists the ids of the [obligations](#stdlib-obligations) the preset covers while it applies. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
 
-Language support is assembled from leaves: tool declarations under `tools/lang/<lang>/…` with the same public API as other tools (`tools.<name>.enable`), plus thin framework presets under `presets/<lang>/<category>/` that keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (and an explicit `when` when needed). Language gating comes from the category policy, so leaves do not copy the same `when`. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
+Language support is **not** a megapreset named Python/Rust/…. Local language leaves are tool declarations under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).

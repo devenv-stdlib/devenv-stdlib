@@ -13,6 +13,7 @@ in
         category
         defaultEnable
         path
+        gitignore
         ;
       inherit (forge.install) kind attr;
     };
@@ -24,6 +25,10 @@ in
       path = [
         "rust"
         "forge"
+      ];
+      gitignore = [
+        "/out/"
+        "/cache/"
       ];
     };
   };

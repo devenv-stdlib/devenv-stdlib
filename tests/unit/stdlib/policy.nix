@@ -196,14 +196,16 @@ in
         e = eval { stdlib.policy.strict = false; };
       in
       {
-        failedAssertions = lib.filter (a: !a.assertion) e.config.assertions;
+        # Soft (assertion = true) entries like the category census are not
+        # failures; only a failing assertion would contradict the grace.
+        assertions = lib.filter (a: !a.assertion) e.config.assertions;
         warns = warns e "docs.link-check";
         allSoft = lib.all (w: lib.hasInfix "(stdlib.policy is soft: warning, not error)" w) (
           obligationWarnings e
         );
       };
     expected = {
-      failedAssertions = [ ];
+      assertions = [ ];
       warns = true;
       allSoft = true;
     };
@@ -262,11 +264,13 @@ in
         };
       in
       {
-        failedAssertions = lib.filter (a: !a.assertion) e.config.assertions;
+        # Soft (assertion = true) entries like the category census are not
+        # failures; only a failing assertion would contradict the grace.
+        assertions = lib.filter (a: !a.assertion) e.config.assertions;
         warnings = obligationWarnings e;
       };
     expected = {
-      failedAssertions = [ ];
+      assertions = [ ];
       warnings = [ ];
     };
   };

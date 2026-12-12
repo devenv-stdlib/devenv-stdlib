@@ -56,6 +56,8 @@ lib.fix (self: {
       "moduleFor"
     ];
   };
+  # Managed .gitignore section from the enabled stack (templates + declarations).
+  gitignore = import ./gitignore.nix { inherit lib; };
   # Flat lists of devenv languages.* / services.* ids (category scaffold source).
   devenvSupported = import ./devenv-supported.nix;
   harness = import ./harness.nix { inherit lib categories; };
@@ -82,6 +84,7 @@ lib.fix (self: {
       meta
       applyLocal
       specs
+      specsWith
       installKinds
       upgradeKinds
       policyArgOf

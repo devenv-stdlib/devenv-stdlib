@@ -25,6 +25,7 @@ tests/unit/stdlib/default-roots.nix
 tests/unit/stdlib/discover-suites.nix
 tests/unit/stdlib/dogfood-bundle.nix
 tests/unit/stdlib/generate.nix
+tests/unit/stdlib/gitignore.nix
 tests/unit/stdlib/leaf.nix
 tests/unit/stdlib/linters.nix
 tests/unit/stdlib/load.nix
@@ -34,6 +35,8 @@ tests/unit/stdlib/policy.nix
 tests/unit/stdlib/presets-devenv.nix
 tests/unit/stdlib/presets.nix
 tests/unit/stdlib/report.nix
+tests/unit/stdlib/skills-declarations.nix
+tests/unit/stdlib/skills-repo.nix
 tests/unit/stdlib/skills.nix
 tests/unit/stdlib/starter-bundle.nix
 tests/unit/stdlib/tasks.nix

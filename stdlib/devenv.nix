@@ -14,6 +14,10 @@
 # Thin presets may `exportTasks` (tool refs) and `workflows` (compose
 # before/after around an anchor) — see stdlib/tasks.nix.
 #
+# Skills are first-class too (stdlib/skills.nix): a `skills` directory of
+# declarations gives skills.<name>.enable options and the skills:install /
+# skills:update tasks. Tools may require skills with mkTool `requiresSkills`.
+#
 # Preset files, their project payloads and ordinary modules can name a
 # `stdlib` argument: the published attrset this loader was built with.
 #
@@ -71,7 +75,9 @@ let
 
   inherit (pinScope) toolLib presetLib;
   tasksLib = import ./tasks.nix { inherit lib; };
+  skillsLib = import ./skills.nix { inherit lib stdlib; };
   loadLib = import ./load.nix { inherit lib; };
+  gitignore = import ./gitignore.nix { inherit lib; };
   inherit (stdlib) log report;
 
   discovery = import ./private/devenv-discovery.nix {
@@ -99,8 +105,8 @@ let
   };
   # One root per devenv language dir under presets/, plus services/, ci/,
   # fixtures/, cache/ (compile-cache / cleaner presets such as mr-boxington),
-  # vcs/ (forge CLIs such as entire), and docs/ (prose linters for projects
-  # with documentation).
+  # vcs/ (forge CLIs such as entire), scanners/, durability/ and docs/ (prose
+  # linters for projects with documentation).
   # Missing dirs are skipped so scaffolds can land before leaves exist.
   defaultRoots =
     root:
@@ -135,12 +141,15 @@ let
       categoryRoots ? [ ],
       presetDirs ? [ ],
       tools ? [ ],
+      skills ? [ ],
       categories ? null,
       devenvModules ? null,
     }:
     let
       scope = scopeFor { inherit categories devenvModules; };
-      discoveredTools = scope.toolLib.specs (loadLib.discover tools);
+      discoveredSkills = skillsLib.specs (loadLib.discover skills);
+      skillRefs = skillsLib.refsFromSpecs discoveredSkills;
+      discoveredTools = scope.toolLib.specsWith { skills = skillRefs; } (loadLib.discover tools);
       toolSpecs = map (found: found.spec) discoveredTools;
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
       decls = discovery.declsFromEntries (
@@ -154,20 +163,24 @@ let
         stdlibArgModule
         scope.categoryPolicy.optionsModule
         scope.categoryWarnings.optionsModule
+        gitignore.optionsModule
         categoryCardinality.optionsModule
         categoryRegistry.optionsModule
         (modules.presetOptions decls)
+        (modules.skillsOptionsModule discoveredSkills)
       ]
       # One devenv module per discovered tool declaration.
       ++ map scope.toolLib.moduleOf discoveredTools
       ++ map (decl: modules.applyPreset scope decl discoveredTools) decls
       ++ map modules.enablePresetTools decls
       ++ map modules.enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
+      ++ lib.optional (discoveredSkills != [ ]) (modules.skillsTasksModule discoveredSkills)
       ++ [
         (scope.categoryWarnings.moduleFor {
           inherit toolSpecs;
           presetDecls = decls;
         })
+        gitignore.module
         (categoryCardinality.module {
           inherit (scope) categories categoryPolicy;
           inherit toolSpecs;
@@ -202,22 +215,24 @@ let
       unknown = leafLib.unknownFieldHints [
         "presets"
         "tools"
+        "skills"
         "categories"
         "devenvModules"
       ] (builtins.attrNames args);
       presets = args.presets or [ ];
       tools = args.tools or [ ];
+      skills = args.skills or [ ];
       catalogDirs = lib.filter inFramework (presets ++ tools);
       dirProblems = lib.filter (problem: problem != null) (map discovery.presetDirProblem presets);
     in
     if !(builtins.isAttrs args) then
       ''
-        stdlib.devenv.load takes { presets = [ ./presets ]; tools = [ ./tools ]; } and returns one module, got a ${builtins.typeOf args}.
+        stdlib.devenv.load takes { presets = [ ./presets ]; tools = [ ./tools ]; skills = [ ./skills ]; } and returns one module, got a ${builtins.typeOf args}.
         The framework catalog is built in: pass only your own directories, and import the result as a single module.''
     else if unknown != [ ] then
-      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets, tools, categories and devenvModules."
-    else if !(builtins.isList presets && builtins.isList tools) then
-      "stdlib.devenv.load: presets and tools are lists of directories, for example presets = [ ./presets ];"
+      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets, tools, skills, categories and devenvModules."
+    else if !(builtins.isList presets && builtins.isList tools && builtins.isList skills) then
+      "stdlib.devenv.load: presets, tools and skills are lists of directories, for example presets = [ ./presets ];"
     else if catalogDirs != [ ] then
       ''
         stdlib.devenv.load already includes the framework catalog. Remove from the call: ${
@@ -249,8 +264,8 @@ in
   # (stdlib/category-overlay.nix). `devenvModules` (for example
   # inputs.devenv) adds the language/service ids devenv ships to the
   # snapshot (stdlib/category-discovery.nix). The linter catalog, debtmap
-  # policy and fail-closed policy are on this path only - not on modulesFor,
-  # which mock / unit fixtures call without a full host (#225 / decision 12-13).
+  # policy and fail-closed policy are on this path only — not on modulesFor,
+  # which mock / unit fixtures call without a full host (#225 / decision 12–13).
   load =
     args:
     let
@@ -261,7 +276,10 @@ in
       categoryRoots = defaultRoots ../presets;
       presetDirs = args.presets or [ ];
       tools = [ ../tools ] ++ (args.tools or [ ]);
-      discoveredTools = scope.toolLib.specs (loadLib.discover tools);
+      skills = args.skills or [ ];
+      discoveredSkills = skillsLib.specs (loadLib.discover skills);
+      skillRefs = skillsLib.refsFromSpecs discoveredSkills;
+      discoveredTools = scope.toolLib.specsWith { skills = skillRefs; } (loadLib.discover tools);
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
       decls = discovery.declsFromEntries (
         discovery.entriesOf categoryRoots ++ discovery.entriesOfDirs presetDirs
@@ -279,6 +297,7 @@ in
               categoryRoots
               presetDirs
               tools
+              skills
               categories
               devenvModules
               ;

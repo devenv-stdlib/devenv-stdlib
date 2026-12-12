@@ -71,7 +71,7 @@
   # debtmap.scoring.coverage = 0.50;
   # debtmap.scoring.complexity = 0.35;
   # debtmap.scoring.dependency = 0.15;
-  # debtmap.enable = false; # force off; forcing on still needs a language preset
+  # debtmap.enable = true; # opt in; requires a language preset
 
   # Fail-closed obligations (see docs/content/stdlib.md#policy). Soft knobs are
   # explicit; defaults stay strict.

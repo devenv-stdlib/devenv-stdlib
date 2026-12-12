@@ -22,6 +22,7 @@ let
     ++ names "categories" stdlib.categories
     ++ names "categories.policy" stdlib.categories.policy
     ++ names "categories.warnings" stdlib.categories.warnings
+    ++ names "gitignore" stdlib.gitignore
     ++ names "harness" stdlib.harness
     ++ names "linters" stdlib.linters
     ++ names "log" stdlib.log
@@ -229,6 +230,15 @@ let
     "devenvSupported.languages"
     "devenvSupported.services"
     "discover"
+    "gitignore.beginMarker"
+    "gitignore.catalog"
+    "gitignore.defaults"
+    "gitignore.endMarker"
+    "gitignore.entries"
+    "gitignore.module"
+    "gitignore.optionsModule"
+    "gitignore.renderBlock"
+    "gitignore.templateLines"
     "harness.cardinality"
     "harness.category"
     "harness.configPath"
@@ -249,6 +259,7 @@ let
     "mkTool.policyArgOf"
     "mkTool.refsFromSpecs"
     "mkTool.specs"
+    "mkTool.specsWith"
     "mkTool.tasks"
     "mkTool.upgradeKinds"
     "nixUnit.module"
