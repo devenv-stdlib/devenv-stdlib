@@ -108,7 +108,7 @@ let
     arg:
     let
       toolRoots = if builtins.isAttrs arg then arg.toolRoots else arg;
-      skills = arg.skills or { };
+      skills = if builtins.isAttrs arg then arg.skills or { } else { };
     in
     toolLib.refsFromSpecs (toolLib.specsWith { inherit skills; } (loadLib.discover toolRoots));
 
