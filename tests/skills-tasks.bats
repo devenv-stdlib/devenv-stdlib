@@ -20,15 +20,19 @@ setup_file() {
   REV="$(git -C "$SRC" rev-parse HEAD)"
   SOURCE="file://$SRC"
   export SRC NAR HASH REV SOURCE
+  # Nix string literals for paths that may contain spaces or quotes (this
+  # repository's own path does); jq emits valid JSON, which is valid Nix.
+  REPO_NIX="$(jq -Rn --arg p "$REPO_DIR" '$p')"
+  SOURCE_NIX="$(jq -Rn --arg p "$SOURCE" '$p')"
   # Generate the two scripts once from this catalog, using the repo's locked
   # nixpkgs so the test does not depend on an ambient NIX_PATH (which CI
   # points at a channel that would need a network fetch).
   gen() {
     nix eval --raw --impure --extra-experimental-features 'nix-command flakes' --expr "
       let
-        lib = (builtins.getFlake (toString $REPO_DIR)).inputs.nixpkgs.lib;
-        s = import $REPO_DIR/stdlib { inherit lib; };
-        skills = [ (s.skills.meta { name = \"alpha\"; source = \"$SOURCE\"; path = \"skills/alpha\"; namespace = \"acme\"; }) ];
+        lib = (builtins.getFlake (toString ${REPO_NIX})).inputs.nixpkgs.lib;
+        s = import (${REPO_NIX} + \"/stdlib\") { inherit lib; };
+        skills = [ (s.skills.meta { name = \"alpha\"; source = ${SOURCE_NIX}; path = \"skills/alpha\"; namespace = \"acme\"; }) ];
       in
       s.skills.$1 { inherit skills; }"
   }
