@@ -6,7 +6,7 @@
 | Parent | [#203](https://github.com/devenv-stdlib/devenv-stdlib/issues/203) |
 | Related | [#213](https://github.com/devenv-stdlib/devenv-stdlib/issues/213) public surface · [#217](https://github.com/devenv-stdlib/devenv-stdlib/issues/217) tasks · [#222](https://github.com/devenv-stdlib/devenv-stdlib/issues/222) generated files · [#224](https://github.com/devenv-stdlib/devenv-stdlib/issues/224) report · [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205) migration notes |
 | Status | **DRAFT** - not reviewed. No decision is locked until Omer locks it. |
-| Trunk | `main` @ `a1d62af` (24 owner unit suites, 17 BATS files, 530 main-suite tests) |
+| Trunk | measured at `a1d62af` on `main`: 24 owner unit suites, 17 BATS files, 631 main-suite tests (`nix-unit tests/unit/default.nix`) |
 | Version on the tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
 | Wiki PRD | none yet; the Wiki has 203/213/214/215/216/336. This draft is the first #220 text. |
 | Specs | `openspec/specs/test-harness/spec.md` · `specs/014-test-harness/spec.md` |
@@ -43,7 +43,7 @@ Key results:
 1. TH-01…TH-20 in `openspec/specs/test-harness/spec.md`, each naming its enforcing test; `specs/014-test-harness/spec.md` mirrors them.
 2. New nix-unit coverage: `tests/unit/stdlib/suite.nix`, `tests/unit/stdlib/shared-fixtures.nix`, `tests/unit/stdlib/nix-unit-module.nix`, `tests/unit/test-modules.nix` (29 tests), plus pruning fixtures under `tests/fixtures/suite-discover/` and a load fixture under `tests/fixtures/suite-load/`.
 3. The integration log slug uses the same `--` encoding as the nix-unit JUnit slug.
-4. The main suite is green: 638/638 tests pass at this head (530/530 on `main`), including `testSurfaceOptionPaths`.
+4. The main suite is green: 638/638 tests pass at this head, and 631/631 at the pinned `a1d62af` on `main`, including `testSurfaceOptionPaths`.
 
 ## 4. Market segments
 
@@ -92,12 +92,12 @@ Runs all four runners in CI; the contract is what keeps the dogfood scripts (`mo
 
 ### 6.2 What this slice does not decide
 
-The stability tier of `stdlib.nixUnit.*` (Q1), whether the JUnit slug is a consumer contract (Q2), parallel execution (Q3), the main-suite exceptions (Q4), the reporter's upstream migration (Q5), and `includeMain` semantics for consumers without a main suite (Q6). See the open questions.
+The stability tier of `stdlib.nixUnit.*` (Q1), parallel execution (Q3), the main-suite exceptions (Q4), the reporter's upstream migration (Q5), and `includeMain` semantics for consumers without a main suite (Q6). See the open questions.
 
 ## 7. Release
 
 - v1 of this slice: PRD + specs + harness tests + the slug fix + docs.
-- Later: Q1-Q6 when Omer decides them; #205 carries any migration note.
+- Later: Q1 and Q3-Q7 when Omer decides them; #205 carries any migration note.
 
 ---
 
@@ -187,10 +187,13 @@ Also enforced by goldens (`tests/unit/stdlib/api.nix`, `tests/unit/surface.nix`)
 
 1. **P3, integration log slug collision.** `modules/test/integration.nix` encoded `/` as `-`, so `tools/a-b/tests/integration` and `tools/a/b/tests/integration` wrote `integration-tools-a-b.log`. The slug now uses `--`, the same encoding as the nix-unit JUnit slug. Logs only; no JUnit name changes.
 
+#### Decided
+
+- **Q2 - slug contract.** `nix-unit-<slug>.xml` and `integration-<slug>.log` basenames are a consumer contract: CI may key on them, so they are stable. The encoding is pinned to `sed 's|/|--|g'` after dropping the `/tests/{unit,integration}/default.nix` suffix (TH-14, TH-18, `tests/unit/stdlib/nix-unit-module.nix`, `tests/unit/test-modules.nix`). It is not reversible: a path component containing `--` collides with a `/` separator (`tools/a--b` vs `tools/a/b`), and consumers must not parse the slug back into a path. Percent-encoding stays a future option only if the basename contract changes with it.
+
 #### Open product questions (not implemented)
 
 - **Q1 - tier.** `nixUnit.module` and `nixUnit.taskId` are experimental. Do `stdlib.nixUnit.*` and the task move to stable, and is the option surface tiered separately from the module? #213 owns the surface rule.
-- **Q2 - slug contract (answered).** `nix-unit-<slug>.xml` and `integration-<slug>.log` basenames are a consumer contract: CI may key on them, so they are stable. The encoding is pinned to `sed 's|/|--|g'` after dropping the `/tests/{unit,integration}/default.nix` suffix (TH-14, TH-18, `tests/unit/stdlib/nix-unit-module.nix`, `tests/unit/test-modules.nix`). It is not reversible: a path component containing `--` collides with a `/` separator (`tools/a--b` vs `tools/a/b`), and consumers must not parse the slug back into a path. Percent-encoding stays a future option only if the basename contract changes with it.
 - **Q3 - parallelism.** BATS is serial (`--jobs 1`) and each nix-unit suite is single-process. Should owner suites run in parallel, or BATS at `--jobs >1`? Not verified under parallelism today.
 - **Q4 - main-suite exceptions.** `tests/unit/devenv-shell.nix` and `surface.nix` evaluate the production catalog inside the main suite. Should they move to an owner-style suite so the main suite stays mock-only?
 - **Q5 - reporter migration.** When nix-unit gains native JUnit output, the task implementation swaps and `stdlib/private/nix-unit-junit.py` is deleted. Who owns that change?
@@ -210,7 +213,7 @@ Also enforced by goldens (`tests/unit/stdlib/api.nix`, `tests/unit/surface.nix`)
 
 ### 4. Dogfood proof and deletions
 
-Call sites in this repo: `modules/devenv.nix` imports `modules/test`, so the dogfood shell has `nix-unit:test`, `devenv:test-devenv-unit`, `devenv:test-devenv-bats`, `devenv:test-devenv-integration` and `devenv:test-devenv`. CI runs `nix-unit:test` and `devenv:test-devenv-bats` as separate steps and `devenv:test-devenv-integration` in the integration job. This lane's run discovers 24 owner unit suites and runs 638 main-suite tests (530 on `main`).
+Call sites in this repo: `modules/devenv.nix` imports `modules/test`, so the dogfood shell has `nix-unit:test`, `devenv:test-devenv-unit`, `devenv:test-devenv-bats`, `devenv:test-devenv-integration` and `devenv:test-devenv`. CI runs `nix-unit:test` and `devenv:test-devenv-bats` as separate steps and `devenv:test-devenv-integration` in the integration job. This lane's run discovers 24 owner unit suites and runs 638 main-suite tests; the same command (`nix-unit tests/unit/default.nix`) runs 631 at `a1d62af` on `main`.
 
 Deletions: none. This slice adds tests, fixtures and one line change in the integration script.
 
@@ -220,7 +223,7 @@ Deletions: none. This slice adds tests, fixtures and one line change in the inte
 | --- | --- |
 | `apiVersion` | No break: no exported attrpath is removed or renamed; no option changes shape. |
 | Old path to new path | None. The only observable change is the owner integration log file name (`integration-tools-x.log` → `integration-tools--x.log`), which is not a JUnit report. |
-| Notes for #205 | Mention: the harness contract lives in `openspec/specs/test-harness/spec.md`; the JUnit file names are `nix-unit.xml` + `nix-unit-<slug>.xml`; `stdlib.nixUnit.*` options are the consumer knob. |
+| Notes for #205 | Mention: the harness contract lives in `openspec/specs/test-harness/spec.md`; the JUnit file names are `nix-unit.xml` + `nix-unit-<slug>.xml`; `stdlib.nixUnit.*` options are the consumer knob. Also warn that the owner integration log basename changed once (`integration-<slug>.log`, now `--`-encoded): anything keying on the old `integration-tools-x.log` name must switch to `integration-tools--x.log`. |
 
 ### 6. CI cost and non-goals
 
