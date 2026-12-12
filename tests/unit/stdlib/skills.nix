@@ -27,12 +27,12 @@ let
     sources = {
       "acme/skills" = {
         url = "https://github.com/acme/skills";
-        rev = "aaa111";
+        rev = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         narHash = "sha256-aaa";
       };
       "other/tools" = {
         url = "https://github.com/other/tools";
-        rev = "abc";
+        rev = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
         narHash = "sha256-bbb";
       };
     };
@@ -374,6 +374,22 @@ in
             };
           };
         };
+        # A rev that git would read as an option.
+        injectedRev = goodLock // {
+          sources = goodLock.sources // {
+            "acme/skills" = goodLock.sources."acme/skills" // {
+              rev = "--upload-pack=touch /tmp/pwned";
+            };
+          };
+        };
+        # A namespace that escapes the skills root.
+        escapingNamespace = goodLock // {
+          skills = goodLock.skills // {
+            alpha = goodLock.skills.alpha // {
+              namespace = "../../..";
+            };
+          };
+        };
         noNar = goodLock // {
           sources = goodLock.sources // {
             "acme/skills" = goodLock.sources."acme/skills" // {
@@ -408,6 +424,9 @@ in
         numberRev = check numberRev;
         noRev = check noRev;
         noNar = check noNar;
+        injectedRev = check injectedRev;
+        # The namespace disagrees with the declaration and is unsafe.
+        escapingNamespace = check escapingNamespace;
         noHash = check noHash;
         unusedSource = check unusedSource;
       };
@@ -423,8 +442,36 @@ in
       numberRev = 1;
       noRev = 1;
       noNar = 1;
+      injectedRev = 1;
+      escapingNamespace = 2;
       noHash = 1;
       unusedSource = 1;
+    };
+  };
+
+  # The generated shell validates lock values before using them as paths or
+  # git arguments, and update restores the lock version. nix-unit cannot
+  # execute the script here; the checks are asserted on its text and the
+  # checkLock cases above exercise the same rules in Nix.
+  testSkillScriptsValidateLockValues = {
+    expr =
+      let
+        install = skillsLib.installScript { skills = specs; };
+        update = skillsLib.updateScript { skills = specs; };
+      in
+      {
+        installRev = lib.hasInfix "safe_rev \"$rev\"" install;
+        installSegment = lib.hasInfix "safe_segment \"$namespace\"" install;
+        installPrune = lib.hasInfix "safe_segment \"$ns\"" install;
+        updateRev = lib.hasInfix "unsafe rev" update;
+        updateVersion = lib.hasInfix ".version = 1" update;
+      };
+    expected = {
+      installRev = true;
+      installSegment = true;
+      installPrune = true;
+      updateRev = true;
+      updateVersion = true;
     };
   };
 
