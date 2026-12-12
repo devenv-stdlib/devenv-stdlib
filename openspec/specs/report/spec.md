@@ -57,7 +57,7 @@ The tool inventory SHALL walk nested `tools.*` attrsets, SHALL treat any attrs w
 - **WHEN** leaves are flattened
 - **THEN** only the tool's own name is a leaf (REP-04)
 
-### Requirement: Treefmt inventory
+### Requirement: treefmt inventory
 
 The treefmt inventory SHALL list enabled `treefmt.config.programs` and the `treefmt.config.settings.formatter` entry names, sorted and unique, and SHALL skip the obsolete `programs.ruff` alias because reading it traces a renamed-option warning (REP-05).
 
