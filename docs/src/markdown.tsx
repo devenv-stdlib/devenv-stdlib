@@ -1,10 +1,4 @@
-import {
-  Children,
-  isValidElement,
-  memo,
-  useMemo,
-  type ReactNode,
-} from "react";
+import { Children, isValidElement, memo, useMemo, type ReactNode } from "react";
 import type { Components } from "react-markdown";
 import { createHighlighterCoreSync } from "@shikijs/core";
 import bash from "@shikijs/langs/bash";
@@ -77,7 +71,9 @@ function CodeBlock({ lang, code }: { lang?: string; code: string }) {
   return (
     <div className="docs-code">
       <div className="docs-code-bar">
-        <span className="docs-code-lang">{lang ? langLabel(lang) : "text"}</span>
+        <span className="docs-code-lang">
+          {lang ? langLabel(lang) : "text"}
+        </span>
         <CopyButton text={code} />
       </div>
       {html ? (
@@ -113,7 +109,11 @@ function headingId(sectionId: string, children: ReactNode): string {
 
 function HeadingAnchor({ id }: { id: string }) {
   return (
-    <a className="docs-anchor" href={`#${id}`} aria-label="Link to this heading">
+    <a
+      className="docs-anchor"
+      href={`#${id}`}
+      aria-label="Link to this heading"
+    >
       #
     </a>
   );
@@ -168,7 +168,12 @@ export const MarkdownSection = memo(function MarkdownSection({
   source: string;
 }) {
   return (
-    <section className="docs-section" id={id} data-section={id} aria-label={title}>
+    <section
+      className="docs-section"
+      id={id}
+      data-section={id}
+      aria-label={title}
+    >
       <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents(id)}>
         {source}
       </Markdown>

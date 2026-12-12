@@ -171,7 +171,11 @@ export function App() {
             />
           </div>
         </header>
-        <aside className="docs-sidebar" id="docs-sidebar" aria-label="Documentation">
+        <aside
+          className="docs-sidebar"
+          id="docs-sidebar"
+          aria-label="Documentation"
+        >
           <input
             className="docs-filter"
             type="search"
@@ -240,11 +244,7 @@ export function App() {
             ) : null}
           </nav>
         </aside>
-        <main
-          className="docs-main"
-          ref={setScrollerEl}
-          onScroll={onScroll}
-        >
+        <main className="docs-main" ref={setScrollerEl} onScroll={onScroll}>
           {sections.map((section, index) => {
             const prev = sections[index - 1];
             const next = sections[index + 1];
@@ -256,7 +256,10 @@ export function App() {
                   source={section.source}
                 />
                 {prev || next ? (
-                  <nav className="docs-pager" aria-label="Previous and next page">
+                  <nav
+                    className="docs-pager"
+                    aria-label="Previous and next page"
+                  >
                     {prev ? (
                       <a
                         className="docs-pager-link"
