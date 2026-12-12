@@ -510,6 +510,12 @@ let
       root="''${DEVENV_ROOT:?DEVENV_ROOT is not set}"
       lock="$root"/${quote lockFile}
       [ -f "$lock" ] || printf '{\n  "version": 1,\n  "sources": {},\n  "skills": {}\n}\n' > "$lock"
+      # Refuse to rewrite a lock this task did not write (the old Vercel CLI
+      # format has no sources): the final prune would drop its entries.
+      if ! ${t.jq} -e '.version == 1 and has("sources")' "$lock" >/dev/null; then
+        echo "skills: $lock is not a v1 skills lock; refusing to rewrite it" >&2
+        exit 1
+      fi
       ${commandCheck t}
       work="$(mktemp -d)"
       trap 'rm -rf "$work"' EXIT
