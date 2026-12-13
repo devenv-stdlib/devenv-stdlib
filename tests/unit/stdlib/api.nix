@@ -53,32 +53,83 @@ let
   isNamespace = path: lib.any (other: lib.hasPrefix "${path}." other) apiPaths;
   leafPaths = lib.filter (path: !(isNamespace path)) apiPaths;
 
+  under = path: name: path == name || lib.hasPrefix "${name}." path;
+
+  # PRD 213, "Stability tiers": the names it puts in the stable tier.
+  # `generate.*` is every helper the namespace exports.
+  prdStable = sort (
+    [
+      "apiVersion"
+      "binary.fromGithubRelease"
+      "binary.fromZipRelease"
+      "devenv.load"
+      "version"
+    ]
+    ++ map (name: "log.${name}") [
+      "debug"
+      "debug'"
+      "info"
+      "info'"
+      "trace"
+      "trace'"
+      "warn"
+      "warn'"
+      "warnIf"
+    ]
+    ++ map (name: "generate.${name}") (builtins.attrNames stdlib.generate)
+  );
+
+  # Stable today although PRD 213 does not name them. Kept so no consumer
+  # breaks, and recorded as an OPEN question in specs/017-public-surface.
+  keptOpen = sort (map (name: "policy.${name}") (builtins.attrNames stdlib.policy));
+
+  # PRD 213, "Stability tiers": what it leaves experimental until a concept
+  # PRD promotes it. Most are namespaces; `discover` is a leaf. The PRD names
+  # `categoryPolicy` and `categoryWarnings`, which 2.0 moved under
+  # `categories.policy` / `categories.warnings` (#215).
+  prdExperimentalNamespaces = [
+    "catalog"
+    "categories"
+    "categories.policy"
+    "categories.warnings"
+    "ci"
+    "debtmap"
+    "devenvSupported"
+    "discover"
+    "harness"
+    "linters"
+    "nixUnit"
+    "project"
+    "report"
+    "tasks"
+    "versions"
+  ];
+
+  # Names PRD 213 keeps off the attrset (decisions 7 and 8).
+  privateNames = [
+    "defaultRoots"
+    "ideExt"
+    "mkRef"
+    "realize"
+    "refsFromPaths"
+    "nix-log"
+    "mkTool.mkRef"
+    "mkTool.refsFromPaths"
+    "devenv.defaultRoots"
+  ];
+
   # Kept through the major version. Changing one needs a major bump.
+  # PRD 213 names the stable set; a path is experimental until a PRD
+  # promotes it. `mkTool.*` waits for #216 and `policy.*` is kept stable
+  # although the PRD is silent about it (see the spec's OPEN items).
   stablePaths = [
     "apiVersion"
     "binary.fromGithubRelease"
     "binary.fromZipRelease"
-    "debtmap.defaultGodObject"
-    "debtmap.godLimitsToml"
-    "debtmap.godObjectKey"
-    "debtmap.ignoreFor"
-    "debtmap.ignorePatterns"
-    "debtmap.ignoreShared"
-    "debtmap.languagesFromPresets"
-    "debtmap.official"
-    "debtmap.sample"
-    "debtmap.toToml"
     "devenv.load"
     "generate.ensureTrailingNewline"
     "generate.mkEnsureTrailingNewlineExec"
     "generate.mkSyncFileExec"
-    "linters.alwaysOn"
-    "linters.alwaysOnGitHooks"
-    "linters.alwaysOnPrek"
-    "linters.alwaysOnTreefmt"
-    "linters.catalog"
-    "linters.prek"
-    "linters.treefmt"
     "log.debug"
     "log.debug'"
     "log.info"
@@ -237,6 +288,16 @@ let
     "ci.runners.profile"
     "ci.runners.profilesFor"
     "ci.runners.select"
+    "debtmap.defaultGodObject"
+    "debtmap.godLimitsToml"
+    "debtmap.godObjectKey"
+    "debtmap.ignoreFor"
+    "debtmap.ignorePatterns"
+    "debtmap.ignoreShared"
+    "debtmap.languagesFromPresets"
+    "debtmap.official"
+    "debtmap.sample"
+    "debtmap.toToml"
     "devenvSupported.languages"
     "devenvSupported.services"
     "discover"
@@ -259,6 +320,13 @@ let
     "harness.payloads"
     "harness.presetPath"
     "harness.toolPath"
+    "linters.alwaysOn"
+    "linters.alwaysOnGitHooks"
+    "linters.alwaysOnPrek"
+    "linters.alwaysOnTreefmt"
+    "linters.catalog"
+    "linters.prek"
+    "linters.treefmt"
     "log.usingNixLog"
     "mkTool.applyLocal"
     "mkTool.installKinds"
@@ -510,6 +578,20 @@ in
     expected = builtins.head (builtins.match "([0-9]+)\\..*" stdlib.version);
   };
 
+  # I3: apiVersion is the major of version, as a string with no dot.
+  testApiVersionIsTheMajorOfVersion = {
+    expr = {
+      type = builtins.typeOf stdlib.apiVersion;
+      dot = lib.hasInfix "." stdlib.apiVersion;
+      major = stdlib.apiVersion == builtins.head (builtins.split "\\." stdlib.version);
+    };
+    expected = {
+      type = "string";
+      dot = false;
+      major = true;
+    };
+  };
+
   testStdlibApiPaths = {
     expr = leafPaths;
     expected = sort (stablePaths ++ experimentalPaths);
@@ -529,6 +611,62 @@ in
     expected = {
       stable = true;
       experimental = true;
+    };
+  };
+
+  # I4: the stable tier is the PRD's list plus the paths kept for
+  # compatibility, and every path the PRD names is stable (the tool
+  # constructor is the #216 exception: it is a namespace, not a leaf here).
+  testStableTierIsNamedByThePrd = {
+    expr = lib.subtractLists (prdStable ++ keptOpen) stablePaths;
+    expected = [ ];
+  };
+
+  testPrdStableIsStable = {
+    expr = lib.subtractLists stablePaths prdStable;
+    expected = [ ];
+  };
+
+  # I4: every namespace the PRD calls experimental is represented.
+  testPrdExperimentalNamespacesAreExported = {
+    expr = map (name: lib.any (path: under path name) experimentalPaths) prdExperimentalNamespaces;
+    expected = map (_: true) prdExperimentalNamespaces;
+  };
+
+  # Decisions 7 and 8: loader helpers and ideExt are not on the attrset.
+  testPrivateTierIsNotExported = {
+    expr = lib.filter (name: lib.any (path: under path name) apiPaths) privateNames;
+    expected = [ ];
+  };
+
+  # Decision 7 applies by name: the tool constructor exports meta/specs but
+  # not the loader's mkRef / refsFromPaths.
+  testToolConstructorHidesLoaderHelpers = {
+    expr = {
+      mkRef = stdlib.mkTool ? mkRef;
+      refsFromPaths = stdlib.mkTool ? refsFromPaths;
+      refsFromSpecs = stdlib.mkTool ? refsFromSpecs;
+      specs = stdlib.mkTool ? specs;
+    };
+    expected = {
+      mkRef = false;
+      refsFromPaths = false;
+      refsFromSpecs = true;
+      specs = true;
+    };
+  };
+
+  # I7: nix-log is a private implementation detail of stdlib.log.
+  testNixLogIsNotOnThePublishedSurface = {
+    expr = {
+      input = stdlib ? "nix-log";
+      camel = stdlib ? nixLog;
+      mkLog = stdlib.log ? mkLog;
+    };
+    expected = {
+      input = false;
+      camel = false;
+      mkLog = false;
     };
   };
 
