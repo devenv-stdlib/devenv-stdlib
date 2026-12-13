@@ -109,6 +109,12 @@ in
         "result"
         "result-*"
         "junit/**"
+        # Copier owns its answers files and rewrites them on update; yamlfmt
+        # would join the 80-column wrapping Copier writes.
+        # treefmt matches from the tree root: the bare glob covers the root
+        # only, the **/ glob covers subdirectories.
+        ".copier-answers*.yml"
+        "**/.copier-answers*.yml"
       ];
 
       # devenv schedules treefmt before enterShell by default; that rewrites the

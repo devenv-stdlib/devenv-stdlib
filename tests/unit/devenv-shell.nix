@@ -104,4 +104,12 @@ in
     ];
     expected = [ ];
   };
+
+  testTreefmtExcludesCopierAnswers = {
+    expr = lib.all (path: lib.elem path cfg.treefmt.config.settings.global.excludes) [
+      ".copier-answers*.yml"
+      "**/.copier-answers*.yml"
+    ];
+    expected = true;
+  };
 }
