@@ -1,9 +1,9 @@
 # PRD: preset - the preset declaration contract (#218, part of #203)
 
-Status: DRAFT. No finalized Wiki PRD exists for #218 (the issue is a template-only stub), so this
-draft derives the contract from the code, tests and docs it formalizes. Decisions marked LOCKED are
-proposed locks backed by current behavior (or by a fix in this slice) and a named test; Omer has not
-reviewed them yet. OPEN items are not implemented.
+Status: **DRAFT** - not reviewed. No decision is locked until Omer locks it. No finalized Wiki PRD
+exists for #218 (the issue is a template-only stub), so this draft derives the contract from the
+code, tests and docs it formalizes. Decisions are PROPOSED (implemented and backed by a named test)
+unless marked OPEN; Omer has not reviewed them yet. OPEN items are not implemented.
 
 Related specs: `openspec/specs/preset/spec.md` (PRE-01 to PRE-19), `specs/016-preset/spec.md`
 (FR-001 to FR-019). Sibling slices: tasks (#217), language (#221), generated files (#222), report
@@ -14,6 +14,7 @@ Related specs: `openspec/specs/preset/spec.md` (PRE-01 to PRE-19), `specs/016-pr
 | Issue | [#218](https://github.com/devenv-stdlib/devenv-stdlib/issues/218) |
 | Parent | [#203](https://github.com/devenv-stdlib/devenv-stdlib/issues/203) |
 | Related | [#215](https://github.com/devenv-stdlib/devenv-stdlib/issues/215), [#217](https://github.com/devenv-stdlib/devenv-stdlib/issues/217), [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205) |
+| Status | **DRAFT** - not reviewed. No decision is locked until Omer locks it. |
 | Trunk | `origin/main` @ `eea345d` |
 | Versions in the tree | `version = "1.0.1"`, `apiVersion = "1"` (see `stdlib/version.nix`) |
 | Wiki PRD | none yet; this draft is the first #218 text |

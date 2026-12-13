@@ -127,7 +127,9 @@ let
           description = ''
             When true, unmet preset requires fail evaluation.
             When false, devenv warns and leaves the preset inert.
-            presets.<attrpath>.strict overrides this per preset.
+            This is the global veto: a per-preset
+            presets.<attrpath>.strict can only make it stricter while this
+            is true, and false downgrades every preset to a warning.
           '';
         };
 

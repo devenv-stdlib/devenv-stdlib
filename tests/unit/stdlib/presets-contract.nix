@@ -225,7 +225,12 @@ in
         presetLib.realize {
           name = "demo.req";
           strict = false;
-          requires = [ { assertion = "yes"; } ];
+          requires = [
+            {
+              assertion = "yes";
+              message = "must be bool";
+            }
+          ];
         }
       );
       functionReturnsNonBool = throws (
@@ -233,7 +238,19 @@ in
           name = "demo.req";
           cfg = { };
           strict = false;
-          requires = [ { assertion = _: "yes"; } ];
+          requires = [
+            {
+              assertion = _: "yes";
+              message = "must be bool";
+            }
+          ];
+        }
+      );
+      missingMessage = throws (
+        presetLib.realize {
+          name = "demo.req";
+          strict = false;
+          requires = [ { assertion = true; } ];
         }
       );
       functionAssertion = realizes {
@@ -265,6 +282,7 @@ in
       nonStringMessage = true;
       nonBoolAssertion = true;
       functionReturnsNonBool = true;
+      missingMessage = true;
       functionAssertion = true;
       validEntry = true;
     };
@@ -301,11 +319,21 @@ in
           policy = false;
         }).when
           { };
+      badType = throws (
+        categoryPolicy.bindPreset {
+          path = [
+            "cache"
+            "mr-boxington"
+          ];
+          policy = true;
+        }
+      );
     };
     expected = {
       known = "python";
       unknown = true;
       unbound = true;
+      badType = true;
     };
   };
 
@@ -487,10 +515,21 @@ in
             category = "terminal";
           }
         ];
+        loose = presetLib.realize (
+          args
+          // {
+            registeredTools = registered;
+            strict = false;
+          }
+        );
       in
       {
         withoutRegistered = realizes args;
         withRegistered = realizes (args // { registeredTools = registered; });
+        # Non-strict: the failure is the cardinality check (it names the
+        # category), not an unknown argument, and the preset is inert.
+        inherit (loose) applied inert;
+        warned = lib.any (w: lib.hasInfix "category terminal" w) loose.warnings;
         # A caller tool under a category this tree does not know is skipped,
         # not an error (live-discovered languages).
         unknownCategory = realizes {
@@ -507,7 +546,72 @@ in
     expected = {
       withoutRegistered = true;
       withRegistered = false;
+      applied = false;
+      inert = true;
+      warned = true;
       unknownCategory = true;
+    };
+  };
+
+  # The registry resolves against the merged category tree, not the pin
+  # snapshot: a category the caller overlays gets the cardinality check.
+  # The loader's preset registry resolves against the merged category tree,
+  # not the pin snapshot: a category the caller overlays gets the cardinality
+  # check, so a two-tool preset there warns and goes inert instead of
+  # applying and failing the merged-set assertion later.
+  testRegistryUsesMergedCategories = {
+    expr =
+      let
+        mergedRoot = ../../fixtures/preset-merged-categories;
+        modulesFor =
+          categories:
+          devenvLoad.modulesFor {
+            categoryRoots = [ (mergedRoot + "/presets/demo") ];
+            tools = [ (mergedRoot + "/tools") ];
+            inherit categories;
+          };
+        evalWith =
+          categories: extra:
+          (lib.evalModules {
+            modules = [
+              { _module.args.pkgs = { }; }
+              {
+                options = fixtureOptions;
+                config = extra;
+              }
+            ]
+            ++ modulesFor categories;
+          }).config;
+        overlay = {
+          rnd = {
+            cardinality = "exactly-one";
+          };
+        };
+        loose = evalWith overlay {
+          presets.demo.overlay-pair.enable = true;
+          presets.demo.overlay-pair.strict = false;
+        };
+        result = loose.presets.demo.overlay-pair.result;
+      in
+      {
+        inherit (result) applied inert;
+        warned = lib.any (w: lib.hasInfix "category rnd" w) loose.warnings;
+        tools = result.includeTools;
+        # Inert enables neither tool.
+        a = loose.tools.mock-a.enable;
+        b = loose.tools.mock-b.enable;
+        strictThrows =
+          throws
+            (evalWith overlay { presets.demo.overlay-pair.enable = true; }).presets.demo.overlay-pair.result;
+      };
+    expected = {
+      applied = false;
+      inert = true;
+      warned = true;
+      tools = [ ];
+      a = false;
+      b = false;
+      strictThrows = true;
     };
   };
 
@@ -516,21 +620,66 @@ in
   testRegistryMultiCardinalityRelaxesExclusive = {
     expr =
       let
+        mkLib =
+          multi:
+          import ../../../stdlib/preset.nix {
+            inherit lib;
+            categories = import ../../../stdlib/categories.nix {
+              inherit lib;
+              overlayTree = {
+                rnd = {
+                  cardinality = "exactly-one";
+                  tools = [ ];
+                  children = { };
+                }
+                // lib.optionalAttrs multi { multiCardinality = "any-of"; };
+              };
+            };
+          };
+        args = {
+          name = "demo.multi";
+          tools = [
+            [
+              "rnd"
+              "a"
+            ]
+            [
+              "rnd"
+              "b"
+            ]
+          ];
+          registeredTools = [
+            {
+              name = "a";
+              category = "rnd";
+            }
+            {
+              name = "b";
+              category = "rnd";
+            }
+          ];
+        };
+        multi = (mkLib true).realize args;
         cfg = eval { presets.demo.two-harness.enable = true; };
         result = cfg.presets.demo.two-harness.result;
       in
       {
-        inherit (result) applied;
-        tools = result.includeTools;
+        inherit (multi) applied;
+        tools = multi.includeTools;
+        # Negative control: without multiCardinality the same selection fails.
+        plainThrows = throws ((mkLib false).realize args);
+        harnessApplied = result.applied;
         # No harness tool root is loaded, so nothing is wired.
         harnessOption = cfg.tools ? opencode;
       };
     expected = {
       applied = true;
       tools = [
-        "opencode"
-        "codex"
+        "a"
+        "b"
       ];
+      plainThrows = true;
+      harnessApplied = true;
       harnessOption = false;
     };
   };

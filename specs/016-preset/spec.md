@@ -118,5 +118,5 @@ caller's tools registered; a harness preset selects two harness tools (multi any
 ## Success Criteria *(mandatory)*
 
 - `tests/unit/stdlib/presets-contract.nix` passes with the fixed tree and fails on the unfixed tree for each invariant it pins.
-- The main suite has no new failure (the lane's pre-existing `testSurfaceOptionPaths` aside).
+- The main suite has no new failure.
 - `docs/content/stdlib.md` states the declaration contract, the cardinality rule and the tiers.

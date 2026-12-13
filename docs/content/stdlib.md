@@ -189,13 +189,13 @@ Debtmap is opt-in per supported language, like the opengrep scanner: `debtmap.en
 
 Profilers are not one flat node. `profilers.cpu` and `profilers.memory` are separate. `valgrind` and `cargo-valgrind` are registered on `profilers.memory`. CPU names (`samply`, `py-spy`, `cargo-flamegraph`, `pprof`) sit on `profilers.cpu`. A name in the tree is not a tool module.
 
-`harness` uses the exactly one cardinality. A multi-harness preset may switch that node to `any-of`. The registered names are `opencode`, `claude-code`, and `codex`.
+`harness` uses the exactly one cardinality. Its `multiCardinality` is `any-of`, which relaxes only the upper bound, so a multi-harness setup may enable more than one. The registered names are `opencode`, `claude-code`, and `codex`.
 
 `ai-gateways` is zero-or-one. `9router` and `litellm` are shelved and are not registered tools.
 
 ## Category cardinality
 
-`stdlib.devenv.load` enforces the two exclusive cardinalities through module `assertions`. A node with the exactly one or the zero or one cardinality fails when more than one loaded tool whose `category` is that exact path is enabled. Tools on child nodes count for the child, not the parent. Any of and bundle nodes never fail. A node's `multiCardinality` is its effective cardinality, so the harness node (exactly one, multi `any-of`) allows more than one enabled harness tool.
+`stdlib.devenv.load` enforces the two exclusive cardinalities through module `assertions`. A node with the exactly one or the zero or one cardinality fails when more than one loaded tool whose `category` is that exact path is enabled. Tools on child nodes count for the child, not the parent. Any of and bundle nodes never fail. A node's `multiCardinality` relaxes only the upper bound: it is the effective cardinality for the "at most one" check, while must-pick stays on the declared exactly one. So the harness node (exactly one, multi `any-of`) allows more than one enabled harness tool, and still requires one under must-pick.
 
 ```text
 stdlib.categories: category shell.prompt: zero-or-one node allows at most one enabled tool (got 2: oh-my-posh, starship)

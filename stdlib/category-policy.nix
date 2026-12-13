@@ -304,6 +304,8 @@ let
             throw "categoryPolicy: unknown policy id ${builtins.toJSON policy} for preset ${lib.concatStringsSep "." path}; known ids are in stdlib.categories.policy.policyIds"
           else
             forId policy
+        else if policy != null then
+          throw "categoryPolicy: expected a policy id, false or null for preset ${lib.concatStringsSep "." path}, got a ${builtins.typeOf policy}"
         else
           forPresetPath path;
     in

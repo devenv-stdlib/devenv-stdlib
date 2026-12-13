@@ -688,13 +688,25 @@ in
           enabled = [ ];
           mustPick = true;
         };
+        # multiCardinality = null means absent, not "no cardinality".
+        multiNull = cardinalityViolation {
+          node = {
+            cardinality = "exactly-one";
+            multiCardinality = null;
+          };
+          enabled = [ ];
+          mustPick = true;
+        };
       };
     expected = {
       vacuous = null;
       mustPick = "exactly-one node requires one enabled tool (must-pick; got 0)";
       two = "exactly-one node allows at most one enabled tool (got 2: kitty, wezterm)";
       multiTwo = null;
-      multiMustPick = null;
+      # multiCardinality only relaxes the upper bound; must-pick stays on the
+      # declared exactly-one.
+      multiMustPick = "exactly-one node requires one enabled tool (must-pick; got 0)";
+      multiNull = "exactly-one node requires one enabled tool (must-pick; got 0)";
     };
   };
 

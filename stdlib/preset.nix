@@ -60,8 +60,14 @@ let
   isExclusive = cardinality: cardinality == "exactly-one" || cardinality == "zero-or-one";
 
   # A node with a multiCardinality lets a multi-tool preset select under it:
-  # harness is exactly-one, and a multi-harness preset switches it to any-of.
-  effectiveCardinality = node: node.multiCardinality or node.cardinality;
+  # harness is exactly-one, and a multi-harness preset relaxes it to any-of.
+  # multiCardinality only relaxes the upper bound; `null` means absent.
+  effectiveCardinality =
+    node:
+    let
+      multi = node.multiCardinality or null;
+    in
+    if multi == null then node.cardinality else multi;
 
   indexTree =
     tree:
@@ -233,7 +239,9 @@ let
         throw "preset ${presetName}: each requires entry is an attrset { assertion = <bool or cfg → bool>; message = <string>; }, got a ${builtins.typeOf req}"
       else if !(req ? assertion) then
         throw "preset ${presetName}: requires entry has no assertion (set assertion = <bool or cfg → bool>)"
-      else if req ? message && !(builtins.isString req.message) then
+      else if !(req ? message) then
+        throw "preset ${presetName}: requires entry has no message (set message = <string>)"
+      else if !(builtins.isString req.message) then
         throw "preset ${presetName}: requires message must be a string, got a ${builtins.typeOf req.message}"
       else
         let
@@ -246,7 +254,7 @@ let
               assertion
             else
               throw "preset ${presetName}: requires assertion must evaluate to a bool, got a ${builtins.typeOf assertion}";
-          message = req.message or "preset requirement failed";
+          inherit (req) message;
         }
     ) reqs;
 
