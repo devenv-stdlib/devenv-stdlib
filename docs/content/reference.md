@@ -29,6 +29,9 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `includes/shell/` | `nix-path.sh`, `docker-rootless.sh`, `ensure-git-rerere.sh` (setup, tests, `enterShell`) |
 | `flake.nix` | Publisher flake: exposes the framework attrset as `lib` |
 | `stdlib/` | Framework import (`version`, categories, harness foundations, `mkTool`, `devenv.load`) |
+| `stdlib/version.nix` | `version` (`X.Y.Z`) and `apiVersion` (its major); a release rewrites `version` only |
+| `tests/unit/stdlib/api.nix` | Tiered API snapshot: every exported leaf path as stable or experimental |
+| `tests/unit/stdlib/packaging.nix` | Flake output names (`lib` only), what `lib.devenv` publishes, release preset |
 | `modules/` | Languages, linters, hooks, container, debtmap, openspec, speckit, packages, mise, non-nix, `update`, `test` |
 | `modules/languages/catalog.json` | Cycle → latest patch and EOL |
 | `hooks/reference-transaction` | Tag guard, installed on `devenv shell` |

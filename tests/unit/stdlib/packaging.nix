@@ -50,6 +50,38 @@ in
     expected = false;
   };
 
+  # I2 / decision 7: the published loader's helpers are private. lib.devenv is
+  # the load function, and nothing else.
+  testLoaderInternalsAreNotPublished = {
+    expr = builtins.attrNames flake.lib.devenv;
+    expected = [ "load" ];
+  };
+
+  # PRD 213 section 5 (#94): the conventionalcommits preset counts a
+  # `feat!:` subject as breaking, so semantic-release bumps the major and
+  # apiVersion follows.
+  testReleaseUsesConventionalCommits = {
+    expr =
+      let
+        release = builtins.fromJSON (builtins.readFile (root + "/.releaserc.json"));
+        plugin = name: lib.findFirst (p: builtins.isList p && builtins.head p == name) null release.plugins;
+        preset =
+          name:
+          let
+            p = plugin name;
+          in
+          if p != null && builtins.length p > 1 then (builtins.elemAt p 1).preset or null else null;
+      in
+      {
+        analyzer = preset "@semantic-release/commit-analyzer";
+        notes = preset "@semantic-release/release-notes-generator";
+      };
+    expected = {
+      analyzer = "conventionalcommits";
+      notes = "conventionalcommits";
+    };
+  };
+
   # modules/devenv.nix reads this repository's own output by calling the
   # flake's outputs function with the devenv inputs.
   testFlakeOutputsCallableWithoutFlakeInputs = {
