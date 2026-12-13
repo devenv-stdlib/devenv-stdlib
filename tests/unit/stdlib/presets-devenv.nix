@@ -93,6 +93,16 @@ let
 
   eval = evalLoaded (devenvLoad.modulesFor mock.loadArgs);
 
+  # The core loader modules only (no catalog): stdlib options, generated-file
+  # task and report. Keeps generated-file tests away from preset payloads.
+  evalCore =
+    extra:
+    evalLoaded (devenvLoad.modulesFor { }) {
+      tasks = { };
+      scripts = { };
+      stdlib = extra.stdlib or { };
+    };
+
   hookOn = cfg: name: (cfg.git-hooks.hooks.${name} or { }).enable or false;
   failedAssertions = cfg: lib.filter (a: !a.assertion) cfg.assertions;
 in
@@ -702,6 +712,114 @@ in
         ];
         name = "mock-cpu";
       };
+    };
+  };
+
+  # stdlib.generated contract: one entry per path. A duplicate lands as a
+  # failed assertion naming the path (evalModules does not throw on them;
+  # devenv checks assertions).
+  testGeneratedRejectsDuplicatePath = {
+    expr =
+      let
+        failed =
+          entries:
+          map (a: a.message) (
+            lib.filter (a: !a.assertion) (evalCore { stdlib.generated = entries; }).assertions
+          );
+        ok = {
+          path = "a.txt";
+          task = "a:update";
+          script = "sync-a";
+          source = "/nix/store/x";
+        };
+      in
+      {
+        one = failed [ ok ];
+        duplicate = failed [
+          ok
+          (
+            ok
+            // {
+              path = "a.txt";
+              task = "b:update";
+            }
+          )
+        ];
+        distinct = failed [
+          ok
+          (
+            ok
+            // {
+              path = "b.txt";
+              task = "b:update";
+            }
+          )
+        ];
+      };
+    expected = {
+      one = [ ];
+      duplicate = [ "stdlib.generated: duplicate path a.txt: one entry per file" ];
+      distinct = [ ];
+    };
+  };
+
+  testGeneratedPathStaysUnderTheRoot = {
+    expr =
+      let
+        accepts =
+          path:
+          (builtins.tryEval (
+            builtins.deepSeq (evalCore {
+              stdlib.generated = [
+                {
+                  inherit path;
+                  task = "a:update";
+                  script = "sync-a";
+                  source = "/nix/store/x";
+                }
+              ];
+            }) true
+          )).success;
+      in
+      {
+        relative = accepts ".github/workflows/test.yml";
+        absolute = accepts "/etc/passwd";
+        parent = accepts "../outside.txt";
+        empty = accepts "";
+      };
+    expected = {
+      relative = true;
+      absolute = false;
+      parent = false;
+      empty = false;
+    };
+  };
+
+  # `stdlib:update-generated` forwards its arguments to every writer, so
+  # `devenv tasks run stdlib:update-generated -- --dry-run` compares only.
+  testUpdateGeneratedTaskForwardsArguments = {
+    expr =
+      let
+        cfg = evalCore {
+          stdlib.generated = [
+            {
+              path = "a.txt";
+              task = "a:update";
+              script = "sync-a";
+              source = "/nix/store/x";
+            }
+          ];
+        };
+      in
+      {
+        hasTask = cfg.tasks ? "stdlib:update-generated";
+        forwards = lib.hasInfix ''"$@"'' (cfg.tasks."stdlib:update-generated".exec or "");
+        runsScript = lib.hasInfix "sync-a" (cfg.tasks."stdlib:update-generated".exec or "");
+      };
+    expected = {
+      hasTask = true;
+      forwards = true;
+      runsScript = true;
     };
   };
 }

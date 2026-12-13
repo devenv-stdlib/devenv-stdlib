@@ -60,7 +60,7 @@ When adding a non-Nix tool to the **package**: run `devenv tasks run non-nix:add
 
 ## Generated files
 
-Tracked generated files are **not** written on `enterShell`. Dry-run on shell entry reports stale paths; write them with devenv tasks (`--dry-run` compares only, including newline-only diffs).
+Tracked generated files are **not** written on `enterShell`. Dry-run on shell entry reports stale paths; write them with devenv tasks (`--dry-run` compares only, including newline-only diffs). `devenv tasks run stdlib:update-generated -- --dry-run` compares every generated file at once (see [Standard library](stdlib.md#generated-files)).
 
 | File | Writer | Git | Update |
 | --- | --- | --- | --- |
