@@ -35,6 +35,7 @@ tests/unit/stdlib/dogfood-bundle.nix
 tests/unit/stdlib/exec-asserts.nix
 tests/unit/stdlib/generate.nix
 tests/unit/stdlib/gitignore.nix
+tests/unit/stdlib/language-availability.nix
 tests/unit/stdlib/leaf.nix
 tests/unit/stdlib/linters.nix
 tests/unit/stdlib/load.nix

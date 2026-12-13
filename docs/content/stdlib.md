@@ -240,7 +240,7 @@ stdlib.categories.categoryRegistry = {
 
 `stdlib/category-policy.nix` (exported as `stdlib.categories.policy`) declares **category-wide** prerequisites once per namespaced language or service category. Enabling any preset under `<lang>.*` or tool under `lang.<lang>.*` requires that category’s toolchain to be available — leaves do not copy the same `when` / `requires` clause. Service categories use the same pattern with policy id `services.<id>` against `services.<id>.enable`.
 
-**Wired languages and services:** every devenv `languages.*` / `services.*` id from `stdlib/devenv-supported.nix` (cachix/devenv v2.4.0 modules) has a `lang.<id>` (with `linters` child) or `services.<id>` node and a matching policy. A language is available when `languages.<id>.enable` is true **or** `stdlib.categories.policies.<id>.available = true`. A service is available when `services.<id>.enable` is true **or** `stdlib.categories.policies."services.<id>".available = true`. Descendants inherit. Leaf-specific `requires` (for example `typescript.bundler`) stay on the leaf.
+**Wired languages and services:** every devenv `languages.*` / `services.*` id from `stdlib/devenv-supported.nix` (cachix/devenv v2.4.0 modules) has a `lang.<id>` (with `linters` child) or `services.<id>` node and a matching policy. A language is available when `languages.<id>.enable` is true **or** `stdlib.categories.policies.<id>.available = true`. A service is available when `services.<id>.enable` is true **or** `stdlib.categories.policies."services.<id>".available = true`. Descendants inherit. Leaf-specific `requires` (for example `typescript.bundler`) stay on the leaf. For the unused-category warnings and the gitignore templates, a language enabled only by another language's devenv module does not count as available: opt it back in with an explicit `languages.<id>.enable = true`, `stdlib.categories.policies.<id>.available = true` or `stdlib.categories.policies.<id>.mode = "on"`. When definition provenance is unavailable, the enable counts as before. A project that compiles C artifacts (for example a Ruby or Crystal project whose native extensions produce `*.o`) must enable C explicitly, or declare its own ignore lines, because using a C tool or preset does not restore the C template.
 
 Empty directory scaffolds live under `tools/lang/<id>/`, `presets/<id>/`, and `presets/services/<id>/` (README markers only; loaders skip `_*.nix` and non-`.nix` files). Framework tool leaves exist only for languages that already ship presets (python, rust, go, javascript, typescript, …).
 
@@ -317,6 +317,8 @@ An unknown `categoryPolicy` id, a bad cardinality, or a `policies` value not bui
 | `lang.<id>` | `<id>.*` | `languages.<id>.enable` or `categories.policies.<id>.available` |
 | `lang.<id>.linters` | `<id>.lint.*` | same as `lang.<id>` |
 | `services.<id>` | `services.<id>.*` | `services.<id>.enable` or `categories.policies."services.<id>".available` |
+
+A language enabled only by another language's devenv module is not available here; an explicit `languages.<id>.enable`, `stdlib.categories.policies.<id>.available = true` or `mode = "on"` opts it back in.
 
 **Shared any-of groups:** languages in `stdlib.categories.policy.anyOfLanguageGroups` (today `javascript` and `typescript`) share usage. An applied preset or enabled tool under one language also counts for the other, for both `lang.<id>` and `lang.<id>.linters`. For example, the docs site enables only TypeScript and is formatted by `javascript.lint.prettier`, so `lang.typescript.linters` is not reported as unused.
 
