@@ -3,3 +3,13 @@
 mosquitto = "mosquitto"
 # Clojure Extensible Data Notation file extension (.edn), not "end".
 edn = "edn"
+
+# Technical terms accepted by cSpell's MIT-licensed dictionaries
+# (https://github.com/streetsidesoftware/cspell-dicts) that typos flags.
+# Words cSpell itself lists as misspellings are deliberately left out.
+conexant = "conexant"
+debugee = "debugee"
+encrypter = "encrypter"
+initting = "initting"
+purgable = "purgable"
+unparented = "unparented"

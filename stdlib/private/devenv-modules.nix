@@ -16,8 +16,14 @@ let
   generatedFileType = lib.types.submodule {
     options = {
       path = lib.mkOption {
-        type = lib.types.str;
-        description = "Path relative to DEVENV_ROOT of a generated tracked file.";
+        type = lib.types.addCheck lib.types.str (
+          p: p != "" && !(lib.hasPrefix "/" p) && !(lib.elem ".." (lib.splitString "/" p))
+        );
+        description = ''
+          Path relative to DEVENV_ROOT of a generated tracked file. No
+          absolute path and no `..` segment: the writers join it to
+          $DEVENV_ROOT.
+        '';
       };
       task = lib.mkOption {
         type = lib.types.str;
@@ -127,7 +133,9 @@ let
           description = ''
             When true, unmet preset requires fail evaluation.
             When false, devenv warns and leaves the preset inert.
-            presets.<attrpath>.strict overrides this per preset.
+            This is the global veto: a per-preset
+            presets.<attrpath>.strict can only make it stricter while this
+            is true, and false downgrades every preset to a warning.
           '';
         };
 
@@ -168,7 +176,9 @@ let
               Git-tracked files produced by stdlib generators. enterShell dry-runs
               these (no writes) and the status report names the update task when
               a file is stale. `devenv tasks run stdlib:update-generated` writes
-              all of them.
+              all of them; add `-- --dry-run` (or set DEVENV_STDLIB_DRY_RUN=1) to
+              compare only. One entry per path; mode = copy needs a source (the
+              writer fails without one).
             '';
           };
         };
@@ -211,6 +221,11 @@ let
         inherit (bound) when;
         inherit (bound) requires;
         tools = decl.tools or [ ];
+        # The registry in preset.nix only knows the framework tools; the
+        # caller's own tools (consumer dirs) are discovered here.
+        registeredTools = map (found: {
+          inherit (found.spec) name category;
+        }) discoveredTools;
         cfg = config;
         enable = if enable == null then true else enable;
         strict = if strict == null then true else strict;
@@ -397,6 +412,8 @@ let
     }:
     let
       files = config.stdlib.generated or [ ];
+      paths = map (g: g.path) files;
+      duplicates = lib.unique (lib.filter (p: lib.count (q: q == p) paths > 1) paths);
       body =
         if files == [ ] then
           "true"
@@ -414,10 +431,20 @@ let
           '';
     in
     {
-      # mkIf false still defines `tasks`; omit the attr when the option is absent.
-      config = lib.optionalAttrs (options ? tasks) {
-        tasks."stdlib:update-generated".exec = body;
-      };
+      # Both keys stay static (mkIf false still defines them); the values read
+      # config only inside the task body / assertion messages.
+      config = lib.mkMerge [
+        (lib.optionalAttrs (options ? assertions) {
+          assertions = map (p: {
+            assertion = false;
+            message = "stdlib.generated: duplicate path ${p}: one entry per file";
+          }) duplicates;
+        })
+        # mkIf false still defines `tasks`; omit the attr when the option is absent.
+        (lib.optionalAttrs (options ? tasks) {
+          tasks."stdlib:update-generated".exec = body;
+        })
+      ];
     };
 
   # Forced summary after all presets realize. warnings = end of eval;

@@ -65,7 +65,12 @@ let
     scope
     // {
       inherit toolLib;
-      presetLib = import ./preset.nix { inherit lib toolLib; };
+      # The preset registry resolves categories against the same merged tree
+      # as the tools, so caller/overlay categories get the cardinality check.
+      presetLib = import ./preset.nix {
+        inherit lib toolLib;
+        inherit (scope) categories;
+      };
       categoryWarnings = import ./category-warnings.nix {
         inherit lib;
         inherit (scope) categoryPolicy;

@@ -787,10 +787,15 @@ in
   };
 
   # exactly-one allows zero (vacuous) unless must-pick; more than one fails.
+  # A node's multi cardinality relaxes the upper bound (harness: any-of).
   testStdlibExactlyOneViolation = {
     expr =
       let
         node = stdlib.categories.resolve "terminal";
+        multi = {
+          cardinality = "exactly-one";
+          multiCardinality = "any-of";
+        };
       in
       {
         vacuous = cardinalityViolation {
@@ -809,11 +814,37 @@ in
             "kitty"
           ];
         };
+        multiTwo = cardinalityViolation {
+          node = multi;
+          enabled = [
+            "wezterm"
+            "kitty"
+          ];
+        };
+        multiMustPick = cardinalityViolation {
+          node = multi;
+          enabled = [ ];
+          mustPick = true;
+        };
+        # multiCardinality = null means absent, not "no cardinality".
+        multiNull = cardinalityViolation {
+          node = {
+            cardinality = "exactly-one";
+            multiCardinality = null;
+          };
+          enabled = [ ];
+          mustPick = true;
+        };
       };
     expected = {
       vacuous = null;
       mustPick = "exactly-one node requires one enabled tool (must-pick; got 0)";
       two = "exactly-one node allows at most one enabled tool (got 2: kitty, wezterm)";
+      multiTwo = null;
+      # multiCardinality only relaxes the upper bound; must-pick stays on the
+      # declared exactly-one.
+      multiMustPick = "exactly-one node requires one enabled tool (must-pick; got 0)";
+      multiNull = "exactly-one node requires one enabled tool (must-pick; got 0)";
     };
   };
 

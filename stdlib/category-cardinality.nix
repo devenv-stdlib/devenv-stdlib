@@ -11,7 +11,15 @@
 let
   cardinalityViolation = import ./private/cardinality-violation.nix;
 
-  isExclusive = node: node.cardinality == "exactly-one" || node.cardinality == "zero-or-one";
+  isExclusive = cardinality: cardinality == "exactly-one" || cardinality == "zero-or-one";
+
+  # multiCardinality is the effective cardinality for the upper bound.
+  effectiveCardinality =
+    node:
+    let
+      multi = node.multiCardinality or null;
+    in
+    if multi == null then node.cardinality else multi;
 
   scopeOption =
     kind: example:
@@ -74,7 +82,16 @@ let
           lib.filter (spec: spec.category == path && (config.tools.${spec.name}.enable or false)) toolSpecs
         );
 
-      exclusivePaths = lib.filter (path: isExclusive (categories.resolve path)) categories.paths;
+      # Include a path when either the declared or the effective cardinality
+      # is exclusive: a relaxing multi still needs the must-pick lower bound,
+      # and a tightening multi still needs the upper-bound assertion.
+      exclusivePaths = lib.filter (
+        path:
+        let
+          node = categories.resolve path;
+        in
+        isExclusive node.cardinality || isExclusive (effectiveCardinality node)
+      ) categories.paths;
 
       nodeAssertion =
         path:

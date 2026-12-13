@@ -33,7 +33,9 @@ A break in any tested surface needs a major bump: the exported attrset, the modu
 | Stable (`stablePaths`) | Kept through the major version. A change needs a major bump. | `version`, `apiVersion`, `devenv.load`, `log.trace`, `log.debug`, `log.info`, `log.warn`, `log.warnIf` and their `'` variants, `generate.*`, `binary.fromGithubRelease`, `binary.fromZipRelease`, and the `policy.*` helpers exported for inspection |
 | Experimental (`experimentalPaths`) | Exported and tested. May change in a minor version with a line in the migration notes. | Everything else exported, including `ci`, `versions`, `tasks`, `report`, `categories`, `categoryPolicy`, `categoryWarnings`, `catalog`, `debtmap`, `linters`, `project`, `nixUnit`, `harness`, `devenvSupported`, `discover`, `log.usingNixLog`, `toolchainCatalog`, `binary.githubStylePlatform` and `mkTool.*` |
 
-A path is experimental until a PRD promotes it. `mkTool.*` is the tool constructor; it stays experimental until #216 settles its shape. The `policy.*` helpers are stable since the #225 work and are exported so tests and consumers can inspect them; the `stdlib.policy.*` options reached through the loader are the consumer contract.
+A path is experimental until a PRD promotes it. In the preset layer the only stable attrpath is `devenv.load`. The `presets.*` option surface, `stdlib.categories.*`, `stdlib.categories.policy.*`, `stdlib.tasks.*` and `stdlib.mkTool.*` are experimental; `mkTool.*` is the tool constructor and stays experimental until #216 settles its shape. The helpers in `stdlib/preset.nix` are private: they are not attributes of the published attrset.
+
+The policy modules of the pin are stable: the pure `stdlib.linters`, `stdlib.debtmap` and `stdlib.policy` helpers (stable since the #225 work, exported so tests and consumers can inspect them), and the option surface reached through `stdlib.devenv.load` (`linters.*`, `debtmap.*`, `stdlib.policy.*`).
 
 Not on the attrset: the loader helpers `defaultRoots`, `mkRef`, `realize` and `refsFromPaths` (nor `mkTool.mkRef` / `mkTool.refsFromPaths`), `ideExt`, the Serena project helpers, `stdlib/private/*`, the `nix-log` input (use `stdlib.log`) and `modules/*`. Repo-private material (`bundle/`, `modules/hooks/import-guard.nix`) is not part of the pin either.
 
@@ -78,7 +80,7 @@ Presets, tools and modules do not import `stdlib/` by relative path. They take t
 
 ## Preset attrpaths
 
-Building-block presets keep the hierarchy of their tools. Identity is a nested attrpath, not a flat string name, and it comes from the file location: `presets/python/lint/ruff.nix` is `presets.python.lint.ruff`. A file may also declare `path`; it then has to match the location. Compose with attrpath refs:
+Building-block presets keep the hierarchy of their tools. Identity is a nested attrpath, not a flat string name, and it comes from the file location: `presets/python/lint/ruff.nix` is `presets.python.lint.ruff`. A file may also declare `path`; it then has to match the location. One segment is one level: segments are non-empty and hold no dot, so `presets/acme/ruff.extra.nix` is rejected (rename it, or nest `ruff/extra.nix`). Compose with attrpath refs:
 
 ```nix
 # presets/acme/baseline.nix
@@ -93,6 +95,33 @@ Building-block presets keep the hierarchy of their tools. Identity is a nested a
 When a preset applies, each preset it includes is turned on. A project can still turn an included preset off with `presets.<attrpath>.enable = false`. An include of a preset that is not loaded, or a cycle of includes, fails when the presets load, and the message names the presets.
 
 `includes` and `tools` take refs, not string literals. Prefer explicit `tools.<attrpath>` over `with tools;` when a binding would shadow the registry.
+
+## Preset declarations
+
+A preset file returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields:
+
+| Field | Shape | Meaning |
+| --- | --- | --- |
+| `path` | segment list | Optional. Must equal the file location, which is the identity. |
+| `description` | string | Appended to the description of the enable option. |
+| `when` | bool or `cfg → bool` | Trigger. Omitted: the category's availability when the path is bound to a policy, else `true`. |
+| `requires` | list of `{ assertion = bool or cfg → bool; message = string; }` | Conditions checked only when the preset is triggered. |
+| `tools` | list of tool refs | Tools to enable when the preset applies. String literals are rejected. |
+| `includes` | list of preset refs | Presets turned on when this one applies. |
+| `provides` | list of obligation ids | Obligations covered while the preset applies. |
+| `project` | attrset or `moduleArgs → attrset` | devenv config applied only when the preset applies. |
+| `module` | devenv module | Imported whether or not the preset applies; declare options here. |
+| `exportTasks`, `workflows` | see the tasks contract (#217) | Lowered only when the preset applies on a host with `options.tasks`. |
+| `defaultEnable` | bool | Default of `presets.<path>.enable` (else `false`). |
+| `categoryPolicy` | policy id, `false` or null | Category binding override. |
+| `extraOptions` | attrset of options | Declared beside `enable`, `strict` and `result`. |
+| `gitignore` | list of strings | Paths the managed `.gitignore` section adds while the preset applies; the gitignore generator validates it. |
+
+Every preset gets `presets.<path>.enable`, `presets.<path>.strict` and an internal `presets.<path>.result` (`applied`, `triggered`, `inert`, `warnings`, `includeTools`). `presets.strict` (default `true`) makes an unmet requirement fail evaluation; `presets.<path>.strict = false` warns and leaves the preset inert instead. A per-preset `strict` only defaults from the global knob: a global `presets.strict = false` downgrades every preset to a warning, even one that sets `strict = true`, while a per-preset `false` never re-enables throwing. A `requires` entry that is not an attrset with an `assertion`, a non-string `message`, or an assertion that is not a bool is an error either way.
+
+`categoryPolicy = false` unbinds the preset from its category. A string selects that policy id and must be one that exists. Omitted, the policy comes from the path head (`python.*` → `python`, `services.postgres.*` → `services.postgres`): its availability becomes the `when` when the preset declares none, and its `requires` are always appended, even when the preset sets an explicit `when`.
+
+A preset that selects more than one tool on an exactly one or zero or one node fails its requirements (or warns and goes inert when not strict); this is the per-preset early check beside the merged-set assertions in [Category cardinality](#stdlib-category-cardinality). A node's `multiCardinality` relaxes that upper bound in both places: the harness node is exactly one with `any-of`, so a multi-harness setup may select more than one. The registry is the category tree plus every loaded tool, so the caller's own tools count too.
 
 ## Obligations
 
@@ -166,13 +195,13 @@ Debtmap is opt-in per supported language, like the opengrep scanner: `debtmap.en
 
 Profilers are not one flat node. `profilers.cpu` and `profilers.memory` are separate. `valgrind` and `cargo-valgrind` are registered on `profilers.memory`. CPU names (`samply`, `py-spy`, `cargo-flamegraph`, `pprof`) sit on `profilers.cpu`. A name in the tree is not a tool module.
 
-`harness` uses the exactly one cardinality. A multi-harness preset may switch that node to `any-of`. The registered names are `opencode`, `claude-code`, and `codex`.
+`harness` uses the exactly one cardinality. Its `multiCardinality` is `any-of`, which relaxes only the upper bound, so a multi-harness setup may enable more than one. The registered names are `opencode`, `claude-code`, and `codex`.
 
 `ai-gateways` is zero-or-one. `9router` and `litellm` are shelved and are not registered tools.
 
 ## Category cardinality
 
-`stdlib.devenv.load` enforces the two exclusive cardinalities through module `assertions`. A node with the exactly one or the zero or one cardinality fails when more than one loaded tool whose `category` is that exact path is enabled. Tools on child nodes count for the child, not the parent. Any of and bundle nodes never fail.
+`stdlib.devenv.load` enforces the two exclusive cardinalities through module `assertions`. A node with the exactly one or the zero or one cardinality fails when more than one loaded tool whose `category` is that exact path is enabled. Tools on child nodes count for the child, not the parent. Any of and bundle nodes never fail. A node's `multiCardinality` relaxes only the upper bound: it is the effective cardinality for the "at most one" check, while must-pick stays on the declared exactly one. So the harness node (exactly one, multi `any-of`) allows more than one enabled harness tool, and still requires one under must-pick.
 
 ```text
 stdlib.categories: category shell.prompt: zero-or-one node allows at most one enabled tool (got 2: oh-my-posh, starship)
@@ -335,6 +364,24 @@ The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/
 
 Some asserts need to run a program during evaluation (today: the `minVersion` probe on a tool leaf). This repository may not be trusted, so running CLIs at evaluation time is **off by default**. `stdlib.assert.exec.enable = true`, `devenv.local.nix`, or `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation only) turns it on; there is no `enableInCI`, and `CI=true` alone does nothing. A configured check that is disabled warns once with the affected names instead of failing. Probes run in the Nix sandbox, with no network.
 
+## Generated files
+
+`stdlib.generated` is the registry of git-tracked files that stdlib writers own. Each entry is `{ path; task; script; source ? ""; mode ? "copy"; }`:
+
+| Field | Meaning |
+| --- | --- |
+| `path` | File relative to `DEVENV_ROOT`. Absolute paths, `..` segments and `""` are rejected. |
+| `task` | The devenv task that writes it (`ci:update-language-matrix`, `stdlib:update-gitignore`, …). |
+| `script` | PATH command that writes it. The composite task runs it with its own arguments. |
+| `source` | Desired contents for `mode = "copy"` (a store path). The copy writer fails without one instead of reporting stale forever. |
+| `mode` | `copy` (default): replace the file with `source` bytes. `ensure-newline`: keep the contents, add only the missing trailing newline (an empty file is up to date). `block` (from #356): splice a managed section, preserving everything outside it. |
+
+One entry per path: a duplicate is a failed assertion (`stdlib.generated: duplicate path <p>`) rather than two writers racing the same file.
+
+The writers are `stdlib.generate.mkSyncFileExec` (copy) and `stdlib.generate.mkEnsureTrailingNewlineExec` (newline); both take `--dry-run` or `DEVENV_STDLIB_DRY_RUN=1` to compare only (exit 1 when stale), reject any other argument, and keep the target's mode (a new file gets the umask mode, not `mktemp`'s 0600).
+
+`devenv tasks run stdlib:update-generated` runs every entry in order and exits non-zero if any writer failed; it forwards its arguments, so `devenv tasks run stdlib:update-generated -- --dry-run` compares all of them. `enterShell` never writes these files: it dry-runs them and the status report names the stale ones.
+
 ## Loaders
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
@@ -437,7 +484,7 @@ A field that is not in the table is an error. The message names the file and, fo
 
 For binaries not in nixpkgs, use `install.kind = "binary"` with `install.package` as a `pkgs → derivation` function. The shared fetch helpers are `stdlib.binary.fromGithubRelease` and `stdlib.binary.fromZipRelease`; the tool file owns version pins and hashes — do not add one-off package modules under `stdlib/`.
 
-A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are `path`, `description`, `when`, `requires`, `tools`, `includes`, `provides`, `project`, `module`, `exportTasks`, `workflows`, `defaultEnable`, `categoryPolicy` and `extraOptions`. `provides` lists the ids of the [obligations](#stdlib-obligations) the preset covers while it applies. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
+A preset file under `presets/` returns a thin declaration: an attrset, or a function of `lib`, `tools`, `presets` and `stdlib` that returns one. Its fields are the [Preset declarations](#stdlib-preset-declarations) table; `provides` lists the ids of the [obligations](#stdlib-obligations) the preset covers while it applies. Any other field is an error that names the file and, for a near miss, the field you probably meant. Default is one preset per tool; bundle only when tools must ship together. `includes` takes preset refs (`includes = [ presets.python.lint.ruff ]`) and `tools` takes tool refs (`tools = [ tools.python.lint.pyright ]`).
 
 `exportTasks` lowers tool-declared tasks into the devenv task graph; `workflows` composes edges around an anchor:
 

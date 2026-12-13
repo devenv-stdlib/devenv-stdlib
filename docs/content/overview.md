@@ -27,6 +27,20 @@ Languages stay **off** in this publisher checkout, so work on the framework pull
 
 ## Try it
 
+Start a new project from the [Copier](https://copier.readthedocs.io/en/stable) template:
+
+```bash
+# inside this repository's devenv shell (or with copier installed on the
+# host), from the parent directory
+copier copy gh:devenv-stdlib/devenv-stdlib-template my-project \
+  -d stdlib_ref=<tag-or-sha>
+cd my-project
+git init && git add . && git commit -m "chore: scaffold from template"
+devenv shell
+```
+
+Or clone this repository to develop or dogfood the package itself:
+
 ```bash
 git clone https://github.com/devenv-stdlib/devenv-stdlib
 cd devenv-stdlib

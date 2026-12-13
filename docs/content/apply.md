@@ -1,6 +1,26 @@
 # Consume the package
 
-This repository publishes **devenv-stdlib** as a Nix flake, and consumers pin it as a flake input. `copier` stays in the devenv shell for a future projects feature.
+The preferred way to start and update a devenv-stdlib project is the [Copier](https://copier.readthedocs.io/en/stable) template in [devenv-stdlib-template](https://github.com/devenv-stdlib/devenv-stdlib-template). It renders the consumer files, and `copier update` keeps them in sync as the library structure evolves. Hand-pinned trees still work: this repository publishes **devenv-stdlib** as a Nix flake, and consumers pin it as a flake input.
+
+## Start from the template
+
+`copier` is on PATH inside this repository's `devenv shell` (see [Bootstrap](#bootstrap)); the generated project's shell does not carry it. Run it from a checkout of devenv-stdlib, or install Copier on the host (`pipx install copier` or `uv tool install copier`), from the parent directory of the project you want to create:
+
+```bash
+copier copy gh:devenv-stdlib/devenv-stdlib-template my-project \
+  -d stdlib_ref=<tag-or-sha>
+cd my-project
+git init
+git add .
+git commit -m "chore: scaffold from template"
+devenv shell   # first entry resolves the inputs and writes devenv.lock
+```
+
+Copier asks the project questions, writes the answers to `.copier-answers.yml`, and renders the consumer tree. The template defaults `stdlib_ref` to `main`; pass a release tag or a commit SHA as above, the same rule as the hand pin below, so the project starts on a locked revision instead of a moving ref. Commit the scaffold before the first `devenv shell`, then commit the `devenv.lock` it writes: `copier update` reads `.copier-answers.yml` and refuses a destination that is not a git repository with a clean tree.
+
+## Pin the package by hand
+
+Without the template, write the pin yourself:
 
 ```yaml
 # devenv.yaml (see consumer-devenv.yaml.example)
@@ -46,13 +66,24 @@ When you have local composition, pass `presets = [ ./presets ];` and optional `t
 
 The consumer has one nixpkgs input to follow: the pin's. No copied `modules/` or `presets/cache/` tree is needed.
 
-Enable languages and version bounds in **your** `devenv.local.nix`; there is no questionnaire. Copy patterns from `devenv.local.nix.example`.
+Enable languages and version bounds in **your** `devenv.local.nix`; a hand-pinned tree has no questionnaire. Copy patterns from `devenv.local.nix.example`.
 
 Nothing auto-enables. Evaluation fails closed until every applicable [obligation](#stdlib-obligations) is met, named under `stdlib.policy.*.providedBy`, or waived with a non-empty reason. The starter bundle covers all 35 ids when every language family is on. Softening is explicit and opt-in (`stdlib.policy.strict`, per-family `mode` / `strict`, `graceUntil`); see [Policy](#stdlib-policy).
 
 Optional Brave / Firecrawl keys stay in SecretSpec or a gitignored `.env`; this dogfood checkout uses the dotenv provider.
 
 ## Updates
+
+In a project created from the template, run `copier update` to pull in the current template structure:
+
+```bash
+copier update        # re-render from the template, keeping your answers and local diff
+copier check-update  # report whether a newer template version or commit exists
+```
+
+Keep the git working tree clean before updating: Copier replays your changes on top of the new render and stops on conflicts. Review the result, resolve conflicts, and commit. The template repo documents its flags; see [devenv-stdlib-template](https://github.com/devenv-stdlib/devenv-stdlib-template).
+
+The framework pin moves with the usual devenv commands, in template and hand-pinned trees alike:
 
 | What you type | Who owns it | What it does |
 | --- | --- | --- |
