@@ -8,6 +8,13 @@ bats_require_minimum_version 1.5.0
 setup() {
   REPO_DIR="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   command -v nix-instantiate >/dev/null || skip "nix-instantiate not installed"
+  # The writers only need lib; resolve it from NIXPKGS_LIB or the search path.
+  # Inside a consumer shell <nixpkgs> may be absent, so skip instead of failing.
+  if [ -z "${NIXPKGS_LIB:-}" ] && nix-instantiate --eval -E '<nixpkgs/lib>' >/dev/null 2>&1; then
+    NIXPKGS_LIB="<nixpkgs/lib>"
+  fi
+  [ -n "${NIXPKGS_LIB:-}" ] || skip "nixpkgs lib not available (set NIXPKGS_LIB or NIX_PATH)"
+  export NIXPKGS_LIB
   ROOT="$BATS_TEST_TMPDIR/root"
   mkdir -p "$ROOT"
   export DEVENV_ROOT="$ROOT"
@@ -24,7 +31,7 @@ setup() {
 render() {
   nix-instantiate --eval --json -E "
     let
-      lib = import <nixpkgs/lib>;
+      lib = import ${NIXPKGS_LIB};
       generate = import \"${REPO_DIR}/stdlib/generate.nix\" { inherit lib; };
     in
     generate.mkSyncFileExec { storePath = \"$1\"; relPath = \"$2\"; }
@@ -35,7 +42,7 @@ render() {
 renderNewline() {
   nix-instantiate --eval --json -E "
     let
-      lib = import <nixpkgs/lib>;
+      lib = import ${NIXPKGS_LIB};
       generate = import \"${REPO_DIR}/stdlib/generate.nix\" { inherit lib; };
     in
     generate.mkEnsureTrailingNewlineExec { relPath = \"$1\"; }
