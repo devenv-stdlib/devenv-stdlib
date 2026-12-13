@@ -41,14 +41,14 @@ Optional `supported.rust.edition` (`2015`, `2018`, `2021`, `2024`) is the worksp
 
 ## Rust compilers
 
-`supported.rust.compilers` selects the Rust build frontends: `cargo` (the default, the rustc driver that `languages.rust` installs) and `forge` (Foundry's forge for Solidity/EVM builds). The list is additive, so both can be on at once:
+`supported.rust.compilers` selects the Rust build frontends: `cargo` (the default, the rustc driver that `languages.rust` installs) and `forge` (the [Forge](https://github.com/0xtlt/forge) codegen backend, which wraps cargo and compiles without LLVM). The list is additive, so both can be on at once:
 
 ```nix
 supported.rust.compilers = [ "cargo" "forge" ];
 presets.rust.forge.enable = true;
 ```
 
-`forge` installs nixpkgs `foundry` (which also ships `cast`, `anvil`, and `chisel`). The `presets.rust.forge` preset wires it when `languages.rust` is available and the list contains `forge`. `[ "forge" ]` alone is allowed; the list must not be empty. The default is `[ "cargo" ]`.
+`forge` installs the pinned Forge release (the `forge` command and its backend plugins) and points it at the shell's toolchain through `FORGE_CARGO` and `FORGE_RUSTC`. The plugins load into the official rustc builds 1.100.1, 1.99.1, and the nightly build of 2026-11-13, so select a rust-overlay channel (`languages.rust.channel = "stable"`); with any other rustc a build still succeeds through LLVM after a warning. The `presets.rust.forge` preset wires it when `languages.rust` is available and the list contains `forge`. `[ "forge" ]` alone is allowed; the list must not be empty. The default is `[ "cargo" ]`.
 
 ## Other languages
 

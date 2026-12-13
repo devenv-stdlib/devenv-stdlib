@@ -35,8 +35,8 @@ let
     "nightly"
   ];
 
-  # Rust build frontends. cargo (rustc) is the default; forge is Foundry's
-  # frontend and can be selected beside it.
+  # Rust build frontends. cargo (rustc) is the default; forge is the Forge
+  # codegen backend's cargo wrapper and can be selected beside it.
   rustCompilers = [
     "cargo"
     "forge"

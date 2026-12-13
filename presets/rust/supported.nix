@@ -25,8 +25,9 @@ in
             default = [ "cargo" ];
             description = ''
               Rust build frontends. cargo (rustc) is the default; forge adds
-              Foundry's forge beside it, so both can be selected. At least one
-              is required. Repeated entries are kept once, in first-seen order.
+              the Forge codegen backend's cargo wrapper beside it, so both can
+              be selected. At least one is required. Repeated entries are kept
+              once, in first-seen order.
             '';
           };
           edition = lib.mkOption {

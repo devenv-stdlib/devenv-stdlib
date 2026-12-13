@@ -1,4 +1,5 @@
-# forge is a Rust-language tool that installs Foundry from nixpkgs.
+# forge is a Rust-language tool that installs the Forge codegen backend from
+# its pinned release archive.
 { lib, ... }:
 let
   stdlib = import <devenv4monorepo/stdlib> { inherit lib; };
@@ -7,29 +8,29 @@ let
   forge = byName."forge".spec;
 in
 {
-  testStdlibForgeIsFoundryNixTool = {
+  testStdlibForgeIsBinaryReleaseTool = {
     expr = {
       inherit (forge)
         category
         defaultEnable
         path
         gitignore
+        upgrade
         ;
-      inherit (forge.install) kind attr;
+      inherit (forge.install) kind;
+      packageIsFn = builtins.isFunction forge.install.package;
     };
     expected = {
       category = "lang.rust";
       defaultEnable = false;
-      kind = "nix";
-      attr = "foundry";
       path = [
         "rust"
         "forge"
       ];
-      gitignore = [
-        "/out/"
-        "/cache/"
-      ];
+      gitignore = [ ];
+      upgrade = "self";
+      kind = "binary";
+      packageIsFn = true;
     };
   };
 }

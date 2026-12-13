@@ -1,10 +1,19 @@
-% forge, rust, solidity
+% forge, rust, cargo
 
-# Build Solidity contracts with Foundry forge
+# Build with the Forge backend (same arguments as cargo build)
 forge build
 
-# Run forge tests
+# Run the tests with the Forge backend
 forge test
+
+# Type-check with forge's shared store and parallel front end
+forge check
+
+# Build through LLVM instead (fallback, or a final check)
+forge build --llvm
+
+# Check that forge, the toolchain and the backend plugin fit together
+forge doctor
 
 # Select forge beside cargo (and enable the preset)
 echo 'supported.rust.compilers = [ "cargo" "forge" ]; presets.rust.forge.enable = true;'

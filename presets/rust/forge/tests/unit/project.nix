@@ -56,7 +56,7 @@ let
     };
   };
 
-  # foundry ships forge; stub the derivation so the eval stays offline.
+  # Stub the forge release derivation so the eval stays offline.
   eval =
     extra:
     let
@@ -66,7 +66,7 @@ let
       modules = [
         {
           _module.args.pkgs = {
-            foundry = "foundry-fixture";
+            rust-forge = "forge-fixture";
           };
         }
         { options = fixtureOptions; }
@@ -143,7 +143,7 @@ in
       compilers = [ "forge" ];
       applied = true;
       tool = true;
-      packages = [ "foundry-fixture" ];
+      packages = [ "forge-fixture" ];
     };
   };
 
@@ -160,7 +160,7 @@ in
       ];
       applied = true;
       tool = true;
-      packages = [ "foundry-fixture" ];
+      packages = [ "forge-fixture" ];
     };
   };
 
@@ -179,5 +179,33 @@ in
       "cargo"
       "forge"
     ];
+  };
+
+  # forge is pointed at this shell's toolchain; without forge in the list
+  # the shell hook stays out.
+  testRustForgePinsShellToolchain = {
+    expr =
+      let
+        on = eval (
+          rustOn
+          // {
+            supported.rust.compilers = [
+              "cargo"
+              "forge"
+            ];
+          }
+        );
+        off = eval rustOn;
+      in
+      {
+        cargo = lib.hasInfix "FORGE_CARGO" on.enterShell;
+        rustc = lib.hasInfix "FORGE_RUSTC" on.enterShell;
+        absent = !(lib.hasInfix "FORGE_CARGO" off.enterShell);
+      };
+    expected = {
+      cargo = true;
+      rustc = true;
+      absent = true;
+    };
   };
 }
