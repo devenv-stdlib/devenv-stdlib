@@ -198,6 +198,10 @@ in
       description = "Detect hardcoded secrets";
       package = pkgs.gitleaks;
       entry = "${pkgs.gitleaks}/bin/gitleaks protect --staged --redact";
+      # git-hooks.nix ships default args for its own gitleaks entry
+      # (git --pre-commit …); gitleaks 8 dropped --pre-commit. We replace the
+      # entry, so drop the inherited args too.
+      args = [ ];
       pass_filenames = false;
     };
   };

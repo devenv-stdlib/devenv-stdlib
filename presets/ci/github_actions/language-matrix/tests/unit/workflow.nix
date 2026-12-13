@@ -116,6 +116,14 @@ in
         matrixEmpty = (cfg.stdlib.markers.ciMatrix or { }).empty or true;
         hasSync = cfg.scripts ? sync-language-versions-workflow;
         hasUpdateTask = cfg.tasks ? "ci:update-language-matrix";
+        hasActionlintSync = cfg.scripts ? sync-language-versions-actionlint;
+        hasActionlintTask = cfg.tasks ? "ci:update-actionlint";
+        actionlintGenerated = lib.any (g: g.path == ".github/actionlint.yaml") cfg.stdlib.generated;
+        actionlintListsRunner =
+          contains "ubuntu-26.04"
+            (lib.findFirst (g: g.path == ".github/actionlint.yaml") {
+              source.text = "";
+            } cfg.stdlib.generated).source.text;
         hasCompositeTask = cfg.tasks ? "stdlib:update-generated";
         enterWritesMatrix = contains "sync-language-versions-workflow" cfg.enterShell;
         enterHasStaleHint = contains "ci:update-language-matrix" cfg.enterShell;
@@ -134,6 +142,10 @@ in
       matrixEmpty = false;
       hasSync = true;
       hasUpdateTask = true;
+      hasActionlintSync = true;
+      hasActionlintTask = true;
+      actionlintGenerated = true;
+      actionlintListsRunner = true;
       hasCompositeTask = true;
       enterWritesMatrix = false;
       enterHasStaleHint = true;
