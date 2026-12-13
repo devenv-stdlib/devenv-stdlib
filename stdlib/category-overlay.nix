@@ -9,8 +9,8 @@
 #       policies.rl-training = stdlib.categories.policy.mkOverlayPolicy { … }; }
 # A Form A root named `tree` or `policies` must be written as Form B.
 #
-# Overlay node fields are `cardinality` (default bundle), `description`,
-# `categoryPolicy` and `tools` (registered tool names, see
+# Overlay node fields are `cardinality` (default bundle), `multiCardinality`,
+# `description`, `categoryPolicy` and `tools` (registered tool names, see
 # stdlib/category-registry.nix); every other attribute is a child node. Pin nodes may only
 # be passed through to add children: an overlay path that ends at a pin node,
 # or sets a field on one, and a policy id the pin defines both fail with
@@ -22,6 +22,7 @@ let
 
   nodeFields = [
     "cardinality"
+    "multiCardinality"
     "description"
     "categoryPolicy"
     "tools"
@@ -87,6 +88,16 @@ let
         null
     )
     (
+      if
+        node ? multiCardinality
+        && node.multiCardinality != null
+        && !(builtins.elem node.multiCardinality cardinalities)
+      then
+        loadError "${path}: bad multiCardinality ${show node.multiCardinality}"
+      else
+        null
+    )
+    (
       if node ? categoryPolicy && !(builtins.elem node.categoryPolicy knownIds) then
         loadError "${path} names categoryPolicy ${show node.categoryPolicy}, which is neither a pin nor an overlay policy id"
       else
@@ -141,7 +152,8 @@ let
       tools = node.tools or [ ];
       children = lib.mapAttrs (_: toNode) (childrenOf node);
     }
-    // lib.optionalAttrs (node ? categoryPolicy) { inherit (node) categoryPolicy; };
+    // lib.optionalAttrs (node ? categoryPolicy) { inherit (node) categoryPolicy; }
+    // lib.optionalAttrs (node ? multiCardinality) { inherit (node) multiCardinality; };
 
   # Pin children are already nodes; only new overlay children are converted.
   toOverlayTree =

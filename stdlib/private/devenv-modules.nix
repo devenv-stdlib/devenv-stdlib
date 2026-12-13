@@ -127,7 +127,9 @@ let
           description = ''
             When true, unmet preset requires fail evaluation.
             When false, devenv warns and leaves the preset inert.
-            presets.<attrpath>.strict overrides this per preset.
+            This is the global veto: a per-preset
+            presets.<attrpath>.strict can only make it stricter while this
+            is true, and false downgrades every preset to a warning.
           '';
         };
 
@@ -211,6 +213,11 @@ let
         inherit (bound) when;
         inherit (bound) requires;
         tools = decl.tools or [ ];
+        # The registry in preset.nix only knows the framework tools; the
+        # caller's own tools (consumer dirs) are discovered here.
+        registeredTools = map (found: {
+          inherit (found.spec) name category;
+        }) discoveredTools;
         cfg = config;
         enable = if enable == null then true else enable;
         strict = if strict == null then true else strict;

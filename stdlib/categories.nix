@@ -26,9 +26,13 @@ let
     cardinality: description: extra:
     let
       tools = extra.tools or [ ];
+      multi = extra.multiCardinality or null;
     in
     assert lib.assertMsg (lib.elem cardinality cardinalities)
       "stdlib.categories: bad cardinality ${cardinality}";
+    assert lib.assertMsg (
+      multi == null || lib.elem multi cardinalities
+    ) "stdlib.categories: bad multiCardinality ${toString multi}";
     assert lib.assertMsg (
       tools == lib.unique tools
     ) "stdlib.categories: duplicate tools under one node";
@@ -114,7 +118,8 @@ let
     docs = n "bundle" "Docs and diagram CLIs." { };
     durability = n "bundle" "Background snapshot daemons that protect uncommitted work." { };
     harness =
-      n "exactly-one" "One coding harness. A multi-harness preset may switch this node to any-of."
+      n "exactly-one"
+        "One coding harness. multiCardinality any-of lets a multi-harness preset enable more than one."
         {
           multiCardinality = "any-of";
           tools = [
