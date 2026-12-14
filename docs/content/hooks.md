@@ -81,11 +81,28 @@ Commit messages must follow [Conventional Commits](https://www.conventionalcommi
 
 `.pre-commit-config.yaml` is generated and gitignored; tool versions come from `devenv.lock` (`nixpkgs`, `git-hooks`, `treefmt-nix`), so `pre-commit autoupdate` and the weekly pre-commit.ci updates do not apply.
 
-In a repository with linked worktrees, git keeps one hooks directory shared by all of them, and the installed hook embeds the absolute `.pre-commit-config.yaml` path of whichever worktree entered `devenv shell` last. A commit from another worktree then runs that worktree's hook configuration, and removing that worktree leaves the hook pointing at a deleted file, so commits fail. Until this is fixed upstream, if `core.hooksPath` is not already set, run the following inside each linked worktree to give it its own hooks directory; the main worktree stays exposed until every linked worktree has done this, because any linked worktree's shell entry still rewrites the shared hook, and in the main worktree the command is a no-op. On Git 2.20 or newer, in a non-bare repository, run `git config extensions.worktreeConfig true` once for the repository (every worktree is affected, and `core.bare` / `core.worktree` are then read from each worktree's config, so move an existing `core.worktree` into the main worktree's `config.worktree` first), then `git config --worktree core.hooksPath "$(git rev-parse --absolute-git-dir)/hooks"` in each linked worktree, and re-enter the shell from that worktree. The new directory starts empty: only the prek hooks that `devenv shell` installs and this project's `reference-transaction` hook are reinstalled, so a hook another tool installed in the shared directory (Entire's, for example) must be reinstalled per worktree too, or skip this workaround. The absolute path breaks if the repository or worktree is moved, and git then runs no hooks silently.
-
 Refresh the hook framework locally with `devenv update git-hooks`. `update-lock.yml` runs that weekly (and on `workflow_dispatch`) and opens `chore: refresh the git-hooks lock`. It does not run a full `devenv update`, so the `nixpkgs` and `devenv` pins stay put. Bump formatters with `devenv update treefmt-nix` or an intentional `devenv update nixpkgs`.
 
 Hook binaries that come from this project's nixpkgs (`nixfmt`, `lychee`, `ruff`, …) move only when you intentionally `devenv update nixpkgs`. `debtmap` is a separate non-Nix catalog pin (mise or Nix promotion).
+
+### Linked worktrees
+
+Git keeps one hooks directory shared by every linked worktree, and the installed hook embeds the absolute `.pre-commit-config.yaml` path of whichever worktree entered `devenv shell` last. A commit from another worktree then runs that worktree's hook configuration, and removing that worktree leaves the hook pointing at a deleted file, so commits fail. Until devenv's git-hooks integration fixes this, if `core.hooksPath` is not already set, give each linked worktree its own hooks directory (Git with `git config --worktree` support, 2.20 or newer; non-bare repository):
+
+```sh
+# once per repository: every worktree is affected
+git config extensions.worktreeConfig true
+# in the main worktree, only if the shared config has a core.worktree value
+git config --worktree core.worktree "$(git rev-parse --show-toplevel)"
+# in each linked worktree
+git config --worktree core.hooksPath "$(git rev-parse --absolute-git-dir)/hooks"
+# then re-enter the shell from that worktree
+```
+
+- The main worktree is a no-op here and stays exposed until every linked worktree is isolated: any linked worktree's shell entry still rewrites the shared hook.
+- With the extension on, `core.bare` and `core.worktree` are read per worktree, so a value in the shared config starts applying to every linked worktree (it was ignored there before). The main worktree keeps its value in its own `config.worktree`.
+- The new hooks directory starts empty. Only the prek hooks that `devenv shell` installs and this project's `reference-transaction` hook are reinstalled; where another tool's hooks (Entire's, for example) must fire from the shared directory, do not apply this workaround.
+- The absolute path breaks if the repository or worktree is moved; git then runs no hooks silently.
 
 ## Tag guard
 

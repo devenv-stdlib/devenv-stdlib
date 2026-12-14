@@ -147,7 +147,7 @@ Six version-control agent tools overlap: `sem`, `weave`, `inspect`, [Entire](#to
 | sem/inspect/weave + non-colocated jj | EXCLUSIVE | No discoverable `.git` for sem/inspect. Require `jj git init --colocate`. Exception: weave through `presets.vcs.jj-weave` is jj-side and needs no `.git`. |
 | Entire + jj | EXCLUSIVE until upstream | jj does not run git hooks, so checkpoints cannot link. Upstream: [entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577). Use a Git spine or a lane worktree. |
 | jj + lane | EXCLUSIVE (verified) | lane is a git-worktree tool; do not nest it in a jj repo. Tested: `jj` inside `.lane/trees/<x>` resolves to the parent workspace root and snapshots the parent's working copy. Use `jj workspace add`. |
-| Entire + lane | WIRE (verified) | lane worktrees share the common git hooks dir, so Entire's hooks fire; `entire checkpoint list` runs in a lane and shows the lane branch. Checkpoint capture still needs an agent session. Exception: if a lane applies the per-worktree `core.hooksPath` workaround from `docs/content/hooks.md`, reinstall Entire's hooks in that worktree or keep the shared hooks directory. |
+| Entire + lane | WIRE (verified) | lane worktrees share the common git hooks dir, so Entire's hooks fire; `entire checkpoint list` runs in a lane and shows the lane branch. Checkpoint capture still needs an agent session. Exception: where Entire's hooks must fire from the shared hooks directory, do not apply the per-worktree `core.hooksPath` workaround in [hooks](#hooks-linked-worktrees). |
 
 Pairs not listed (lane + sem/inspect/weave, Entire + sem/inspect) are COEXIST: they touch different files or different layers.
 
@@ -157,7 +157,7 @@ Rules that follow from the matrix:
 - **Entire work:** from a Git spine or a lane worktree, never a jj checkout, until [entireio/cli#3346](https://github.com/entireio/cli/issues/3346) lands.
 - **Parallel work:** lane for git worktrees, `jj workspace add` for jj workspaces. Do not nest one in the other.
 
-The table is the contract from [devenv-stdlib#336](https://github.com/devenv-stdlib/devenv-stdlib/issues/336); `tests/unit/vcs-stack-matrix.nix` pins it, so changing a verdict fails the unit suite. The EXCLUSIVE pairs are enforced at load with assertions (jj + lane, Entire + jj), and the WIRE pairs are covered: `presets.vcs.jj-weave` wires jj + weave, and lane worktrees share Entire's git hooks unless per-worktree hooks are configured (see `docs/content/hooks.md`).
+The table is the contract from [devenv-stdlib#336](https://github.com/devenv-stdlib/devenv-stdlib/issues/336); `tests/unit/vcs-stack-matrix.nix` pins it, so changing a verdict fails the unit suite. The EXCLUSIVE pairs are enforced at load with assertions (jj + lane, Entire + jj), and the WIRE pairs are covered: `presets.vcs.jj-weave` wires jj + weave, and lane worktrees share Entire's git hooks unless the per-worktree hooks workaround is applied; keep the shared directory where Entire's hooks must fire (see [hooks](#hooks-linked-worktrees)).
 
 #### Upstream tracking
 
