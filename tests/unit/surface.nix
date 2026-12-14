@@ -271,6 +271,8 @@ in
       "presets.rust.lint.clippy.strict"
       "presets.rust.lint.rustfmt.enable"
       "presets.rust.lint.rustfmt.strict"
+      "presets.rust.mold.enable"
+      "presets.rust.mold.strict"
       "presets.rust.supported.enable"
       "presets.rust.supported.strict"
       "presets.scanners.opengrep.enable"
