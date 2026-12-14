@@ -501,10 +501,14 @@ let
 
   supported = stdlib.devenvSupported;
 
-  expectedLangPaths = lib.concatMap (lang: [
-    "lang.${lang}"
-    "lang.${lang}.linters"
-  ]) supported.languages;
+  expectedLangPaths = lib.concatMap (
+    lang:
+    [
+      "lang.${lang}"
+      "lang.${lang}.linters"
+    ]
+    ++ lib.optional (lang == "rust") "lang.rust.linters.formatter"
+  ) supported.languages;
 
   expectedServicePaths = map (svc: "services.${svc}") supported.services;
 
@@ -594,6 +598,7 @@ let
       "ide" = "any-of";
       "infra.iac" = "exactly-one";
       "infra.kubernetes.cluster" = "zero-or-one";
+      "lang.rust.linters.formatter" = "zero-or-one";
       "release.changelog" = "zero-or-one";
       "shell.history" = "zero-or-one";
       "shell.prompt" = "zero-or-one";

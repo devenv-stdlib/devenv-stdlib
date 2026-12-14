@@ -1,7 +1,8 @@
-# Local rustfmt via treefmt, edition-aware.
+# Local rustfmt via treefmt, edition-aware. Shares lang.rust.linters.formatter
+# with apfmt, so the two are mutually exclusive.
 {
   name = "rustfmt";
-  category = "lang.rust.linters";
+  category = "lang.rust.linters.formatter";
   install.kind = "project";
   provides = [ "rust.format" ];
   project =
