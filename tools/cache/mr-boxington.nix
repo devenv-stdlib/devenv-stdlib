@@ -126,7 +126,10 @@ in
                   echo "mr-boxington: mbx setup --local failed (continuing)" >&2
                 fi
               '';
-              after = [ "mise:install" ];
+              # `devenv:files` is a devenv built-in, always present. Do not
+              # order after `mise:install`: that task exists only in the
+              # dogfood tree, and a dangling edge aborts `devenv shell`.
+              after = [ "devenv:files" ];
             };
             "devenv:enterShell".after = [ "mr-boxington:setup" ];
           };
