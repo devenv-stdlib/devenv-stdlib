@@ -565,3 +565,38 @@ Enabling and exporting the same tool is safe for the task body, but edges a work
 An `exportTasks` item is a tool ref, `{ tool = <ref|name>; only = [ "<leaf>" ]; }`, `{ name = "<tool>"; only = [ "<leaf>" ]; }` or a tool name. `only` keeps unqualified leaf names. Exporting a category (a ref with tools under it) is an error that names its leaves. A task body has one source: an exported body is a default definition, so the enabled tool's own lowered body wins and edges are not duplicated within one preset (#180; cross-source edge dedupe is still open, see OPEN Q1 in the PRD). Tool refs carry their export payload under the reserved `_ref` attribute, which nested tools cannot overwrite; `_ref` is not a public API and is rejected as a tool path segment (#184).
 
 Language support is **not** a megapreset named Python/Rust/…. Local language leaves are tool declarations under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
+
+### Build cache without mise
+
+`presets.cache.mr-boxington` works in a repository that has no mise. Its
+`mr-boxington:setup` task runs `mbx setup --local`, which exits 0 and only
+warns that mise is required for its `[wrappers]` integration; the Cargo shim
+is installed and the action cache is usable without it. With mise, run
+`mbx setup` after shell entry if the mise Cargo wrapper is wanted; setup is no
+longer ordered after `mise:install` (reasoned, not measured in a mise tree).
+
+With defaults the second checkout of a pure-Rust crate is served by target
+seeding (`mbx[target]: copied …`) and no compilation unit is bypassed; the
+only bypass is the final native link, `unportable-native-link`, because the
+selected linker cannot be identified. A crate with native dependencies also
+bypasses each native link (measured: `3 bypassed`, all
+`unportable-native-link`). Real cache hits are measured only with seeding and
+incremental compilation off: run
+`mbx settings set target.seed false`, `mbx clean`, then
+`CARGO_INCREMENTAL=0 cargo build`. These settings are global to mbx; restore
+seeding with `mbx settings set target.seed true`. The preset does not change
+them.
+
+In a repository without mise (the measured case), `mbx setup --local` writes
+outside the repository: the Cargo shim in
+`$HOME/.local/share/mbx/bin` on Linux (on macOS
+`$HOME/Library/Application Support/mbx/bin`, upstream's documented path,
+untested here), a rust-analyzer `check.overrideCommand` in
+`$HOME/.config/rust-analyzer/rust-analyzer.toml`, and the cache under
+`$HOME/.cache/mbx`. With mise, setup also writes project-scoped Cargo wrapper
+configuration into the generated `mise.toml`, which `devenv:files`
+regenerates; re-run `mbx setup` after shell entry. It never edits shell
+startup files (checked before and after setup in a throwaway home on Linux).
+To undo it, run `mbx setup --uninstall` for the selected scope (it keeps the
+Cargo shim), then remove the shim directory and the rust-analyzer override
+(or file), and run `mbx gc` or remove the cache directory.

@@ -63,7 +63,10 @@ in
   testCacheMrBoxingtonEnablesLocalTool = {
     expr =
       let
-        cfg = eval { presets.cache.mr-boxington.enable = true; };
+        cfg = eval {
+          presets.cache.mr-boxington.enable = true;
+          tasks."devenv:files" = { };
+        };
         result = cfg.presets.cache.mr-boxington.result;
       in
       {
@@ -85,13 +88,32 @@ in
       includeTools = [ "mr-boxington" ];
       tool = true;
       hasSetupTask = true;
-      setupAfter = [ "mise:install" ];
+      setupAfter = [ "devenv:files" ];
       enterShellAfter = [ "mr-boxington:setup" ];
       hasDoctorTask = true;
       hasGcTask = true;
       hasStatsTask = true;
       hasPackage = true;
       hasShim = true;
+    };
+  };
+
+  testCacheMrBoxingtonAddsNoUnverifiedEdges = {
+    expr =
+      let
+        cfg = eval {
+          presets.cache.mr-boxington.enable = true;
+          tasks."mise:install" = { };
+          tasks."devenv:files" = { };
+        };
+      in
+      {
+        setupAfter = cfg.tasks."mr-boxington:setup".after;
+        enterShellAfter = cfg.tasks."devenv:enterShell".after;
+      };
+    expected = {
+      setupAfter = [ "devenv:files" ];
+      enterShellAfter = [ "mr-boxington:setup" ];
     };
   };
 
