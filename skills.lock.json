@@ -396,6 +396,18 @@
       "path": "skills/productivity/handoff",
       "source": "mattpocock/skills"
     },
+    "hegel": {
+      "hash": "sha256-qIRw1RoQtpO+yqLJEqBzpav1IQamhhoscEhM+sL/9oU=",
+      "namespace": "hegeldev",
+      "path": "skills/hegel",
+      "source": "hegeldev/hegel-skill"
+    },
+    "hegel-review": {
+      "hash": "sha256-UN6wCTxJzKNocarlG8YN4y0HBj0JORHlFEV5tu4SLEU=",
+      "namespace": "hegeldev",
+      "path": "skills/hegel-review",
+      "source": "hegeldev/hegel-skill"
+    },
     "identify-assumptions-existing": {
       "hash": "sha256-N8v7gIl/uDqzFtertlsvN+/4j/zaRg9QUyHCpX/F4c4=",
       "namespace": "phuryn",
@@ -1091,6 +1103,11 @@
       "narHash": "sha256-E93k1dMONUNQCtvlBYIB0Z7MDWZcPvtHgzIfzGcfCmg=",
       "rev": "239a763c596f45c9365de702320c29ddf9ab71fd",
       "url": "https://github.com/google/elephant-goldfish-model"
+    },
+    "hegeldev/hegel-skill": {
+      "narHash": "sha256-Pr8PvBQCpsAYjm2y0PVPVq1GsHhTdW8Bh9yt05Auqug=",
+      "rev": "88dc42e0751539d8c68208a8210f70f34f3e275d",
+      "url": "https://github.com/hegeldev/hegel-skill"
     },
     "mattpocock/skills": {
       "narHash": "sha256-40bcWR+l4kz/PwksVFfNvsf/Il3ByhYYqUK0TOUtrAE=",

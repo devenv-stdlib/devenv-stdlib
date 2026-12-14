@@ -69,6 +69,7 @@ All five install from the pinned nixpkgs when Rust is available. The crates.io c
 mold owns `CARGO_TARGET_<triple>_LINKER` for the host target, so it replaces any linker selected there. It is mutually exclusive with `languages.rust.lld.enable` and `languages.rust.wild.enable`: upstream asserts that at most one linker is enabled. Cross-compilation targets (`cargo --target <triple>`) are not covered; only the host target is configured. A changed linker changes Cargo's fingerprints and the build cache key, so the first build after switching mold on or off is cold. `presets.rust.mold.strict` is loader-generated; this preset declares no extra requirements, so it does not change behavior.
 
 With `presets.rust.forge.enable` also on, forge builds link with mold too, because forge reuses Cargo's linker configuration for the host target. This was measured on the pinned Forge release with `FORGE_NO_LLD` unset; forge's own `FORGE_NO_LLD=1` switch turns off its bundled rust-lld default, and that default's interaction with mold is not covered here.
+Property-based testing with Hegel is opt-in per language (`presets.<lang>.hegel`, see [Tools and CLI](#tools)).
 
 ## Other languages
 

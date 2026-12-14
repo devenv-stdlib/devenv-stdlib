@@ -359,6 +359,20 @@ cargo expand            # presets.rust.cargo-expand
 cargo insta review      # presets.rust.cargo-insta
 ```
 
+### Hegel property-based testing
+
+[Hegel](https://hegel.dev) is a property-based testing engine with a library per language, in the spirit of Hypothesis. It is a library, not a CLI: the project pulls it with its own package manager (`hegeltest` on crates.io for Rust, `hegeltest` on PyPI for Python, `hegel.dev/go/hegel` for Go, `@hegeldev/hegel` for TypeScript, `dev.hegel:hegel` for Java, `hegel` on opam for OCaml, the CMake package for C++, and the NuGet packages for C# and F#). Nothing is added to the shell.
+
+`presets.<lang>.hegel` is opt-in and stays inert until that language is available:
+
+```nix
+presets.rust.hegel.enable = true; # or python, go, cplusplus, typescript, java, ocaml, dotnet
+```
+
+Enabling a preset enables its `hegel-<lang>` tool, which requires the `hegel` agent skill (declared in `skills/hegeldev-hegel-skill.nix`): the skill is enabled with the tool, and the loader fails closed if it is switched off. The skill teaches an agent to write, run, and triage Hegel tests, and `hegel-review` checks them for the usual property-based-testing failure modes.
+
+- Docs: [hegel.dev](https://hegel.dev) · skill source: [hegeldev/hegel-skill](https://github.com/hegeldev/hegel-skill)
+
 ### debtmap
 
 [debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable, else project mise) is opt-in per language. Enable `presets.<lang>.debtmap` for rust, python, javascript, typescript or go, and `devenv shell` writes `.debtmap.toml` (gitignored) and turns the `debtmap` prek hook on. Nothing is written while no language opts in. Override thresholds in `devenv.local.nix`.
