@@ -39,6 +39,7 @@ tests/unit/stdlib/presets.nix
 tests/unit/stdlib/report.nix
 tests/unit/stdlib/shared-fixtures.nix
 tests/unit/stdlib/skills-declarations.nix
+tests/unit/stdlib/skills-mandate.nix
 tests/unit/stdlib/skills-repo.nix
 tests/unit/stdlib/skills.nix
 tests/unit/stdlib/starter-bundle.nix

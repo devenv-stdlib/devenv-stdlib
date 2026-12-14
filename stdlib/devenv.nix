@@ -81,6 +81,11 @@ let
   inherit (pinScope) toolLib presetLib;
   tasksLib = import ./tasks.nix { inherit lib; };
   skillsLib = import ./skills.nix { inherit lib stdlib; };
+  skillsMandate = import ./private/skills-mandate-module.nix {
+    inherit lib;
+    skills = skillsLib;
+    messages = stdlib."assert".messages;
+  };
   loadLib = import ./load.nix { inherit lib; };
   gitignore = import ./gitignore.nix { inherit lib; };
   inherit (stdlib) log report;
@@ -174,6 +179,9 @@ let
         categoryRegistry.optionsModule
         (modules.presetOptions decls)
         (modules.skillsOptionsModule discoveredSkills)
+        # The mandate is always declared (default empty) so a consumer can
+        # set it before adding any skill declaration.
+        skillsMandate
       ]
       # One devenv module per discovered tool declaration.
       ++ map scope.toolLib.moduleOf discoveredTools
