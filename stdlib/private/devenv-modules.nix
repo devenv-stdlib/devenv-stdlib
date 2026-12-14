@@ -365,13 +365,27 @@ let
       # A preset may list a tool whose root was not loaded; only wire
       # declared tools.
       names = lib.filter (name: options ? tools && options.tools ? ${name}) includeTools;
+      missing = lib.subtractLists names includeTools;
     in
     {
-      config = lib.mkIf (applied && names != [ ]) {
-        tools = lib.genAttrs names (_: {
-          enable = lib.mkDefault true;
-        });
-      };
+      config = lib.mkMerge [
+        # Omit the attr entirely when the host has no `tools` option: mkIf
+        # still pushes the attr name, which would fail a stub host.
+        (lib.optionalAttrs (options ? tools) {
+          tools = lib.mkIf (applied && names != [ ]) (
+            lib.genAttrs names (_: {
+              enable = lib.mkDefault true;
+            })
+          );
+        })
+        # Name what was dropped instead of silently skipping it. Fixture
+        # hosts without devenv's builtin `warnings` option skip this.
+        (lib.optionalAttrs (options ? warnings) {
+          warnings =
+            lib.optional (applied && missing != [ ])
+              "preset ${decl.name}: tool(s) not loaded, so not enabled: ${lib.concatStringsSep ", " missing}; add their directory to stdlib.devenv.load tools = [ ... ]";
+        })
+      ];
     };
 
   # A preset that applies turns on the presets it includes. The included
