@@ -519,6 +519,8 @@ in
       "stdlib.report.enable"
       "stdlib.report.enterShell"
       "stdlib.skills.lockFile"
+      "stdlib.skills.require"
+      "stdlib.skills.requirePacks"
       "stdlib.skills.root"
       "supported.go"
       "supported.go.max"

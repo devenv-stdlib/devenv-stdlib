@@ -74,6 +74,22 @@ A tool declaration may name skills it needs. Tool files receive the catalog's sk
 
 Enabling the tool enables the required skills and asserts they are enabled. A required skill that no loaded declaration provides fails with a message naming it. A skill needs no tool: the PM skills are skill declarations only, with no Nix package.
 
+## Requiring installed skills
+
+`stdlib.skills.require` and `stdlib.skills.requirePacks` mandate that skills are installed, fail closed when one is missing:
+
+| Option | Asserts | Failure |
+| --- | --- | --- |
+| `stdlib.skills.require` | Every named skill leaf exists under the skills root (`<root>/<namespace>/<name>`; the namespace is the source owner, so a requirement names the leaf only). | `MSG-SKILL-MISSING`, naming the skill and the root |
+| `stdlib.skills.requirePacks` | Every named pack directory exists, relative to the skills root or as an escape path (absolute, or with `..`). | `MSG-SKILL-PACK-MISSING`, naming the pack and the root |
+
+Both default to `[ ]`, which mandates nothing. A pack is a directory: the mandate asserts presence only, not `skills.lock.json` agreement (that is `tests/skills.bats`, `MSG-SKILLS-LOCK`). The checks read the project root (`devenv.root`) at evaluation time, so they are meaningful in impure evaluation; under pure evaluation (`nix flake check`) the root cannot be read and a non-empty list fails closed. Skills failures are their own assert: a category overlay never populates these lists, and a missing skill fires `MSG-SKILL-*` without category or obligation noise.
+
+```nix
+stdlib.skills.require = [ "writing-plans" "tdd" ];
+stdlib.skills.requirePacks = [ "packs/egm" "/abs/path/to/shared-skills" ];
+```
+
 ## The published helpers
 
 `stdlib.skills` is the pure library behind the loader:
@@ -87,6 +103,7 @@ Enabling the tool enables the required skills and asserts they are enabled. A re
 | `readLock`, `checkLock` | Read a lock; list every disagreement between a lock and the declarations (`[ ]` when they agree). |
 | `installScript`, `updateScript`, `taskIds` | The generated task shell and their names. |
 | `sourceOf`, `sanitize`, `sourcesOf`, `byName` | Source and catalog helpers. |
+| `namespacesOf`, `isEscaped`, `packPath`, `missingSkills`, `missingPacks` | The presence checks behind `require` / `requirePacks` (impure: they read the root). |
 
 ## Repository-local skills
 
