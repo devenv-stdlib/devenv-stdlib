@@ -9,7 +9,7 @@
 { lib }:
 let
   json = file: builtins.fromJSON (builtins.readFile file);
-  toml = file: builtins.fromTOML (builtins.readFile file);
+  toml = file: fromTOML (builtins.readFile file);
 
   # Run one converter over a config file. `exe` is the package whose main
   # program reads the file; `args` precede the file argument.

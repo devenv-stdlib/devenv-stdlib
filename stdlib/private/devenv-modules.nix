@@ -115,7 +115,7 @@ let
     { config, ... }:
     {
       options = lib.foldl' lib.recursiveUpdate {
-# Config asserts (#305) are opt-in by listing: the list is empty by
+        # Config asserts (#305) are opt-in by listing: the list is empty by
         # default and nothing runs until a consumer names a file. They fail
         # closed: a parse error, missing file, unknown format or Augeas lens
         # problem fails the load instead of skipping the check. Lives under

@@ -12,7 +12,7 @@ let
     augeas
     configFile
     ;
-  config = assertLib.config;
+  inherit (assertLib) config;
 
   fixtures = ../../fixtures/config-asserts;
 
