@@ -178,6 +178,7 @@ let
         categoryCardinality.optionsModule
         categoryRegistry.optionsModule
         (modules.presetOptions decls)
+        modules.execModule
         (modules.skillsOptionsModule discoveredSkills)
         # The mandate is always declared (default empty) so a consumer can
         # set it before adding any skill declaration.

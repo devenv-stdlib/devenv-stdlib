@@ -22,6 +22,7 @@ let
   obligations = import ./obligations.nix { inherit lib; };
   tasksLib = import ./tasks.nix { inherit lib; };
   versionLib = import ./tool-version.nix { inherit lib; };
+  execLib = import ./assert/exec.nix { inherit lib; };
 
   installKinds = [
     "nix"
@@ -322,11 +323,12 @@ let
             "tools.${checked.name}.enable requires skill ${dep}, but no skill declaration named ${dep} is loaded";
       }) skillDeps;
       policyAssertions = categoryPolicy.toolAssertions moduleArgs.config (policyArgOf checked);
-      # Exec asserts are opt-in (#216): the env path is impure, so in pure
+      # Exec asserts are opt-in (#216, #306): one formula with the option
+      # module (stdlib/assert/exec.nix); the env path is impure, so in pure
       # evaluation only the option enables probing.
-      execEnabled =
-        (moduleArgs.config.stdlib."assert".exec.enable or false)
-        || builtins.getEnv "STDLIB_ASSERT_EXEC_ENABLE" == "1";
+      execEnabled = execLib.effectiveEnable {
+        enable = moduleArgs.config.stdlib."assert".exec.enable or false;
+      };
       versionAssertions = versionLib.gate {
         inherit execEnabled;
         pkgs = moduleArgs.pkgs or { };

@@ -93,7 +93,6 @@ in
   testSurfaceOptionPaths = {
     expr = optionPaths;
     expected = [
-      "\"assert\".exec.enable"
       "debtmap.constructors.maxCognitive"
       "debtmap.constructors.maxCyclomatic"
       "debtmap.constructors.maxLength"
@@ -291,6 +290,8 @@ in
       "presets.vcs.weave.strict"
       "python.extensionToolchain"
       "pythonTypeChecker"
+      "stdlib.\"assert\".exec.commands"
+      "stdlib.\"assert\".exec.enable"
       "stdlib.categories.categoryRegistry.autofill"
       "stdlib.categories.categoryRegistry.nodes"
       "stdlib.categories.categoryRegistry.requireCensus"
