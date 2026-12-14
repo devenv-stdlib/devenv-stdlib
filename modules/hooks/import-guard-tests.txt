@@ -24,6 +24,7 @@ tests/unit/categories-form-ab.nix
 tests/unit/devenv-shell.nix
 tests/unit/problems.nix
 tests/unit/stdlib/api.nix
+tests/unit/stdlib/assert-config-lenses.nix
 tests/unit/stdlib/assert-config-module.nix
 tests/unit/stdlib/assert-config.nix
 tests/unit/stdlib/category-policy.nix

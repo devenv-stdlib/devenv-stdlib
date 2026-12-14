@@ -304,6 +304,7 @@ in
       "stdlib.\"assert\".config.*.expect"
       "stdlib.\"assert\".config.*.format"
       "stdlib.\"assert\".config.*.lens"
+      "stdlib.\"assert\".config.*.lenses"
       "stdlib.\"assert\".config.*.message"
       "stdlib.\"assert\".config.*.path"
       "stdlib.\"assert\".config.*.pred"

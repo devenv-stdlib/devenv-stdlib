@@ -1,0 +1,11 @@
+(* Custom lens for the config-assert fixtures (#310). Augeas resolves it as
+   appconf.aug after the stock lenses, so `lens = "Appconf.lns"` fails without
+   `lenses` and parses app.conf with it. *)
+module Appconf =
+  autoload xfm
+  let kv (k:string) = [ key k . del /[ \t]*=[ \t]*/ " = " . store /[^ \t\n]+/ . del /\n/ "\n" ]
+  let lport = [ label "port" . kv "port" ]
+  let lname = [ label "name" . kv "name" ]
+  let lns = (lport | lname)*
+  let filter = incl "app.conf"
+  let xfm = transform lns filter

@@ -1,5 +1,5 @@
-# Augeas config-assert helpers (#305): the augtool transform / command text
-# and a parser for its `print` output.
+# Augeas config-assert helpers (#305, #310): the augtool transform / command
+# text and a parser for its `print` output.
 #
 # Augeas comes from nixpkgs (`augeas`, i.e. augtool) only. There is no
 # NixOS/devenv `services.augeas` module: config asserts are pure eval-time
@@ -7,17 +7,52 @@
 #
 # Every invocation is rooted at the project root: the caller passes `root`
 # (the project root, or its store mirror under IFD) and the command text
-# includes nothing that would let augtool fall back to the host `/`. Stock
-# lens names only; a path to a custom `.lns` file is rejected (custom lenses
-# are #310).
+# includes nothing that would let augtool fall back to the host `/`.
+# Stock lenses are always searched first; extra lens files are an opt-in
+# (#310) passed after them, so a custom file adds a lens but never replaces
+# one Augeas ships.
 { lib }:
 let
   # One Augeas path/string argument: double-quoted, backslash-escaped.
   quote = s: "\"${lib.replaceStrings [ "\\" "\"" ] [ "\\\\" "\\\"" ] s}\"";
 
-  # A lens argument is a stock lens name such as Nginx.lns, not a path to a
-  # custom .lns file.
+  # A lens argument is a module name such as Nginx.lns, not a path to a
+  # custom .lns file: extra lens files go through `lensIncludes`.
   lensIsStock = lens: builtins.match "[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*\\.lns" lens != null;
+
+  # Include directories in search order: the stock lens directory first,
+  # then the opt-in custom ones. An empty list keeps augtool's default path.
+  lensIncludeDirs =
+    {
+      augeas,
+      lensDirs ? [ ],
+    }:
+    [ "${toString augeas}/share/augeas/lenses/dist" ] ++ map toString lensDirs;
+
+  # Augeas resolves a module only as `<lowercase module>.aug`. Copy each
+  # `.aug` / `.lns` file under that name, one subdirectory per input in the
+  # order given, so earlier custom directories keep precedence.
+  normalizeLenses =
+    { pkgs, lenses }:
+    pkgs.runCommandLocal "stdlib-config-augeas-lenses" { } ''
+      i=0
+      for src in ${lib.concatMapStringsSep " " (l: lib.escapeShellArg "${l}") lenses}; do
+        mkdir -p "$out/$i"
+        if [ -d "$src" ]; then
+          for f in "$src"/*; do
+            [ -f "$f" ] || continue
+            case "$f" in
+              *.aug | *.lns) ;;
+              *) continue ;;
+            esac
+            cp "$f" "$out/$i/$(basename "$f" | sed -E 's/\.[^.]+$//' | tr '[:upper:]' '[:lower:]').aug"
+          done
+        else
+          cp "$src" "$out/$i/$(basename "$src" | sed -E 's/\.[^.]+$//' | tr '[:upper:]' '[:lower:]').aug"
+        fi
+        i=$((i + 1))
+      done
+    '';
 
   # `-t` transform for one file, relative to the project root.
   transform =
@@ -33,16 +68,18 @@ let
       errors
     '';
 
-  # The derivation body that loads one file through a stock lens with the
-  # project root as the Augeas root. Writes $out/tree (the `print` text) or,
-  # when augtool reports an error, $out/error with its diagnostics: augtool
-  # exits 0 even on a bad lens or a parse failure, so the output is inspected.
+  # The derivation body that loads one file through a lens rooted at the
+  # project root. Writes $out/tree (the `print` text) or, when augtool reports
+  # an error, $out/error with its diagnostics: augtool exits 0 even on a bad
+  # lens or a parse failure, so the output is inspected. `lensIncludes` is the
+  # ordered lens search path (stock first); empty keeps augtool's default.
   script =
     {
       augtool,
       root,
       lens,
       path,
+      lensIncludes ? [ ],
     }:
     ''
       mkdir -p "$out"
@@ -55,7 +92,11 @@ let
         })
       } > "$out/cmds"
       ${augtool} -r "$AUGEAS_ROOT" --noautoload \
-        -t ${
+        ${
+          lib.optionalString (lensIncludes != [ ]) (
+            "-S " + lib.concatMapStringsSep " " (d: "-I ${lib.escapeShellArg d}") lensIncludes + " "
+          )
+        }-t ${
           lib.escapeShellArg (transform {
             inherit lens path;
           })
@@ -144,6 +185,8 @@ in
   inherit
     quote
     lensIsStock
+    lensIncludeDirs
+    normalizeLenses
     transform
     commands
     script

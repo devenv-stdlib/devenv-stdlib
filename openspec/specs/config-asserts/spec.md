@@ -84,7 +84,7 @@ Augeas asserts SHALL use nixpkgs `augeas`/`augtool` and/or nixpkgs bindings only
 
 ### Requirement: Augeas root is project root
 
-Every Augeas invocation SHALL set root to `$DEVENV_ROOT` / project root (`augtool -r` and/or `AUGEAS_ROOT`). Default host root `/` is forbidden (MSG-CFG-AUGEAS-ROOT). Stock lens names only; custom `.lns` files deferred/rejected (CFG-11–15).
+Every Augeas invocation SHALL be rooted in the project (`augtool -r` and/or `AUGEAS_ROOT`), never the host `/` (MSG-CFG-AUGEAS-ROOT). Stock lens directories SHALL be searched first; extra lens files are an opt-in searched after them (CFG-11–15).
 
 #### Scenario: Stock lens pass
 
@@ -107,10 +107,11 @@ Every Augeas invocation SHALL set root to `$DEVENV_ROOT` / project root (`augtoo
 - **WHEN** an Augeas assert runs under a valid project root
 - **THEN** `AUGEAS_ROOT` and/or `augtool -r` equal `$DEVENV_ROOT` / project root (CFG-14)
 
-#### Scenario: Custom lens file rejected in v1
+#### Scenario: Custom lens files are opt-in after stock lenses
 
-- **WHEN** a consumer points at a custom `.lns` file path
-- **THEN** v1 rejects or treats it as unsupported (stock lens names only) (CFG-15)
+- **WHEN** a consumer points `lenses` at custom `.lns` / `.aug` files
+- **THEN** Augeas resolves them after the stock lenses, so a stock lens of the same name still wins
+- **AND** without `lenses` only stock lenses are searched (CFG-15)
 
 ### Requirement: Prefer config over exec
 

@@ -160,7 +160,9 @@ let
   # the migration notes. A path moves to stablePaths when its PRD promotes it.
   experimentalPaths = [
     "assert.augeas.commands"
+    "assert.augeas.lensIncludeDirs"
     "assert.augeas.lensIsStock"
+    "assert.augeas.normalizeLenses"
     "assert.augeas.parseTree"
     "assert.augeas.quote"
     "assert.augeas.script"
