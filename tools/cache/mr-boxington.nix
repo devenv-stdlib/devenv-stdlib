@@ -24,21 +24,21 @@ let
   archives = {
     x86_64-linux = {
       archive = "mbx-x86_64-unknown-linux-gnu.tar.gz";
-      hash = "sha256-6z6MdCd9zIMUInuizTLvAKmjYuyKkM0G72WA60ims3U=";
+      hash = "sha256-YOYY3vDY2eur+R363DRNFl8j0jNl4iSIo885qSvWKns=";
     };
     aarch64-linux = {
       archive = "mbx-aarch64-unknown-linux-gnu.tar.gz";
-      hash = "sha256-t6I1A9nvyzGUHh5ot4+LM2Q6BW8i05z/dF2rbxfttlI=";
+      hash = "sha256-+uwn6dU5wEfw1qw+ZZrLc9FWub47QhcSAbPF11KIe9c=";
     };
     aarch64-darwin = {
       archive = "mbx-aarch64-apple-darwin.tar.gz";
-      hash = "sha256-5Ui1dYSYz4IqGAtjKFl+at7Y/puzBGzZGDmRcq4w3eI=";
+      hash = "sha256-6xhD1m9YyYeagVxwAGujqE3+eZb6sQ7y4v308TTjXpI=";
     };
   };
 
   release = stdlib.binary.fromGithubRelease {
     pname = "mr-boxington";
-    version = "1.22.0";
+    version = "2.0.1";
     owner = "jdx";
     repo = "mr-boxington";
     bin = "mbx";
