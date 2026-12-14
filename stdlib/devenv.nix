@@ -265,7 +265,7 @@ let
       renderExtraProblem =
         problem:
         if problem.kind == "duplicate" then
-          stdlib."assert".messages."MSG-LOAD-OBLIG".format { id = problem.id; }
+          stdlib."assert".messages."MSG-LOAD-OBLIG".format { inherit (problem) id; }
         else
           problem.message;
     in
@@ -329,7 +329,7 @@ in
         onProblem =
           extraProblem:
           if extraProblem.kind == "duplicate" then
-            throw (stdlib."assert".messages."MSG-LOAD-OBLIG".format { id = extraProblem.id; })
+            throw (stdlib."assert".messages."MSG-LOAD-OBLIG".format { inherit (extraProblem) id; })
           else
             throw extraProblem.message;
       } (args.obligations or [ ]);
