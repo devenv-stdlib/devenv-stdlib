@@ -77,9 +77,9 @@ in
     expected = [ (messages."MSG-CFG-MISSING".format { path = "nope.toml"; }) ];
   };
 
-  testAugeasWithoutProjectRootFailsClosed = {
+  testAugeasAtFilesystemRootFailsClosed = {
     expr = configMessages (eval {
-      root = "";
+      root = "/";
       extra.stdlib."assert".config = [
         {
           path = "nginx.conf";
@@ -88,6 +88,6 @@ in
         }
       ];
     });
-    expected = [ (messages."MSG-CFG-AUGEAS-ROOT".format { root = "<unset>"; }) ];
+    expected = [ (messages."MSG-CFG-AUGEAS-ROOT".format { root = "/"; }) ];
   };
 }
