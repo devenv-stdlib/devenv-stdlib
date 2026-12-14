@@ -354,9 +354,41 @@ OpenCode, Claude Code, and Codex product modules are [issue #33](https://github.
 `stdlib.report.formatReport` renders the sections in a fixed order: `Applied presets`, `Inert presets (triggered, not applied)`, `Enabled tools` plus the navi hint, `Enabled linters (treefmt)`, `Enabled git-hooks / pre-commit`, `Unused available categories`, `Build matrix` (populated form: `Build matrix (test.yml strategy):`), `Generated files` (omitted when empty). An empty section reads `(none)`. The matrix section says `(not available in this evaluator)` when no matrix is produced, `empty (no-language-matrix)` for an empty plan, and otherwise one line per enabled language with its `/`-joined cells and the runner list. `enterShell` only dry-runs generated files: `cmp` against the source for `mode = "copy"`, the last byte for `mode = "ensure-newline"`, and `<script> --dry-run` for `mode = "block"` (the writer owns the splice; read-only holds only if it honors `--dry-run`). The `stdlib:update-generated` and `ci:update-*` tasks do the writes. `tests/unit/stdlib/report.nix` pins this contract.
 
 The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); runner labels and facts (GitHub-hosted and external providers such as Depot/RunsOn) live in `stdlib.ci.runners`, the single source of truth for the matrix path, and profiles are referenced by catalog id; GHA YAML is `stdlib.ci.backends.github_actions.render` (the `versions.workflowText` and `versions.matrixReport` shims are removed; `stdlib.versions` exposes `languageMatrixPlan` and `languageMatrixReport`). Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
+## Config asserts
+
+`stdlib.assert.config` is a list of fail-loud checks over project files, empty by default: listing an entry is the opt-in. Each entry is `{ path, format ? "auto", expect ? { }, pred ? null, message ? "", lens ? null }` and is checked during load against the project root (`DEVENV_ROOT`):
+
+| Field | Meaning |
+| --- | --- |
+| `path` | File relative to the project root (absolute allowed for non-Augeas formats). |
+| `format` | `auto` (extension: `.json`, `.toml`, `.yaml`/`.yml`, `.hcl`/`.tf`/`.tfvars`), `json`, `toml`, `yaml`, `hcl` or `augeas`. Augeas always needs an explicit format. |
+| `expect` | Dotted key paths (lists address literal dots) mapped to the value they must hold, e.g. `expect."server.port" = 8080`. Numeric segments index JSON arrays. |
+| `pred` | Parsed value → bool. Set `expect` or `pred`, not both. |
+| `message` | Consumer suffix appended to a failed `pred`, in parentheses. |
+| `lens` | Stock Augeas lens name for `format = "augeas"` (e.g. `Nginx.lns`). |
+
+JSON and TOML parse natively (`fromJSON` / `fromTOML`); YAML converts through `yq-go` and HCL through `hcl2json` (import-from-derivation, sandboxed, no network). Augeas uses the nixpkgs `augeas`/`augtool` package with the project root as `-r` / `AUGEAS_ROOT` (the host `/` is refused) and stock lens names only; custom `.lns` files are unsupported. Checks fail closed: a missing file (`MSG-CFG-MISSING`), unknown format (`MSG-CFG-FORMAT`), broken converter input (`MSG-CFG-PARSE`), bad lens or Augeas root (`MSG-CFG-LENS` / `MSG-CFG-AUGEAS-ROOT`), mismatched value (`MSG-CFG-EXPECT`) or false predicate (`MSG-CFG-PRED`) fails the load. The pure helpers are public too: `stdlib.assert.parse.*` and `stdlib.assert.configFile`.
+
+```nix
+stdlib.assert.config = [
+  {
+    path = "pyproject.toml";
+    expect."project.requires-python" = ">=3.12";
+  }
+  {
+    path = "nginx.conf";
+    format = "augeas";
+    lens = "Nginx.lns";
+    expect."http.server.listen" = "80";
+  }
+];
+```
+
+Prefer a config assert over an exec command whenever a parser exists (CFG-16): it is pure where it can be, never needs shell strings, and reports the file and key.
+
 ## Exec asserts and tempered codebases
 
-Some asserts need to run a program during evaluation (today: the `minVersion` probe on a tool leaf). This repository may not be trusted, so running CLIs at evaluation time is **off by default**. `stdlib.assert.exec.enable = true`, `devenv.local.nix`, or `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation only) turns it on; there is no `enableInCI`, and `CI=true` alone does nothing. A configured check that is disabled warns once with the affected names instead of failing. Probes run in the Nix sandbox, with no network.
+Some asserts need to run a program during evaluation (today: the `minVersion` probe on a tool leaf). This repository may not be trusted, so running CLIs at evaluation time is **off by default**. `stdlib.assert.exec.enable = true`, `devenv.local.nix`, or `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation only) turns it on; there is no `enableInCI`, and `CI=true` alone does nothing. A configured check that is disabled warns once with the affected names instead of failing. Probes run in the Nix sandbox, with no network. When the same check is expressible as a [config assert](#config-asserts) (a parser exists for the file), use that instead.
 
 ## Generated files
 

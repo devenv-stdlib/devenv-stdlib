@@ -62,6 +62,7 @@ cfg
 argv
 hcl
 augeas
+augtool
 dup
 exe
 evm
