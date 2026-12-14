@@ -4,7 +4,7 @@
 { lib, ... }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
-  skills = stdlib.skills;
+  inherit (stdlib) skills;
   messages = stdlib."assert".messages;
   fixture = ../../fixtures/skill-mandate;
   root = fixture + "/agents/skills";
