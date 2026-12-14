@@ -45,7 +45,7 @@ imports:
 }
 ```
 
-When you have local composition, pass `presets = [ ./presets ];` and optional `tools = [ ./tools ];` as in `consumer-devenv.nix.example` (create the directories first).
+When you have local composition, pass `presets = [ ./presets ];` and optional `tools = [ ./tools ];` as in `consumer-devenv.nix.example` (create the directories first). If your own presets cover obligation ids the pin does not ship, register them in the same call: `obligations = [ { id = "acme.license"; } ];` (see [Obligations](#stdlib-obligations)).
 
 `<tag-or-sha>` is a Git tag from semantic-release once tags exist, or a commit SHA. Lock the pin in the consumer's `devenv.lock`, and in the optional `flake.lock` if you keep a separate flake (`consumer-flake.nix.example`).
 

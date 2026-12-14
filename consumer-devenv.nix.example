@@ -13,6 +13,8 @@
     (inputs.devenv-stdlib.lib.devenv.load {
       presets = [ ./presets ];
       tools = [ ./tools ];
+      # Ids beyond the pin catalog that your own presets provide (#309):
+      # obligations = [ { id = "acme.license"; description = "license headers"; } ];
     })
   ];
 
