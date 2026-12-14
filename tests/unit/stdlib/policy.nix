@@ -45,6 +45,25 @@ let
     description = "test obligation";
   };
 
+  obligations = import ../../../stdlib/obligations.nix { inherit lib; };
+
+  # The policy module alone over the host, for a table with consumer extras.
+  evalPolicy =
+    obligationTable: extra:
+    lib.evalModules {
+      modules = [
+        { _module.args.pkgs = pkgs; }
+        host
+        { config = extra; }
+        (policy.module {
+          presetDecls = [ ];
+          toolSpecs = [ ];
+          linterCatalog = { };
+          inherit obligationTable;
+        })
+      ];
+    };
+
   resolveOutcome =
     now: extra: id:
     (policy.resolve {
@@ -506,6 +525,52 @@ in
     expected = {
       pinned = today;
       other = past;
+    };
+  };
+
+  # A consumer extra id gets the same option tree and resolution as the pin
+  # ids: family mode, per-id waiver and grace.
+  testPolicyExtraObligationIds = {
+    expr =
+      let
+        table = obligations.withExtra { } [ { id = "acme.license"; } ];
+        mk = extra: (evalPolicy table extra).config;
+        base = mk { };
+        fails = cfg: lib.any (a: !a.assertion && lib.hasInfix "acme.license" a.message) cfg.assertions;
+        warns = cfg: lib.any (w: lib.hasInfix "acme.license" w) cfg.warnings;
+      in
+      {
+        family = base.stdlib.policy ? acme;
+        capability = base.stdlib.policy.acme ? license;
+        open = fails base;
+        waived = fails (mk {
+          stdlib.policy.acme.license.waiver = "not needed";
+        });
+        providedBy = fails (mk {
+          stdlib.policy.acme.license.providedBy = [ "outside" ];
+        });
+        familyOff = fails (mk {
+          stdlib.policy.acme.mode = "off";
+        });
+        familyWarn = warns (mk {
+          stdlib.policy.acme.mode = "warn";
+        });
+        grace = fails (mk {
+          stdlib.policy.today = today;
+          stdlib.policy.acme.license.graceUntil = future;
+        });
+        pinnedFamily = base.stdlib.policy ? docs;
+      };
+    expected = {
+      family = true;
+      capability = true;
+      open = true;
+      waived = false;
+      providedBy = false;
+      familyOff = false;
+      familyWarn = true;
+      grace = false;
+      pinnedFamily = true;
     };
   };
 }

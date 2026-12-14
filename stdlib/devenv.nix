@@ -49,16 +49,19 @@ let
   # Category tree, category policies, unused warnings and the tool and
   # preset libs that resolve against them, for one load.categories value
   # (null = pin) over the language/service ids from devenvModules (null =
-  # snapshot). `problem` is the overlay error to throw, or null.
+  # snapshot). `obligationTable` is the pin table plus consumer extra ids
+  # (stdlib/obligations.nix) for this load call. `problem` is the overlay
+  # error to throw, or null.
   scopeFor =
     {
       categories ? null,
       devenvModules ? null,
+      obligationTable ? obligations,
     }:
     let
       scope = categoryOverlay.scopeWith devenvModules categories leafArgs;
       toolLib = import ./tool.nix {
-        inherit lib stdlib;
+        inherit lib stdlib obligationTable;
         inherit (scope) categories categoryPolicy;
       };
     in
@@ -75,10 +78,23 @@ let
         inherit lib;
         inherit (scope) categoryPolicy;
       };
+      # Preset and tool declarations check their `provides` against this
+      # table, so extra ids are valid in consumer leaves too.
+      discovery = import ./private/devenv-discovery.nix {
+        inherit
+          lib
+          stdlib
+          leafLib
+          presetLib
+          toolLib
+          loadLib
+          ;
+        obligations = obligationTable;
+      };
     };
   pinScope = scopeFor { };
 
-  inherit (pinScope) toolLib presetLib;
+  inherit (pinScope) presetLib discovery;
   tasksLib = import ./tasks.nix { inherit lib; };
   skillsLib = import ./skills.nix { inherit lib stdlib; };
   skillsMandate = import ./private/skills-mandate-module.nix {
@@ -89,18 +105,6 @@ let
   loadLib = import ./load.nix { inherit lib; };
   gitignore = import ./gitignore.nix { inherit lib; };
   inherit (stdlib) log report;
-
-  discovery = import ./private/devenv-discovery.nix {
-    inherit
-      lib
-      stdlib
-      leafLib
-      obligations
-      presetLib
-      toolLib
-      loadLib
-      ;
-  };
 
   modules = import ./private/devenv-modules.nix {
     inherit
@@ -155,16 +159,17 @@ let
       skills ? [ ],
       categories ? null,
       devenvModules ? null,
+      obligationTable ? obligations,
     }:
     let
-      scope = scopeFor { inherit categories devenvModules; };
+      scope = scopeFor { inherit categories devenvModules obligationTable; };
       discoveredSkills = skillsLib.specs (loadLib.discover skills);
       skillRefs = skillsLib.refsFromSpecs discoveredSkills;
       discoveredTools = scope.toolLib.specsWith { skills = skillRefs; } (loadLib.discover tools);
       toolSpecs = map (found: found.spec) discoveredTools;
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
-      decls = discovery.declsFromEntries (
-        discovery.entriesOf categoryRoots ++ discovery.entriesOfDirs presetDirs
+      decls = scope.discovery.declsFromEntries (
+        scope.discovery.entriesOf categoryRoots ++ scope.discovery.entriesOfDirs presetDirs
       ) toolRefs;
     in
     if scope.problem != null then
@@ -234,21 +239,46 @@ let
         "skills"
         "categories"
         "devenvModules"
+        "obligations"
       ] (builtins.attrNames args);
       presets = args.presets or [ ];
       tools = args.tools or [ ];
       skills = args.skills or [ ];
+      obligationEntries = args.obligations or [ ];
       catalogDirs = lib.filter inFramework (presets ++ tools);
       dirProblems = lib.filter (problem: problem != null) (map discovery.presetDirProblem presets);
+      # Extra obligation declarations: a list, each checked by
+      # stdlib/obligations.nix. Duplicates render as MSG-LOAD-OBLIG.
+      extraProblems =
+        if !(builtins.isList obligationEntries) then
+          [
+            {
+              kind = "shape";
+              message = "stdlib.devenv.load: obligations is a list of declarations, for example obligations = [ { id = \"acme.license\"; } ];";
+            }
+          ]
+        else
+          obligations.extraProblems {
+            what = "obligation";
+            file = "load.obligations";
+          } obligationEntries;
+      renderExtraProblem =
+        problem:
+        if problem.kind == "duplicate" then
+          stdlib."assert".messages."MSG-LOAD-OBLIG".format { id = problem.id; }
+        else
+          problem.message;
     in
     if !(builtins.isAttrs args) then
       ''
-        stdlib.devenv.load takes { presets = [ ./presets ]; tools = [ ./tools ]; skills = [ ./skills ]; } and returns one module, got a ${builtins.typeOf args}.
+        stdlib.devenv.load takes { presets = [ ./presets ]; tools = [ ./tools ]; obligations = [ … ]; } and returns one module, got a ${builtins.typeOf args}.
         The framework catalog is built in: pass only your own directories, and import the result as a single module.''
     else if unknown != [ ] then
-      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets, tools, skills, categories and devenvModules."
+      "stdlib.devenv.load: unknown argument(s): ${lib.concatStringsSep ", " unknown}. It takes presets, tools, skills, categories, devenvModules and obligations."
     else if !(builtins.isList presets && builtins.isList tools && builtins.isList skills) then
       "stdlib.devenv.load: presets, tools and skills are lists of directories, for example presets = [ ./presets ];"
+    else if extraProblems != [ ] then
+      renderExtraProblem (builtins.head extraProblems)
     else if catalogDirs != [ ] then
       ''
         stdlib.devenv.load already includes the framework catalog. Remove from the call: ${
@@ -279,16 +309,31 @@ in
   # Form A / Form B overlay on the pin category tree
   # (stdlib/category-overlay.nix). `devenvModules` (for example
   # inputs.devenv) adds the language/service ids devenv ships to the
-  # snapshot (stdlib/category-discovery.nix). The linter catalog, debtmap
-  # policy and fail-closed policy are on this path only — not on modulesFor,
-  # which mock / unit fixtures call without a full host (#225 / decision 12–13).
+  # snapshot (stdlib/category-discovery.nix). `obligations` appends consumer
+  # obligation declarations to the pin table (#309); their ids are valid in
+  # `provides` and get `stdlib.policy.<family>.<capability>` options. The
+  # linter catalog, debtmap policy and fail-closed policy are on this path
+  # only — not on modulesFor, which mock / unit fixtures call without a full
+  # host (#225 / decision 12–13).
   load =
     args:
     let
       problem = loadProblem args;
       categories = args.categories or null;
       devenvModules = args.devenvModules or null;
-      scope = scopeFor { inherit categories devenvModules; };
+      # Pin ids plus the caller's. loadProblem already rejected duplicates and
+      # shape errors; onProblem keeps a direct call failing the same way.
+      obligationTable = obligations.withExtra {
+        what = "obligation";
+        file = "load.obligations";
+        onProblem =
+          extraProblem:
+          if extraProblem.kind == "duplicate" then
+            throw (stdlib."assert".messages."MSG-LOAD-OBLIG".format { id = extraProblem.id; })
+          else
+            throw extraProblem.message;
+      } (args.obligations or [ ]);
+      scope = scopeFor { inherit categories devenvModules obligationTable; };
       categoryRoots = defaultRoots ../presets;
       presetDirs = args.presets or [ ];
       tools = [ ../tools ] ++ (args.tools or [ ]);
@@ -297,8 +342,8 @@ in
       skillRefs = skillsLib.refsFromSpecs discoveredSkills;
       discoveredTools = scope.toolLib.specsWith { skills = skillRefs; } (loadLib.discover tools);
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
-      decls = discovery.declsFromEntries (
-        discovery.entriesOf categoryRoots ++ discovery.entriesOfDirs presetDirs
+      decls = scope.discovery.declsFromEntries (
+        scope.discovery.entriesOf categoryRoots ++ scope.discovery.entriesOfDirs presetDirs
       ) toolRefs;
     in
     if problem != null then
@@ -316,6 +361,7 @@ in
               skills
               categories
               devenvModules
+              obligationTable
               ;
           })
           ++ [
@@ -329,6 +375,7 @@ in
               presetDecls = decls;
               toolSpecs = map (found: found.spec) discoveredTools;
               linterCatalog = stdlib.linters.catalog;
+              inherit obligationTable;
             })
           ];
       };

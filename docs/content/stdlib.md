@@ -139,6 +139,8 @@ An obligation is something a project has to cover, written as `<family>.<capabil
 
 A leaf lists only what it does. Ruff covers the four Python style obligations and not `python.types`. Prettier covers the two format obligations and no lint one. Biome, run as a linter, covers the two lint obligations and no format one. `tests/unit/stdlib/obligations.nix` holds the ids and what each framework leaf provides.
 
+Consumers add their own ids with `lib.devenv.load { obligations = [ … ]; }` (#309). A declaration is `{ id = "<family>.<capability>"; applies ? cfg: true; description ? ""; }`. The id joins that load call's table only: consumer presets and tools may list it under `provides`, and `stdlib.policy` gains the `<family>` and `<capability>` knobs for it (see [Policy](#stdlib-policy)). A declaration that repeats a pin id fails load with MSG-LOAD-OBLIG; a malformed id, an unknown field or the same extra id twice is an error naming the declaration. Without the registration, a leaf that provides the id still fails to load.
+
 Every obligation has a framework leaf that covers it. Nothing auto-enables: catalog linters and presets default off unless the declaration sets `defaultEnable = true`. An applicable obligation that is not covered fails evaluation with one message that names each open id and the loaded leaves that can cover it.
 
 An obligation holds when one of these is true:
@@ -178,6 +180,8 @@ Copy `examples/starter-presets/starter/` to your `presets/starter/` for a compos
 | `stdlib.policy.<family>.<capability>.providedBy` | list of strings | `[ ]` | What covers the id outside devenv. |
 | `stdlib.policy.<family>.<capability>.waiver` | string or null | null | Why it does not apply here. |
 | `stdlib.policy.<family>.<capability>.graceUntil` | `YYYY-MM-DD` or null | null | Per-id grace date; it wins over the family mode. |
+
+A consumer extra id from `load.obligations` adds its family and capability to this tree, so the family and per-id rows apply to it too.
 
 Dates are `YYYY-MM-DD`; the options check that shape, not the calendar (an impossible day such as `2026-02-31` is not rejected). Pure evaluation has no clock and an empty environment, so pin `stdlib.policy.today` there. `stdlib.policy` also exports the helpers `families`, `policyOf`, `coveringLeaves`, `statusOf`, `suggestProviders`, `openMessage`, `resolve`, `graceActive` and `todayOf` for inspection and tests; `todayOf` reads the pinned `today`, `DEVENV_STDLIB_TODAY` or the clock, so it is not pure.
 
@@ -443,7 +447,7 @@ The writers are `stdlib.generate.mkSyncFileExec` (copy) and `stdlib.generate.mkE
 
 `stdlib.discover` lists `.nix` files under the directories you pass. It skips names that start with `_` and any `tests/` directory (colocated per-tool suites). The devenv preset collector applies the same `tests/` skip.
 
-`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; skills = [ ./skills ]; }` returns one devenv module: the framework catalog plus the caller's own directories. All arguments are optional; with none, the module is the framework catalog. An optional `categories` argument adds a Form A or Form B overlay to the category tree — see [Category overlays](#stdlib-category-overlays).
+`stdlib.devenv.load { presets = [ ./presets ]; tools = [ ./tools ]; skills = [ ./skills ]; }` returns one devenv module: the framework catalog plus the caller's own directories. All arguments are optional; with none, the module is the framework catalog. An optional `categories` argument adds a Form A or Form B overlay to the category tree — see [Category overlays](#stdlib-category-overlays). `obligations = [ … ]` appends consumer obligation ids for this call (see [Obligations](#stdlib-obligations)).
 
 An optional `devenvModules` argument is the devenv modules tree: the devenv input, or a path to its `src/modules` (a checkout root also works). The loader reads the language and service ids in its `languages/` and `services/` directories (`<id>.nix`, or `<id>/default.nix`) and adds any the `stdlib/devenv-supported.nix` snapshot lacks, with their `lang.<id>` / `services.<id>` nodes and policies. Snapshot ids always stay. Without `devenvModules`, the snapshot is the whole list.
 
