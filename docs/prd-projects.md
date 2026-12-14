@@ -7,7 +7,7 @@
 | Related | [#217](https://github.com/devenv-stdlib/devenv-stdlib/issues/217) tasks · [#222](https://github.com/devenv-stdlib/devenv-stdlib/issues/222) generated files · [#205](https://github.com/devenv-stdlib/devenv-stdlib/issues/205) migration notes · [#354](https://github.com/devenv-stdlib/devenv-stdlib/pull/354) skills entity |
 | Status | **DRAFT** - reviewed once; not locked by Omer. L1-L7 are locked from Omer's request (see 6.1); every other decision is PROPOSED or OPEN. |
 | Trunk | `main` @ `9e5111c` (lane base; local `main` may be older than `origin/main`) |
-| Version on tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
+| Version in the tree | `version = "1.0.1"`, `apiVersion = "1"` (`stdlib/version.nix`) |
 | Copier groundwork | `devenv-stdlib/devenv-stdlib-template` (local checkout `/tmp/opencode/devenv-stdlib-template` at commit `a3ae06b`, no tags yet); docs commit `e993f4c` on lane `docs-copier` (stacked on PR #357) |
 | Copier version | 9.17.1 (`~/.nix-profile/bin/copier`) |
 | Specs | none yet; `openspec/specs/projects/spec.md` is deliberately not written (no behavior is implemented) |
@@ -97,7 +97,7 @@ One project entity that a consumer declares, scaffolds and updates from a Copier
 | P8 | v1 runtimes | PROPOSED | The runtimes with a template cell in v1: python and rust (6.7); go and javascript follow when their cells exist. A declaration with a runtime that has no cell fails `projects:new` with a message naming the missing cell. |
 | P9 | Task ownership | PROPOSED | v1: the stdlib lowers `<slug>:test`, `<slug>:build` and `<slug>:publish` from the declaration (so the task graph is testable in `tests/unit/stdlib/projects.nix`); the template supplies the scripts and binaries those tasks call. A template-owned variant is the alternative, not v1. |
 | P10 | Template pin | PROPOSED | `.copier-answers.yml` `_commit` is the pin; the declaration may set `templateRef` to force a tag. |
-| P11 | Creation answers | PROPOSED | The declaration maps onto template answers as in 6.2's table; every template question has a source (declaration field or fixed default). |
+| P11 | Creation answers | PROPOSED | The declaration feeds the template answers listed in section 6.2; each template question is answered by a declaration field or a fixed default. |
 | Q1 | Runtime meaning | OPEN | A devenv language id (`languages.<id>`), a process runtime (`supported.javascript.runtimes`: nodejs/bun/deno), or both (`runtime = "javascript"; runtimeImpl = "bun"`)? |
 | Q2 | Entity location | OPEN | Workspace-hosted (`projects.<slug>` set from the loader, like `presets.*`) vs a self-describing declaration file that also owns its directory? |
 | Q3 | Template repo layout | OPEN | One repo with per-language subtrees (experiment: `_subdirectory: "template/{{ language }}"` works) vs one repo per language. |
@@ -204,7 +204,7 @@ Libraries get build + publish tasks (crate/wheel); CLIs additionally get a binar
 
 ### 6.8 Update and upgrade story
 
-- Template update: `projects:update` -> `copier update` -> review the diff -> commit by the user. `_commit` advances.
+- Template update: `projects:update` → `copier update` → review the diff → commit by the user. `_commit` advances.
 - stdlib update: the project's flake pin advances (`devenv update` / `nix flake update` in the project), independent of the template pin.
 - stdlib `apiVersion` bump: the template's `stdlib_ref` and `devenv_version` questions carry the tested pin; a project on an old pin keeps working until it updates.
 - Copier major bump: `_min_copier_version` in the template guards a too-old Copier only; a too-new Copier is unguarded (the task checks the copier version it runs with and reports a mismatch instead of rendering).
@@ -268,32 +268,32 @@ No path moves to `stablePaths` in v1.
 
 | # | Invariant | Enforcing test |
 | --- | --- | --- |
-| PJ-01 | A declaration has a closed field set; an unknown field is a load error naming it. | `tests/unit/stdlib/projects.nix` -> `testProjectRejectsUnknownField` |
-| PJ-02 | `slug` is one path segment (`A-Z a-z 0-9 . _ -`, not `.` or `..`) and unique; a duplicate is a named failed assertion. | `projects.nix` -> `testProjectSlugIsOneSegment`, `testProjectRejectsDotSlug`, `testProjectRejectsDuplicateSlug` |
-| PJ-03 | `path` stays under `DEVENV_ROOT`: non-empty, relative, no `..` segment, and not under the declarations directory. | `projects.nix` -> `testProjectPathStaysUnderTheRoot`, `testProjectPathNotUnderDeclarations` |
-| PJ-04 | `projects:new` refuses an existing non-empty path and creates nothing on `--dry-run`. | `tests/projects.bats` -> "new refuses a non-empty path", "new --dry-run writes nothing" |
-| PJ-05 | `projects:update` never commits: the project git state after the task equals the state before, plus the working-tree changes. | `projects.bats` -> "update leaves the tree uncommitted" |
-| PJ-06 | `projects:update` fails (non-zero) when the update leaves unmerged entries or conflict markers, even though copier exits 0. | `projects.bats` -> "update fails on a conflict" |
-| PJ-07 | `projects:update` refuses a dirty project tree and says why. | `projects.bats` -> "update refuses a dirty tree" |
-| PJ-08 | Copier runs without `--trust`; a template needing trust (tasks/migrations) is refused unless the user passes `--trust`. | `projects.bats` -> "tasks and migrations need --trust" |
-| PJ-09 | `.copier-answers.yml` is committed and records `_src_path` and `_commit`; the declaration's `templateRef` becomes `--vcs-ref`. | `projects.bats` -> "answers file records the pin" |
-| PJ-10 | A template update from `vN` to `vN+1` keeps a local edit in a different hunk and updates an untouched file (partial merge). | `projects.bats` -> "update merges template changes and keeps local edits" (against the fixture template, PJ-18) |
-| PJ-11 | `publish` without `--yes` builds (or packages) and prints the command, and touches no registry. | `projects.bats` -> "publish defaults to dry-run" |
-| PJ-12 | `publish --yes` without registry configuration or credentials fails with a message naming what is missing; never prompts. | `projects.bats` -> "publish fails closed without credentials" |
-| PJ-13 | No `enterShell` edge, project-creation task or test task can publish. | `projects.nix` -> `testProjectTaskEdges` (graph assertion) |
-| PJ-14 | `enterShell` never writes the project tree: it dry-runs and names `projects:update`. | `tests/unit/stdlib/report.nix` -> `testReportProjectsDryRunOnEnterShell` |
-| PJ-15 | `stdlib.projects` and every helper are experimental in v1: they appear in `experimentalPaths`. | `tests/unit/stdlib/api.nix` -> `testStdlibApiPaths` |
-| PJ-15b | Every option (`projects.<slug>.*`) and task name is in the surface golden. | `tests/unit/surface.nix` -> `testSurfaceOptionPaths`, `testSurfaceTaskNames` |
-| PJ-16 | A disabled project lowers no options and no tasks. | `projects.nix` -> `testDisabledProjectLowersNothing` |
-| PJ-17 | Every template question has an answer source: the declaration mapping (6.2) covers the template's `copier.yml` questions, and a missing one is a test failure. | `projects.bats` -> "new passes every template answer"; `projects.nix` -> `testProjectNewDataMapsDeclaration` |
-| PJ-18 | The BATS suite runs against a fixture template committed under `tests/fixtures/project-template/` (its own git repo with two tags created by the test), so it needs no network and no external checkout. | `projects.bats` setup -> "fixture template has tags vN and vN+1" |
+| PJ-01 | A declaration has a closed field set; an unknown field is a load error naming it. | `tests/unit/stdlib/projects.nix` → `testProjectRejectsUnknownField` |
+| PJ-02 | `slug` is one path segment (`A-Z a-z 0-9 . _ -`, not `.` or `..`) and unique; a duplicate is a named failed assertion. | `projects.nix` → `testProjectSlugIsOneSegment`, `testProjectRejectsDotSlug`, `testProjectRejectsDuplicateSlug` |
+| PJ-03 | `path` stays under `DEVENV_ROOT`: non-empty, relative, no `..` segment, and not under the declarations directory. | `projects.nix` → `testProjectPathStaysUnderTheRoot`, `testProjectPathNotUnderDeclarations` |
+| PJ-04 | `projects:new` refuses an existing non-empty path and creates nothing on `--dry-run`. | `tests/projects.bats` → "new refuses a non-empty path", `new --dry-run` writes nothing |
+| PJ-05 | `projects:update` never commits: the project git state after the task equals the state before, plus the working-tree changes. | `projects.bats` → "update leaves the tree uncommitted" |
+| PJ-06 | `projects:update` fails (non-zero) when the update leaves unmerged entries or conflict markers, even though copier exits 0. | `projects.bats` → "update fails on a conflict" |
+| PJ-07 | `projects:update` refuses a dirty project tree and says why. | `projects.bats` → "update refuses a dirty tree" |
+| PJ-08 | Copier runs without `--trust`; a template needing trust (tasks/migrations) is refused unless the user passes `--trust`. | `projects.bats` → "tasks and migrations need `--trust`" |
+| PJ-09 | `.copier-answers.yml` is committed and records `_src_path` and `_commit`; the declaration's `templateRef` becomes `--vcs-ref`. | `projects.bats` → "answers file records the pin" |
+| PJ-10 | A template update from `vN` to `vN+1` keeps a local edit in a different hunk and updates an untouched file (partial merge). | `projects.bats` → "update merges template changes and keeps local edits" (against the fixture template, PJ-18) |
+| PJ-11 | `publish` without `--yes` builds (or packages) and prints the command, and touches no registry. | `projects.bats` → "publish defaults to dry-run" |
+| PJ-12 | `publish --yes` without registry configuration or credentials fails with a message naming what is missing; never prompts. | `projects.bats` → "publish fails closed without credentials" |
+| PJ-13 | No `enterShell` edge, project-creation task or test task can publish. | `projects.nix` → `testProjectTaskEdges` (graph assertion) |
+| PJ-14 | `enterShell` never writes the project tree: it dry-runs and names `projects:update`. | `tests/unit/stdlib/report.nix` → `testReportProjectsDryRunOnEnterShell` |
+| PJ-15 | `stdlib.projects` and every helper are experimental in v1: they appear in `experimentalPaths`. | `tests/unit/stdlib/api.nix` → `testStdlibApiPaths` |
+| PJ-15b | Every option (`projects.<slug>.*`) and task name is in the surface golden. | `tests/unit/surface.nix` → `testSurfaceOptionPaths`, `testSurfaceTaskNames` |
+| PJ-16 | A disabled project lowers no options and no tasks. | `projects.nix` → `testDisabledProjectLowersNothing` |
+| PJ-17 | Every template question has an answer source: the declaration mapping (6.2) covers the template's `copier.yml` questions, and a missing one is a test failure. | `projects.bats` → "new passes every template answer"; `projects.nix` → `testProjectNewDataMapsDeclaration` |
+| PJ-18 | The BATS suite runs against a fixture template committed under `tests/fixtures/project-template/` (its own git repo with two tags created by the test), so it needs no network and no external checkout. | `projects.bats` setup → "fixture template has tags vN and vN+1" |
 
 #### Copier behavior this contract relies on (verified, 9.17.1)
 
 | Observation | Consequence |
 | --- | --- |
 | Update needs a git destination, a clean tree, a git-tracked template | `projects:update` pre-checks and reports the reason |
-| Conflict -> inline markers / `.rej`, index `UU`, **exit 0** | PJ-06 checks the index, not the exit code |
+| Conflict → inline markers / `.rej`, index `UU`, **exit 0** | PJ-06 checks the index, not the exit code |
 | `_commit` = `git describe --tags --always`, rewritten after update | PJ-09 reads the pin from the answers file |
 | Downgrade refused | `templateRef` older than `_commit` is an error, not a silent no-op |
 | `--trust` gates `_tasks`/`_migrations` (a pending migration aborts with exit 4 without it) | PJ-08 |
@@ -373,19 +373,19 @@ OPEN Q8: which runtimes after the v1 two, and how the template follows `devenv-s
 
 **2026-12-12, Goldfish spec review (round 1)**
 
-- P1 `projects:new` answer mapping undefined -> accepted: 6.2 mapping table + P11 + PJ-17.
-- P1 BATS suite cannot reach the external template -> accepted: fixture template under `tests/fixtures/project-template/`, PJ-18, dogfood and CI-cost sections updated.
-- P1 task ownership asserted three ways -> accepted: P9 (stdlib lowers in v1), Summary and 6.2 aligned, Q6 removed.
-- P2 L5/L6 overstate and Q3 reopens L6 -> accepted: L5/L6 quote Omer; Q3 stays OPEN as the layout question under L6.
-- P2 Q5 named two questions -> accepted: template pin is now P10; Artifactory is Q5.
-- P2 missing Review log -> accepted: this section.
-- P2 `github:` is not a Copier source -> accepted: `gh:` in the example.
-- P2 slug admits `.`/`..` -> accepted: excluded in 6.2, PJ-02.
-- P2 example path under `projects/` -> accepted: `apps/demo`, PJ-03.
-- P2 P8 declares four runtimes with two cells -> accepted: P8 is python and rust; a missing cell fails `projects:new`.
-- P2 `stdlib.projects.<slug>.result` mixes levels -> accepted: `projects.<slug>.result` internal option.
-- P2 header Status contradicts LOCKED -> accepted: header now says L1-L7 are locked from Omer's request.
-- P3 `container:push` claim -> accepted: qualified "on the container lane, not in this checkout".
-- P3 `_min_copier_version` does not guard a major bump -> accepted: 6.8 says a too-new Copier is unguarded.
-- P3 PJ-15 conflates two goldens -> accepted: split into PJ-15 and PJ-15b.
-- P3 template tag `v0.1.0` stale -> accepted: header says commit `a3ae06b`, no tags.
+- P1 `projects:new` answer mapping undefined → accepted: 6.2 mapping table + P11 + PJ-17.
+- P1 BATS suite cannot reach the external template → accepted: fixture template under `tests/fixtures/project-template/`, PJ-18, dogfood and CI-cost sections updated.
+- P1 task ownership asserted three ways → accepted: P9 (stdlib lowers in v1), Summary and 6.2 aligned, Q6 removed.
+- P2 L5/L6 overstate and Q3 reopens L6 → accepted: L5/L6 quote Omer; Q3 stays OPEN as the layout question under L6.
+- P2 Q5 named two questions → accepted: template pin is now P10; Artifactory is Q5.
+- P2 missing Review log → accepted: this section.
+- P2 `github:` is not a Copier source → accepted: `gh:` in the example.
+- P2 slug admits `.`/`..` → accepted: excluded in 6.2, PJ-02.
+- P2 example path under `projects/` → accepted: `apps/demo`, PJ-03.
+- P2 P8 declares four runtimes with two cells → accepted: P8 is python and rust; a missing cell fails `projects:new`.
+- P2 `stdlib.projects.<slug>.result` mixes levels → accepted: `projects.<slug>.result` internal option.
+- P2 header Status contradicts LOCKED → accepted: header now says L1-L7 are locked from Omer's request.
+- P3 `container:push` claim → accepted: qualified "on the container lane, not in this checkout".
+- P3 `_min_copier_version` does not guard a major bump → accepted: 6.8 says a too-new Copier is unguarded.
+- P3 PJ-15 conflates two goldens → accepted: split into PJ-15 and PJ-15b.
+- P3 template tag `v0.1.0` stale → accepted: header says commit `a3ae06b`, no tags.
