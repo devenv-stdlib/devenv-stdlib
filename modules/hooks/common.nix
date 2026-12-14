@@ -131,10 +131,13 @@ in
           max=4
           n=1
           while true; do
+            # Capture in the else branch: after a failed `if` with no else,
+            # $? is the if statement's status (0), not the command's.
             if ${lib.getExe pkgs.lychee} ${flags} "$@"; then
               exit 0
+            else
+              rc=$?
             fi
-            rc=$?
             if [ "$n" -ge "$max" ]; then
               exit "$rc"
             fi
