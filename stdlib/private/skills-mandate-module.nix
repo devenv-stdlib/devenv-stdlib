@@ -32,7 +32,7 @@ let
       (
         skills.missingSkills {
           inherit root;
-          require = cfg.require;
+          inherit (cfg) require;
         }
       );
 
@@ -49,7 +49,7 @@ let
       (
         skills.missingPacks {
           inherit root;
-          requirePacks = cfg.requirePacks;
+          inherit (cfg) requirePacks;
         }
       );
 in
