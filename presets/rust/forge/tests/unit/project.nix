@@ -82,6 +82,9 @@ let
     languages.rust.enable = true;
     presets.rust.supported.enable = true;
     presets.rust.forge.enable = true;
+    # Default-on Cargo plugins are out of scope here.
+    presets.rust.cargo-nextest.enable = false;
+    presets.rust.cargo-make.enable = false;
   };
 
   selected =
@@ -111,6 +114,8 @@ in
           languages.rust.enable = true;
           presets.rust.supported.enable = true;
           presets.rust.forge.enable = true;
+          presets.rust.cargo-nextest.enable = false;
+          presets.rust.cargo-make.enable = false;
         };
       in
       {
