@@ -289,7 +289,7 @@ in
         scopedOn = lib.elem "acme.scoped" (applicableIds {
           acme = true;
         });
-        description = (lib.findFirst (entry: entry.id == "acme.license") { } table.all).description;
+        inherit ((lib.findFirst (entry: entry.id == "acme.license") { } table.all)) description;
       };
     expected = {
       pinHasNeither = {
