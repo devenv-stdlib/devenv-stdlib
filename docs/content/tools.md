@@ -320,16 +320,18 @@ aicommits -t conventional       # draft in Conventional Commits format
 aicommits -t conventional --yes # accept the draft (still editable in $EDITOR)
 ```
 
-### forge (Foundry)
+### forge
 
-[forge](https://getfoundry.sh/) is Foundry's Solidity/EVM build and test frontend, written in Rust. Select it beside cargo with `supported.rust.compilers = [ "cargo" "forge" ];` and `presets.rust.forge.enable = true;`; it installs nixpkgs `foundry` (forge, cast, anvil, chisel) when Rust is available. See [Languages and versions](#languages-rust-compilers).
+[forge](https://github.com/0xtlt/forge) is a Rust codegen backend and shared build cache: it takes cargo's command line, runs the real cargo, and compiles with its own backend instead of LLVM. Select it beside cargo with `supported.rust.compilers = [ "cargo" "forge" ];` and `presets.rust.forge.enable = true;`; it installs the pinned Forge release when Rust is available. See [Languages and versions](#languages-rust-compilers).
 
 ```bash
 forge build
 forge test
+forge build --llvm
+forge doctor
 ```
 
-- Docs: [getfoundry.sh](https://getfoundry.sh/) · [Foundry book](https://book.getfoundry.sh/)
+- Docs: [Forge repository](https://github.com/0xtlt/forge) · [command reference](https://github.com/0xtlt/forge/blob/main/docs/cli.md)
 
 ### Cargo plugins
 
