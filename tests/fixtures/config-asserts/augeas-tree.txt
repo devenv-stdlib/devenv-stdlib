@@ -1,0 +1,9 @@
+/files/nginx.conf
+/files/nginx.conf/user = "www-data"
+/files/nginx.conf/http
+/files/nginx.conf/http/server[1]
+/files/nginx.conf/http/server[1]/listen = "80"
+/files/nginx.conf/http/server[2]
+/files/nginx.conf/http/server[2]/listen = "81"
+/files/nginx.conf/http/server[2]/server_name = "\"exa mple\""
+  (no errors)

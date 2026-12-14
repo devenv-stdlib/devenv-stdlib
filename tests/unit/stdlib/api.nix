@@ -48,6 +48,9 @@ let
     ++ names "assert" stdlib."assert"
     ++ names "assert.ci" stdlib."assert".ci
     ++ names "assert.messages" stdlib."assert".messages
+    ++ names "assert.parse" stdlib."assert".parse
+    ++ names "assert.augeas" stdlib."assert".augeas
+    ++ names "assert.config" stdlib."assert".config
   );
 
   # A path with listed children is a namespace. Tiers apply to the rest.
@@ -156,6 +159,12 @@ let
   # Exported and snapshotted. May change in a minor version, with a line in
   # the migration notes. A path moves to stablePaths when its PRD promotes it.
   experimentalPaths = [
+    "assert.augeas.commands"
+    "assert.augeas.lensIsStock"
+    "assert.augeas.parseTree"
+    "assert.augeas.quote"
+    "assert.augeas.script"
+    "assert.augeas.transform"
     "assert.ci.checkPlan"
     "assert.ci.checkRunner"
     "assert.ci.checkSteps"
@@ -163,6 +172,11 @@ let
     "assert.ci.planSteps"
     "assert.ci.runnerProblems"
     "assert.ci.stepProblems"
+    "assert.config.check"
+    "assert.config.checkAll"
+    "assert.config.keyAt"
+    "assert.config.knownFormats"
+    "assert.configFile"
     "assert.messages.MSG-CATALOG-DUP"
     "assert.messages.MSG-CFG-AUGEAS-ROOT"
     "assert.messages.MSG-CFG-EXPECT"
@@ -195,6 +209,12 @@ let
     "assert.messages.MSG-SUPPORTED"
     "assert.messages.catalog"
     "assert.messages.docsUrlExec"
+    "assert.parse.convert"
+    "assert.parse.detect"
+    "assert.parse.hcl"
+    "assert.parse.json"
+    "assert.parse.toml"
+    "assert.parse.yaml"
     "binary.githubStylePlatform"
     "catalog.binName"
     "catalog.catalog"

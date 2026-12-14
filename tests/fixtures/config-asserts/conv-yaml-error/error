@@ -1,0 +1,2 @@
+Error: yaml: unmarshal errors:
+  line 2: cannot unmarshal !!str `not-a-map` into map

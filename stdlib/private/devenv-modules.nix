@@ -12,6 +12,8 @@ let
   leafArgs = { inherit stdlib; };
   inherit (discovery) includePathsOf;
   skillsLib = import ../skills.nix { inherit lib stdlib; };
+  # Pure config-assert checker behind stdlib.assert.configFile.
+  configLib = import ../assert/config.nix { inherit lib; };
   execLib = import ../assert/exec.nix { inherit lib; };
 
   generatedFileType = lib.types.submodule {
@@ -113,6 +115,75 @@ let
     { config, ... }:
     {
       options = lib.foldl' lib.recursiveUpdate {
+        # Config asserts (#305) are opt-in by listing: the list is empty by
+        # default and nothing runs until a consumer names a file. They fail
+        # closed: a parse error, missing file, unknown format or Augeas lens
+        # problem fails the load instead of skipping the check. Lives under
+        # stdlib.* like the spec's `stdlib.assert.config` (exec's option is
+        # still declared at the root, #306).
+        stdlib."assert".config = lib.mkOption {
+          type = lib.types.listOf (
+            lib.types.submodule {
+              options = {
+                path = lib.mkOption {
+                  type = lib.types.str;
+                  description = ''
+                    Config file to check, relative to the project root
+                    (DEVENV_ROOT) or absolute for non-Augeas formats.
+                  '';
+                };
+                format = lib.mkOption {
+                  type = lib.types.enum [
+                    "auto"
+                    "json"
+                    "toml"
+                    "yaml"
+                    "hcl"
+                    "augeas"
+                  ];
+                  default = "auto";
+                  description = ''
+                    Parser for the file. auto detects JSON/TOML/YAML/HCL from
+                    the extension; Augeas always needs an explicit format.
+                  '';
+                };
+                expect = lib.mkOption {
+                  type = lib.types.attrsOf lib.types.anything;
+                  default = { };
+                  description = ''
+                    Dotted key paths (or lists for literal dots) mapped to the
+                    value they must hold, e.g. { "server.port" = 8080; }.
+                  '';
+                };
+                pred = lib.mkOption {
+                  type = lib.types.nullOr (lib.types.functionTo lib.types.bool);
+                  default = null;
+                  description = "Parsed value -> bool. Set expect or pred, not both.";
+                };
+                message = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = "Consumer suffix on a failed pred, in parentheses.";
+                };
+                lens = lib.mkOption {
+                  type = lib.types.nullOr lib.types.str;
+                  default = null;
+                  description = ''
+                    Stock Augeas lens name for format = "augeas" (e.g.
+                    Nginx.lns). Custom .lns file paths are unsupported.
+                  '';
+                };
+              };
+            }
+          );
+          default = [ ];
+          description = ''
+            Fail-loud config-file asserts evaluated during load: each entry
+            parses a project file and checks expect/pred. Empty by default;
+            entries are the opt-in.
+          '';
+        };
+
         presets.strict = lib.mkOption {
           type = lib.types.bool;
           default = true;
@@ -447,6 +518,46 @@ let
       ];
     };
 
+  # Config-file asserts (#305): stdlib.assert.config entries become failed
+  # assertion rows with locked MSG-CFG-* text. The list is empty by default,
+  # so nothing is read or parsed until a consumer lists a file. Augeas is
+  # rooted at the project root only; the module never adds a host module.
+  configAssertsModule =
+    {
+      config,
+      lib,
+      options,
+      pkgs ? { },
+      ...
+    }:
+    let
+      cfg = config.stdlib."assert".config or [ ];
+      projectRoot =
+        let
+          fromConfig = (config.devenv or { }).root or null;
+          fromEnv = builtins.getEnv "DEVENV_ROOT";
+        in
+        if fromConfig != null && fromConfig != "" then
+          fromConfig
+        else if fromEnv != "" then
+          fromEnv
+        else
+          null;
+      rows = map (configLib.check {
+        root = projectRoot;
+        inherit pkgs;
+      }) cfg;
+      failed = lib.filter (r: !r.assertion) rows;
+    in
+    {
+      config = lib.optionalAttrs (options ? assertions) {
+        assertions = map (r: {
+          assertion = false;
+          inherit (r) message;
+        }) failed;
+      };
+    };
+
   # Forced summary after all presets realize. warnings = end of eval;
   # enterShell = Nix-built echo (not a wrapper script) plus generated-file dry-run.
   reportModule =
@@ -629,6 +740,7 @@ in
     enablePresetTools
     enableIncludedPresets
     generatedTasksModule
+    configAssertsModule
     reportModule
     skillsOptionsModule
     skillsTasksModule

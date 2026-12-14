@@ -379,6 +379,37 @@ Some asserts need to run a program during evaluation: the `minVersion` probe on 
   ];
 }
 ```
+## Config asserts
+
+`stdlib.assert.config` is a list of fail-loud checks over project files, empty by default: listing an entry is the opt-in. Each entry is `{ path, format ? "auto", expect ? { }, pred ? null, message ? "", lens ? null }` and is checked during load against the project root (`DEVENV_ROOT`):
+
+| Field | Meaning |
+| --- | --- |
+| `path` | File relative to the project root (absolute allowed for non-Augeas formats). |
+| `format` | `auto` (extension: `.json`, `.toml`, `.yaml`/`.yml`, `.hcl`/`.tf`/`.tfvars`), `json`, `toml`, `yaml`, `hcl` or `augeas`. Augeas always needs an explicit format. |
+| `expect` | Dotted key paths (lists address literal dots) mapped to the value they must hold, e.g. `expect."server.port" = 8080`. Numeric segments index JSON arrays. |
+| `pred` | Parsed value → bool. Set `expect` or `pred`, not both. |
+| `message` | Consumer suffix appended to a failed `pred`, in parentheses. |
+| `lens` | Stock Augeas lens name for `format = "augeas"` (e.g. `Nginx.lns`). |
+
+JSON and TOML parse natively (`fromJSON` / `fromTOML`); YAML converts through `yq-go` and HCL through `hcl2json` (import-from-derivation, sandboxed, no network). Augeas uses the nixpkgs `augeas`/`augtool` package with the project root as `-r` / `AUGEAS_ROOT` (the host `/` is refused) and stock lens names only; custom `.lns` files are unsupported. Checks fail closed: a missing file (`MSG-CFG-MISSING`), unknown format (`MSG-CFG-FORMAT`), broken converter input (`MSG-CFG-PARSE`), bad lens or Augeas root (`MSG-CFG-LENS` / `MSG-CFG-AUGEAS-ROOT`), mismatched value (`MSG-CFG-EXPECT`) or false predicate (`MSG-CFG-PRED`) fails the load. The pure helpers are public too: `stdlib.assert.parse.*` and `stdlib.assert.configFile`.
+
+```nix
+stdlib.assert.config = [
+  {
+    path = "pyproject.toml";
+    expect."project.requires-python" = ">=3.12";
+  }
+  {
+    path = "nginx.conf";
+    format = "augeas";
+    lens = "Nginx.lns";
+    expect."http.server.listen" = "80";
+  }
+];
+```
+
+Prefer a config assert over an exec command whenever a parser exists (CFG-16): it is pure where it can be, never needs shell strings, and reports the file and key.
 
 ## Generated files
 
