@@ -356,7 +356,23 @@ OpenCode, Claude Code, and Codex product modules are [issue #33](https://github.
 The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); runner labels and facts (GitHub-hosted and external providers such as Depot/RunsOn) live in `stdlib.ci.runners`, the single source of truth for the matrix path, and profiles are referenced by catalog id; GHA YAML is `stdlib.ci.backends.github_actions.render` (the `versions.workflowText` and `versions.matrixReport` shims are removed; `stdlib.versions` exposes `languageMatrixPlan` and `languageMatrixReport`). Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
 ## Exec asserts and tempered codebases
 
-Some asserts need to run a program during evaluation (today: the `minVersion` probe on a tool leaf). This repository may not be trusted, so running CLIs at evaluation time is **off by default**. `stdlib.assert.exec.enable = true`, `devenv.local.nix`, or `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation only) turns it on; there is no `enableInCI`, and `CI=true` alone does nothing. A configured check that is disabled warns once with the affected names instead of failing. Probes run in the Nix sandbox, with no network.
+Some asserts need to run a program during evaluation: the `minVersion` probe on a tool leaf, and the commands a project lists in `stdlib.assert.exec.commands`. This repository may not be trusted, so running programs at evaluation time is **off by default**. `stdlib.assert.exec.enable = true`, `devenv.local.nix`, or `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation only, and only the exact value `1`) turns it on; there is no `enableInCI`, and `CI=true` alone does nothing. A configured check that is disabled warns once with the affected names instead of failing.
+
+`stdlib.assert.exec.commands` is a list of `{ name; argv; packages ? [ ]; }` entries (a bare argv list is named after its first word). `argv` is a non-empty list of strings and never a shell string: a shell string or empty argv fails with `MSG-EXEC-ARGV`. `packages` are the command's build inputs, since the sandbox starts bare. When exec asserts are enabled, a non-zero exit fails load with `MSG-EXEC-FAIL`; exit 0 passes. When they are off, configured commands only produce the one `MSG-EXEC-DISABLED` warning. Commands and probes run in the Nix sandbox, which grants no network in v1. Prefer a config assert when a parser exists.
+
+```nix
+# devenv.local.nix
+{
+  stdlib.assert.exec.enable = true;
+  stdlib.assert.exec.commands = [
+    {
+      name = "jq-version";
+      argv = [ "jq" "--version" ];
+      packages = [ pkgs.jq ];
+    }
+  ];
+}
+```
 
 ## Generated files
 
