@@ -15,3 +15,22 @@ mbx explain --last
 # Enable for this repository (devenv.local.nix), then re-enter the shell:
 #   presets.cache.mr-boxington.enable = true;
 devenv shell
+
+# No mise needed: setup warns about its [wrappers] integration and still
+# installs the Cargo shim. With mise, run mbx setup after shell entry for the
+# wrapper.
+mbx setup --local
+
+; Defaults for a pure-Rust crate: the second checkout is target-seeded and
+; no compilation unit is bypassed; the only bypass is the final native link.
+; A crate with native dependencies also bypasses each native link.
+
+# Observe real hits (not the default), the measured sequence; target.seed is
+# global, so the last command restores it:
+mbx settings set target.seed false && mbx clean && CARGO_INCREMENTAL=0 cargo build; mbx settings set target.seed true
+
+; setup writes outside the repo: on Linux ~/.local/share/mbx/bin, on macOS
+; ~/Library/Application Support/mbx/bin (documented, untested); rust-analyzer
+; override ~/.config/rust-analyzer/rust-analyzer.toml; cache ~/.cache/mbx.
+; Undo: mbx setup --uninstall (keeps the shim), then remove those paths;
+; mbx gc prunes the cache.
