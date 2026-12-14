@@ -50,12 +50,12 @@ id -> {
   provider = "github_actions";  # or "depot", "runs-on", ...
   release = "26.04";           # optional
   distro = "ubuntu";           # optional
-  cpu = 4;                     # optional advisory cores
-  memory = 16;                 # optional advisory GiB
+  cpu = 4;                     # optional cores
+  memory = 16;                 # optional GiB
 }
 ```
 
-GitHub-hosted ids name the facts (`ubuntu-2604-x86_64`); external-provider entries are provider-prefixed (`depot-ubuntu-2404-x86_64`). External GitHub Actions runner providers (Depot, RunsOn, …) are catalog entries only: their provider-specific labels live in the entry's `runsOn`, never at a matrix call site. `stdlib.ci.runners.select { os, arch, release, distro, provider, cpu, memory }` selects participating ids (omitted keys match everything; `cpu`/`memory` are minimum floors), `get` returns one entry (unknown id throws), `problems` reports malformed entries, and `profile` / `profilesFor` give the MatrixPlan profile shape. `cpu`/`memory` are advisory metadata today; the CPU/memory size assert is #301.
+GitHub-hosted ids name the facts (`ubuntu-2604-x86_64`); external-provider entries are provider-prefixed (`depot-ubuntu-2404-x86_64`). External GitHub Actions runner providers (Depot, RunsOn, …) are catalog entries only: their provider-specific labels live in the entry's `runsOn`, never at a matrix call site. `stdlib.ci.runners.select { os, arch, release, distro, provider, cpu, memory }` selects participating ids (omitted keys match everything; `cpu`/`memory` are minimum floors), `get` returns one entry (unknown id throws), `problems` reports malformed entries, and `profile` / `profilesFor` give the MatrixPlan profile shape. `cpu`/`memory` feed the CPU/memory size assert (`stdlib.assert.ci`, see [CI asserts](#ci-asserts)).
 
 
 Host policy is the **current Ubuntu LTS and the previous one** (`stdlib/versions.nix` `ubuntuLts`: 26.04 and 24.04, read from the runner catalog). Language jobs and unit / integration / `setup-tests.yml` expand across those runners when their path filters match. Lint (`prek`), path-detect jobs, the docs build, `aletheore.yml`, `update-lock.yml`, and semantic-release stay on `ubuntu-24.04`.
@@ -85,6 +85,19 @@ Without those arguments the plan stays x86_64-only with no fixture or process di
 **Expansion profiles** (`pr` / `schedule` / `push`) select a cell subset from the same plan. `pr` keeps only current-LTS runners by default. A job's `expansionProfiles.pr` overlay with a non-empty `match` or `matchAny` replaces that default; `schedule` and `push` keep every cell. To apply a profile, set `expansionProfile` on `languageMatrixPlan`, or call `matrix.forProfile plan "pr"` after `plan`.
 
 The GHA backend (`stdlib.ci.backends.github_actions.render`) turns a plan into `test.yml`. GitLab CI, CircleCI, and Bitbucket Pipelines are out of scope for this phase (tracked separately). Cross-language matrices (Rust × Python) are not supported yet. The stdlib status report (eval warnings + `enterShell`) lists the resulting matrix alongside enabled git-hooks.
+
+## CI asserts
+
+`stdlib."assert".ci` (`stdlib/assert/ci/`) checks a MatrixPlan at generate time against the locked CI schema rows (#298–#301). The language-matrix preset runs `checkPlan` on its plan before rendering, so a misconfigured matrix fails evaluation instead of writing a workflow that silently tests nothing. Every check throws the locked `MSG-CI-*` text on failure; the `*Problems` variants return the list instead, and `checkPlan` returns the plan unchanged on success so a caller can render the result.
+
+| Function | Row | Rules |
+| --- | --- | --- |
+| `stepProblems` / `checkSteps` | S3/S4 (#298) | Every step sets a non-empty `uses` or `run` (`MSG-CI-STEP-EMPTY`) and is not inert (`MSG-CI-STEP-INERT`): it rejects a literal falsy `if` (`false`, `0`, `""`, wrapped in `${{ }}` or not) and a no-op run (every line blank, a comment, `true`, `:` or `exit 0`). Undecidable conditions are not inert, since they may run. |
+| `runnerProblems` / `checkRunner` | J1/J2 (#300) | `runs-on` resolves to a runner id from the catalog. The catalog entry is the OS under test: declared `os` / `distro` / `arch` must match, `release` is a minimum, and a missing entry fails (`MSG-CI-OS`). |
+| `runnerProblems` / `checkRunner` | J3 (#301) | `cpu` / `memory` floors must fit the catalog entry, in cores and GiB (`MSG-CI-SIZE`). Larger and external entries (Depot 16 / 64, RunsOn 8 / 32) satisfy bigger floors; absent metadata counts as zero. |
+| `planSteps` / `planProblems` / `checkPlan` | all | Walks every job in order: a job with no cells fails (`MSG-CI-MATRIX-EMPTY`), then the steps the GHA backend renders for it (attachment slots around the Test command), then each cell's runner. `catalog` overrides the id → entry map (default: the shipped runner catalog). |
+
+Floors come from the runner profile metadata merged with an optional per-job `requires = { os; distro; release; arch; cpu; memory; }` attrset (`requires` wins). Parked catalog rows (J4–J10, soft S\*, P\*, G\*) stay parked: only the locked rows above are enforced.
 
 ## Opt-in Actions presets
 

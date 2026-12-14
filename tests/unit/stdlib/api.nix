@@ -46,6 +46,7 @@ let
     ++ names "binary" stdlib.binary
     ++ names "devenvSupported" stdlib.devenvSupported
     ++ names "assert" stdlib."assert"
+    ++ names "assert.ci" stdlib."assert".ci
     ++ names "assert.messages" stdlib."assert".messages
   );
 
@@ -155,6 +156,13 @@ let
   # Exported and snapshotted. May change in a minor version, with a line in
   # the migration notes. A path moves to stablePaths when its PRD promotes it.
   experimentalPaths = [
+    "assert.ci.checkPlan"
+    "assert.ci.checkRunner"
+    "assert.ci.checkSteps"
+    "assert.ci.planProblems"
+    "assert.ci.planSteps"
+    "assert.ci.runnerProblems"
+    "assert.ci.stepProblems"
     "assert.messages.MSG-CATALOG-DUP"
     "assert.messages.MSG-CFG-AUGEAS-ROOT"
     "assert.messages.MSG-CFG-EXPECT"

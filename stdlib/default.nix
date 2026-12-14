@@ -38,6 +38,8 @@ lib.fix (self: {
   # `assert` is reserved in Nix; quoted name keeps locked lib.assert.* attrpath.
   "assert" = {
     messages = import ./assert/messages.nix { inherit lib; };
+    # CI schema asserts: step effect, runner OS and CPU/memory floors.
+    ci = import ./assert/ci { inherit lib; };
   };
 
   # Category tree (tree, paths, resolve, …) plus `policy` and `warnings`.
