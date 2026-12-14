@@ -99,6 +99,27 @@ Refresh the hook framework locally with `devenv update git-hooks`. `update-lock.
 
 Hook binaries that come from this project's nixpkgs (`nixfmt`, `lychee`, `ruff`, …) move only when you intentionally `devenv update nixpkgs`. `debtmap` is a separate non-Nix catalog pin (mise or Nix promotion).
 
+## Linked worktrees
+
+Git keeps one hooks directory shared by every linked worktree, and the installed hook embeds the absolute `.pre-commit-config.yaml` path of whichever worktree entered `devenv shell` last. A commit from another worktree then runs that worktree's hook configuration, and removing that worktree leaves the hook pointing at a deleted file, so commits fail. Until devenv's git-hooks integration fixes this, if `core.hooksPath` is not already set, give each linked worktree its own hooks directory (Git with `git config --worktree` support, 2.20 or newer; non-bare repository):
+
+```bash
+# once per repository: every worktree is affected
+git config extensions.worktreeConfig true
+# in the main worktree: move core.worktree (and core.bare, if set) to its config.worktree
+git config --worktree core.worktree "$(git rev-parse --show-toplevel)"
+git config --unset core.worktree
+# repeat both lines for core.bare if the shared config sets it
+# in each linked worktree
+git config --worktree core.hooksPath "$(git rev-parse --absolute-git-dir)/hooks"
+# then re-enter the shell from that worktree
+```
+
+- The main worktree is a no-op here and stays exposed until every linked worktree is isolated: any linked worktree's shell entry still rewrites the shared hook.
+- With the extension on, `core.bare` and `core.worktree` are read per worktree, so a value left in the shared config starts applying to every linked worktree (it was ignored there before). That is why the commands move those keys into the main worktree's `config.worktree` and unset them from the shared config, instead of only copying them.
+- The new hooks directory starts empty. Only the prek hooks that `devenv shell` installs and this project's `reference-transaction` hook are reinstalled; where another tool's hooks (Entire's, for example) must fire from the shared directory, do not apply this workaround.
+- The absolute path breaks if the repository is moved; git then runs no hooks silently.
+
 ## Tag guard
 
-Git has no `pre-tag` hook. `hooks/reference-transaction` runs the test suite when a tag is created or force-moved; `enterShell` installs it into `.git/hooks/`. `DEVENV_SKIP_TAG_TESTS=1 git tag ...` bypasses the check. The hook is a no-op when `CI` or `GITHUB_ACTIONS` is set, so semantic-release can tag from GitHub Actions.
+Git has no `pre-tag` hook. `hooks/reference-transaction` runs the test suite when a tag is created or force-moved; `enterShell` installs it into `$(git rev-parse --git-path hooks)`. `DEVENV_SKIP_TAG_TESTS=1 git tag ...` bypasses the check. The hook is a no-op when `CI` or `GITHUB_ACTIONS` is set, so semantic-release can tag from GitHub Actions.
