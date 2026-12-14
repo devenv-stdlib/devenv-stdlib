@@ -20,21 +20,27 @@ Consumers pin that GitHub input and read the attrset from `inputs.devenv-stdlib.
 
 ## Version and stability
 
-`stdlib/version.nix` holds `version`. `apiVersion` is that version's major component (`0` while the version is `0.y.z`).
+`stdlib/version.nix` holds `version` (`X.Y.Z`). `apiVersion` is its major component as a string (`"0"` while the version is `0.y.z`, `"1"` for `1.0.1`).
 
-On a release, semantic-release runs `includes/update/stdlib-version.sh` and commits the rewritten `version`. `@semantic-release/git` records `stdlib/version.nix`.
+On a release, semantic-release runs `includes/update/stdlib-version.sh` and commits the rewritten `version`. `@semantic-release/git` records `stdlib/version.nix`. Only `version` is rewritten; `apiVersion` is derived from it, so it follows.
 
-A breaking change to exported attribute paths needs a `!` before the colon in the subject (`feat(stdlib)!:`) or a `BREAKING CHANGE:` footer. semantic-release uses the conventionalcommits preset, which reads either one and bumps the major, so `apiVersion` follows. New attributes that keep the old paths use `feat(stdlib):`.
+A break in any tested surface needs a major bump: the exported attrset, the module option paths, task names, leaf fields or obligation ids. A new obligation id is a break, because it can fail a project that evaluated before. A breaking change carries a `!` before the colon in the subject (`feat(stdlib)!:`) or a `BREAKING CHANGE:` footer. semantic-release uses the conventionalcommits preset, which reads either one and bumps the major. Additions that keep every existing path use `feat(stdlib):` and bump the minor. `RELEASE_HOLD` keeps breaking work accumulating until one major release ships it.
 
-`tests/unit/stdlib/api.nix` snapshots every exported path. An API edit that does not update that list fails nix-unit.
+`tests/unit/stdlib/api.nix` snapshots every exported leaf path in one of two tiers. An API edit that does not update the snapshot fails nix-unit.
 
-The snapshot has two tiers. A path in `stablePaths` is kept through the major version. A path in `experimentalPaths` is exported and tested, and may change in a minor version with a line in the migration notes.
+| Tier | Meaning | Names |
+| --- | --- | --- |
+| Stable (`stablePaths`) | Kept through the major version. A change needs a major bump. | `version`, `apiVersion`, `devenv.load`, `log.trace`, `log.debug`, `log.info`, `log.warn`, `log.warnIf` and their `'` variants, `generate.*`, `binary.fromGithubRelease`, `binary.fromZipRelease`, and the `policy.*` helpers exported for inspection |
+| Experimental (`experimentalPaths`) | Exported and tested. May change in a minor version with a line in the migration notes. | Everything else exported, including `ci`, `versions`, `tasks`, `report`, `categories`, `categoryPolicy`, `categoryWarnings`, `catalog`, `debtmap`, `linters`, `project`, `nixUnit`, `harness`, `devenvSupported`, `discover`, `log.usingNixLog`, `toolchainCatalog`, `binary.githubStylePlatform` and `mkTool.*` |
 
-In the preset layer the only stable attrpath is `devenv.load`. The `presets.*` option surface, `stdlib.categories.*`, `stdlib.categories.policy.*`, `stdlib.tasks.*` and `stdlib.mkTool.*` are experimental. The helpers in `stdlib/preset.nix` are private: they are not attributes of the published attrset.
+A path is experimental until a PRD promotes it. In the preset layer the only stable attrpath is `devenv.load`. The `presets.*` option surface, `stdlib.categories.*`, `stdlib.categories.policy.*`, `stdlib.tasks.*` and `stdlib.mkTool.*` are experimental; `mkTool.*` is the tool constructor and stays experimental until #216 settles its shape. The helpers in `stdlib/preset.nix` are private: they are not attributes of the published attrset.
 
-The policy modules of the pin are stable: the pure `stdlib.linters`, `stdlib.debtmap` and `stdlib.policy` helpers, and the option surface reached through `stdlib.devenv.load` (`linters.*`, `debtmap.*`, `stdlib.policy.*`). Repo-private material (`bundle/`, `modules/hooks/import-guard.nix`) is not part of the pin.
+The policy modules of the pin are stable: the pure `stdlib.linters`, `stdlib.debtmap` and `stdlib.policy` helpers (stable since the #225 work, exported so tests and consumers can inspect them), and the option surface reached through `stdlib.devenv.load` (`linters.*`, `debtmap.*`, `stdlib.policy.*`).
+
+Not on the attrset: the loader helpers `defaultRoots`, `mkRef`, `realize` and `refsFromPaths` (nor `mkTool.mkRef` / `mkTool.refsFromPaths`), `ideExt`, the Serena project helpers, `stdlib/private/*`, the `nix-log` input (use `stdlib.log`) and `modules/*`. Repo-private material (`bundle/`, `modules/hooks/import-guard.nix`) is not part of the pin either.
 
 `tests/unit/surface.nix` snapshots the rest of what a consumer types: the option paths, task names and script names that loading the catalog declares.
+
 
 ## Helpers
 
@@ -353,7 +359,26 @@ OpenCode, Claude Code, and Codex product modules are [issue #33](https://github.
 
 `stdlib.report.formatReport` renders the sections in a fixed order: `Applied presets`, `Inert presets (triggered, not applied)`, `Enabled tools` plus the navi hint, `Enabled linters (treefmt)`, `Enabled git-hooks / pre-commit`, `Unused available categories`, `Build matrix` (populated form: `Build matrix (test.yml strategy):`), `Generated files` (omitted when empty). An empty section reads `(none)`. The matrix section says `(not available in this evaluator)` when no matrix is produced, `empty (no-language-matrix)` for an empty plan, and otherwise one line per enabled language with its `/`-joined cells and the runner list. `enterShell` only dry-runs generated files: `cmp` against the source for `mode = "copy"`, the last byte for `mode = "ensure-newline"`, and `<script> --dry-run` for `mode = "block"` (the writer owns the splice; read-only holds only if it honors `--dry-run`). The `stdlib:update-generated` and `ci:update-*` tasks do the writes. `tests/unit/stdlib/report.nix` pins this contract.
 
-The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); runner labels and facts (GitHub-hosted and external providers such as Depot/RunsOn) live in `stdlib.ci.runners`, the single source of truth for the matrix path, and profiles are referenced by catalog id; GHA YAML is `stdlib.ci.backends.github_actions.render` (the `versions.workflowText` and `versions.matrixReport` shims are removed; `stdlib.versions` exposes `languageMatrixPlan` and `languageMatrixReport`). Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
+The language/OS `test.yml` matrix strategy is the composable preset `presets/ci/github_actions/language-matrix.nix` (attrpath `ci.github_actions.language-matrix`). Shared expansion lives in `stdlib.ci.matrix` (`expand` / `plan` / `forProfile` / `report`, plus `profilesForArches`, fixture/process catalogs, and `pr`/`schedule`/`push` expansion profiles); runner labels and facts (GitHub-hosted and external providers such as Depot/RunsOn) live in `stdlib.ci.runners`, the single source of truth for the matrix path, and profiles are referenced by catalog id; GHA YAML is `stdlib.ci.backends.github_actions.render` (the `versions.workflowText` and `versions.matrixReport` shims are removed; `stdlib.versions` exposes `languageMatrixPlan` and `languageMatrixReport`), and `stdlib.assert.ci` checks the plan at generate time (step effect, runner OS, CPU/memory floors; see [CI asserts](#ci)). Optional **AttachmentPlan** extras (`stdlib.ci.attachments`) splice into GHA job step slots; empty plan is a no-op. The PR quality / AI-slop workflow is the **opt-in** preset `presets/ci/github_actions/anti-slop.nix` (attrpath `ci.github_actions.anti-slop` → `pr-quality.yml`; enable with `presets.ci.github_actions.anti-slop.enable = true`). The [Aletheore](https://www.aletheore.com) PR review workflow is the **opt-in** preset `presets/ci/github_actions/aletheore.nix` (attrpath `ci.github_actions.aletheore` → `aletheore.yml`; enable with `presets.ci.github_actions.aletheore.enable = true`).
+## Exec asserts and tempered codebases
+
+Some asserts need to run a program during evaluation: the `minVersion` probe on a tool leaf, and the commands a project lists in `stdlib.assert.exec.commands`. This repository may not be trusted, so running programs at evaluation time is **off by default**. `stdlib.assert.exec.enable = true`, `devenv.local.nix`, or `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation only, and only the exact value `1`) turns it on; there is no `enableInCI`, and `CI=true` alone does nothing. A configured check that is disabled warns once with the affected names instead of failing.
+
+`stdlib.assert.exec.commands` is a list of `{ name; argv; packages ? [ ]; }` entries (a bare argv list is named after its first word). `argv` is a non-empty list of strings and never a shell string: a shell string or empty argv fails with `MSG-EXEC-ARGV`. `packages` are the command's build inputs, since the sandbox starts bare. When exec asserts are enabled, a non-zero exit fails load with `MSG-EXEC-FAIL`; exit 0 passes. When they are off, configured commands only produce the one `MSG-EXEC-DISABLED` warning. Commands and probes run in the Nix sandbox, which grants no network in v1. Prefer a config assert when a parser exists.
+
+```nix
+# devenv.local.nix
+{
+  stdlib.assert.exec.enable = true;
+  stdlib.assert.exec.commands = [
+    {
+      name = "jq-version";
+      argv = [ "jq" "--version" ];
+      packages = [ pkgs.jq ];
+    }
+  ];
+}
+```
 ## Config asserts
 
 `stdlib.assert.config` is a list of fail-loud checks over project files, empty by default: listing an entry is the opt-in. Each entry is `{ path, format ? "auto", expect ? { }, pred ? null, message ? "", lens ? null }` and is checked during load against the project root (`DEVENV_ROOT`):
@@ -385,10 +410,6 @@ stdlib.assert.config = [
 ```
 
 Prefer a config assert over an exec command whenever a parser exists (CFG-16): it is pure where it can be, never needs shell strings, and reports the file and key.
-
-## Exec asserts and tempered codebases
-
-Some asserts need to run a program during evaluation (today: the `minVersion` probe on a tool leaf). This repository may not be trusted, so running CLIs at evaluation time is **off by default**. `stdlib.assert.exec.enable = true`, `devenv.local.nix`, or `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation only) turns it on; there is no `enableInCI`, and `CI=true` alone does nothing. A configured check that is disabled warns once with the affected names instead of failing. Probes run in the Nix sandbox, with no network. When the same check is expressible as a [config assert](#config-asserts) (a parser exists for the file), use that instead.
 
 ## Generated files
 

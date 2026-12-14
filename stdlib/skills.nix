@@ -31,6 +31,8 @@ let
   reservedNames = [
     "root"
     "lockFile"
+    "require"
+    "requirePacks"
   ];
 
   require = cond: message: if cond then true else throw message;
@@ -346,6 +348,67 @@ let
     update = "skills:update";
   };
 
+  # --- Presence checks for the loader mandate (#297) ----------------------
+  # stdlib.skills.require names skill leaves; stdlib.skills.requirePacks
+  # names pack directories. Both read the filesystem at evaluation time, so
+  # they are only meaningful in impure evaluation: under pure evaluation the
+  # project root outside the store cannot be read and a non-empty list fails
+  # closed rather than passing silently (presets/docs/_presence.nix has the
+  # same documented limit).
+
+  # One namespace directory level under the root, sorted. Empty when the
+  # root is absent or cannot be read.
+  namespacesOf =
+    root:
+    let
+      entries =
+        if builtins.pathExists root then
+          builtins.tryEval (builtins.readDir root)
+        else
+          {
+            success = false;
+            value = { };
+          };
+    in
+    if entries.success then
+      lib.sort (a: b: a < b) (
+        builtins.attrNames (lib.filterAttrs (_: type: type == "directory") entries.value)
+      )
+    else
+      [ ];
+
+  # A pack is escaped when it leaves the skills root: absolute, or with a ..
+  # path segment.
+  isEscaped = pack: lib.hasPrefix "/" pack || lib.elem ".." (lib.splitString "/" pack);
+
+  # Absolute packs are read as given; relative ones (including .. escapes)
+  # join the root, which normalizes the .. segments.
+  packPath = root: pack: if lib.hasPrefix "/" pack then /. + pack else root + "/${pack}";
+
+  # Every required skill the tree does not provide, as { skill } entries.
+  # The namespace is the source owner, so a requirement names the leaf only
+  # and any namespace holding it satisfies it.
+  missingSkills =
+    { root, require }:
+    let
+      namespaces = namespacesOf root;
+    in
+    lib.concatMap (
+      skill:
+      if lib.any (namespace: builtins.pathExists (root + "/${namespace}/${skill}")) namespaces then
+        [ ]
+      else
+        [ { inherit skill; } ]
+    ) require;
+
+  # Every required pack the tree does not provide, as { pack } entries.
+  # Presence only: skills.lock.json agreement is inventory #9.
+  missingPacks =
+    { root, requirePacks }:
+    lib.concatMap (
+      pack: if builtins.pathExists (packPath root pack) then [ ] else [ { inherit pack; } ]
+    ) requirePacks;
+
   scriptTools = tools: {
     git = tools.git or "git";
     jq = tools.jq or "jq";
@@ -652,5 +715,10 @@ in
     skillHashSnippet
     installScript
     updateScript
+    namespacesOf
+    isEscaped
+    packPath
+    missingSkills
+    missingPacks
     ;
 }

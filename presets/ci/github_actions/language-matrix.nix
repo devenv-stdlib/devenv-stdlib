@@ -74,9 +74,14 @@ _: {
 
       problemList = versions.problems snapshot;
 
-      # MatrixPlan → GHA YAML (no workflowText shim).
+      # MatrixPlan → GHA YAML (no workflowText shim). The plan is checked
+      # first (stdlib.assert.ci): every job has cells and effective steps, and
+      # every cell runner is a runner catalog entry that satisfies the job's
+      # OS / CPU / memory floors. checkPlan returns the plan, so rendering it
+      # forces the asserts.
       matrixPlan = versions.languageMatrixPlan snapshot;
-      workflowYaml = ci.backends.github_actions.render matrixPlan;
+      checkedPlan = stdlib."assert".ci.checkPlan { plan = matrixPlan; };
+      workflowYaml = ci.backends.github_actions.render checkedPlan;
 
       workflowFile = lib.throwIf (problemList != [ ]) (lib.concatStringsSep "\n" problemList) (
         pkgs.writeText "test.yml" (generate.ensureTrailingNewline workflowYaml)

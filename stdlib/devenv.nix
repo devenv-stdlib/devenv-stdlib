@@ -81,6 +81,11 @@ let
   inherit (pinScope) toolLib presetLib;
   tasksLib = import ./tasks.nix { inherit lib; };
   skillsLib = import ./skills.nix { inherit lib stdlib; };
+  skillsMandate = import ./private/skills-mandate-module.nix {
+    inherit lib;
+    skills = skillsLib;
+    messages = stdlib."assert".messages;
+  };
   loadLib = import ./load.nix { inherit lib; };
   gitignore = import ./gitignore.nix { inherit lib; };
   inherit (stdlib) log report;
@@ -109,10 +114,12 @@ let
     inherit discovery;
   };
   # One root per devenv language dir under presets/, plus services/, ci/,
-  # fixtures/, cache/ (compile-cache / cleaner presets such as mr-boxington),
+  # cache/ (compile-cache / cleaner presets such as mr-boxington),
   # vcs/ (forge CLIs such as entire), scanners/, durability/ and docs/ (prose
   # linters for projects with documentation).
   # Missing dirs are skipped so scaffolds can land before leaves exist.
+  # fixtures/ is deliberately absent: those presets are test exemplars, not
+  # shipped catalog entries.
   defaultRoots =
     root:
     let
@@ -122,7 +129,6 @@ let
     lib.concatMap (lang: existing (root + "/${lang}")) supported.languages
     ++ existing (root + "/services")
     ++ existing (root + "/ci")
-    ++ existing (root + "/fixtures")
     ++ existing (root + "/vcs")
     ++ existing (root + "/scanners")
     ++ existing (root + "/cache")
@@ -172,7 +178,11 @@ let
         categoryCardinality.optionsModule
         categoryRegistry.optionsModule
         (modules.presetOptions decls)
+        modules.execModule
         (modules.skillsOptionsModule discoveredSkills)
+        # The mandate is always declared (default empty) so a consumer can
+        # set it before adding any skill declaration.
+        skillsMandate
       ]
       # One devenv module per discovered tool declaration.
       ++ map scope.toolLib.moduleOf discoveredTools

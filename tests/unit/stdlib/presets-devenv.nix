@@ -356,6 +356,27 @@ in
     };
   };
 
+  # A preset that names a tool the host did not load gets a warning, not a
+  # silent drop.
+  testMissingPresetToolWarns = {
+    expr =
+      let
+        cfg = evalLoaded (devenvLoad.modulesFor {
+          categoryRoots = [ ../../fixtures/preset-shapes/missing-tool/shapes ];
+        }) { };
+      in
+      {
+        applied = cfg.presets.shapes.typo.result.applied;
+        warned = lib.any (
+          w: lib.hasInfix "shapes.typo" w && lib.hasInfix "not enabled: tool" w
+        ) cfg.warnings;
+      };
+    expected = {
+      applied = true;
+      warned = true;
+    };
+  };
+
   testMockIdePresetIsOneTool = {
     expr =
       let

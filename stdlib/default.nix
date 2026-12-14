@@ -38,7 +38,8 @@ lib.fix (self: {
   # `assert` is reserved in Nix; quoted name keeps locked lib.assert.* attrpath.
   # parse.* reads JSON/TOML natively and YAML/HCL through converter IFD;
   # configFile turns one stdlib.assert.config entry into an assertion row,
-  # and config.* holds the pure checking helpers behind it.
+  # and config.* holds the pure checking helpers behind it. ci holds the CI
+  # schema asserts (step effect, runner OS and CPU/memory floors).
   "assert" =
     let
       configLib = import ./assert/config.nix { inherit lib; };
@@ -47,6 +48,7 @@ lib.fix (self: {
       messages = import ./assert/messages.nix { inherit lib; };
       parse = import ./assert/parse.nix { inherit lib; };
       augeas = import ./assert/augeas.nix { inherit lib; };
+      ci = import ./assert/ci { inherit lib; };
       inherit (configLib) configFile;
       config = removeAttrs configLib [ "configFile" ];
     };

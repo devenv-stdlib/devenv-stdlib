@@ -14,6 +14,7 @@ let
   skillsLib = import ../skills.nix { inherit lib stdlib; };
   # Pure config-assert checker behind stdlib.assert.configFile.
   configLib = import ../assert/config.nix { inherit lib; };
+  execLib = import ../assert/exec.nix { inherit lib; };
 
   generatedFileType = lib.types.submodule {
     options = {
@@ -114,22 +115,7 @@ let
     { config, ... }:
     {
       options = lib.foldl' lib.recursiveUpdate {
-        # Exec asserts are opt-in (#216, #306): running a CLI at evaluation
-        # time is off by default for security on a tempered codebase. The env
-        # escape hatch STDLIB_ASSERT_EXEC_ENABLE=1 is read impurely at the
-        # gate; there is deliberately no enableInCI.
-        "assert".exec.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = ''
-            Allow asserts that execute a CLI during evaluation (tool
-            minVersion probes). Off by default; STDLIB_ASSERT_EXEC_ENABLE=1
-            also enables in impure evaluation, and devenv.local.nix may set
-            this option.
-          '';
-        };
-
-        # Config asserts (#305) are opt-in by listing: the list is empty by
+# Config asserts (#305) are opt-in by listing: the list is empty by
         # default and nothing runs until a consumer names a file. They fail
         # closed: a parse error, missing file, unknown format or Augeas lens
         # problem fails the load instead of skipping the check. Lives under
@@ -436,13 +422,27 @@ let
       # A preset may list a tool whose root was not loaded; only wire
       # declared tools.
       names = lib.filter (name: options ? tools && options.tools ? ${name}) includeTools;
+      missing = lib.subtractLists names includeTools;
     in
     {
-      config = lib.mkIf (applied && names != [ ]) {
-        tools = lib.genAttrs names (_: {
-          enable = lib.mkDefault true;
-        });
-      };
+      config = lib.mkMerge [
+        # Omit the attr entirely when the host has no `tools` option: mkIf
+        # still pushes the attr name, which would fail a stub host.
+        (lib.optionalAttrs (options ? tools) {
+          tools = lib.mkIf (applied && names != [ ]) (
+            lib.genAttrs names (_: {
+              enable = lib.mkDefault true;
+            })
+          );
+        })
+        # Name what was dropped instead of silently skipping it. Fixture
+        # hosts without devenv's builtin `warnings` option skip this.
+        (lib.optionalAttrs (options ? warnings) {
+          warnings =
+            lib.optional (applied && missing != [ ])
+              "preset ${decl.name}: tool(s) not loaded, so not enabled: ${lib.concatStringsSep ", " missing}; add their directory to stdlib.devenv.load tools = [ ... ]";
+        })
+      ];
     };
 
   # A preset that applies turns on the presets it includes. The included
@@ -570,6 +570,7 @@ let
     }:
     let
       toolsCfg = if options ? tools then config.tools else { };
+      toolSpecsByName = lib.listToAttrs (map (s: lib.nameValuePair s.name s) toolSpecs);
       unusedCategories =
         if config.stdlib.categories.warnings.enable or true then
           categoryWarnings.unusedPaths {
@@ -604,10 +605,29 @@ let
             paths = unusedCategories;
           } raw;
       summary = report.mkEvalWarning inv;
+      # Exec asserts are opt-in (#216, #306). One MSG-EXEC-DISABLED warning
+      # covers every configured-but-off name: exec commands and enabled
+      # tools gated on minVersion.
+      execCfg =
+        if options ? stdlib && options.stdlib ? "assert" && options.stdlib."assert" ? exec then
+          config.stdlib."assert".exec
+        else
+          null;
+      execEnabled = execCfg != null && execLib.effectiveEnable { enable = execCfg.enable or false; };
+      gatedNames = lib.sort (a: b: a < b) (
+        lib.filter (n: (toolSpecsByName.${n}.minVersion or null) != null) (
+          lib.attrNames (lib.filterAttrs (_: t: t.enable or false) toolsCfg)
+        )
+      );
+      commandNames = if execCfg == null then [ ] else execLib.commandNames (execCfg.commands or [ ]);
+      execWarning = execLib.disabledWarning {
+        names = commandNames ++ gatedNames;
+        inherit execEnabled;
+      };
     in
     {
       config = lib.mkIf config.stdlib.report.enable {
-        warnings = [ summary ];
+        warnings = [ summary ] ++ lib.optional (execWarning != null) execWarning;
         enterShell = lib.mkIf config.stdlib.report.enterShell (report.mkEnterShellSnippet inv);
       };
     };
@@ -725,4 +745,6 @@ in
     skillsOptionsModule
     skillsTasksModule
     ;
+  # stdlib.assert.exec options + argv / run assertions (#306).
+  execModule = execLib.module;
 }

@@ -93,7 +93,6 @@ in
   testSurfaceOptionPaths = {
     expr = optionPaths;
     expected = [
-      "\"assert\".exec.enable"
       "debtmap.constructors.maxCognitive"
       "debtmap.constructors.maxCyclomatic"
       "debtmap.constructors.maxLength"
@@ -222,10 +221,6 @@ in
       "presets.docs.lint.strict"
       "presets.durability.dura.enable"
       "presets.durability.dura.strict"
-      "presets.fixtures.postgres.enable"
-      "presets.fixtures.postgres.strict"
-      "presets.fixtures.processes.enable"
-      "presets.fixtures.processes.strict"
       "presets.go.debtmap.enable"
       "presets.go.debtmap.strict"
       "presets.go.lint.gofmt.enable"
@@ -302,6 +297,8 @@ in
       "stdlib.\"assert\".config.*.message"
       "stdlib.\"assert\".config.*.path"
       "stdlib.\"assert\".config.*.pred"
+      "stdlib.\"assert\".exec.commands"
+      "stdlib.\"assert\".exec.enable"
       "stdlib.categories.categoryRegistry.autofill"
       "stdlib.categories.categoryRegistry.nodes"
       "stdlib.categories.categoryRegistry.requireCensus"
@@ -530,6 +527,8 @@ in
       "stdlib.report.enable"
       "stdlib.report.enterShell"
       "stdlib.skills.lockFile"
+      "stdlib.skills.require"
+      "stdlib.skills.requirePacks"
       "stdlib.skills.root"
       "supported.go"
       "supported.go.max"
