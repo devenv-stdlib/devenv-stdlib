@@ -256,4 +256,159 @@ in
       known = [ "python.types" ];
     };
   };
+
+  # Consumer extra ids append to the pin table for one load call, with their
+  # own applies rule. The pin table itself stays unchanged.
+  testExtraObligationIdsAppend = {
+    expr =
+      let
+        table = obligations.withExtra { } [
+          {
+            id = "acme.license";
+            description = "license headers are checked";
+          }
+          {
+            id = "acme.scoped";
+            applies = cfg: cfg ? acme;
+          }
+        ];
+        applicableIds = cfg: map (entry: entry.id) (table.applicable cfg);
+      in
+      {
+        pinHasNeither = {
+          license = lib.elem "acme.license" obligations.ids;
+          scoped = lib.elem "acme.scoped" obligations.ids;
+        };
+        extendedHasBoth = {
+          license = lib.elem "acme.license" table.ids;
+          scoped = lib.elem "acme.scoped" table.ids;
+        };
+        pinIdsKept = lib.all (id: lib.elem id table.ids) obligations.ids;
+        alwaysApplies = lib.elem "acme.license" (applicableIds { });
+        scopedOff = lib.elem "acme.scoped" (applicableIds { });
+        scopedOn = lib.elem "acme.scoped" (applicableIds {
+          acme = true;
+        });
+        description = (lib.findFirst (entry: entry.id == "acme.license") { } table.all).description;
+      };
+    expected = {
+      pinHasNeither = {
+        license = false;
+        scoped = false;
+      };
+      extendedHasBoth = {
+        license = true;
+        scoped = true;
+      };
+      pinIdsKept = true;
+      alwaysApplies = true;
+      scopedOff = false;
+      scopedOn = true;
+      description = "license headers are checked";
+    };
+  };
+
+  # provides accepts an extra id only in the table that registered it.
+  testExtraObligationProvides = {
+    expr =
+      let
+        table = obligations.withExtra { } [ { id = "acme.license"; } ];
+        accepts =
+          t:
+          (builtins.tryEval (
+            t.checkProvides {
+              what = "tool";
+              file = "inline";
+            } [ "acme.license" ]
+          )).success;
+      in
+      {
+        pin = accepts obligations;
+        extended = accepts table;
+      };
+    expected = {
+      pin = false;
+      extended = true;
+    };
+  };
+
+  # A declaration must name an existing <family>.<capability>, not repeat a
+  # pin id or another extra, and carry only known fields.
+  testExtraObligationProblems = {
+    expr =
+      let
+        kinds =
+          entries:
+          map (problem: problem.kind) (
+            obligations.extraProblems {
+              what = "obligation";
+              file = "load.obligations";
+            } entries
+          );
+        pinProblem = builtins.head (obligations.extraProblems { } [ { id = "nix.format"; } ]);
+      in
+      {
+        fine = kinds [ { id = "acme.license"; } ];
+        pin = pinProblem;
+        repeated = kinds [
+          { id = "acme.x"; }
+          { id = "acme.x"; }
+        ];
+        noDot = kinds [ { id = "acme"; } ];
+        twoDots = kinds [ { id = "acme.a.b"; } ];
+        emptyPart = kinds [ { id = "acme."; } ];
+        familyKnob = kinds [ { id = "acme.mode"; } ];
+        globalOption = kinds [ { id = "strict.x"; } ];
+        unknownField = kinds [
+          {
+            id = "acme.x";
+            nope = 1;
+          }
+        ];
+        badApplies = kinds [
+          {
+            id = "acme.x";
+            applies = true;
+          }
+        ];
+        badDescription = kinds [
+          {
+            id = "acme.x";
+            description = 1;
+          }
+        ];
+        notAttrs = kinds [ "acme.x" ];
+      };
+    expected = {
+      fine = [ ];
+      pin = {
+        kind = "duplicate";
+        id = "nix.format";
+      };
+      repeated = [ "shape" ];
+      noDot = [ "shape" ];
+      twoDots = [ "shape" ];
+      emptyPart = [ "shape" ];
+      familyKnob = [ "shape" ];
+      globalOption = [ "shape" ];
+      unknownField = [ "shape" ];
+      badApplies = [ "shape" ];
+      badDescription = [ "shape" ];
+      notAttrs = [ "shape" ];
+    };
+  };
+
+  # withExtra refuses a table it cannot build instead of dropping the entry.
+  testWithExtraRejectsBadDeclarations = {
+    expr = {
+      pinClash = (builtins.tryEval (obligations.withExtra { } [ { id = "nix.format"; } ]).ids).success;
+      malformed = (builtins.tryEval (obligations.withExtra { } [ { id = "nodot"; } ]).ids).success;
+      valid = (builtins.tryEval (obligations.withExtra { } [ { id = "acme.x"; } ]).ids).success;
+    };
+    expected = {
+      pinClash = false;
+      malformed = false;
+      valid = true;
+    };
+  };
 }

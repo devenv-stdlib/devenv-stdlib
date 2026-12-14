@@ -25,9 +25,13 @@ let
     };
 
   # family → [ capability ]
-  families = lib.mapAttrs (_: caps: map (e: (splitId e.id).capability) caps) (
-    lib.groupBy (e: (splitId e.id).family) obligations.all
-  );
+  familiesOf =
+    entries:
+    lib.mapAttrs (_: caps: map (e: (splitId e.id).capability) caps) (
+      lib.groupBy (e: (splitId e.id).family) entries
+    );
+
+  families = familiesOf obligations.all;
 
   # Civil date from days since 1970-01-01 (Hinnant's civil_from_days). Nix
   # division truncates toward zero, which is what the algorithm expects.
@@ -137,7 +141,8 @@ let
 
   # The option tree: global knobs beside one subtree per obligation family.
   # A family may not take a global option's name.
-  policyOptions =
+  policyOptionsFor =
+    families:
     let
       reserved = builtins.attrNames globalOptions;
       clashes = lib.intersectLists (builtins.attrNames families) reserved;
@@ -347,11 +352,14 @@ let
     };
 
   # Devenv module. presetDecls / toolSpecs are the loaded catalog (+ caller).
+  # obligationTable is the pin table plus consumer extra ids
+  # (stdlib/obligations.nix); its ids get the same policy option tree.
   module =
     {
       presetDecls,
       toolSpecs,
       linterCatalog,
+      obligationTable ? obligations,
     }:
     {
       config,
@@ -366,7 +374,7 @@ let
       resolved = map (entry: {
         inherit entry;
         resolution = resolve args entry;
-      }) (obligations.applicable config);
+      }) (obligationTable.applicable config);
       withOutcome = outcome: map (r: r.entry) (lib.filter (r: r.resolution.outcome == outcome) resolved);
       fails = withOutcome "fail";
       warns = withOutcome "warn";
@@ -377,7 +385,7 @@ let
     {
       options.stdlib.policy = lib.mkOption {
         type = lib.types.submodule {
-          options = policyOptions;
+          options = policyOptionsFor (familiesOf obligationTable.all);
         };
         default = { };
         description = ''

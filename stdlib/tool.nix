@@ -16,10 +16,12 @@
   # loader passes the pin merged with a load.categories overlay.
   categories ? import ./categories.nix { inherit lib; },
   categoryPolicy ? import ./category-policy.nix { inherit lib categories; },
+  # Obligation ids a declaration may provide. The loader passes the pin table
+  # plus consumer extra ids (stdlib/obligations.nix).
+  obligationTable ? import ./obligations.nix { inherit lib; },
 }:
 let
   leafLib = import ./leaf.nix { inherit lib; };
-  obligations = import ./obligations.nix { inherit lib; };
   tasksLib = import ./tasks.nix { inherit lib; };
   versionLib = import ./tool-version.nix { inherit lib; };
   execLib = import ./assert/exec.nix { inherit lib; };
@@ -434,7 +436,7 @@ let
         inherit file;
         known = declarationFields;
       } decl;
-      provides = obligations.checkProvides {
+      provides = obligationTable.checkProvides {
         what = "tool";
         inherit file;
       } (checked.provides or [ ]);

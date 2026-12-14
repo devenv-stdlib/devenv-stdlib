@@ -10,6 +10,15 @@ let
     presets = [ (consumer + "/presets") ];
     tools = [ (consumer + "/tools") ];
   };
+  # A consumer preset that provides an id the consumer registers.
+  extraObligations = ../../fixtures/extra-obligations;
+  extraObligationDirs = {
+    presets = [ (extraObligations + "/presets") ];
+  };
+  extraObligation = {
+    id = "acme.license";
+    description = "license headers are checked";
+  };
   pkgs = throw "load tests must not force pkgs";
 
   evalWithPkgs =
@@ -183,6 +192,37 @@ in
     };
   };
 
+  # A consumer extra id joins this load call only: its policy options exist,
+  # a consumer preset may provide it, and the pin load beside it is unchanged.
+  # Without the registration the same preset fails when it loads.
+  testLoadExtraObligations = {
+    expr =
+      let
+        extraArgs = extraObligationDirs // {
+          obligations = [ extraObligation ];
+        };
+        withProvider = (eval extraArgs { presets.acme.license.enable = true; }).config;
+        withoutProvider = (eval extraArgs { }).config;
+        fails = cfg: lib.any (a: !a.assertion && lib.hasInfix "acme.license" a.message) cfg.assertions;
+      in
+      {
+        family = withoutProvider.stdlib.policy ? acme;
+        capability = withoutProvider.stdlib.policy.acme ? license;
+        open = fails withoutProvider;
+        provided = fails withProvider;
+        perCall = (eval { } { }).config.stdlib.policy ? acme;
+        unregistered = rejects extraObligationDirs;
+      };
+    expected = {
+      family = true;
+      capability = true;
+      open = true;
+      provided = false;
+      perCall = false;
+      unregistered = true;
+    };
+  };
+
   # The catalog writes no file on its own, with languages off or on. In
   # particular nothing under .serena/.
   testLoadWritesNoFiles = {
@@ -221,6 +261,17 @@ in
       # A preset at an attrpath the catalog already has is an error, not an
       # override. The mock tree has its own python.supported.
       duplicateOfFramework = rejects { presets = [ ../../fixtures/mock-framework/presets ]; };
+      # Consumer extra obligation declarations.
+      extraAccepted = rejects { obligations = [ { id = "acme.x"; } ]; };
+      extraNotAList = rejects { obligations = "acme.x"; };
+      extraPinClash = rejects { obligations = [ { id = "nix.format"; } ]; };
+      extraRepeated = rejects {
+        obligations = [
+          { id = "acme.x"; }
+          { id = "acme.x"; }
+        ];
+      };
+      extraMalformed = rejects { obligations = [ { id = "acme"; } ]; };
     };
     expected = {
       accepted = false;
@@ -234,6 +285,11 @@ in
       topLevelFile = true;
       topLevelDefault = true;
       duplicateOfFramework = true;
+      extraAccepted = false;
+      extraNotAList = true;
+      extraPinClash = true;
+      extraRepeated = true;
+      extraMalformed = true;
     };
   };
 
@@ -259,6 +315,20 @@ in
         topLevelDefault = says "holds preset files directly: default.nix" {
           presets = [ ../../fixtures/preset-shapes/top-level-default ];
         };
+        # Extra obligation problems render the locked MSG-LOAD-OBLIG for a pin
+        # clash, and name the declaration for a shape error.
+        extraPinClash = devenvLoad.loadProblem { obligations = [ { id = "nix.format"; } ]; };
+        extraRepeated = says "acme.x is listed twice" {
+          obligations = [
+            { id = "acme.x"; }
+            { id = "acme.x"; }
+          ];
+        };
+        extraMalformed = says "must be <family>.<capability>" {
+          obligations = [ { id = "acme"; } ];
+        };
+        extraNotAList = says "list of declarations" { obligations = "acme.x"; };
+        extraAccepted = devenvLoad.loadProblem { obligations = [ { id = "acme.x"; } ]; };
       };
     expected = {
       fine = null;
@@ -270,6 +340,11 @@ in
       notAList = true;
       categoryDirectory = true;
       topLevelDefault = true;
+      extraPinClash = "stdlib.assert.loader: obligation id collides with pin: nix.format";
+      extraRepeated = true;
+      extraMalformed = true;
+      extraNotAList = true;
+      extraAccepted = null;
     };
   };
 
