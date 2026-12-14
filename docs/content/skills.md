@@ -31,7 +31,7 @@ in
 
 | Field | Meaning |
 | --- | --- |
-| `name` | Required. Identity and leaf directory name: one path segment (`A-Z a-z 0-9 . _ -`). Not `root` or `lockFile`. |
+| `name` | Required. Identity and leaf directory name: one path segment (`A-Z a-z 0-9 . _ -`). Not `root`, `lockFile`, `require` or `requirePacks`. |
 | `source` | Required. `owner/repo` GitHub shorthand or a git URL. The lock keys sources by this string. |
 | `path` | Required. Directory inside the source that holds `SKILL.md` (`.` for the repository root). Relative, no `..`. |
 | `namespace` | Optional. One directory level, default the source owner. Lowercased and sanitized. |
