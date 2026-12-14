@@ -331,7 +331,7 @@ in
         enable = cfg.stdlib."assert".exec.enable;
         commands = cfg.stdlib."assert".exec.commands;
         noEnableInCI = !(cfg.stdlib."assert".exec ? enableInCI);
-        assertions = cfg.assertions;
+        inherit (cfg) assertions;
       };
     expected = {
       enable = false;
@@ -478,8 +478,8 @@ in
             docsUrl = messages.docsUrlExec;
           }
         ) twoOff;
-        enabled = enabled;
-        empty = empty;
+        inherit enabled;
+        inherit empty;
       };
     expected = {
       twoOff = [ true ];
