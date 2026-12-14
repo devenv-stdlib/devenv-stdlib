@@ -37,7 +37,6 @@ in
     expected = [
       "services"
       "ci"
-      "fixtures"
       "vcs"
       "scanners"
       "cache"
