@@ -21,26 +21,28 @@ let
     unset _mbx_shim
   '';
 
+  archives = {
+    x86_64-linux = {
+      archive = "mbx-x86_64-unknown-linux-gnu.tar.gz";
+      hash = "sha256-6z6MdCd9zIMUInuizTLvAKmjYuyKkM0G72WA60ims3U=";
+    };
+    aarch64-linux = {
+      archive = "mbx-aarch64-unknown-linux-gnu.tar.gz";
+      hash = "sha256-t6I1A9nvyzGUHh5ot4+LM2Q6BW8i05z/dF2rbxfttlI=";
+    };
+    aarch64-darwin = {
+      archive = "mbx-aarch64-apple-darwin.tar.gz";
+      hash = "sha256-5Ui1dYSYz4IqGAtjKFl+at7Y/puzBGzZGDmRcq4w3eI=";
+    };
+  };
+
   release = stdlib.binary.fromGithubRelease {
     pname = "mr-boxington";
     version = "1.22.0";
     owner = "jdx";
     repo = "mr-boxington";
     bin = "mbx";
-    archives = {
-      x86_64-linux = {
-        archive = "mbx-x86_64-unknown-linux-gnu.tar.gz";
-        hash = "sha256-6z6MdCd9zIMUInuizTLvAKmjYuyKkM0G72WA60ims3U=";
-      };
-      aarch64-linux = {
-        archive = "mbx-aarch64-unknown-linux-gnu.tar.gz";
-        hash = "sha256-t6I1A9nvyzGUHh5ot4+LM2Q6BW8i05z/dF2rbxfttlI=";
-      };
-      aarch64-darwin = {
-        archive = "mbx-aarch64-apple-darwin.tar.gz";
-        hash = "sha256-5Ui1dYSYz4IqGAtjKFl+at7Y/puzBGzZGDmRcq4w3eI=";
-      };
-    };
+    inherit archives;
     # Prebuilt mbx links libgcc_s (not only libc).
     extraBuildInputs = pkgs': [ pkgs'.stdenv.cc.cc.lib ];
     meta = {
@@ -50,7 +52,16 @@ let
   };
 
   # Tests may stub pkgs.mr-boxington; real evals use the GitHub release.
-  package = pkgs': pkgs'.mr-boxington or (release pkgs');
+  # x86_64-darwin has no upstream asset: guard with an actionable message
+  # (a pkgs.mr-boxington override still works there).
+  package =
+    pkgs':
+    pkgs'.mr-boxington or (
+      if archives ? ${pkgs'.stdenv.hostPlatform.system} then
+        release pkgs'
+      else
+        throw "mr-boxington: no release for ${pkgs'.stdenv.hostPlatform.system} (upstream ships ${lib.concatStringsSep ", " (builtins.attrNames archives)}); disable presets.cache.mr-boxington on this platform or provide pkgs.mr-boxington"
+    );
 
   # Store path when real package; plain name for unit-test stubs.
   binOf =
