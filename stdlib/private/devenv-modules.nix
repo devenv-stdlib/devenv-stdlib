@@ -584,7 +584,7 @@ let
       unusedCategories =
         if config.stdlib.categories.warnings.enable or true then
           categoryWarnings.unusedPaths {
-            inherit config;
+            inherit config options;
             tools = categoryWarnings.usageTools config toolSpecs;
             presets = config.presets or { };
           }

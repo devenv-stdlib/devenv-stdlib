@@ -3,7 +3,9 @@
 # When a category's toolchain is available (languages.<id>.enable /
 # services.<id>.enable or categories.policies override) but nothing uses it —
 # no enabled tool under that category prefix and no applied preset under the
-# matching attrpath — emit a user-facing warning string.
+# matching attrpath — emit a user-facing warning string. A language enabled
+# only by another language's devenv module does not count as available here
+# (stdlib/private/language-availability.nix).
 #
 # Checked paths:
 # - lang.<id>          ↔ presets <id>.*
@@ -36,6 +38,7 @@ let
 
   inherit (import ./private/category-prefix.nix { inherit lib; }) pathHasPrefix categoryHasPrefix;
   inherit (import ./category-unrelated.nix { inherit lib categoryPolicy; }) unrelatedWarnings;
+  availability = import ./private/language-availability.nix { inherit lib; };
 
   enabledToolsUnder =
     tools: prefix:
@@ -115,10 +118,14 @@ let
       tools ? [ ],
       presets ? { },
       leaves ? null,
+      options ? null,
     }:
     let
       presetLeaves = if leaves != null then leaves else report.flattenPresetLeaves presets;
-      active = lib.filter (c: c.available config) checks;
+      # Intent only: a language enabled solely by another language's module is
+      # not something the project asked for.
+      availabilityConfig = availability.intendedLanguages options config;
+      active = lib.filter (c: c.available availabilityConfig) checks;
       unused = lib.filter (c: !(categoryUsed tools presetLeaves c)) active;
     in
     map (c: c.path) unused;
@@ -146,7 +153,9 @@ let
             available (languages.* / services.* / categories.policies) but have
             no enabled tool and no applied preset underneath. Shared any-of
             groups (javascript-or-typescript) count sibling lint/tool usage.
-            Also gates unrelated-participation warnings.
+            A language enabled only by another language's devenv module does
+            not count as available. Also gates unrelated-participation
+            warnings.
           '';
         };
         strict = lib.mkOption {
@@ -200,7 +209,7 @@ let
     let
       cfg = config.stdlib.categories.warnings;
       unused = unusedWarnings {
-        inherit config;
+        inherit config options;
         tools = usageTools config toolSpecs;
         presets = config.presets or { };
       };

@@ -4,6 +4,8 @@
 #   1. Templates for available languages and services (gitignore/catalog.nix,
 #      gated by stdlib/category-policy.nix availability: languages.<id>.enable
 #      or stdlib.categories.policies.<id>.available, same for services.<id>).
+#      A language enabled only by another language's devenv module does not
+#      count here (stdlib/private/language-availability.nix).
 #   2. `gitignore` declarations of enabled tools and applied presets.
 #      stdlib/tool.nix and stdlib/devenv.nix lower them into
 #      stdlib.gitignore.declarations under their own mkIf.
@@ -24,6 +26,7 @@
 { lib }:
 let
   categoryPolicy = import ./category-policy.nix { inherit lib; };
+  availability = import ./private/language-availability.nix { inherit lib; };
   supported = import ./devenv-supported.nix;
   catalog = import ./gitignore/catalog.nix;
 
@@ -51,15 +54,23 @@ let
       config ? { },
       languages ? { },
       services ? { },
+      options ? null,
     }:
     let
+      # Intent only: a language enabled solely by another language's module
+      # does not get its template.
+      availabilityConfig = availability.intendedLanguages options config;
       langHits = lib.concatMap (
         lang:
         let
           name = catalog.languages.${lang} or null;
         in
         lib.optional
-          (name != null && (languages.${lang} or true) && categoryPolicy.languageAvailable lang config)
+          (
+            name != null
+            && (languages.${lang} or true)
+            && categoryPolicy.languageAvailable lang availabilityConfig
+          )
           {
             id = "lang.${lang}";
             inherit name;
@@ -101,6 +112,7 @@ let
       extra ? [ ],
       languages ? { },
       services ? { },
+      options ? null,
     }:
     let
       # { name, entries }: declarations sort by name so the result does not
@@ -108,7 +120,12 @@ let
       sortedDecls = lib.sort (a: b: (a.name or "") < (b.name or "")) declarations;
       declared = lib.concatMap (d: rawLines (d.entries or [ ])) sortedDecls;
       fromTemplates = lib.concatMap (d: d.lines) (defaults {
-        inherit config languages services;
+        inherit
+          config
+          languages
+          services
+          options
+          ;
       });
       all = fromTemplates ++ declared;
       patterns = lib.sort (a: b: a < b) (
@@ -148,7 +165,7 @@ let
           default = false;
           description = ''
             Manage a .gitignore section between devenv-stdlib markers from the
-            enabled languages, services, tools and presets. Nothing
+            languages the project enables, services, tools and presets. Nothing
             auto-enables (decision 12); turn it on in the project.
           '';
         };
@@ -213,7 +230,7 @@ let
     let
       cfg = config.stdlib.gitignore;
       blockLines = entries {
-        inherit config;
+        inherit config options;
         inherit (cfg)
           declarations
           extra

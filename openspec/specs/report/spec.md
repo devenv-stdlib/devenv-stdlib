@@ -155,12 +155,18 @@ The enterShell snippet SHALL print the summary inside single quotes and escape e
 
 ### Requirement: Unused-category warnings
 
-A category warning SHALL be emitted only for an available language/service category that has no enabled tool under its category prefix and no applied preset under the matching attrpath prefix. Any-of language siblings SHALL count as usage. `stdlib.categories.warnings.enable = false` SHALL clear the module warnings (REP-12).
+A category warning SHALL be emitted only for an available language/service category that has no enabled tool under its category prefix and no applied preset under the matching attrpath prefix. Any-of language siblings SHALL count as usage. `stdlib.categories.warnings.enable = false` SHALL clear the module warnings (REP-12). A language enabled only by another language's devenv module SHALL NOT count as available here; an explicit project `languages.<id>.enable`, `stdlib.categories.policies.<id>.available = true` or `mode = "on"` SHALL count. When definition provenance is unavailable the enable SHALL count as before.
 
 #### Scenario: Available and unused
 
 - **GIVEN** `languages.zig.enable = true` and nothing under it
 - **THEN** `lang.zig` and `lang.zig.linters` warn (REP-12)
+
+#### Scenario: Default-implied language
+
+- **GIVEN** `languages.rust.enable = true`, whose devenv module sets `languages.c.enable = lib.mkDefault true`, and no C tool or preset
+- **THEN** `lang.c` and `lang.c.linters` do not warn (REP-12)
+- **AND** a plain `languages.c.enable = true` warns again
 
 #### Scenario: Cleared by a nested preset
 

@@ -3,7 +3,9 @@
 #
 # A language or service contributes its template only while it is available
 # (languages.<id>.enable or stdlib.categories.policies.<id>.available, see
-# stdlib/category-policy.nix). An id with no mapping contributes nothing.
+# stdlib/category-policy.nix). A language enabled only by another language's
+# devenv module does not count (stdlib/private/language-availability.nix); the
+# service rule is unchanged. An id with no mapping contributes nothing.
 #
 # Template files are read with builtins.readFile at eval time. Update them by
 # replacing ./templates from a fresh github/gitignore clone; see README.md.
