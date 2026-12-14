@@ -172,6 +172,7 @@ let
         categoryCardinality.optionsModule
         categoryRegistry.optionsModule
         (modules.presetOptions decls)
+        modules.execModule
         (modules.skillsOptionsModule discoveredSkills)
       ]
       # One devenv module per discovered tool declaration.
