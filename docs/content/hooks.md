@@ -13,7 +13,19 @@ Linting is first-class under `linters.*`, parallel to `languages.*`. Most format
 | prek | `commitlint`, `gitleaks`, `proselint`, `vale`, `harper`, `check-json`, `check-toml`, `taplo-lint`, `trim-trailing-whitespace`, `end-of-file-fixer`, `check-added-large-files`, `check-case-conflicts`, `check-merge-conflicts` | Commit-msg, secrets, prose, JSON/TOML syntax, hygiene |
 | prek (off) | `lychee` | Link checker. Keep `lychee.toml` and the retry wrapper; set `linters.lychee.enable = true` to turn it on |
 
-Toggle any of them with `linters.<name>.enable` in `devenv.local.nix` (or `devenv.nix`). The catalog and backends live in `stdlib/linters.nix`; the wiring is `modules/linters` (treefmt) and `modules/hooks/common.nix` (prek residual). Both modules ship through `stdlib.devenv.load`, so a consumer that imports only the loader gets `linters.*`, the same path this repository uses. `trim-trailing-whitespace` and `end-of-file-fixer` skip `devenv.lock` so lock refreshes are not rewritten by the hygiene fixers.
+Toggle any of them with `linters.<name>.enable` in `devenv.local.nix` (or `devenv.nix`). The catalog and backends live in `stdlib/linters.nix`; the wiring is `modules/linters` (treefmt) and `modules/hooks/common.nix` (prek residual). Both modules ship through `stdlib.devenv.load`, so a consumer that imports only the loader gets `linters.*`, the same path this repository uses. `trim-trailing-whitespace` and `end-of-file-fixer` skip `devenv.lock` so lock refreshes are not rewritten by the hygiene fixers. treefmt skips Copier answers files (`.copier-answers*.yml`, at any depth) because Copier owns them and `copier update` rewrites them; a fully custom `_answers_file` name is not covered.
+
+`typos` checks spelling in text and file names and only reports findings: the commit fails with the file, line, word and suggestion, and the file stays staged. Accept a word (a package name, an identifier) in the project's `typos.toml`:
+
+```toml
+[default.extend-words]
+acme = "acme"
+
+[default.extend-identifiers]
+acmeWidget = "acmeWidget"
+```
+
+`extend-words` covers the word wherever it appears, including inside code identifiers; `extend-identifiers` matches a complete identifier exactly (listing `acme` does not cover `acmeWidget`). typos discovers `typos.toml` upward from each checked file, so the file must live in the consuming project: the framework's own `typos.toml` does not reach a consumer's tree. `linters.typos.settings` cannot turn writing back on: setting `autoFix` there is a conflicting definition, and `autoFix` stays `false`.
 
 `vale` and `harper` are opt-in prose linters (both provide `text.prose`, like `proselint`). The `docs.lint` preset enables them only when you set `presets.docs.lint.enable = true` and the project has docs; it does not supply their config. `vale` lints `*.md`, needs `.vale.ini` (with `StylesPath`) in the project root, and is only enabled by the preset when that file exists. `harper` runs `harper-cli lint` from the harper package and lints Markdown and MDX; harper's config file (`.harper.toml`) is read by `harper-ls`, not `harper-cli`, so a hook run uses harper's default rules. Add a project dictionary through the hook args, for example `git-hooks.hooks.harper.args = [ "--user-dict-path" ".harper-dictionary.txt" ];` (this repository does); without one harper-cli reads the user dictionary at `~/.config/harper-ls/dictionary.txt` (or its built-in word list when that file is absent).
 
@@ -32,6 +44,8 @@ Language-gated formatters are thin tool presets (`presets/<lang>/lint/…` → `
 | `python` | `ruff-check`, `ruff-format` | `check-python`, `python-debug-statements`, `sort-requirements-txt`, `pyright` / `ty` |
 | `javascript` or `typescript` | `prettier` (JS/TS globs only) | none |
 | any of those | none | `debtmap` when its opt-in language preset is on (reads the generated `.debtmap.toml`) |
+
+treefmt's rustfmt is the selected Rust toolchain's rustfmt (for a `rust-toolchain.toml`, the file's toolchain; nixpkgs rustfmt is the fallback) and agrees with `cargo fmt` when `supported.rust.edition` matches your crate edition; any consumer definition of `treefmt.config.programs.rustfmt.package` wins.
 
 `devenv shell` writes `.debtmap.toml` (gitignored) from `languages.*` and `debtmap.*` once debtmap is enabled: the per-language preset (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go) opts in; without one, neither the file nor the `debtmap` prek hook is active. Override thresholds in `devenv.local.nix`; do not edit the generated file.
 
@@ -63,7 +77,7 @@ The generated `treefmt` git-hooks / prek entry runs in check mode:
 treefmt --ci --verbose
 ```
 
-It is pinned in `modules/linters` via `git-hooks.hooks.treefmt.args = [ "--ci" "--verbose" ]`, with `settings.fail-on-change` / `no-cache` left false because `--ci` already enables both. So `prek run --all-files` in CI fails when any treefmt-backed program would rewrite a file, and the log shows which formatter failed and why.
+It is pinned in `modules/linters` via `git-hooks.hooks.treefmt.args = [ "--ci" "--verbose" ]`, with `settings.fail-on-change` / `no-cache` left false because `--ci` already enables both. So `prek run --all-files` in CI fails when any treefmt-backed program would rewrite a file or exits non-zero without changing one (typos reports findings that way), and the log shows which formatter failed and why.
 
 `ci.yml` runs **Lint (prek)** (`prek run --all-files`) before the unit, integration, and language-matrix jobs so formatting and static checks fail fast. That single run includes the `treefmt` hook plus residual checks. On pull requests, a failed run comments with the log and uploads `prek.log`; a later green run removes the comment. The ruleset required check is the real job name **Lint (prek)**.
 
