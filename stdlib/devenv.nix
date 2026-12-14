@@ -195,6 +195,7 @@ let
           inherit toolSpecs;
         })
         modules.generatedTasksModule
+        modules.configAssertsModule
         (modules.reportModule {
           inherit (scope) categoryWarnings;
           inherit toolSpecs;
