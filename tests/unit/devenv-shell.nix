@@ -67,7 +67,12 @@ let
         type = lib.types.lazyAttrsOf lib.types.anything;
         default = { };
       };
-      languages = lib.genAttrs supported.languages (_: enableOpt);
+      # rust.mold is upstream rust's linker option, written by presets.rust.mold.
+      languages = lib.genAttrs supported.languages (_: enableOpt) // {
+        rust = enableOpt // {
+          mold = enableOpt;
+        };
+      };
       services = lib.genAttrs supported.services (_: enableOpt);
     };
   };
