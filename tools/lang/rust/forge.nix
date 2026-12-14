@@ -21,20 +21,20 @@
 # nixpkgs' own `forge` attribute is an unrelated package.
 { lib, ... }:
 let
-  version = "0.2.0";
+  version = "0.2.1";
 
   archives = {
     x86_64-linux = {
       archive = "forge-v${version}-x86_64-unknown-linux-gnu.tar.gz";
-      hash = "sha256-1zkxQ86GPx+Jh8bGc1FGkY1ChGovWyLff6NkOwLavNE=";
+      hash = "sha256-wO8Hy7NZ0Cr4detajTUGtJdA1hwCaPx4rdWsVy77DG0=";
     };
     aarch64-linux = {
       archive = "forge-v${version}-aarch64-unknown-linux-gnu.tar.gz";
-      hash = "sha256-9wvXIR83y9S7OJYLD6eJ7kX+nGzwMkfqcTjrGObeP+4=";
+      hash = "sha256-QXBQcdUExXIowqDafwv+GRhNJ6toQ78ibSA6An4uQHY=";
     };
     aarch64-darwin = {
       archive = "forge-v${version}-aarch64-apple-darwin.tar.gz";
-      hash = "sha256-+/nfLosQnzJBshMK2ruMIxMzgZSzj8zUxKPLT6sv76A=";
+      hash = "sha256-zzPquNQpn8lSnkwgFlrFtu1MjTDeJb179Tbb474eKTg=";
     };
   };
 
