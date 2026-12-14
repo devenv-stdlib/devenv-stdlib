@@ -33,6 +33,8 @@ Language-gated formatters are thin tool presets (`presets/<lang>/lint/…` → `
 | `javascript` or `typescript` | `prettier` (JS/TS globs only) | none |
 | any of those | none | `debtmap` when its opt-in language preset is on (reads the generated `.debtmap.toml`) |
 
+treefmt's rustfmt is the selected Rust toolchain's rustfmt (for a `rust-toolchain.toml`, the file's toolchain; nixpkgs rustfmt is the fallback) and agrees with `cargo fmt` when `supported.rust.edition` matches your crate edition; any consumer definition of `treefmt.config.programs.rustfmt.package` wins.
+
 `devenv shell` writes `.debtmap.toml` (gitignored) from `languages.*` and `debtmap.*` once debtmap is enabled: the per-language preset (`presets.<lang>.debtmap.enable = true` for rust, python, javascript, typescript or go) opts in; without one, neither the file nor the `debtmap` prek hook is active. Override thresholds in `devenv.local.nix`; do not edit the generated file.
 
 Two more language leaves are off until you turn them on:
