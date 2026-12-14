@@ -190,7 +190,7 @@ rec {
     }:
     let
       cfg = config.stdlib."assert".exec;
-      execEnabled = effectiveEnable { enable = cfg.enable; };
+      execEnabled = effectiveEnable { inherit (cfg) enable; };
       entries = map entryOf cfg.commands;
       argvAssertions = lib.concatMap (
         e:
