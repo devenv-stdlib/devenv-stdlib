@@ -87,8 +87,8 @@ DOCUMENTED (a policy with no unit test in this slice).
   `testMatrixReportRunnerOrder`
 - **CI-02 LOCKED, implemented** The catalog entry schema is `{ runsOn = [ labels ]; os; arch;
   provider; release?; distro?; cpu?; memory? }`; `runsOn` is a non-empty list; `cpu`/`memory`
-  are advisory integers; `problemsFor` names every malformed entry (the shipped catalog has
-  none); `get` on an unknown id throws.
+  are size metadata read by the CI asserts (`stdlib.assert.ci`, #301); `problemsFor` names
+  every malformed entry (the shipped catalog has none); `get` on an unknown id throws.
   `testRunnersCatalogShape`, `testRunnersSelectByDimensions`, `testRunnersUnknownIdThrows`,
   `testRunnersProblemsForReportsMalformedEntries`
 - **CI-03 LOCKED, implemented** External providers (Depot, RunsOn, …) are catalog entries only:
@@ -247,4 +247,5 @@ These are open or only partly implemented; most still need a decision before cod
    because every `runsOn` is a GHA label list. `stdlib.ci.runners` stays experimental until its
    surface stabilizes; promotion is a later PRD revision.
 6. **CPU/memory metadata values.** The catalog's `cpu`/`memory` numbers are placeholders for
-   GitHub-hosted sizes; they are advisory until #301 asserts floors against real values.
+   GitHub-hosted sizes. The #301 size assert (`stdlib.assert.ci`) checks declared floors
+   against them, so a floor above the catalog value fails closed.
