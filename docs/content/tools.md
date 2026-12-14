@@ -331,6 +331,18 @@ forge test
 
 - Docs: [getfoundry.sh](https://getfoundry.sh/) · [Foundry book](https://book.getfoundry.sh/)
 
+### Cargo plugins
+
+When Rust is available, `presets.rust.cargo-nextest` and `presets.rust.cargo-make` are on by default: [cargo-nextest](https://nexte.st/) is the `cargo nextest` test runner and [cargo-make](https://sagiegurari.github.io/cargo-make/) is the `cargo make` task runner. [cargo-binstall](https://github.com/cargo-bins/cargo-binstall), [cargo-expand](https://github.com/dtolnay/cargo-expand) and [cargo-insta](https://insta.rs/docs/cli/) are opt-in through `presets.rust.cargo-binstall`, `presets.rust.cargo-expand` and `presets.rust.cargo-insta`. All five install from the pinned nixpkgs when Rust is available.
+
+```bash
+cargo nextest run
+cargo make --list-steps
+cargo binstall ripgrep   # presets.rust.cargo-binstall
+cargo expand            # presets.rust.cargo-expand
+cargo insta review      # presets.rust.cargo-insta
+```
+
 ### debtmap
 
 [debtmap](https://github.com/iepathos/debtmap) (pin in `modules/non-nix/catalog.toml` as `github:iepathos/debtmap`; Nix when promotable, else project mise) is opt-in per language. Enable `presets.<lang>.debtmap` for rust, python, javascript, typescript or go, and `devenv shell` writes `.debtmap.toml` (gitignored) and turns the `debtmap` prek hook on. Nothing is written while no language opts in. Override thresholds in `devenv.local.nix`.

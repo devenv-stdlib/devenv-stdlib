@@ -50,6 +50,18 @@ presets.rust.forge.enable = true;
 
 `forge` installs nixpkgs `foundry` (which also ships `cast`, `anvil`, and `chisel`). The `presets.rust.forge` preset wires it when `languages.rust` is available and the list contains `forge`. `[ "forge" ]` alone is allowed; the list must not be empty. The default is `[ "cargo" ]`.
 
+## Rust Cargo plugins
+
+Enabling Rust also enables two Cargo plugins through presets that are on by default and stay inert while Rust is off: `presets.rust.cargo-nextest` (the `cargo nextest` test runner, the test path of the project's plans, D-60) and `presets.rust.cargo-make` (the `cargo make` task runner). Three more plugins are opt-in because a project does not need them every day:
+
+```nix
+presets.rust.cargo-binstall.enable = true; # cargo binstall
+presets.rust.cargo-expand.enable = true;   # cargo expand
+presets.rust.cargo-insta.enable = true;    # cargo insta
+```
+
+All five install from the pinned nixpkgs when Rust is available. The crates.io crate literally named `cargo-task` is not used: it has not been released since 2021 and the pinned nixpkgs does not package it, so `cargo-make` is the task runner.
+
 ## Other languages
 
 - JavaScript or TypeScript must pick at least one of `nodejs`, `bun`, or `deno`.

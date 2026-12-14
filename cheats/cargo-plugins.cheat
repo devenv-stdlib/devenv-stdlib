@@ -1,0 +1,17 @@
+% cargo plugins, rust, cargo
+
+# Run the test suite with nextest (default with Rust)
+cargo nextest run
+
+# List and run cargo-make tasks (default with Rust)
+cargo make --list-steps
+cargo make <task>
+
+# Install a Cargo binary from a prebuilt artifact (presets.rust.cargo-binstall)
+cargo binstall <crate>
+
+# Show macro-expanded source (presets.rust.cargo-expand)
+cargo expand
+
+# Review insta snapshots (presets.rust.cargo-insta)
+cargo insta review

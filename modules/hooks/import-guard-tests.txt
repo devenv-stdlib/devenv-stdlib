@@ -7,6 +7,11 @@ presets/ci/github_actions/anti-slop/tests/unit/workflow.nix
 presets/ci/github_actions/language-matrix/tests/unit/workflow.nix
 presets/ci/github_actions/pr-metrics/tests/unit/extensions.nix
 presets/ci/github_actions/pr-metrics/tests/unit/workflow.nix
+presets/rust/cargo-binstall/tests/unit/project.nix
+presets/rust/cargo-expand/tests/unit/project.nix
+presets/rust/cargo-insta/tests/unit/project.nix
+presets/rust/cargo-make/tests/unit/project.nix
+presets/rust/cargo-nextest/tests/unit/project.nix
 presets/rust/forge/tests/unit/project.nix
 presets/vcs/entire/tests/unit/project.nix
 tests/integration/default.nix
@@ -53,6 +58,11 @@ tests/unit/vcs-jj-weave.nix
 tests/unit/versions.nix
 tools/cache/build-cleaner/tests/unit/meta.nix
 tools/cache/mr-boxington/tests/unit/meta.nix
+tools/lang/rust/cargo-binstall/tests/unit/meta.nix
+tools/lang/rust/cargo-expand/tests/unit/meta.nix
+tools/lang/rust/cargo-insta/tests/unit/meta.nix
+tools/lang/rust/cargo-make/tests/unit/meta.nix
+tools/lang/rust/cargo-nextest/tests/unit/meta.nix
 tools/lang/rust/forge/tests/unit/meta.nix
 tools/profilers/memory/cargo-valgrind/tests/unit/meta.nix
 tools/profilers/memory/cargo-valgrind/tests/unit/project.nix
