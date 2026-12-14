@@ -127,7 +127,7 @@ let
             normalized = augeas.normalizeLenses { inherit pkgs lenses; };
           in
           augeas.lensIncludeDirs {
-            augeas = pkgs.augeas;
+            inherit (pkgs) augeas;
             lensDirs = lib.genList (i: "${normalized}/${toString i}") (builtins.length lenses);
           };
       out = pkgs.runCommandLocal "stdlib-config-augeas" { nativeBuildInputs = [ pkgs.augeas ]; } (
