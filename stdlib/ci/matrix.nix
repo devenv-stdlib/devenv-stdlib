@@ -36,7 +36,7 @@ let
       services = { };
     };
     postgres = {
-      description = "Enable services.postgres (see presets.fixtures.postgres)";
+      description = "Enable services.postgres";
       services.postgres.enable = true;
     };
   };

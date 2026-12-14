@@ -272,6 +272,8 @@ ensure_devenv() {
   local lock=$REPO_ROOT/devenv.lock
   local rev flakeref
   [[ -f $lock ]] || fail "devenv.lock not found at $lock"
+  # jq reads the lock; a fresh host has no system jq, so get it from nixpkgs.
+  ensure_profile_pkg jq
   rev=$(jq -r '.nodes.devenv.locked.rev // empty' "$lock")
   [[ -n $rev && $rev != null ]] || fail "devenv.lock has no nodes.devenv.locked.rev"
   flakeref="github:cachix/devenv/${rev}"

@@ -507,6 +507,20 @@ stub_systemd_without_nix_daemon() {
   [[ $output == *"profile add github:cachix/devenv/${rev}"* ]]
 }
 
+@test "ensure_devenv ensures jq before reading the lock" {
+  link_real bash jq
+  stub nix 'printf "%s\n" "$*" >"$NIX_ARGS"
+            printf "#!/usr/bin/env bash\nexit 0\n" >"$STUB_DIR/devenv"
+            chmod +x "$STUB_DIR/devenv"'
+  NIX_ARGS="$BATS_TEST_TMPDIR/nix-args"
+  CALLS="$BATS_TEST_TMPDIR/calls"
+  export NIX_ARGS STUB_DIR CALLS
+  # Record what ensure_devenv asks for first; the lock read needs jq on PATH.
+  run env PATH="$STUB_DIR:/usr/bin:/bin" bash -c "source '$SETUP_SH' >/dev/null; load_nix() { :; }; profile_has() { return 1; }; ensure_profile_pkg() { printf '%s\n' \"\$1\" >>\"\$CALLS\"; }; ensure_devenv" </dev/null
+  [ "$status" -eq 0 ]
+  [ "$(head -1 "$CALLS")" = jq ]
+}
+
 @test "print_notice does not promise Home Manager" {
   in_setup 'print_notice'
   [ "$status" -eq 0 ]
