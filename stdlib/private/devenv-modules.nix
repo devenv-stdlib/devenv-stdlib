@@ -169,8 +169,18 @@ let
                   type = lib.types.nullOr lib.types.str;
                   default = null;
                   description = ''
-                    Stock Augeas lens name for format = "augeas" (e.g.
-                    Nginx.lns). Custom .lns file paths are unsupported.
+                    Augeas lens module name for format = "augeas" (e.g.
+                    Nginx.lns). A lens from `lenses` uses its module name too.
+                  '';
+                };
+                lenses = lib.mkOption {
+                  type = lib.types.listOf lib.types.path;
+                  default = [ ];
+                  description = ''
+                    Extra Augeas lens files or directories, searched after
+                    the stock lenses. Opt-in: empty (the default) is stock
+                    lenses only. Each `.aug` / `.lns` file is read as module
+                    `<lowercase stem>.aug`.
                   '';
                 };
               };

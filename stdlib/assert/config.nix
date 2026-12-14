@@ -104,24 +104,37 @@ let
       filter = keep;
     };
 
-  # Augeas always runs against the project root and a stock lens. The
-  # derivation always succeeds: it writes $out/tree, or $out/error with the
-  # augtool diagnostics so the assert can name the lens and the file.
+  # Augeas always runs against the project root. `lenses` is the opt-in extra
+  # lens search path (#310): normalized custom directories after the stock
+  # ones. The derivation always succeeds: it writes $out/tree, or $out/error
+  # with the augtool diagnostics so the assert can name the lens and the file.
   augeasRun =
     {
       pkgs,
       root,
       path,
       lens,
+      lenses ? [ ],
     }:
     let
       rel = lib.removePrefix "/" path;
       file = root + "/${rel}";
+      lensIncludes =
+        if lenses == [ ] then
+          [ ]
+        else
+          let
+            normalized = augeas.normalizeLenses { inherit pkgs lenses; };
+          in
+          augeas.lensIncludeDirs {
+            augeas = pkgs.augeas;
+            lensDirs = lib.genList (i: "${normalized}/${toString i}") (builtins.length lenses);
+          };
       out = pkgs.runCommandLocal "stdlib-config-augeas" { nativeBuildInputs = [ pkgs.augeas ]; } (
         augeas.script {
           augtool = lib.getExe pkgs.augeas;
           root = rootMirror { inherit root file; };
-          inherit lens;
+          inherit lens lensIncludes;
           path = rel;
         }
       );
@@ -150,6 +163,7 @@ let
       format =
         if declared == "auto" then (if detected == null then "unknown" else detected) else declared;
       lens = entry.lens or null;
+      lenses = entry.lenses or [ ];
       expect = entry.expect or { };
       pred = entry.pred or null;
       message = entry.message or "";
@@ -184,7 +198,12 @@ let
           parse.hcl { inherit pkgs; } (storePath file)
         else if format == "augeas" then
           augeasRun {
-            inherit pkgs root path;
+            inherit
+              pkgs
+              root
+              path
+              lenses
+              ;
             lens = if lens == null then "none" else lens;
           }
         else
@@ -256,7 +275,15 @@ let
       row (
         messages."MSG-CFG-LENS".format {
           inherit lens path;
-          detail = "stock lens names only (custom .lns files are unsupported)";
+          detail = "lens must be a module name (e.g. Nginx.lns); list custom lens files with lenses";
+        }
+      )
+    else if lenses != [ ] && format != "augeas" then
+      row (
+        messages."MSG-CFG-LENS".format {
+          inherit path;
+          lens = if lens == null then "none" else lens;
+          detail = "lenses applies only to format augeas";
         }
       )
     else if format == "augeas" && (root == null || toString root == "/") then

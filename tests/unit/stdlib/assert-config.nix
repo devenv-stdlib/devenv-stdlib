@@ -374,7 +374,8 @@ in
     expected = "Nginx.lns incl \"/my conf/nginx.conf\"";
   };
 
-  # CFG-15: custom .lns file paths are rejected; only stock lens names load.
+  # CFG-15: a lens path is rejected; a custom lens is a module name plus
+  # `lenses` (#310).
   testCustomLensFileRejected = {
     expr =
       (rowOf { } {
@@ -385,8 +386,73 @@ in
     expected = messages."MSG-CFG-LENS".format {
       path = "nginx.conf";
       lens = "./lenses/custom.lns";
-      detail = "stock lens names only (custom .lns files are unsupported)";
+      detail = "lens must be a module name (e.g. Nginx.lns); list custom lens files with lenses";
     };
+  };
+
+  testLensesOutsideAugeasRejected = {
+    expr =
+      (rowOf { } {
+        path = "app.json";
+        lenses = [ fixtures ];
+      }).message;
+    expected = messages."MSG-CFG-LENS".format {
+      path = "app.json";
+      lens = "none";
+      detail = "lenses applies only to format augeas";
+    };
+  };
+
+  # #310: the stock lens directory is always searched before custom ones.
+  testLensIncludeDirsStockFirst = {
+    expr = augeas.lensIncludeDirs {
+      augeas = "/augeas";
+      lensDirs = [
+        "/custom-a"
+        "/custom-b"
+      ];
+    };
+    expected = [
+      "/augeas/share/augeas/lenses/dist"
+      "/custom-a"
+      "/custom-b"
+    ];
+  };
+
+  testAugeasScriptSearchesStockBeforeCustom = {
+    expr =
+      let
+        script = augeas.script {
+          augtool = "/augtool";
+          root = "/project";
+          lens = "Appconf.lns";
+          path = "app.conf";
+          lensIncludes = [
+            "/stock"
+            "/custom"
+          ];
+        };
+      in
+      {
+        nostdinc = lib.hasInfix "-S" script;
+        order = lib.hasInfix "-I /stock -I /custom -t" script;
+      };
+    expected = {
+      nostdinc = true;
+      order = true;
+    };
+  };
+
+  testAugeasScriptKeepsDefaultLensesWithoutCustom = {
+    expr = lib.hasInfix "-S" (
+      augeas.script {
+        augtool = "/augtool";
+        root = "/project";
+        lens = "Nginx.lns";
+        path = "nginx.conf";
+      }
+    );
+    expected = false;
   };
 
   testAugeasMissingLensRejected = {
