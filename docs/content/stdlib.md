@@ -381,7 +381,7 @@ Some asserts need to run a program during evaluation: the `minVersion` probe on 
 ```
 ## Config asserts
 
-`stdlib.assert.config` is a list of fail-loud checks over project files, empty by default: listing an entry is the opt-in. Each entry is `{ path, format ? "auto", expect ? { }, pred ? null, message ? "", lens ? null }` and is checked during load against the project root (`DEVENV_ROOT`):
+`stdlib.assert.config` is a list of fail-loud checks over project files, empty by default: listing an entry is the opt-in. Each entry is `{ path, format ? "auto", expect ? { }, pred ? null, message ? "", lens ? null, lenses ? [ ] }` and is checked during load against the project root (`DEVENV_ROOT`):
 
 | Field | Meaning |
 | --- | --- |
@@ -390,9 +390,10 @@ Some asserts need to run a program during evaluation: the `minVersion` probe on 
 | `expect` | Dotted key paths (lists address literal dots) mapped to the value they must hold, e.g. `expect."server.port" = 8080`. Numeric segments index JSON arrays. |
 | `pred` | Parsed value → bool. Set `expect` or `pred`, not both. |
 | `message` | Consumer suffix appended to a failed `pred`, in parentheses. |
-| `lens` | Stock Augeas lens name for `format = "augeas"` (e.g. `Nginx.lns`). |
+| `lens` | Augeas lens module name for `format = "augeas"` (e.g. `Nginx.lns`). A lens listed in `lenses` uses its module name too. |
+| `lenses` | Extra Augeas lens files or directories, searched after the stock lenses. Opt-in: empty (the default) is stock lenses only. |
 
-JSON and TOML parse natively (`fromJSON` / `fromTOML`); YAML converts through `yq-go` and HCL through `hcl2json` (import-from-derivation, sandboxed, no network). Augeas uses the nixpkgs `augeas`/`augtool` package with the project root as `-r` / `AUGEAS_ROOT` (the host `/` is refused) and stock lens names only; custom `.lns` files are unsupported. Checks fail closed: a missing file (`MSG-CFG-MISSING`), unknown format (`MSG-CFG-FORMAT`), broken converter input (`MSG-CFG-PARSE`), bad lens or Augeas root (`MSG-CFG-LENS` / `MSG-CFG-AUGEAS-ROOT`), mismatched value (`MSG-CFG-EXPECT`) or false predicate (`MSG-CFG-PRED`) fails the load. The pure helpers are public too: `stdlib.assert.parse.*` and `stdlib.assert.configFile`.
+JSON and TOML parse natively (`fromJSON` / `fromTOML`); YAML converts through `yq-go` and HCL through `hcl2json` (import-from-derivation, sandboxed, no network). Augeas uses the nixpkgs `augeas`/`augtool` package rooted at the project (`-r` / `AUGEAS_ROOT`; the host `/` is refused). Stock lenses are always searched first, and `lenses` adds custom ones after them, so a custom file can add a lens Augeas does not ship but never replace one it does; each `.aug` / `.lns` file is read as module `<lowercase stem>.aug`. Checks fail closed: a missing file (`MSG-CFG-MISSING`), unknown format (`MSG-CFG-FORMAT`), broken converter input (`MSG-CFG-PARSE`), bad lens or Augeas root (`MSG-CFG-LENS` / `MSG-CFG-AUGEAS-ROOT`), mismatched value (`MSG-CFG-EXPECT`) or false predicate (`MSG-CFG-PRED`) fails the load. The pure helpers are public too: `stdlib.assert.parse.*`, `stdlib.assert.augeas.*` and `stdlib.assert.configFile`.
 
 ```nix
 stdlib.assert.config = [
@@ -405,6 +406,13 @@ stdlib.assert.config = [
     format = "augeas";
     lens = "Nginx.lns";
     expect."http.server.listen" = "80";
+  }
+  {
+    path = "vendor/app.conf";
+    format = "augeas";
+    lens = "Appconf.lns";
+    lenses = [ ./augeas ];
+    expect."port.port" = "9000";
   }
 ];
 ```

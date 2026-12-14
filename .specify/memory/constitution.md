@@ -35,7 +35,7 @@ Locked inventory, CI schema rows, and attrpaths get unit/BATS/goldens. Living sp
 - Hosts: Ubuntu-class Linux for dogfood CI; Cloud Agents use official devenv image.
 - Conventional Commits + semantic-release; one topic per commit.
 - No secrets in the Nix store. `devenv.local.nix` / `home.local.nix` stay gitignored for local overrides.
-- Augeas config asserts: nixpkgs package/bindings only; always `AUGEAS_ROOT`/`-r` = project root; stock lenses only.
+- Augeas config asserts: nixpkgs package/bindings only; always rooted in the project, never host `/`; stock lenses first, custom lens files opt-in after them.
 - Config asserts prefer parsers; exec asserts are tempered default-off IFD with argv only and no network in v1.
 - Specs and constitution state current required behavior only — no decision history, meeting names, or unpublished Library paths.
 
