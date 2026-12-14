@@ -42,4 +42,22 @@ in
       ];
     };
   };
+
+  # x86_64-darwin has no upstream asset: the package guards with a throw
+  # instead of a fetchurl error. A pkgs.mr-boxington override still wins.
+  testStdlibMrBoxingtonGuardsUnsupportedDarwin = {
+    expr = {
+      guarded =
+        (builtins.tryEval (
+          mbx.install.package {
+            stdenv.hostPlatform.system = "x86_64-darwin";
+          }
+        )).success;
+      override = mbx.install.package { mr-boxington = "mbx-fixture"; };
+    };
+    expected = {
+      guarded = false;
+      override = "mbx-fixture";
+    };
+  };
 }

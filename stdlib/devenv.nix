@@ -109,10 +109,12 @@ let
     inherit discovery;
   };
   # One root per devenv language dir under presets/, plus services/, ci/,
-  # fixtures/, cache/ (compile-cache / cleaner presets such as mr-boxington),
+  # cache/ (compile-cache / cleaner presets such as mr-boxington),
   # vcs/ (forge CLIs such as entire), scanners/, durability/ and docs/ (prose
   # linters for projects with documentation).
   # Missing dirs are skipped so scaffolds can land before leaves exist.
+  # fixtures/ is deliberately absent: those presets are test exemplars, not
+  # shipped catalog entries.
   defaultRoots =
     root:
     let
@@ -122,7 +124,6 @@ let
     lib.concatMap (lang: existing (root + "/${lang}")) supported.languages
     ++ existing (root + "/services")
     ++ existing (root + "/ci")
-    ++ existing (root + "/fixtures")
     ++ existing (root + "/vcs")
     ++ existing (root + "/scanners")
     ++ existing (root + "/cache")

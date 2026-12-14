@@ -20,21 +20,27 @@ Consumers pin that GitHub input and read the attrset from `inputs.devenv-stdlib.
 
 ## Version and stability
 
-`stdlib/version.nix` holds `version`. `apiVersion` is that version's major component (`0` while the version is `0.y.z`).
+`stdlib/version.nix` holds `version` (`X.Y.Z`). `apiVersion` is its major component as a string (`"0"` while the version is `0.y.z`, `"1"` for `1.0.1`).
 
-On a release, semantic-release runs `includes/update/stdlib-version.sh` and commits the rewritten `version`. `@semantic-release/git` records `stdlib/version.nix`.
+On a release, semantic-release runs `includes/update/stdlib-version.sh` and commits the rewritten `version`. `@semantic-release/git` records `stdlib/version.nix`. Only `version` is rewritten; `apiVersion` is derived from it, so it follows.
 
-A breaking change to exported attribute paths needs a `!` before the colon in the subject (`feat(stdlib)!:`) or a `BREAKING CHANGE:` footer. semantic-release uses the conventionalcommits preset, which reads either one and bumps the major, so `apiVersion` follows. New attributes that keep the old paths use `feat(stdlib):`.
+A break in any tested surface needs a major bump: the exported attrset, the module option paths, task names, leaf fields or obligation ids. A new obligation id is a break, because it can fail a project that evaluated before. A breaking change carries a `!` before the colon in the subject (`feat(stdlib)!:`) or a `BREAKING CHANGE:` footer. semantic-release uses the conventionalcommits preset, which reads either one and bumps the major. Additions that keep every existing path use `feat(stdlib):` and bump the minor. `RELEASE_HOLD` keeps breaking work accumulating until one major release ships it.
 
-`tests/unit/stdlib/api.nix` snapshots every exported path. An API edit that does not update that list fails nix-unit.
+`tests/unit/stdlib/api.nix` snapshots every exported leaf path in one of two tiers. An API edit that does not update the snapshot fails nix-unit.
 
-The snapshot has two tiers. A path in `stablePaths` is kept through the major version. A path in `experimentalPaths` is exported and tested, and may change in a minor version with a line in the migration notes.
+| Tier | Meaning | Names |
+| --- | --- | --- |
+| Stable (`stablePaths`) | Kept through the major version. A change needs a major bump. | `version`, `apiVersion`, `devenv.load`, `log.trace`, `log.debug`, `log.info`, `log.warn`, `log.warnIf` and their `'` variants, `generate.*`, `binary.fromGithubRelease`, `binary.fromZipRelease`, and the `policy.*` helpers exported for inspection |
+| Experimental (`experimentalPaths`) | Exported and tested. May change in a minor version with a line in the migration notes. | Everything else exported, including `ci`, `versions`, `tasks`, `report`, `categories`, `categoryPolicy`, `categoryWarnings`, `catalog`, `debtmap`, `linters`, `project`, `nixUnit`, `harness`, `devenvSupported`, `discover`, `log.usingNixLog`, `toolchainCatalog`, `binary.githubStylePlatform` and `mkTool.*` |
 
-In the preset layer the only stable attrpath is `devenv.load`. The `presets.*` option surface, `stdlib.categories.*`, `stdlib.categories.policy.*`, `stdlib.tasks.*` and `stdlib.mkTool.*` are experimental. The helpers in `stdlib/preset.nix` are private: they are not attributes of the published attrset.
+A path is experimental until a PRD promotes it. In the preset layer the only stable attrpath is `devenv.load`. The `presets.*` option surface, `stdlib.categories.*`, `stdlib.categories.policy.*`, `stdlib.tasks.*` and `stdlib.mkTool.*` are experimental; `mkTool.*` is the tool constructor and stays experimental until #216 settles its shape. The helpers in `stdlib/preset.nix` are private: they are not attributes of the published attrset.
 
-The policy modules of the pin are stable: the pure `stdlib.linters`, `stdlib.debtmap` and `stdlib.policy` helpers, and the option surface reached through `stdlib.devenv.load` (`linters.*`, `debtmap.*`, `stdlib.policy.*`). Repo-private material (`bundle/`, `modules/hooks/import-guard.nix`) is not part of the pin.
+The policy modules of the pin are stable: the pure `stdlib.linters`, `stdlib.debtmap` and `stdlib.policy` helpers (stable since the #225 work, exported so tests and consumers can inspect them), and the option surface reached through `stdlib.devenv.load` (`linters.*`, `debtmap.*`, `stdlib.policy.*`).
+
+Not on the attrset: the loader helpers `defaultRoots`, `mkRef`, `realize` and `refsFromPaths` (nor `mkTool.mkRef` / `mkTool.refsFromPaths`), `ideExt`, the Serena project helpers, `stdlib/private/*`, the `nix-log` input (use `stdlib.log`) and `modules/*`. Repo-private material (`bundle/`, `modules/hooks/import-guard.nix`) is not part of the pin either.
 
 `tests/unit/surface.nix` snapshots the rest of what a consumer types: the option paths, task names and script names that loading the catalog declares.
+
 
 ## Helpers
 

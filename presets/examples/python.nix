@@ -2,7 +2,7 @@
 # Opt-in: load presets/examples and set presets.examples.python.enable = true
 # (or copy the declaration into a consumer preset root).
 #
-# Framework presets are tool-sized (presets.python.lint.ruff,
+# Framework building-block presets are tool-sized (presets.python.lint.ruff,
 # presets.python.type.pyright, …) and each one is gated by the python category
 # policy. A consumer stack is a thin declaration that lists the tools it wants
 # by attrpath ref; the loader enables each listed tool when the preset applies.
