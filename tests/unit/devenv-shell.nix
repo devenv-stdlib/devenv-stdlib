@@ -81,6 +81,34 @@ let
         (stdlib.devenv.load { })
       ];
     }).config;
+  # Same loader with typos on, to pin the generated formatter options.
+  cfgTypos =
+    (lib.evalModules {
+      modules = [
+        {
+          _module.args.pkgs = pkgs;
+        }
+        host
+        (stdlib.devenv.load { })
+        { linters.typos.enable = true; }
+      ];
+    }).config;
+  # The settings hatch cannot turn writing back on: the catalog's plain
+  # `false` and a settings `true` are conflicting definitions.
+  cfgTyposWrite =
+    (lib.evalModules {
+      modules = [
+        {
+          _module.args.pkgs = pkgs;
+        }
+        host
+        (stdlib.devenv.load { })
+        {
+          linters.typos.enable = true;
+          linters.typos.settings.autoFix = true;
+        }
+      ];
+    }).config;
 in
 {
   testDevenvShellLoadsDefaultPresets = {
@@ -111,5 +139,27 @@ in
       "**/.copier-answers*.yml"
     ];
     expected = true;
+  };
+
+  # typos must report, never rewrite: a rewrite can replace a valid identifier
+  # with a dictionary word and leave the staged file corrupted. treefmt-nix
+  # defaults autoFix to true, which adds --write-changes. This host fixture
+  # models treefmt.config as lazyAttrsOf, not the treefmt-nix modules, so the
+  # generated settings.formatter is not available here; pin the setting and
+  # treat a missing value as treefmt-nix's true default.
+  testTyposReportsWithoutWriting = {
+    expr = cfgTypos.treefmt.config.programs.typos.autoFix or true;
+    expected = false;
+  };
+
+  # linters.typos.settings is advertised as a merge, but autoFix cannot be
+  # flipped back on: the plain `false` and the settings `true` conflict. Pin
+  # the evaluation failure (tryEval catches the module-system throw).
+  testTyposSettingsCannotEnableWriting = {
+    expr =
+      (builtins.tryEval (
+        builtins.deepSeq cfgTyposWrite.treefmt.config.programs.typos.autoFix cfgTyposWrite.treefmt.config.programs.typos.autoFix
+      )).success;
+    expected = false;
   };
 }

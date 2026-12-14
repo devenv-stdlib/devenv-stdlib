@@ -37,6 +37,12 @@ let
               retain_line_breaks_single = true;
             };
           };
+        }
+        // lib.optionalAttrs (name == "typos") {
+          # typos is a checker, not a formatter: --write-changes can replace a
+          # valid identifier with a dictionary word and leave the staged file
+          # corrupted. Report instead and let the treefmt hook fail.
+          autoFix = false;
         };
       }
     ) lintersLib.treefmt
