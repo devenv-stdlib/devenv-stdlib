@@ -1,0 +1,17 @@
+% apfmt, rust, format
+
+# Format one Rust file to stdout (the file is not changed)
+apfmt src/main.rs
+
+# Format every Rust file in the current package, in place (cargo wrapper)
+cargo apfmt
+
+# Check only: list files that would change and exit 1 if any
+cargo apfmt --check
+
+# Refuse output that changes the syntax tree
+apfmt --result-check src/main.rs
+
+# rustfmt and apfmt are mutually exclusive. Pick one in devenv.nix:
+#   presets.rust.lint.apfmt.enable = true;   # instead of presets.rust.lint.rustfmt
+devenv shell

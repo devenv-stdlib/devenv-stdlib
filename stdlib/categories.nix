@@ -56,11 +56,24 @@ let
     typescript = "TypeScript tools that are not linters (for example pnpm).";
   };
 
+  # At most one Rust formatter: rustfmt or apfmt. Sharing a zero-or-one node is
+  # the declaration. A preset that selects both fails (stdlib/preset.nix
+  # registryFailures), and a non-strict preset goes inert instead. zero-or-one
+  # rather than exactly-one: must-pick does not force a Rust formatter.
+  rustFormatter = n "zero-or-one" "At most one Rust formatter: rustfmt or apfmt." {
+    tools = [
+      "rustfmt"
+      "apfmt"
+    ];
+  };
+
   mkLangNode =
     lang:
     n "bundle" (langDescriptions.${lang} or "${lang} tools.") {
       categoryPolicy = lang;
-      children.linters = n "bundle" "${lang} linters and formatters." { };
+      children.linters = n "bundle" "${lang} linters and formatters." {
+        children = lib.optionalAttrs (lang == "rust") { formatter = rustFormatter; };
+      };
     };
 
   langChildren = lib.listToAttrs (

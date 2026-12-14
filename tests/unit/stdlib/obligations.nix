@@ -197,6 +197,7 @@ in
         "python.upgrade"
         "python.best-practices"
       ];
+      "tools.apfmt" = [ "rust.format" ];
       "tools.rustfmt" = [ "rust.format" ];
       "tools.tsc" = [ "typescript.types" ];
       "tools.ty" = [ "python.types" ];
