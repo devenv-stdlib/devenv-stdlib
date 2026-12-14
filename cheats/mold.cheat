@@ -1,0 +1,15 @@
+% mold, rust, linker
+
+# Link Rust builds with mold (Linux: the preset turns on upstream's option)
+echo 'presets.rust.mold.enable = true;'
+
+# Show which linker produced a binary (look for the mold line)
+readelf -p .comment target/release/my-crate
+
+# mold version and options
+mold --version
+mold --help
+
+# forge builds use the same linker (pinned release; FORGE_NO_LLD is forge's own switch)
+
+# Docs: languages.md#rust-linker

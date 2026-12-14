@@ -62,6 +62,14 @@ presets.rust.cargo-insta.enable = true;    # cargo insta
 
 All five install from the pinned nixpkgs when Rust is available. The crates.io crate literally named `cargo-task` is not used: it has not been released since 2021 and the pinned nixpkgs does not package it, so `cargo-make` is the task runner.
 
+## Rust linker
+
+`presets.rust.mold.enable = true;` links Rust builds with [mold](https://github.com/rui314/mold) on Linux. The preset turns on upstream devenv's `languages.rust.mold.enable`, which installs mold and points the host target's linker at it. It is opt-in. On macOS the preset applies but keeps the option false, so nothing is installed and nothing changes (mold does not link Mach-O).
+
+mold owns `CARGO_TARGET_<triple>_LINKER` for the host target, so it replaces any linker selected there. It is mutually exclusive with `languages.rust.lld.enable` and `languages.rust.wild.enable`: upstream asserts that at most one linker is enabled. Cross-compilation targets (`cargo --target <triple>`) are not covered; only the host target is configured. A changed linker changes Cargo's fingerprints and the build cache key, so the first build after switching mold on or off is cold. `presets.rust.mold.strict` is loader-generated; this preset declares no extra requirements, so it does not change behavior.
+
+With `presets.rust.forge.enable` also on, forge builds link with mold too, because forge reuses Cargo's linker configuration for the host target. This was measured on the pinned Forge release with `FORGE_NO_LLD` unset; forge's own `FORGE_NO_LLD=1` switch turns off its bundled rust-lld default, and that default's interaction with mold is not covered here.
+
 ## Other languages
 
 - JavaScript or TypeScript must pick at least one of `nodejs`, `bun`, or `deno`.
