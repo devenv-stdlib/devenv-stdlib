@@ -20,7 +20,7 @@ As a pin consumer, I overlay Form A paths and Form B local policies without clas
 
 **Acceptance Scenarios**:
 
-1. **Given** nested `lib.categories.*`, **When** consumer configures policy, **Then** flat atrpaths are absent.
+1. **Given** nested `lib.categories.*`, **When** consumer configures policy, **Then** flat attrpaths are absent.
 2. **Given** overlay redefines pin path, **When** load runs, **Then** MSG-LOAD-OVERLAY fails.
 
 ### User Story 2 - Exclusive and must-pick (Priority: P1)
