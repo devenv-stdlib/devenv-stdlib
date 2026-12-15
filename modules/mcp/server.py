@@ -20,9 +20,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
-from fastmcp import FastMCP
-from fastmcp.exceptions import ToolError
-from fastmcp.tools import Tool
+# fastmcp comes from the devenv module (modules/mcp/default.nix), which the
+# pyright hook environment does not have.
+from fastmcp import FastMCP  # pyright: ignore[reportMissingImports]
+from fastmcp.exceptions import ToolError  # pyright: ignore[reportMissingImports]
+from fastmcp.tools import Tool  # pyright: ignore[reportMissingImports]
 
 try:  # Imported as a package (``python -m modules.mcp.server``).
     from .tasks import diff_tools, index_tasks
