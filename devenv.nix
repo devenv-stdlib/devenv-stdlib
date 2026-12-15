@@ -1,4 +1,28 @@
-_: {
+_:
+let
+  # Évariste is a monorepo whose evariste-core package is not on PyPI (PyPI's
+  # `evariste` is an unrelated project and evariste-core there is 0.3.1), so
+  # the git+https install documented upstream cannot resolve dependencies.
+  # Clone and install core before the app into one shared venv instead.
+  evaristeInstall = ''
+    evariste_home="$HOME/.local/share/evariste"
+    if [ ! -x "$evariste_home/venv/bin/evariste-mcp" ]; then
+      mkdir -p "$evariste_home" "$HOME/.local/bin"
+      if [ -d "$evariste_home/src/.git" ]; then
+        git -C "$evariste_home/src" pull --ff-only
+      else
+        git clone --depth 1 https://github.com/evariste-graph/evariste.git "$evariste_home/src"
+      fi
+      uv venv "$evariste_home/venv" --allow-existing
+      uv pip install --python "$evariste_home/venv/bin/python" "$evariste_home/src/packages/evariste-core"
+      uv pip install --python "$evariste_home/venv/bin/python" "$evariste_home/src"
+      for b in evariste evariste-mcp evariste-server; do
+        ln -sf "$evariste_home/venv/bin/$b" "$HOME/.local/bin/$b"
+      done
+    fi
+  '';
+in
+{
   name = "devenv4monorepo";
 
   # cachix/devenv v2.4.0 tagged modules still ship latest-version=2.3.1; align
@@ -31,6 +55,21 @@ _: {
   # scheduled provider lands.
   stdlib.policy.docs.link-check.waiver =
     "lychee off: network flake rate in CI; revisit with a scheduled provider";
+
+  # Évariste code-graph engine + MCP server. opencode.json runs
+  # `evariste mcp --path .` (local scan, no API key); the process below runs
+  # the local workbench/API. The zero-arg `evariste-mcp` shim instead talks to
+  # the hosted gateway and needs `evariste login --key ...` once.
+  tasks."evariste:install".exec = ''
+    set -euo pipefail
+    ${evaristeInstall}
+  '';
+
+  processes.evariste.exec = ''
+    export PATH="$HOME/.local/bin''${PATH:+:$PATH}"
+    ${evaristeInstall}
+    exec evariste up --no-open --no-wire "''${DEVENV_ROOT:-$PWD}"
+  '';
 
   enterShell = ''
     echo "devenv4monorepo ready: ''${USER:-unknown}@$(uname -n)"
