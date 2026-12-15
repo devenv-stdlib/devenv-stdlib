@@ -16,8 +16,9 @@ import os
 import subprocess
 import sys
 import threading
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator, Literal
+from typing import Any, Literal
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
@@ -71,6 +72,7 @@ def load_tasks(project_root: str, devenv: str) -> list[dict[str, Any]] | None:
         result = subprocess.run(
             [devenv, "tasks", "list", "--json"],
             cwd=project_root,
+            check=False,
             capture_output=True,
             text=True,
             timeout=60,
@@ -132,6 +134,7 @@ def make_task_runner(
                 result = subprocess.run(
                     command,
                     cwd=project_root,
+                    check=False,
                     capture_output=True,
                     text=True,
                 )
@@ -145,10 +148,7 @@ def make_task_runner(
                 f"{result.returncode}:\n{output}"
             )
         if not output:
-            return (
-                f'devenv task "{task_name}" completed with exit code 0 '
-                "(no output)."
-            )
+            return f'devenv task "{task_name}" completed with exit code 0 (no output).'
         return output
 
     return run
@@ -185,7 +185,7 @@ def reconcile(
     for tool_name in changes["removed"]:
         try:
             server.local_provider.remove_tool(tool_name)
-        except Exception:  # noqa: BLE001 - keep reconciling the others
+        except Exception:
             logger.exception("failed to remove tool %s", tool_name)
         registry.pop(tool_name, None)
         logger.info("removed tool %s", tool_name)
@@ -193,7 +193,7 @@ def reconcile(
     for tool_name in changes["updated"]:
         try:
             server.local_provider.remove_tool(tool_name)
-        except Exception:  # noqa: BLE001 - keep reconciling the others
+        except Exception:
             logger.exception("failed to remove tool %s before update", tool_name)
         registry.pop(tool_name, None)
 
@@ -209,7 +209,7 @@ def reconcile(
                 semaphore,
             )
             server.local_provider.add_tool(tool)
-        except Exception:  # noqa: BLE001 - keep reconciling the others
+        except Exception:
             logger.exception("failed to add tool %s", tool_name)
             continue
         registry[tool_name] = {
@@ -236,7 +236,7 @@ def make_lifespan(
         if tasks is not None:
             try:
                 reconcile(server, registry, tasks, project_root, devenv, semaphore)
-            except Exception:  # noqa: BLE001 - startup must survive
+            except Exception:
                 logger.exception("initial tool reconciliation failed")
         else:
             logger.warning(
@@ -250,10 +250,8 @@ def make_lifespan(
                 if loaded is None:
                     continue
                 try:
-                    reconcile(
-                        server, registry, loaded, project_root, devenv, semaphore
-                    )
-                except Exception:  # noqa: BLE001 - the poll loop must survive
+                    reconcile(server, registry, loaded, project_root, devenv, semaphore)
+                except Exception:
                     logger.exception("failed to reconcile tools")
 
         poller = asyncio.create_task(poll())
