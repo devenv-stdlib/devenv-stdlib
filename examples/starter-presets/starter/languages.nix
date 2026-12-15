@@ -26,5 +26,6 @@
     presets.typescript.ci-matrix
     presets.typescript.debtmap
     presets.typescript.type.tsc
+    presets.nix.debtmap
   ];
 }
