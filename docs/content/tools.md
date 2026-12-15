@@ -218,6 +218,36 @@ This assumes a colocated workspace (`jj git init --colocate`), the same rule sem
 
 - Docs: [jj-vcs.github.io/jj](https://jj-vcs.github.io/jj/) · [tutorial](https://jj-vcs.github.io/jj/latest/tutorial/)
 
+### sbh (disk pressure)
+
+[storage_ballast_helper](https://github.com/Dicklesworthstone/storage_ballast_helper) (`sbh`) watches free space, keeps a ballast reserve it can release when a volume fills, and reports reclaimable build artifacts. `presets.cache.sbh` is **on by default whenever Rust is available**, because Cargo target trees are the workload that fills a disk mid-build. It runs `sbh daemon` as a devenv process, so the monitoring loop starts with `devenv up`.
+
+The daemon reads a repository-local configuration under `$DEVENV_STATE/sbh`, so a dev shell never writes `~/.config/sbh`. The reserve is four files of 256 mebibytes, where the upstream default is ten files of one gibibyte.
+
+The scanner clears Cargo artifacts and nothing else. This repository is registered as a target-only root, which upstream protects as a whole except for pure, idle Cargo target directories. A directory qualifies when its top level holds only what Cargo writes, nothing between it and the root is a `.git` or `.sbh-protect` marker, and no process holds a file open inside it. The stock sweep of `/tmp`, `/var/tmp`, and `/data/tmp` stays switched off, and a target tree must sit untouched for 24 hours before it counts. Drop a `.sbh-protect` file in a target tree to exempt it.
+
+```bash
+sbh status
+sbh ballast status
+sbh explain --why-not target
+devenv tasks run sbh:doctor
+```
+
+Tune or opt out in `devenv.local.nix`:
+
+```nix
+tools.sbh.daemon = false;            # keep the CLI and tasks, drop the process
+tools.sbh.reclaim = false;           # report candidates instead of clearing them
+tools.sbh.targetIdleHours = 72;      # wait longer before a target tree counts
+tools.sbh.ballastFileCount = 8;      # reserve size
+tools.sbh.ballastFileSizeMiB = 512;
+presets.cache.sbh.enable = false;    # off entirely
+```
+
+- Docs: [storage_ballast_helper](https://github.com/Dicklesworthstone/storage_ballast_helper)
+- Note: `sbh install --systemd` / `--launchd` is deliberately unused here — devenv owns the process lifecycle.
+- Note: a daemon that cannot read `/proc` for every process holds candidates rather than removing them, so an unprivileged dev shell reclaims space through ballast release alone. `sbh explain --why-not <path>` prints the veto.
+
 ### jq, ripgrep, fd
 
 JSON, search, and find. `rg` respects `.gitignore`; `fd` is the `find` replacement.
