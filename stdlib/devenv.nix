@@ -104,6 +104,7 @@ let
   };
   loadLib = import ./load.nix { inherit lib; };
   gitignore = import ./gitignore.nix { inherit lib; };
+  vcsWeave = import ./vcs/weave.nix { inherit lib; };
   inherit (stdlib) log report;
 
   modules = import ./private/devenv-modules.nix {
@@ -180,6 +181,7 @@ let
         scope.categoryPolicy.optionsModule
         scope.categoryWarnings.optionsModule
         gitignore.optionsModule
+        vcsWeave.optionsModule
         categoryCardinality.optionsModule
         categoryRegistry.optionsModule
         (modules.presetOptions decls)
@@ -201,6 +203,7 @@ let
           presetDecls = decls;
         })
         gitignore.module
+        vcsWeave.module
         (categoryCardinality.module {
           inherit (scope) categories categoryPolicy;
           inherit toolSpecs;

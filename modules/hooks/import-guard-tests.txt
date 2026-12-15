@@ -21,6 +21,7 @@ tests/integration/eval.nix
 tests/integration/matrix-shapes.nix
 tests/integration/workflows.nix
 tests/lib/harness.nix
+tests/shell/weave-git-snippet.nix
 tests/unit/categories-cardinality.nix
 tests/unit/categories-form-ab.nix
 tests/unit/devenv-shell.nix
@@ -61,6 +62,7 @@ tests/unit/stdlib/tool-version.nix
 tests/unit/stdlib/tools.nix
 tests/unit/surface.nix
 tests/unit/vcs-jj-weave.nix
+tests/unit/vcs-weave-git.nix
 tests/unit/versions.nix
 tools/cache/build-cleaner/tests/unit/meta.nix
 tools/cache/mr-boxington/tests/unit/meta.nix
