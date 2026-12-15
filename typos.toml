@@ -13,3 +13,5 @@ encrypter = "encrypter"
 initting = "initting"
 purgable = "purgable"
 unparented = "unparented"
+# Python package name (certifi), not a misspelling of certify.
+certifi = "certifi"

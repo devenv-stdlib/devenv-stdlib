@@ -11,7 +11,16 @@ let
     gitleaks = "/gitleaks";
     proselint = "/proselint";
     taplo = "/taplo";
-    mise = "/mise";
+    debtmap = {
+      pname = "debtmap";
+      version = "1.0.0";
+      type = "derivation";
+      outPath = "/debtmap";
+      meta = {
+        homepage = "https://github.com/thedrow/debtmap";
+        mainProgram = "debtmap";
+      };
+    };
     lychee = {
       outPath = "/lychee";
       meta.mainProgram = "lychee";

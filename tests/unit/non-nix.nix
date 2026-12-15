@@ -1,4 +1,4 @@
-{ lib, stdlib, ... }:
+{ stdlib, ... }:
 let
   nonNix = stdlib.catalog;
 
@@ -54,14 +54,16 @@ let
   };
 in
 {
-  testNonNixMissingAttrStaysMise = {
-    expr = (nonNix.resolveOne pkgsMissing sampleCli).via;
-    expected = "cli";
+  # There is no mise installer backend: a CLI that does not resolve to Nix
+  # fails evaluation instead of falling back to mise.
+  testNonNixMissingAttrThrows = {
+    expr = (builtins.tryEval (nonNix.resolveOne pkgsMissing sampleCli).via).success;
+    expected = false;
   };
 
-  testNonNixWrongHomepageStaysMise = {
-    expr = (nonNix.resolveOne pkgsWrongHomepage sampleCli).via;
-    expected = "cli";
+  testNonNixWrongHomepageThrows = {
+    expr = (builtins.tryEval (nonNix.resolveOne pkgsWrongHomepage sampleCli).via).success;
+    expected = false;
   };
 
   testNonNixVersionAndHomepagePromote = {
@@ -69,83 +71,9 @@ in
     expected = "nix";
   };
 
-  testNonNixDockerNeverInMiseToml = {
-    expr =
-      let
-        toml = nonNix.toMiseToml [ (sampleDockerImage // { via = "docker-image"; }) ];
-      in
-      lib.hasInfix "example/sample" toml || lib.hasInfix "sample-docker-image" toml;
-    expected = false;
-  };
-
-  testNonNixUbiKeyQuotedInToml = {
-    expr =
-      let
-        toml = nonNix.toMiseToml [ (nonNix.resolveOne pkgsMissing sampleCli) ];
-      in
-      (fromTOML toml).tools."ubi:example/example-cli";
-    expected = "1.0.0";
-  };
-
-  testNonNixMiseTomlEnablesPipxUvx = {
-    expr = lib.hasInfix "pipx.uvx = true" (nonNix.toMiseToml [ ]);
-    expected = true;
-  };
-
   testNonNixDevenvExtensionIsTheOnlyShippedUserEntry = {
     expr = map (e: e.name) (nonNix.filterScope "user" nonNix.shipped);
     expected = [ "devenv-vscode" ];
-  };
-
-  testNonNixProjectMiseIncludesAletheore = {
-    expr =
-      let
-        project = nonNix.filterScope "project" (nonNix.resolve pkgsMissing);
-      in
-      (fromTOML (nonNix.toMiseToml project)).tools ? "pipx:aletheore";
-    expected = true;
-  };
-
-  testNonNixProjectMiseIncludesOpenspec = {
-    expr =
-      let
-        project = nonNix.filterScope "project" (nonNix.resolve pkgsMissing);
-      in
-      (fromTOML (nonNix.toMiseToml project)).tools ? "npm:@fission-ai/openspec";
-    expected = true;
-  };
-
-  testNonNixProjectMiseIncludesSpecify = {
-    expr =
-      let
-        project = nonNix.filterScope "project" (nonNix.resolve pkgsMissing);
-      in
-      (fromTOML (nonNix.toMiseToml project)).tools ? "pipx:specify-cli";
-    expected = true;
-  };
-
-  testNonNixTrustPolicyExcludesInToml = {
-    expr =
-      let
-        toml = nonNix.toMiseToml [
-          (
-            sampleCli
-            // {
-              via = "cli";
-              trustPolicyExcludes = [ "example-cli@1.0.0" ];
-              allowBuilds = true;
-              allowLowDownloads = true;
-            }
-          )
-        ];
-      in
-      (fromTOML toml).tools."ubi:example/example-cli";
-    expected = {
-      version = "1.0.0";
-      trust_policy_excludes = [ "example-cli@1.0.0" ];
-      allow_builds = true;
-      allow_low_downloads = true;
-    };
   };
 
   testNonNixImageRefMissingIsNull = {

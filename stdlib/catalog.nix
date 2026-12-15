@@ -81,7 +81,8 @@ let
     in
     needle == null || lib.hasInfix needle home || lib.hasInfix needle pname;
 
-  # Prefer Nix when pin is met and identity matches; otherwise mise/docker/vsix.
+  # CLIs must resolve to Nix: there is no mise installer backend any more.
+  # Docker images and VS Code extensions keep their own channels.
   resolveOne =
     pkgs: entry:
     let
@@ -93,11 +94,14 @@ let
         && lib.versionAtLeast pkg.version entry.pin
         && identityOk pkg entry;
     in
-    entry
-    // {
-      via = if useNix then "nix" else entry.kind;
-      package = if useNix then pkg else null;
-    };
+    if entry.kind == "cli" && !useNix then
+      throw "catalog: CLI '${entry.name}' ${entry.pin} does not resolve to a Nix package; add it to upgrade/packages and set nixAttr in modules/non-nix/catalog.toml"
+    else
+      entry
+      // {
+        via = if useNix then "nix" else entry.kind;
+        package = if useNix then pkg else null;
+      };
 
   resolve = pkgs: map (resolveOne pkgs) catalog;
 
@@ -105,8 +109,6 @@ let
   filterScope = scope: entries: builtins.filter (e: e.scope == scope) entries;
 
   nixPackages = entries: map (e: e.package) (builtins.filter (e: e.via == "nix") entries);
-
-  miseCli = entries: builtins.filter (e: e.kind == "cli" && e.via != "nix") entries;
 
   dockerImages =
     entries: map (e: "${e.image}:${e.pin}") (builtins.filter (e: e.kind == "docker-image") entries);
@@ -121,9 +123,9 @@ let
   resolvedByName =
     pkgs: name:
     let
-      hits = builtins.filter (e: e.name == name) (resolve pkgs);
+      entry = entryByName name;
     in
-    if hits == [ ] then null else builtins.head hits;
+    if entry == null then null else resolveOne pkgs entry;
 
   imageRef =
     name:
@@ -135,50 +137,6 @@ let
   # normalize sets missing bin to null; `e.bin or e.name` would stay null.
   binName = e: if e.bin != null then e.bin else e.name;
 
-  # Quoted tool key when it contains ':' (ubi:/npm:/pipx: backends).
-  # Optional aube options → object form (trust exclude / builds / low downloads).
-  tomlToolLine =
-    e:
-    let
-      key = e.mise;
-      quoted = if lib.hasInfix ":" key then ''"${key}"'' else key;
-      excludes = e.trustPolicyExcludes or null;
-      excludeLit =
-        if excludes == null || excludes == [ ] then
-          null
-        else
-          "[ ${lib.concatMapStringsSep ", " (x: ''"${x}"'') excludes} ]";
-      allowBuilds = e.allowBuilds or null;
-      allowLowDownloads = e.allowLowDownloads or null;
-      opts =
-        lib.optional (excludeLit != null) "trust_policy_excludes = ${excludeLit}"
-        ++ lib.optional (allowBuilds == true) "allow_builds = true"
-        ++ lib.optional (allowLowDownloads == true) "allow_low_downloads = true";
-    in
-    if opts == [ ] then
-      "${quoted} = \"${e.pin}\""
-    else
-      ''${quoted} = { version = "${e.pin}", ${lib.concatStringsSep ", " opts} }'';
-
-  toMiseToml =
-    entries:
-    let
-      tools = miseCli entries;
-      body = if tools == [ ] then "" else lib.concatStringsSep "\n" (map tomlToolLine tools);
-    in
-    ''
-      # Generated from modules/non-nix/catalog.toml (+ catalog.local.toml). Do not edit.
-      # Languages stay on devenv; mise only installs catalog CLI fallbacks.
-
-      [settings]
-      # Keep core language backends off; devenv owns those toolchains.
-      disable_tools = ["python", "node", "rust", "go"]
-      # pipx: catalog entries install via `uv tool install` when uv is on PATH.
-      pipx.uvx = true
-
-      [tools]
-      ${body}
-    '';
 in
 {
   inherit
@@ -190,13 +148,11 @@ in
     resolve
     filterScope
     nixPackages
-    miseCli
     dockerImages
     entryByName
     resolvedByName
     imageRef
     binName
-    toMiseToml
     resolveOne
     ;
 }
