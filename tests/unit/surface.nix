@@ -251,6 +251,8 @@ in
       "presets.javascript.lint.prettier.strict"
       "presets.javascript.supported.enable"
       "presets.javascript.supported.strict"
+      "presets.nix.debtmap.enable"
+      "presets.nix.debtmap.strict"
       "presets.ocaml.hegel.enable"
       "presets.ocaml.hegel.strict"
       "presets.python.debtmap.enable"

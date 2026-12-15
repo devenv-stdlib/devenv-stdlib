@@ -113,6 +113,7 @@
         javascript.enable = true;
         typescript.enable = true;
         go.enable = true;
+        nix.enable = true;
       })
     ];
     expected = [
@@ -124,8 +125,14 @@
         "javascript"
         "typescript"
         "go"
+        "nix"
       ]
     ];
+  };
+
+  testDebtmapFilesIncludesNix = {
+    expr = project.debtmapFiles { nix.enable = true; };
+    expected = "\\.(nix)$";
   };
 
   testDebtmapFiles = {

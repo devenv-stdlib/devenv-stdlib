@@ -45,6 +45,35 @@
     ];
   };
 
+  # Nix has no god-object table in the debtmap config; the key must be absent.
+  testDebtmapNixHasNoGodObjectTable = {
+    expr = lib.attrNames (debtmap.sample [ "nix" ]).god_object_detection;
+    expected = [ "enabled" ];
+  };
+
+  testDebtmapNixLanguageSection = {
+    expr = (debtmap.sample [ "nix" ]).languages.nix;
+    expected = {
+      detect_complexity = true;
+      detect_dead_code = false;
+      detect_duplication = true;
+      generated_code = "suppress_debt";
+    };
+  };
+
+  testDebtmapNixIgnoredOnlyForNix = {
+    expr = [
+      (lib.elem "result" (debtmap.ignorePatterns [ "nix" ]))
+      (lib.elem "result" (debtmap.ignorePatterns [ "rust" ]))
+      (lib.elem "target/**" (debtmap.ignorePatterns [ "rust" ]))
+    ];
+    expected = [
+      true
+      false
+      true
+    ];
+  };
+
   testDebtmapIgnorePythonHasVenvNotTarget = {
     expr = [
       (lib.elem "venv/**" (debtmap.ignorePatterns [ "python" ]))

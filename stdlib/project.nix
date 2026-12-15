@@ -40,7 +40,8 @@ rec {
     ++ lib.optionals (langOn languages "python") [ "python" ]
     ++ lib.optionals (langOn languages "javascript") [ "javascript" ]
     ++ lib.optionals (langOn languages "typescript") [ "typescript" ]
-    ++ lib.optionals (langOn languages "go") [ "go" ];
+    ++ lib.optionals (langOn languages "go") [ "go" ]
+    ++ lib.optionals (langOn languages "nix") [ "nix" ];
 
   debtmapFiles =
     languages:
@@ -51,6 +52,7 @@ rec {
         javascript = "js|jsx|mjs|cjs";
         typescript = "ts|tsx";
         go = "go";
+        nix = "nix";
       };
       langs = debtmapLanguages languages;
     in

@@ -34,6 +34,11 @@ rec {
       "*.min.js"
     ];
     go = [ "vendor/**" ];
+    # Build output only; a Nix tree keeps its handwritten sources.
+    nix = [
+      "result"
+      "result-*"
+    ];
   };
 
   ignorePatterns =
@@ -49,6 +54,7 @@ rec {
       "javascript"
       "typescript"
       "go"
+      "nix"
     ];
 
   # TypeScript uses the javascript table (debtmap treats them the same).
@@ -161,7 +167,10 @@ rec {
       extra ? { },
     }:
     let
-      godKeys = lib.unique (map godObjectKey enabled);
+      # Languages without a god-object table in the debtmap config (Nix).
+      godKeys = lib.unique (
+        map godObjectKey (lib.filter (name: godObjectDetection ? ${godObjectKey name}) enabled)
+      );
       godTables = lib.listToAttrs (
         map (name: {
           inherit name;
@@ -189,6 +198,15 @@ rec {
           };
         };
         languages.enabled = enabled;
+        # Nix files are mostly declarations; keep complexity and duplication
+        # on, but no dead-code pass (it needs a full call graph per language).
+        languages.nix = lib.optionalAttrs (lib.elem "nix" enabled) {
+          detect_complexity = true;
+          detect_dead_code = false;
+          detect_duplication = true;
+          # Cargo.nix, flake.lock consumers and similar checked-in output.
+          generated_code = "suppress_debt";
+        };
         ignore.patterns = ignorePatterns;
         output.default_format = defaultFormat;
         external_api = {

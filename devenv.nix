@@ -51,6 +51,10 @@ in
   # Nothing auto-enables (decision 12): turn the composition root on here.
   presets.project.baseline.enable = true;
 
+  # Dogfood: analyze this repository's own Nix sources with debtmap.
+  languages.nix.enable = true;
+  stdlib.lang.nix.debtmap = [ "nix" ];
+
   # docs.link-check: lychee stays off (network flake rate). Waive until a
   # scheduled provider lands.
   stdlib.policy.docs.link-check.waiver =
@@ -113,7 +117,7 @@ in
     command -v shellcheck
     command -v copier
     command -v debtmap
-    # Dogfood-default catalog CLIs (PATH wrappers; mise:install pulls the pins).
+    # Dogfood-default catalog CLIs (PATH wrappers; pins resolve to Nix packages).
     command -v openspec
     command -v specify
     # Vendored agent skills (namespaced by source owner; Cursor reads the
