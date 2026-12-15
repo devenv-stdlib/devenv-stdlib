@@ -8,6 +8,17 @@ let
   stubPkgs = {
     mise = "/mise";
     writeShellScriptBin = name: _: "/${name}";
+    # Catalog CLIs resolve to Nix packages now (no mise fallback).
+    debtmap = {
+      pname = "debtmap";
+      version = "1.0.0";
+      type = "derivation";
+      outPath = "/debtmap";
+      meta = {
+        homepage = "https://github.com/thedrow/debtmap";
+        mainProgram = "debtmap";
+      };
+    };
   };
   # lib.getExe appends /bin/<mainProgram>, so the entry test needs a
   # derivation-shaped stub instead of a plain path string.

@@ -39,11 +39,15 @@ let
   # the two pkgs attributes it reads instead of proving pkgs stays lazy.
   # lib.getExe wants a derivation, so the wrapper stub carries outPath.
   debtmapPkgs = {
-    mise = "/mise";
-    writeShellScriptBin = name: _: {
+    debtmap = {
+      pname = "debtmap";
+      version = "1.0.0";
       type = "derivation";
-      outPath = "/${name}";
-      meta.mainProgram = name;
+      outPath = "/debtmap";
+      meta = {
+        homepage = "https://github.com/thedrow/debtmap";
+        mainProgram = "debtmap";
+      };
     };
   };
   evalDebtmap = evalWithPkgs debtmapPkgs stdlib.devenv.load;

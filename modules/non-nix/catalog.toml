@@ -9,34 +9,26 @@ kind = "cli"
 scope = "project"
 pin = "0.9.22"
 mise = "pipx:aletheore"
+nixAttr = ["aletheore"]
 
-# Technical-debt analyzer for enabled languages. Docs: https://github.com/iepathos/debtmap
+# Technical-debt analyzer for enabled languages. Docs: https://github.com/thedrow/debtmap
 [[tool]]
 name = "debtmap"
 kind = "cli"
 scope = "project"
-pin = "0.23.0"
-mise = "github:iepathos/debtmap"
+pin = "1.0.0"
+mise = "github:thedrow/debtmap"
 nixAttr = ["debtmap"]
-homepageContains = "iepathos/debtmap"
+homepageContains = "thedrow/debtmap"
 
-# Vercel skills CLI for ad-hoc skill discovery (skills find). The repo tree
-# installs through the skills:install task, not this CLI. Docs: https://skills.sh/
+# Vercel skills CLI for vendored .agents/skills. Docs: https://skills.sh/
 [[tool]]
 name = "skills"
 kind = "cli"
 scope = "project"
-pin = "1.10.1"
+pin = "1.5.25"
 mise = "npm:skills"
-
-# AI commit message generator; use `-t conventional` so commitlint accepts
-# its output. Docs: https://github.com/Nutlope/aicommits
-[[tool]]
-name = "aicommits"
-kind = "cli"
-scope = "project"
-pin = "5.0.1"
-mise = "npm:aicommits"
+nixAttr = ["skills"]
 
 # Spec-driven change CLI (propose / apply / archive). Docs: https://openspec.dev/docs
 [[tool]]
@@ -45,6 +37,7 @@ kind = "cli"
 scope = "project"
 pin = "2.3.0"
 mise = "npm:@fission-ai/openspec"
+nixAttr = ["openspec"]
 
 # Spec Kit Specify CLI (SDD / extensions). Docs: https://github.github.io/spec-kit/
 [[tool]]
@@ -53,6 +46,7 @@ kind = "cli"
 scope = "project"
 pin = "1.5.0"
 mise = "pipx:specify-cli"
+nixAttr = ["specify"]
 
 # devenv VS Code/Cursor extension (Marketplace). Docs: https://marketplace.visualstudio.com/items?itemName=datakurre.devenv
 [[tool]]
