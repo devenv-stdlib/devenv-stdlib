@@ -52,7 +52,7 @@ presets.rust.forge.enable = true;
 
 ## Rust Cargo plugins
 
-Enabling Rust also enables two Cargo plugins through presets that are on by default and stay inert while Rust is off: `presets.rust.cargo-nextest` (the `cargo nextest` test runner, the test path of the project's plans, D-60) and `presets.rust.cargo-make` (the `cargo make` task runner). Three more plugins are opt-in because a project does not need them every day:
+Enabling Rust also enables two Cargo plugins through presets that are on by default and stay inert while Rust is off: `presets.rust.cargo-nextest` (the `cargo nextest` test runner, the test path of the project's plans, D-60) and `presets.rust.cargo-make` (the `cargo make` task runner). `presets.rust.tuist` is opt-in: it installs the [Tuist](https://tuist.dev) CLI, which wraps cargo to record build and test insights (`tuist cargo build`), and it also stays inert while Rust is off. Three more plugins are opt-in because a project does not need them every day:
 
 ```nix
 presets.rust.cargo-binstall.enable = true; # cargo binstall

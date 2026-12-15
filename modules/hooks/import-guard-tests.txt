@@ -14,6 +14,7 @@ presets/rust/cargo-make/tests/unit/project.nix
 presets/rust/cargo-nextest/tests/unit/project.nix
 presets/rust/forge/tests/unit/project.nix
 presets/rust/mold/tests/unit/project.nix
+presets/rust/tuist/tests/unit/project.nix
 presets/vcs/entire/tests/unit/project.nix
 tests/integration/default.nix
 tests/integration/eval.nix
@@ -69,6 +70,7 @@ tools/lang/rust/cargo-insta/tests/unit/meta.nix
 tools/lang/rust/cargo-make/tests/unit/meta.nix
 tools/lang/rust/cargo-nextest/tests/unit/meta.nix
 tools/lang/rust/forge/tests/unit/meta.nix
+tools/lang/rust/tuist/tests/unit/meta.nix
 tools/profilers/memory/cargo-valgrind/tests/unit/meta.nix
 tools/profilers/memory/cargo-valgrind/tests/unit/project.nix
 tools/profilers/memory/valgrind/tests/unit/meta.nix
