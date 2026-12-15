@@ -5,6 +5,9 @@
 setup() {
   REPO_DIR="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   command -v nix >/dev/null || skip "nix not installed"
+  # shellcheck disable=SC1091
+  . "$REPO_DIR/includes/shell/nix-path.sh"
+  ensure_nixpkgs_on_nix_path
 
   TMP="$BATS_TEST_TMPDIR"
   DEVENV_ROOT="$TMP/root"
