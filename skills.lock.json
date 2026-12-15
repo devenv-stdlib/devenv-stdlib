@@ -151,7 +151,7 @@
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-ci": {
-      "hash": "sha256-aGyBzhZP+J/YW9mkVQj5tC8uTg5cZz7zH5v84OyagzY=",
+      "hash": "sha256-7E9EPk7x84JuiRlKny0t6JlbNKGa4EgC/IItBItHXXM=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-ci",
       "source": "devenv-stdlib/devenv-skills"
@@ -163,19 +163,19 @@
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-interview": {
-      "hash": "sha256-Z4Cm+R9yzVVQSgwglvO/ReV925YCC+KBdA+j/O//Hro=",
+      "hash": "sha256-YTmk+uzMiWP9fxiN3dSZYiyB8K3fbrGaE/Ys3cR45vo=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-interview",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-languages": {
-      "hash": "sha256-gs3rfLQC2IdLD0x63dL7olamYntA6PqCUmi+q1ED9jM=",
+      "hash": "sha256-SnLFyaTozwTy73N6Z7i2XK57i4b2Exhsp2zSaU08ve4=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-languages",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-maintainer": {
-      "hash": "sha256-5sAuYEDNS5h601ALkHkUJQ/j1mXzlHmhdfIZE1u62X0=",
+      "hash": "sha256-I76gIZw1xG4uAECOc0R7FMazT606RvPRswY2DrUsIIo=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-maintainer",
       "source": "devenv-stdlib/devenv-skills"
@@ -187,7 +187,7 @@
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-non-nix-catalog": {
-      "hash": "sha256-xEfZ7RBnEBjCuLj93BvlRUlFHXFYhz3lbXDMgDmBw6M=",
+      "hash": "sha256-cJnFPbp6BB2RPzb+Xt2R12V1F5/IP81NAi+BJQJzX5s=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-non-nix-catalog",
       "source": "devenv-stdlib/devenv-skills"
@@ -199,7 +199,7 @@
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-setup": {
-      "hash": "sha256-TzphwjDMtb8c/6eGL1jg5VywU3S03J5RSd5ZfHIO1w8=",
+      "hash": "sha256-aV1rSOYZu7Qas/LR6/yN5e9ivC7clFTk/O8tnsm3YtI=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-setup",
       "source": "devenv-stdlib/devenv-skills"
@@ -1080,8 +1080,8 @@
       "url": "https://github.com/cursor/plugins"
     },
     "devenv-stdlib/devenv-skills": {
-      "narHash": "sha256-/UAuBQgf/sS91CHVPkefB28j8B8VRt0vC2pzT2+Glio=",
-      "rev": "842bf12dee00c01077fd9becb1c805ca4d033365",
+      "narHash": "sha256-R+gOAZyEHbpQu3ykrts6OG3HiG4YY95wTRGSQVaryaM=",
+      "rev": "658de620a55fc7b2dc95ed2de7eb88ae41679dff",
       "url": "https://github.com/devenv-stdlib/devenv-skills"
     },
     "devenv-stdlib/jj-agent-kit": {
