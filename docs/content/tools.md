@@ -31,6 +31,17 @@ devenv tasks run --show-output devenv:test-devenv-integration
 
 - Docs: [devenv.sh](https://devenv.sh/) · [Getting started](https://devenv.sh/getting-started/)
 
+### devenv tasks MCP
+
+`devenv up` also runs `devenv-tasks-mcp`, a local HTTP MCP server (default `http://127.0.0.1:8765/mcp`) that exposes every devenv task as an MCP tool. Tool names are task names sanitized to MCP's naming rules, each tool keeps the task's own description, and the tool list is reconciled automatically as tasks change. Each tool takes an optional `mode` argument (`before`, `single`, `after`, `all`; default `before`) selecting how much of the task's dependency chain runs.
+
+```bash
+devenv up                                            # http://127.0.0.1:8765/mcp
+DEVENV_MCP_HOST=127.0.0.1 DEVENV_MCP_PORT=9000 devenv up
+```
+
+- Docs: [devenv.sh](https://devenv.sh/) · [Model Context Protocol](https://modelcontextprotocol.io/)
+
 ### Copier
 
 [Copier](https://copier.readthedocs.io/en/stable) is on PATH inside this repository's `devenv shell`; a project generated from the template does not get it. New projects start from the Copier template (`copier copy gh:devenv-stdlib/devenv-stdlib-template my-project`), and `copier update` keeps a generated project in sync as the library structure evolves; see [Consume the package](#apply). It still works as a general scaffolding CLI for other projects.
@@ -273,7 +284,7 @@ Docker images (when present in the catalogs) and the devenv VS Code extension pi
 
 ### Headroom
 
-[Headroom](https://github.com/headroomlabs-ai/headroom) is optional MCP for large context compression. This repo does not install or configure MCP servers; add Headroom yourself if you want it. `.cursor/rules/headroom-compress.mdc` tells agents to call Headroom only for large tool output or pastes.
+[Headroom](https://github.com/headroomlabs-ai/headroom) is optional MCP for large context compression. This repo ships one MCP server of its own, `devenv-tasks-mcp` (see [devenv tasks MCP](#devenv-tasks-mcp)); add Headroom yourself if you want it. `.cursor/rules/headroom-compress.mdc` tells agents to call Headroom only for large tool output or pastes.
 
 - Docs: [docs.headroomlabs.ai](https://docs.headroomlabs.ai/docs)
 
