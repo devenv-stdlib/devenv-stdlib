@@ -327,3 +327,7 @@ typecheckers
 worktree
 worktrees
 cartesian
+gibibyte
+gibibytes
+mebibyte
+mebibytes

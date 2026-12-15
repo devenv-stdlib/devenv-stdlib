@@ -52,6 +52,10 @@ let
       build-cleaner.enable = true;
       mr-boxington.enable = true;
     };
+    # presets.cache.sbh is default-on but gated on Rust; enabling the tool
+    # directly keeps its task names in this golden without pulling in every
+    # Rust preset (the bare `cache` category binds no policy).
+    tools.sbh.enable = true;
     presets.vcs.entire.enable = true;
     presets.vcs = {
       inspect.enable = true;
@@ -173,6 +177,8 @@ in
       "presets.cache.build-cleaner.strict"
       "presets.cache.mr-boxington.enable"
       "presets.cache.mr-boxington.strict"
+      "presets.cache.sbh.enable"
+      "presets.cache.sbh.strict"
       "presets.ci.github_actions.advisories.enable"
       "presets.ci.github_actions.advisories.excludes"
       "presets.ci.github_actions.advisories.schedule"
@@ -639,6 +645,12 @@ in
       "tools.ruff.enable"
       "tools.rustfmt.enable"
       "tools.samply.enable"
+      "tools.sbh.ballastFileCount"
+      "tools.sbh.ballastFileSizeMiB"
+      "tools.sbh.daemon"
+      "tools.sbh.enable"
+      "tools.sbh.reclaim"
+      "tools.sbh.targetIdleHours"
       "tools.sem.enable"
       "tools.sort-requirements-txt.enable"
       "tools.tsc.enable"
@@ -693,6 +705,8 @@ in
       "mr-boxington:gc"
       "mr-boxington:setup"
       "mr-boxington:stats"
+      "sbh:doctor"
+      "sbh:status"
       "stdlib:update-gitignore"
     ];
   };

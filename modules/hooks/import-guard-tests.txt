@@ -2,6 +2,7 @@
 # sorted, tests only, and no entry that has stopped naming stdlib/.
 presets/cache/build-cleaner/tests/unit/project.nix
 presets/cache/mr-boxington/tests/unit/project.nix
+presets/cache/sbh/tests/unit/project.nix
 presets/ci/github_actions/aletheore/tests/unit/workflow.nix
 presets/ci/github_actions/anti-slop/tests/unit/workflow.nix
 presets/ci/github_actions/language-matrix/tests/unit/workflow.nix
@@ -64,6 +65,7 @@ tests/unit/vcs-jj-weave.nix
 tests/unit/versions.nix
 tools/cache/build-cleaner/tests/unit/meta.nix
 tools/cache/mr-boxington/tests/unit/meta.nix
+tools/cache/sbh/tests/unit/meta.nix
 tools/lang/rust/cargo-binstall/tests/unit/meta.nix
 tools/lang/rust/cargo-expand/tests/unit/meta.nix
 tools/lang/rust/cargo-insta/tests/unit/meta.nix

@@ -121,6 +121,7 @@ let
       tools = [
         "build-cleaner"
         "mr-boxington"
+        "sbh"
       ];
     };
     containers = n "bundle" "Container engine and image CLIs." { };

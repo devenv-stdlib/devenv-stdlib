@@ -1,0 +1,40 @@
+% sbh, cache, disk, ballast
+
+# Current disk pressure, ballast health, and daemon liveness
+sbh status
+
+# Environment and policy diagnostics: what sbh can and cannot reclaim here
+sbh doctor --env --system
+
+# Report reclaimable build artifacts without deleting anything
+sbh scan
+
+# Why a cargo target tree is or is not a candidate, veto by veto
+sbh explain --why-not <path>
+
+# Inspect the ballast pool this repository reserves
+sbh ballast status
+
+# Free the reserve immediately when a volume is about to fill
+sbh ballast release
+
+# Refill the reserve after a release
+sbh ballast replenish
+
+# Keep a path off the deletion candidate list (also: touch target/.sbh-protect)
+sbh protect <path>
+
+# Show the effective configuration devenv generated
+sbh config show
+
+# Repository tasks (the daemon itself runs under `devenv up`)
+devenv tasks run sbh:status
+devenv tasks run sbh:doctor
+
+# Keep the CLI without the background daemon (devenv.local.nix):
+#   tools.sbh.daemon = false;
+# Report cargo target trees instead of clearing them:
+#   tools.sbh.reclaim = false;
+# Opt out entirely:
+#   presets.cache.sbh.enable = false;
+devenv shell
