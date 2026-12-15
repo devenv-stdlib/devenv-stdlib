@@ -1,0 +1,16 @@
+% tuist, rust, cargo
+
+# Build through Tuist (same arguments as cargo build)
+tuist cargo build
+
+# Run the tests through Tuist
+tuist cargo test
+
+# Check which account the CLI is signed in as
+tuist auth whoami
+
+# Select the preset (enables the tool leaf through it)
+echo 'presets.rust.tuist.enable = true;'
+
+# Enable the tuist tool leaf directly
+echo "tools.tuist.enable = true;"

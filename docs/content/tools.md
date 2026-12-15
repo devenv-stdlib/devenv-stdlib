@@ -347,6 +347,18 @@ forge doctor
 
 - Docs: [Forge repository](https://github.com/0xtlt/forge) · [command reference](https://github.com/0xtlt/forge/blob/main/docs/cli.md)
 
+### tuist
+
+[Tuist](https://tuist.dev) is a build and test insights service whose CLI wraps cargo: `tuist cargo build`, `test` and `clippy` run the real cargo and record the run. Enable `presets.rust.tuist` while Rust is available; it installs the pinned Tuist release (nixpkgs ships it only for aarch64-darwin) and exports `TUIST_CARGO_EXECUTABLE` pointing at the shell's cargo unless the project already set one. See [Languages and versions](#rust-cargo-plugins).
+
+```bash
+tuist cargo build
+tuist cargo test
+tuist auth whoami
+```
+
+- Docs: [Tuist](https://tuist.dev) · [CLI repository](https://github.com/tuist/tuist)
+
 ### Cargo plugins
 
 When Rust is available, `presets.rust.cargo-nextest` and `presets.rust.cargo-make` are on by default: [cargo-nextest](https://nexte.st/) is the `cargo nextest` test runner and [cargo-make](https://sagiegurari.github.io/cargo-make/) is the `cargo make` task runner. [cargo-binstall](https://github.com/cargo-bins/cargo-binstall), [cargo-expand](https://github.com/dtolnay/cargo-expand) and [cargo-insta](https://insta.rs/docs/cli/) are opt-in through `presets.rust.cargo-binstall`, `presets.rust.cargo-expand` and `presets.rust.cargo-insta`. All five install from the pinned nixpkgs when Rust is available.
