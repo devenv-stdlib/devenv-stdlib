@@ -44,6 +44,7 @@ in
     ./openspec
     ./speckit
     ./mise
+    ./mcp
     ./non-nix
     ./update
     ./test/devenv.nix
