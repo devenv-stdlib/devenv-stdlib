@@ -364,11 +364,15 @@ let
           { };
     in
     {
-      imports = spec.imports or [ ];
+      # A spec's own `options` ride in as their own module: merging them here
+      # with `//` would let a spec that declares tools.<name>.<knob> replace
+      # the whole `tools` attrset and drop the generated enable option.
+      # Inline modules inherit the outer `_file`, so declarations still point
+      # at the tool file.
+      imports = (spec.imports or [ ]) ++ lib.optional (spec ? options) { inherit (spec) options; };
       options = {
         tools.${checked.name}.enable = enableOption checked;
-      }
-      // (spec.options or { });
+      };
       config = lib.mkIf cfgEnable (
         lib.mkMerge [
           (lib.optionalAttrs (deps != [ ]) {
