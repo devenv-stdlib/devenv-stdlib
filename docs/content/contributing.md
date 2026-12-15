@@ -121,6 +121,8 @@ build-act-image              # devenv-act:24.04 for local act
 | `tests/toolchain-latest.bats` | catalog alignment, no network |
 | `tests/shell/docker-rootless.bats` | `DOCKER_HOST` defaults to the rootless socket; CI is a no-op |
 | `tests/shell/ensure-git-rerere.bats` | `ensure-git-rerere.sh` enables git rerere and auto-cache |
+| `tests/shell/weave-git-wiring.bats` | `stdlib.vcs.weave` enterShell runs `weave setup` (stub weave on PATH) |
+| `tests/shell/jj-weave-wiring.bats` | `presets.vcs/jj-weave` jj config wiring |
 | `tests/shell/nix-path.bats` | `nix-path.sh` flake fallback and missing search-path cleanup |
 | `tests/tag-hook.bats` | failing suite blocks `git tag` |
 | `tests/import-guard.bats` | `modules/hooks/import-guard.py`: who may name `stdlib/` by path, and leaves staying in their tree |

@@ -200,6 +200,19 @@ presets.vcs.jj-weave.enable = true;
 
 At shell entry `presets.vcs.jj-weave` writes the `[merge-tools.weave]` block into jj's repo config (`jj config set --repo`): `program = "weave-driver"`, the `merge-args` jj substitutes, `merge-conflict-exit-codes = [1]` and `merge-tool-edits-conflict-markers = true` so jj parses weave's git-style conflict markers when weave cannot resolve a hunk, `conflict-marker-style = "git"`, and `ui.merge-editor = "weave"`. Resolve with `jj resolve --tool weave`. weave merges two sides, so for conflicts with more than two sides use `jj resolve --tool :editor` until [weave#243](https://github.com/Ataraxy-Labs/weave/pull/243) lands. `weave setup` is still the right command for plain git checkouts (including a colocated jj repo used through git); under `jj resolve` the merge tool replaces it.
 
+### Git merge driver (`stdlib.vcs.weave`)
+
+For git-driven merges, enable the wiring alongside the weave tool (or turn on `presets.vcs.weave`, which defaults it on):
+
+```nix
+presets.vcs.weave.enable = true;
+# or explicitly:
+# tools.weave.enable = true;
+# stdlib.vcs.weave.enable = true;
+```
+
+Each `devenv shell` entry runs `weave setup` when `.git` exists and both `weave` and `weave-driver` are on PATH, writing `merge.weave.name`, `merge.weave.driver` and the `merge=weave` attribute rules. Set `stdlib.vcs.weave.local = true` to write attributes only to `.git/info/attributes`. When the binaries are missing, the hook prints a notice and does nothing.
+
 ### Entire and jj
 
 Entire checkpoints attach through git hooks, and jj does not run git hooks, so Entire and jj are exclusive until upstream support ([entireio/cli#3346](https://github.com/entireio/cli/issues/3346), [jj-vcs/jj#3577](https://github.com/jj-vcs/jj/issues/3577)). Enabling both fails at load. Use Entire from a Git spine (or a lane worktree), never a jj checkout. `jj git push` does not run git's `pre-push` hook either (verified on jj 0.48.0), so a checkpoint sync cannot fire from a jj push.

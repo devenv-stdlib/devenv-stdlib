@@ -3,11 +3,15 @@
 # every merge). `weave setup` configures the merge driver in a repo.
 { lib, stdlib, ... }:
 let
+  # Prebuilt ELFs link libgcc_s (same pattern as build-cleaner / mr-boxington).
+  weaveExtraLibs = pkgs': [ pkgs'.stdenv.cc.cc.lib ];
+
   cli = stdlib.binary.fromGithubRelease {
     pname = "weave";
     version = "0.7.1";
     owner = "Ataraxy-Labs";
     repo = "weave";
+    extraBuildInputs = weaveExtraLibs;
     archives = {
       x86_64-linux = {
         archive = "weave-cli-x86_64-unknown-linux-gnu.tar.gz";
@@ -27,6 +31,7 @@ let
     owner = "Ataraxy-Labs";
     repo = "weave";
     bin = "weave-driver";
+    extraBuildInputs = weaveExtraLibs;
     archives = {
       x86_64-linux = {
         archive = "weave-driver-x86_64-unknown-linux-gnu.tar.gz";
