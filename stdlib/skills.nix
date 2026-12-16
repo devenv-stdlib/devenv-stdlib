@@ -536,7 +536,12 @@ let
           *) echo "skills: $source narHash is not a sha256 SRI" >&2; exit 1 ;;
         esac
         mkdir -p "$dir"
-        ${t.git} -C "$dir" init -q
+        # A fetch buffer only: it must match the upstream's object format
+        # (GitHub is sha1), because git cannot fetch sha1 objects into a
+        # sha256 repo, and a global init.defaultObjectFormat must not leak
+        # in. Content integrity comes from the sha256 narHash check below,
+        # not from the buffer's git object format.
+        ${t.git} -C "$dir" init -q --object-format=sha1
         ${t.git} -C "$dir" remote add origin "$url"
         ${t.git} -C "$dir" fetch -q --depth 1 origin "$rev"
         ${t.git} -C "$dir" checkout -q FETCH_HEAD
@@ -660,7 +665,9 @@ let
         case "$rev" in *[!0-9a-f]*) echo "skills: unsafe rev '$rev' for $url" >&2; exit 1 ;; esac
         [ "''${#rev}" -eq 40 ] || { echo "skills: rev '$rev' is not a full commit for $url" >&2; exit 1; }
         mkdir -p "$dir"
-        ${t.git} -C "$dir" init -q
+        # Fetch buffer: match the upstream's object format (GitHub is sha1).
+        # See the install script for why; content is verified by narHash.
+        ${t.git} -C "$dir" init -q --object-format=sha1
         ${t.git} -C "$dir" remote add origin "$url"
         ${t.git} -C "$dir" fetch -q --depth 1 origin "$rev"
         ${t.git} -C "$dir" checkout -q FETCH_HEAD

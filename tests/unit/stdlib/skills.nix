@@ -473,15 +473,19 @@ in
         installRev = lib.hasInfix "safe_rev \"$rev\"" install;
         installSegment = lib.hasInfix "safe_segment \"$namespace\"" install;
         installPrune = lib.hasInfix "safe_segment \"$ns\"" install;
+        installSha1 = lib.hasInfix "init -q --object-format=sha1" install;
         updateRev = lib.hasInfix "unsafe rev" update;
         updateVersion = lib.hasInfix ".version = 1" update;
+        updateSha1 = lib.hasInfix "init -q --object-format=sha1" update;
       };
     expected = {
       installRev = true;
       installSegment = true;
       installPrune = true;
+      installSha1 = true;
       updateRev = true;
       updateVersion = true;
+      updateSha1 = true;
     };
   };
 
