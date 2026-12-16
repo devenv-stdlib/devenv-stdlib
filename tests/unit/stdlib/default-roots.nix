@@ -42,6 +42,7 @@ in
       "cache"
       "durability"
       "docs"
+      "mcp"
     ];
   };
 }

@@ -1,10 +1,23 @@
 { lib }:
-# Pure language enable → hooks / vscode / debtmap helpers.
+# Pure language enable → hooks / serena / vscode / debtmap helpers.
 # Enable flags come from languages.*.enable.
 rec {
   langOn = languages: name: (languages.${name} or { }).enable or false;
 
   javascriptOn = languages: langOn languages "javascript" || langOn languages "typescript";
+
+  # Serena language_servers ids implied by enabled languages. nix is always
+  # present; javascript and typescript share Serena's one typescript server.
+  # Consumers can add or replace ids with tools.serena.languageServers.
+  serenaAlwaysLanguageServers = [ "nix" ];
+
+  serenaLanguageServers =
+    languages:
+    serenaAlwaysLanguageServers
+    ++ lib.optionals (langOn languages "rust") [ "rust" ]
+    ++ lib.optionals (langOn languages "go") [ "go" ]
+    ++ lib.optionals (langOn languages "python") [ "python" ]
+    ++ lib.optionals (javascriptOn languages) [ "typescript" ];
 
   languageHooks =
     {
