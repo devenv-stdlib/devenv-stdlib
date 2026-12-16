@@ -160,6 +160,9 @@ let
         {
           children = langChildren;
         };
+    # MCP servers a harness launches, not devenv services. Bundle: a project
+    # may point its harness at several servers at once.
+    mcp = n "bundle" "Model Context Protocol servers for the coding harness." { };
     services =
       n "bundle" "devenv services.*. Client CLIs stay under data/; servers stay devenv modules."
         {

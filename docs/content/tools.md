@@ -42,6 +42,21 @@ DEVENV_MCP_HOST=127.0.0.1 DEVENV_MCP_PORT=9000 devenv up
 
 - Docs: [devenv.sh](https://devenv.sh/) · [Model Context Protocol](https://modelcontextprotocol.io/)
 
+### Serena
+
+[Serena](https://oraios.github.io/serena/) is a semantic code-intelligence MCP server. It is not installed by the pin; you install the `serena` CLI yourself and enable the preset to have Nix write its per-project `.serena/project.yml` instead of letting Serena generate it. The file is written through devenv's `files` machinery from the `tools.serena.*` options: `projectName` (defaults to the project name), `languageServers` (defaults to `nix` plus every enabled language's Serena server via `project.serenaLanguageServers`), `ignoredPaths`, and `copyMode` (`seed` by default: written once if missing, so local edits survive; `copy` rewrites it on every shell entry, `symlink` links the read-only store file).
+
+The preset also defines a `serena-mcp` devenv process, so `devenv up` can serve the project over MCP (`sse` on `127.0.0.1:9121` by default). It does not auto-start unless you set `tools.serena.server.enable = true`; `transport`, `host`, `port`, `context` and a `package` for the CLI are options too.
+
+```nix
+# devenv.local.nix
+presets.mcp.serena.enable = true;
+# tools.serena.languageServers = [ "nix" "rust" ];  # optional override
+# tools.serena.server.enable = true;                # serve via `devenv up`
+```
+
+- Docs: [oraios.github.io/serena](https://oraios.github.io/serena/)
+
 ### Copier
 
 [Copier](https://copier.readthedocs.io/en/stable) is on PATH inside this repository's `devenv shell`; a project generated from the template does not get it. New projects start from the Copier template (`copier copy gh:devenv-stdlib/devenv-stdlib-template my-project`), and `copier update` keeps a generated project in sync as the library structure evolves; see [Consume the package](#apply). It still works as a general scaffolding CLI for other projects.

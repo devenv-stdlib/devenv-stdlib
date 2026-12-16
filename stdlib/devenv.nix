@@ -120,8 +120,9 @@ let
   };
   # One root per devenv language dir under presets/, plus services/, ci/,
   # cache/ (compile-cache / cleaner presets such as mr-boxington),
-  # vcs/ (forge CLIs such as entire), scanners/, durability/ and docs/ (prose
-  # linters for projects with documentation).
+  # vcs/ (forge CLIs such as entire), scanners/, durability/, docs/ (prose
+  # linters for projects with documentation) and mcp/ (coding-harness MCP
+  # server presets such as Serena).
   # Missing dirs are skipped so scaffolds can land before leaves exist.
   # fixtures/ is deliberately absent: those presets are test exemplars, not
   # shipped catalog entries.
@@ -138,7 +139,8 @@ let
     ++ existing (root + "/scanners")
     ++ existing (root + "/cache")
     ++ existing (root + "/durability")
-    ++ existing (root + "/docs");
+    ++ existing (root + "/docs")
+    ++ existing (root + "/mcp");
   # Ordinary modules loaded beside the catalog can name `stdlib` too.
   stdlibArgModule = {
     _module.args.stdlib = stdlib;

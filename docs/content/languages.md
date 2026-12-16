@@ -2,7 +2,7 @@
 
 How to turn a devenv language on, pin the versions CI tests, and choose Rust editions and compilers.
 
-Languages stay off in this publisher checkout. Consumer monorepos enable them in `devenv.local.nix`, which also turns on that language's git hooks. The pin manages no editor or MCP configuration: no editor extensions, no `.vscode/extensions.json` or `.vscode/settings.json`, no MCP servers, no `.serena/project.yml`. Set those up yourself.
+Languages stay off in this publisher checkout. Consumer monorepos enable them in `devenv.local.nix`, which also turns on that language's git hooks. The pin manages no editor configuration: no editor extensions, no `.vscode/extensions.json` or `.vscode/settings.json`. MCP configuration is opt-in: `presets.mcp.serena` writes `.serena/project.yml` from `tools.serena.*`, defaulting its language-server list from the enabled languages.
 
 Set `name`, `languages.*`, and `supported.*` in `devenv.local.nix`. Add extra options from `devenv.local.nix.example` (debtmap, packages, `supported.*.max`).
 
