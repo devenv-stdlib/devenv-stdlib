@@ -85,6 +85,27 @@ in
     };
   };
 
+  # trivy is a prek-backed scanner: it covers secrets.scan and stays off by
+  # default.
+  testTrivyIsAnOptInSecretScanner = {
+    expr = {
+      inherit (linters.catalog.trivy)
+        backend
+        program
+        provides
+        defaultEnable
+        ;
+      alwaysOn = lib.elem "trivy" linters.alwaysOn;
+    };
+    expected = {
+      backend = "prek";
+      program = null;
+      provides = [ "secrets.scan" ];
+      defaultEnable = false;
+      alwaysOn = false;
+    };
+  };
+
   testTrimTrailingWhitespaceExcludesDevenvLock = {
     expr = linters.catalog.trim-trailing-whitespace.excludes;
     expected = [ "^devenv\\.lock$" ];
