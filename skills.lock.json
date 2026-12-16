@@ -145,67 +145,67 @@
       "source": "cursor/plugins"
     },
     "devenv-authoring": {
-      "hash": "sha256-HDsZKdtAi4kcNM3viUk6re7Y0eR1E0Mh5x7KMPdT5lw=",
+      "hash": "sha256-BVTChb2Bq1aSqvhL4PhT5qvR0bTiDrS6RqKsC03iC48=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-authoring",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-ci": {
-      "hash": "sha256-EkvvOTU+oeL/q6jkVF6Ww1XankCv7YCsGl34SoFUSmA=",
+      "hash": "sha256-0jbzOFwkEJgbvfIFGWKokhVfUsdfj4+RbxjDsGLYEPY=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-ci",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-hooks": {
-      "hash": "sha256-yfsrcK78ur+Se8dhgmX610sNRPVXs3DdQ28I4p1Vhxo=",
+      "hash": "sha256-NxXzp+5vxWQZmSvCFnIN+k0K9PAsuiV10+iLzQxglHc=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-hooks",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-interview": {
-      "hash": "sha256-APiV/nXUO8g4IA93EBrsohjd1PoVyo8EtUrEeUmQZJk=",
+      "hash": "sha256-uQ+yfIhaCOQsMxl6Evolyk5QYYkx32DPMDt2lOioosY=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-interview",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-languages": {
-      "hash": "sha256-x+ZK65uW3btp+eh52MwccfgxmZxjzgkGULBbuYC2WJA=",
+      "hash": "sha256-k6byH1Jg4ZyD69vTbB31HxG+WkwMT5qn7R7G0iAZBoQ=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-languages",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-maintainer": {
-      "hash": "sha256-I+vKN/ZgLgZZ4Qmf4WQMjPA6WB/+88FoIjIeYolaCZU=",
+      "hash": "sha256-zDWsvC2CqPFxZWXLQlRJzl+ejZI8B9K83M9nrElKh9M=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-maintainer",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-migrate": {
-      "hash": "sha256-IPscOk5I0cDxKTBE1+nTvmNkhSsCBGunhuGT0CsuVFQ=",
+      "hash": "sha256-gxEusWBw/eBeMtC0oNkz/iPGg+jgRp/xHeJalb2Vx68=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-migrate",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-non-nix-catalog": {
-      "hash": "sha256-hlbXe0Bgs4cMhYvoH9yhoSgc4SQMUSQK6n2NsnsK3v8=",
+      "hash": "sha256-g1QGWm1nIgHvhC2rdd0CJIUNug3hBhwpuSdHN8AFX80=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-non-nix-catalog",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-policy-waivers": {
-      "hash": "sha256-bRNfb+MQT/lUr4uV76dT3hcMT9r1ozra5ks+mlVvqGQ=",
+      "hash": "sha256-4vFItZ+2zhAxGM44gytiuk76CHz4QnGdRe7sd45Dj+4=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-policy-waivers",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-setup": {
-      "hash": "sha256-FeaFcfVmVRjGgnf6HVq/utc4HNMLXyGioxg2cjpH7S4=",
+      "hash": "sha256-oiF9WCwORrA4QVo0b00A9PEtYe7a5k8VSbyyxsflNmk=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-setup",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-troubleshooting": {
-      "hash": "sha256-fiLWaLWzAt190ELRd491vMztofocMAolGLru9JBasac=",
+      "hash": "sha256-ajqUnkWeXoBepZwOo9J4Ro9ROjISJvg1xhseuzYJryM=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-troubleshooting",
       "source": "devenv-stdlib/devenv-skills"
@@ -469,7 +469,7 @@
       "source": "phuryn/pm-skills"
     },
     "lane": {
-      "hash": "sha256-Bx1Z9WanrvLgV2LD6zRd8LsqQQjpbFmSoLgAayM0U4Y=",
+      "hash": "sha256-YhpQbYSfkmOLrmcVHJaeS3vJOpzaiiIszNb5uKTwtvs=",
       "namespace": "devenv-stdlib",
       "path": "skills/lane",
       "source": "devenv-stdlib/vcs-agent-kit"
@@ -535,79 +535,79 @@
       "source": "cursor/plugins"
     },
     "openspec": {
-      "hash": "sha256-t9MYOwtFczvQI/WytIAL7VTM0xCfEihYjYnMFFr2Ohk=",
+      "hash": "sha256-2pldl/GZQSKVa3By9/ajqTiD+iqgLjR3+Wyfhihihuk=",
       "namespace": "fission-ai",
       "path": "skills/openspec",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-apply-change": {
-      "hash": "sha256-0Ct9mV6zKwhlQPycFhYyJwNAKcaR8wdsXNmBLpqjJUM=",
+      "hash": "sha256-po3ztWm+Ez938Wd78+3UY8K6eaFhL4EXPBd3AuNkOQA=",
       "namespace": "fission-ai",
       "path": "skills/openspec-apply-change",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-archive-change": {
-      "hash": "sha256-87RlDQwGsuvG3EAcu8D5HkafDzLMZjB8tILy4Pp683I=",
+      "hash": "sha256-bjeW0d+CTMFOE+Ai7jhWK7Ij15YT4A2HaTo2IAoQxgs=",
       "namespace": "fission-ai",
       "path": "skills/openspec-archive-change",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-bulk-archive-change": {
-      "hash": "sha256-MMCElDyHcs3/0Uj3rCHdmrt5pii5kYy+jctCtRcs5Y8=",
+      "hash": "sha256-wCLGB06oFTntGoFdIgo2KtMb9rkJDqOyKsp0wbxpCDs=",
       "namespace": "fission-ai",
       "path": "skills/openspec-bulk-archive-change",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-continue-change": {
-      "hash": "sha256-ULT1flfCDCwJPF1rVJsUnJdCCJW1e3HsugRrxW6vWQY=",
+      "hash": "sha256-OGDttqDlnnRDyl4K/n8WeumhhnOmEM/YZOsWsH/aQUU=",
       "namespace": "fission-ai",
       "path": "skills/openspec-continue-change",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-explore": {
-      "hash": "sha256-a1jipglafSccHqujUxvjUbNrj4MN/+2N+I2/Jjg3qR8=",
+      "hash": "sha256-Fhh8Jti8H+1qBkMNVzL+LBc8ODJGUzOR0Nzv5E9PQC8=",
       "namespace": "fission-ai",
       "path": "skills/openspec-explore",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-ff-change": {
-      "hash": "sha256-yO4gIQGzeExKYLe9p4xaee3wVDy/u8VggWUUahE79EQ=",
+      "hash": "sha256-DO7hVGBQZ54HRauRumeOVQNBkwTJnPXD0FApMi6+bkc=",
       "namespace": "fission-ai",
       "path": "skills/openspec-ff-change",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-new-change": {
-      "hash": "sha256-Ovx8eCJb8Uz23H0J0S3BAR6gpwGLEwl3BqtGDmGTJG0=",
+      "hash": "sha256-XjwZQ4rkkksActjNIfy+OIvjO06ZRloNP2bDoZ5RRB8=",
       "namespace": "fission-ai",
       "path": "skills/openspec-new-change",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-onboard": {
-      "hash": "sha256-WvVOVFXIkRf/IJKfGWsU5oA0NccegF+5oiZczE9UpzY=",
+      "hash": "sha256-+qGrFKRIUBWTrHAtfde2+8uexSQk9WcWQF22ns0FRP4=",
       "namespace": "fission-ai",
       "path": "skills/openspec-onboard",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-propose": {
-      "hash": "sha256-RNbkmfBVZbiSIkuvjcYHWzKfu4OvesozUqEtRIMSe7g=",
+      "hash": "sha256-eRMyZ4UiVpYevpNISBoSxYNsNTLFyaOj0Rd2kU07sAY=",
       "namespace": "fission-ai",
       "path": "skills/openspec-propose",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-sync-specs": {
-      "hash": "sha256-cGOfUfHoUbkaz3IVoskP+6AsmU3z+4g1fpMJBEfAREQ=",
+      "hash": "sha256-gtxj4kmnagfoWOX7l50S/vkedNUqV+pDtRoq+xXRINs=",
       "namespace": "fission-ai",
       "path": "skills/openspec-sync-specs",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-update-change": {
-      "hash": "sha256-swnzlvm+9fYqJTotM8+Rg71etitAis2v6db4PbRkQik=",
+      "hash": "sha256-I9R4fLBaqU/Bq5DvlfUVfJJtpX1mvF7J8VHEIBQtv5c=",
       "namespace": "fission-ai",
       "path": "skills/openspec-update-change",
       "source": "Fission-AI/OpenSpec"
     },
     "openspec-verify-change": {
-      "hash": "sha256-p5uKb2eqlHXsSC6I4kdysXMKzW16BMFLMbZNad5byhM=",
+      "hash": "sha256-YHWHQCq5mLnkKZa5Bk5yyAJfYJZC0WkBupjMlu7zRHk=",
       "namespace": "fission-ai",
       "path": "skills/openspec-verify-change",
       "source": "Fission-AI/OpenSpec"
@@ -1065,8 +1065,8 @@
   },
   "sources": {
     "Fission-AI/OpenSpec": {
-      "narHash": "sha256-RRI77Zxd3m/7lY/gljqx3ir27VpDkWV3VGMf7+o6YG8=",
-      "rev": "4c2da48f1e439ebb8666a2c13c96f7252a3b1cfb",
+      "narHash": "sha256-lcPemquibfVckrNizRPFV2pg2yQkOwbwIIg4bhvVqDU=",
+      "rev": "3a369962f6b0345c59a553a38c7d1fe4ffe85aa0",
       "url": "https://github.com/Fission-AI/OpenSpec"
     },
     "anthropics/skills": {
@@ -1080,8 +1080,8 @@
       "url": "https://github.com/cursor/plugins"
     },
     "devenv-stdlib/devenv-skills": {
-      "narHash": "sha256-sDAHQj1tuf3TzjBOR2MZ2TCqn8ZQycTPzr1pAs61Eow=",
-      "rev": "103e2bff5e74c2ebd59e5494638aae435f8fdb4f",
+      "narHash": "sha256-ERJ5VoxbVy9fTzDEzgHkVqiQLrwACwuOeRt9JJg3zXI=",
+      "rev": "260f8d5956201486d7c033d5b860860257e8af3a",
       "url": "https://github.com/devenv-stdlib/devenv-skills"
     },
     "devenv-stdlib/jj-agent-kit": {
