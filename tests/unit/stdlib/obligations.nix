@@ -66,6 +66,7 @@ in
       "python.types"
       "rust.format"
       "rust.lint"
+      "cache.tuist-mr-boxington-exclusive"
       "go.format"
       "go.lint"
       "javascript.format"
@@ -222,10 +223,11 @@ in
     };
   };
 
-  # Every obligation has a framework leaf that covers it.
+  # Obligations without a framework provider must be listed here (conflicts
+  # cleared by waiver or config, not by a leaf `provides`).
   testObligationsWithoutAFrameworkProvider = {
     expr = lib.filter (id: providersOf id == [ ]) obligations.ids;
-    expected = [ ];
+    expected = [ "cache.tuist-mr-boxington-exclusive" ];
   };
 
   # provides takes obligation ids. Anything else fails when the leaf loads.

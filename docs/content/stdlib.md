@@ -130,6 +130,7 @@ An obligation is something a project has to cover, written as `<family>.<capabil
 | Applies | Obligations |
 | --- | --- |
 | Always | `ci.pipeline`, `ci.tests`, `nix.format`, `nix.lint`, `commit.message`, `secrets.scan`, `shell.lint`, `shell.format`, `data.yaml`, `data.toml`, `data.json`, `actions.lint`, `text.typos`, `text.prose`, `hygiene.trailing-whitespace`, `hygiene.eof-newline`, `hygiene.large-files`, `hygiene.case-conflicts`, `hygiene.merge-conflicts`, `docs.link-check` |
+| Both `presets.rust.tuist` and `presets.cache.mr-boxington` applied | `cache.tuist-mr-boxington-exclusive` |
 | `languages.python.enable` | `python.format`, `python.import-sort`, `python.upgrade`, `python.best-practices`, `python.types` |
 | `languages.rust.enable` | `rust.format`, `rust.lint` |
 | `languages.go.enable` | `go.format`, `go.lint` |
@@ -160,6 +161,8 @@ A `graceUntil` date does not hold an obligation; it postpones the failure (see [
 | `typescript.types` | `presets.typescript.type.tsc` |
 | `supply.advisories` | `presets.ci.github_actions.advisories` |
 | `scanners.opengrep` | `presets.scanners.opengrep` |
+
+`cache.tuist-mr-boxington-exclusive` has **no** framework provider on purpose: enabling both presets applies the conflict, and evaluation stays fail-closed until you disable one preset or waive with `stdlib.policy.cache.tuist-mr-boxington-exclusive.waiver = "…";`. mr-boxington prepends a user-level `cargo` shim that shadows Tuist’s `TUIST_CARGO_EXECUTABLE` routing.
 
 Copy `examples/starter-presets/starter/` to your `presets/starter/` for a composition that meets every id when the matching languages are on. See [Consume the package](#apply).
 
