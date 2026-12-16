@@ -145,67 +145,67 @@
       "source": "cursor/plugins"
     },
     "devenv-authoring": {
-      "hash": "sha256-kQ47jOMcNtc2WxPnBDkF4Fdf3cOJNEZ4AxNiqECWCBM=",
+      "hash": "sha256-HDsZKdtAi4kcNM3viUk6re7Y0eR1E0Mh5x7KMPdT5lw=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-authoring",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-ci": {
-      "hash": "sha256-7E9EPk7x84JuiRlKny0t6JlbNKGa4EgC/IItBItHXXM=",
+      "hash": "sha256-EkvvOTU+oeL/q6jkVF6Ww1XankCv7YCsGl34SoFUSmA=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-ci",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-hooks": {
-      "hash": "sha256-x+mV64KuGv1p6619sCP2fkeprHFtHgsBeeH5gXuGcAo=",
+      "hash": "sha256-yfsrcK78ur+Se8dhgmX610sNRPVXs3DdQ28I4p1Vhxo=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-hooks",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-interview": {
-      "hash": "sha256-YTmk+uzMiWP9fxiN3dSZYiyB8K3fbrGaE/Ys3cR45vo=",
+      "hash": "sha256-APiV/nXUO8g4IA93EBrsohjd1PoVyo8EtUrEeUmQZJk=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-interview",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-languages": {
-      "hash": "sha256-SnLFyaTozwTy73N6Z7i2XK57i4b2Exhsp2zSaU08ve4=",
+      "hash": "sha256-x+ZK65uW3btp+eh52MwccfgxmZxjzgkGULBbuYC2WJA=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-languages",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-maintainer": {
-      "hash": "sha256-I76gIZw1xG4uAECOc0R7FMazT606RvPRswY2DrUsIIo=",
+      "hash": "sha256-I+vKN/ZgLgZZ4Qmf4WQMjPA6WB/+88FoIjIeYolaCZU=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-maintainer",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-migrate": {
-      "hash": "sha256-bI+KN7tVLmgXkVdVMU9uF7jPHcl8RKAPb6C8XUHSw4w=",
+      "hash": "sha256-IPscOk5I0cDxKTBE1+nTvmNkhSsCBGunhuGT0CsuVFQ=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-migrate",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-non-nix-catalog": {
-      "hash": "sha256-cJnFPbp6BB2RPzb+Xt2R12V1F5/IP81NAi+BJQJzX5s=",
+      "hash": "sha256-hlbXe0Bgs4cMhYvoH9yhoSgc4SQMUSQK6n2NsnsK3v8=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-non-nix-catalog",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-policy-waivers": {
-      "hash": "sha256-C8RqJ9GcQcIOQvqUvPsP0seVg5YHXFxoi9JvMu2B2ZQ=",
+      "hash": "sha256-bRNfb+MQT/lUr4uV76dT3hcMT9r1ozra5ks+mlVvqGQ=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-policy-waivers",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-setup": {
-      "hash": "sha256-aV1rSOYZu7Qas/LR6/yN5e9ivC7clFTk/O8tnsm3YtI=",
+      "hash": "sha256-FeaFcfVmVRjGgnf6HVq/utc4HNMLXyGioxg2cjpH7S4=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-setup",
       "source": "devenv-stdlib/devenv-skills"
     },
     "devenv-troubleshooting": {
-      "hash": "sha256-UdBgh2y3aZy0PkhB8fMJRrwmNTMzJXkS4jvTx2O7Wm8=",
+      "hash": "sha256-fiLWaLWzAt190ELRd491vMztofocMAolGLru9JBasac=",
       "namespace": "devenv-stdlib",
       "path": "skills/devenv-troubleshooting",
       "source": "devenv-stdlib/devenv-skills"
@@ -1080,8 +1080,8 @@
       "url": "https://github.com/cursor/plugins"
     },
     "devenv-stdlib/devenv-skills": {
-      "narHash": "sha256-R+gOAZyEHbpQu3ykrts6OG3HiG4YY95wTRGSQVaryaM=",
-      "rev": "658de620a55fc7b2dc95ed2de7eb88ae41679dff",
+      "narHash": "sha256-sDAHQj1tuf3TzjBOR2MZ2TCqn8ZQycTPzr1pAs61Eow=",
+      "rev": "103e2bff5e74c2ebd59e5494638aae435f8fdb4f",
       "url": "https://github.com/devenv-stdlib/devenv-skills"
     },
     "devenv-stdlib/jj-agent-kit": {
