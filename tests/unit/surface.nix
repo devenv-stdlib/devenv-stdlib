@@ -650,6 +650,7 @@ in
       "tools.mr-boxington.enable"
       "tools.opengrep.enable"
       "tools.opengrep.failOnFindings"
+      "tools.opengrep.localRules"
       "tools.osv-scanner.enable"
       "tools.pprof.enable"
       "tools.prettier.enable"

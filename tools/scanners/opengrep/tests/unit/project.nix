@@ -1,6 +1,8 @@
 # The opengrep scanner leaf through the published loader: the hook fails on
 # findings by default, the policy path or the tool option keeps it reporting
-# without failing, and the applied preset is what covers the obligation.
+# without failing, and the applied preset is what covers the obligation. It
+# also scans the pinned upstream rules AND the framework's local rules, and
+# the local list is an option a project can extend.
 { lib, ... }:
 let
   stdlib = import <devenv4monorepo/stdlib> { inherit lib; };
@@ -15,7 +17,8 @@ let
       outPath = "/pkgs/opengrep";
       meta.mainProgram = "opengrep";
     };
-    # Rule tree fixture with a rust directory, so the hook gets one --config.
+    # Rule tree fixture with a rust directory, so the hook gets one upstream
+    # --config; the local rules are the subject of their own tests.
     fetchFromGitHub = _: ../fixtures/rules;
   };
 
@@ -58,6 +61,9 @@ let
         applies = _: true;
         description = "test obligation";
       };
+
+  localDir = <devenv4monorepo/tools/scanners/opengrep/rules>;
+  configArg = path: "--config ${lib.escapeShellArg (toString path)}";
 in
 {
   # A finding is an error: the hook runs the scan with --error.
@@ -152,5 +158,25 @@ in
       in
       lib.elem "scanners.opengrep" ids;
     expected = false;
+  };
+
+  # The shipped rules directory is the default, so enabling the preset is
+  # enough to run them.
+  testOpengrepLocalRulesDefault = {
+    expr = map toString (eval { }).tools.opengrep.localRules;
+    expected = [ (toString localDir) ];
+  };
+
+  testOpengrepHookPassesLocalRules = {
+    expr = lib.hasInfix (configArg localDir) (entryOf { });
+    expected = true;
+  };
+
+  # A project can replace the default with its own rules.
+  testOpengrepLocalRulesAreConfigurable = {
+    expr = lib.hasInfix (configArg <devenv4monorepo/tools/scanners/opengrep/rules/tests>) (entryOf {
+      tools.opengrep.localRules = [ <devenv4monorepo/tools/scanners/opengrep/rules/tests> ];
+    });
+    expected = true;
   };
 }
