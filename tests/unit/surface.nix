@@ -642,6 +642,7 @@ in
       "tools.lane.enable"
       "tools.mr-boxington.enable"
       "tools.opengrep.enable"
+      "tools.opengrep.localRules"
       "tools.osv-scanner.enable"
       "tools.pprof.enable"
       "tools.prettier.enable"

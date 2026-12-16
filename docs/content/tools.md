@@ -371,7 +371,9 @@ Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell s
 
 ### Opengrep
 
-[Opengrep](https://opengrep.dev) is a Semgrep-compatible static analysis engine. `presets.scanners.opengrep.enable` turns on the `opengrep` prek hook, which scans the whole tree (not just changed files) with the pinned [opengrep-rules](https://github.com/opengrep/opengrep-rules) per-language directories at `ERROR` severity and fails on findings. Nix is not an Opengrep language, so Nix files are never matched. The hook is opt-in: a ruleset update can flag existing code without a code change on our side. Rules are pinned in `tools/scanners/opengrep.nix`; the publisher refreshes them with `update` (`includes/update/opengrep.sh`).
+[Opengrep](https://opengrep.dev) is a Semgrep-compatible static analysis engine. `presets.scanners.opengrep.enable` turns on the `opengrep` prek hook, which scans the whole tree (not just changed files) with the pinned [opengrep-rules](https://github.com/opengrep/opengrep-rules) per-language directories at `ERROR` severity and fails on findings. Nix is not an Opengrep language, so Nix files are matched only by the framework's local generic rules. The hook is opt-in: a ruleset update can flag existing code without a code change on our side. Upstream rules are pinned in `tools/scanners/opengrep.nix`; the publisher refreshes them with `update` (`includes/update/opengrep.sh`).
+
+Local rules live in `tools/scanners/opengrep/rules/` (`nix.yml` for generic Nix patterns, `shell.yml` for shell gaps) and the hook passes them beside the upstream directories; `tools.opengrep.localRules` overrides that list. To add a rule, write Opengrep YAML there with `metadata.category`, a message that says how to fix the finding, and a `tests/<rule-id>/positive.*` plus `negative.*` fixture; `tests/opengrep.bats` proves every rule flags its positive fixture and leaves its negative one alone.
 
 ```bash
 opengrep scan --config <rules>/python .   # ad hoc, against a checked-out ruleset
