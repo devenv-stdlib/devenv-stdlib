@@ -1,5 +1,11 @@
-_:
+{ lib, config, ... }:
 let
+  # Évariste's useful parsers cover Python, TypeScript/JavaScript, C#, Java and
+  # Dart. On Nix or Rust sources it maps almost nothing (a Rust repo scanned to
+  # 9 nodes / 11 edges, all noise), so install and run it only when a language
+  # it understands is enabled.
+  evaristeEnabled = config.languages.python.enable || config.languages.typescript.enable;
+
   # Évariste is a monorepo whose evariste-core package is not on PyPI (PyPI's
   # `evariste` is an unrelated project and evariste-core there is 0.3.1), so
   # the git+https install documented upstream cannot resolve dependencies.
@@ -64,16 +70,20 @@ in
   # `evariste mcp --path .` (local scan, no API key); the process below runs
   # the local workbench/API. The zero-arg `evariste-mcp` shim instead talks to
   # the hosted gateway and needs `evariste login --key ...` once.
-  tasks."evariste:install".exec = ''
-    set -euo pipefail
-    ${evaristeInstall}
-  '';
+  tasks."evariste:install" = lib.mkIf evaristeEnabled {
+    exec = ''
+      set -euo pipefail
+      ${evaristeInstall}
+    '';
+  };
 
-  processes.evariste.exec = ''
-    export PATH="$HOME/.local/bin''${PATH:+:$PATH}"
-    ${evaristeInstall}
-    exec evariste up --no-open --no-wire "''${DEVENV_ROOT:-$PWD}"
-  '';
+  processes.evariste = lib.mkIf evaristeEnabled {
+    exec = ''
+      export PATH="$HOME/.local/bin''${PATH:+:$PATH}"
+      ${evaristeInstall}
+      exec evariste up --no-open --no-wire "''${DEVENV_ROOT:-$PWD}"
+    '';
+  };
 
   enterShell = ''
     echo "devenv4monorepo ready: ''${USER:-unknown}@$(uname -n)"
