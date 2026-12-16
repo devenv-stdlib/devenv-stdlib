@@ -16,6 +16,7 @@ presets/rust/cargo-nextest/tests/unit/project.nix
 presets/rust/forge/tests/unit/project.nix
 presets/rust/mold/tests/unit/project.nix
 presets/rust/tuist/tests/unit/project.nix
+presets/scanners/trivy/tests/unit/project.nix
 presets/vcs/entire/tests/unit/project.nix
 tests/integration/default.nix
 tests/integration/eval.nix
@@ -80,6 +81,7 @@ tools/profilers/memory/cargo-valgrind/tests/unit/project.nix
 tools/profilers/memory/valgrind/tests/unit/meta.nix
 tools/scanners/aletheore/tests/unit/meta.nix
 tools/scanners/opengrep/tests/unit/meta.nix
+tools/scanners/trivy/tests/unit/meta.nix
 tools/vcs/entire/tests/unit/meta.nix
 tools/vcs/inspect/tests/unit/meta.nix
 tools/vcs/jj/tests/unit/meta.nix
