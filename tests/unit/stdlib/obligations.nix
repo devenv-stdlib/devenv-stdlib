@@ -171,6 +171,7 @@ in
       "linters.taplo" = [ "data.toml" ];
       "linters.taplo-lint" = [ "data.toml" ];
       "linters.trim-trailing-whitespace" = [ "hygiene.trailing-whitespace" ];
+      "linters.trivy" = [ "secrets.scan" ];
       "linters.typos" = [ "text.typos" ];
       "linters.vale" = [ "text.prose" ];
       "linters.yamlfmt" = [ "data.yaml" ];

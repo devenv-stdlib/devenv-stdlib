@@ -1,0 +1,16 @@
+% trivy, scanners, secrets, misconfig
+
+# Scan the tree for secrets and misconfigurations (what the hook runs, all files)
+trivy fs --scanners secret,misconfig --exit-code 1 .
+
+# Only infrastructure-as-code misconfigurations, full report with every severity
+trivy config .
+
+# One target at a time: trivy fs takes a single path, not a file list
+trivy fs --scanners secret ./src
+
+# Turn on the tool and the prek hook
+echo "presets.scanners.trivy.enable = true;"
+
+# Run the hook over the whole tree
+prek run trivy --all-files

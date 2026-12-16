@@ -59,6 +59,10 @@ in
       assertion = false;
       message = "linters.gitleaks.enable requires pkgs.gitleaks";
     })
+    (lib.optional (cfg.trivy.enable && !hasPkg "trivy") {
+      assertion = false;
+      message = "linters.trivy.enable requires pkgs.trivy";
+    })
     (lib.optional (cfg.lychee.enable && !(hasPkg "lychee" && pkgs ? writeShellScriptBin)) {
       assertion = false;
       message = "linters.lychee.enable requires pkgs.lychee and pkgs.writeShellScriptBin";
@@ -205,6 +209,20 @@ in
       # (git --pre-commit …); gitleaks 8 dropped --pre-commit. We replace the
       # entry, so drop the inherited args too.
       args = [ ];
+      pass_filenames = false;
+    };
+
+    # trivy fs takes exactly one target, so the hook scans the tree instead of
+    # the file list. Secret and misconfig scanning are local; the vuln scanner
+    # needs the trivy-db and stays in CI. --skip-check-update keeps the
+    # misconfig checks on the binary's embedded set, and HIGH/CRITICAL keeps
+    # the commit gate free of best-practice noise (run trivy config for all).
+    trivy = lib.mkIf (cfg.trivy.enable && hasPkg "trivy") {
+      enable = true;
+      name = "trivy";
+      description = "Scan for secrets and misconfigurations";
+      package = pkgs.trivy;
+      entry = "${pkgs.trivy}/bin/trivy fs --scanners secret,misconfig --severity HIGH,CRITICAL --exit-code 1 --no-progress --disable-telemetry --skip-version-check --skip-check-update --skip-dirs .git --skip-dirs .devenv --skip-dirs .direnv --skip-dirs .lane --skip-dirs node_modules --skip-dirs target --skip-dirs result .";
       pass_filenames = false;
     };
   };

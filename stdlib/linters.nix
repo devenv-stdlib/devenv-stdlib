@@ -71,6 +71,7 @@ let
       provides = [ "commit.message" ];
     };
     gitleaks = mkPrek false "Detect hardcoded secrets in the staged diff." (covers [ "secrets.scan" ]);
+    trivy = mkPrek false "Scan the tree for secrets and misconfigurations." (covers [ "secrets.scan" ]);
     proselint = mkPrek false "Lint prose in Markdown / rst / txt." {
       files = "\\.(md|rst|txt)$";
       provides = [ "text.prose" ];
