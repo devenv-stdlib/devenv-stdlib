@@ -13,5 +13,7 @@
   defaultEnable = false;
   categoryPolicy = false;
   when = _: true;
+  # The applied preset is what covers the obligation (the hook it turns on).
+  provides = [ "scanners.opengrep" ];
   tools = [ tools.scanners.opengrep ];
 }

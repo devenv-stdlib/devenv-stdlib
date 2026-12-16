@@ -1,0 +1,96 @@
+# Local Opengrep rules for Nix, the language this repository enables.
+#
+# Opengrep has no Nix parser, so every rule here is a `generic` rule scoped to
+# *.nix files and written as a regular expression. A generic rule matches text,
+# comments included, so each regex is kept narrow: a broad one becomes noise on
+# the whole tree. The comment above a rule says why the pattern is a hazard.
+rules:
+  # builtins.exec runs an arbitrary command while Nix evaluates the file: it
+  # escapes the build sandbox, runs on the evaluating host and its result is
+  # not cached. A derivation (runCommand, writeScript) is the sandboxed,
+  # reproducible way to run a command.
+  - id: nix-builtins-exec
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      builtins.exec runs a command at evaluation time. Use a derivation (runCommand, writeScript) instead so the work is sandboxed and cached.
+    metadata:
+      category: security
+      technology: [nix]
+      cwe: ["CWE-78: OS Command Injection"]
+      references:
+        - https://nixos.org/manual/nix/stable/language/builtins.html
+    paths:
+      include: ["*.nix"]
+    pattern-regex: 'builtins\.exec\b'
+
+  # A fixed-output fetch without hash/sha256 is unpinned: the content is
+  # whatever the server returns today, so the result is not reproducible and a
+  # compromised mirror ships straight into the build. `inherit (x) hash` and
+  # interpolated URLs count as pinned, hence the match over the whole argument
+  # set and the plain word check for the hash attribute.
+  - id: nix-fetch-without-hash
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      Fixed-output fetch without hash pinning. Add hash (or sha256) so the downloaded content is verified.
+    metadata:
+      category: security
+      technology: [nix]
+      cwe: ["CWE-494: Download of Code Without Integrity Check"]
+    paths:
+      include: ["*.nix"]
+    patterns:
+      - pattern-regex: '(?s)\b(fetchurl|fetchgit|fetchFromGitHub|fetchzip|fetchsvn|fetchhg)\s*\{(?:[^{}]|\$\{[^}]*\}|\{[^{}]*\})*\}'
+      - pattern-not-regex: '\b(hash|sha256|outputHash)\b'
+
+  # Reading a derivation output during evaluation forces Nix to build it first
+  # (import-from-derivation): evaluation becomes slow and can run arbitrary
+  # build code before the expression is instantiated. Read a source file
+  # instead, or move the value into a derivation input.
+  - id: nix-readfile-derivation
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      builtins.readFile on a derivation forces a build during evaluation (import-from-derivation). Read a source file instead, or make the value a build input.
+    metadata:
+      category: security
+      technology: [nix]
+    paths:
+      include: ["*.nix"]
+    patterns:
+      - pattern-either:
+          - pattern-regex: 'builtins\.readFile\s+\(\s*(pkgs\.)?(runCommand|runCommandLocal|runCommandNoCC|writeText|writeTextFile|writeScript|writeScriptBin|writeShellScript|writeShellScriptBin|writeShellApplication|stdenv\.mkDerivation)\b'
+          - pattern-regex: 'builtins\.readFile\s+"[^"]*\$\{'
+
+  # A build phase runs inside the Nix sandbox as an unprivileged build user:
+  # sudo either fails or shows that the expression expects to touch the host.
+  # Add the needed tool or file as a derivation input instead.
+  - id: nix-sudo-in-build-phase
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      sudo inside a Nix build phase. The sandbox runs unprivileged; add the needed tool or file as a derivation input instead.
+    metadata:
+      category: security
+      technology: [nix]
+    paths:
+      include: ["*.nix"]
+    patterns:
+      - pattern-regex: '(?s)\b(?:build|install|check|fixup|patch|configure|preBuild|postBuild|preInstall|postInstall|preFixup|postFixup)Phase\s*=.*?\bsudo\b'
+
+  # builtins.getEnv reads the evaluating host's environment: the result is
+  # impure, differs between machines and can copy a secret into the store.
+  # Interpolation is where it lands in a string that later becomes a command
+  # or a file, so only that form is flagged.
+  - id: nix-getenv-interpolation
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      builtins.getEnv interpolated into a string. The value depends on the evaluating host and can leak into the store; pass it explicitly instead.
+    metadata:
+      category: security
+      technology: [nix]
+    paths:
+      include: ["*.nix"]
+    pattern-regex: '\$\{[^}]*\bbuiltins\.getEnv\b'

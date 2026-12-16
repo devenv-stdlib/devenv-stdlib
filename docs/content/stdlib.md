@@ -136,6 +136,7 @@ An obligation is something a project has to cover, written as `<family>.<capabil
 | `languages.javascript.enable` | `javascript.format`, `javascript.lint` |
 | `languages.typescript.enable` | `typescript.format`, `typescript.lint`, `typescript.types` |
 | Any of those five languages | `supply.advisories` |
+| `tools.opengrep.enable` | `scanners.opengrep` |
 
 A leaf lists only what it does. Ruff covers the four Python style obligations and not `python.types`. Prettier covers the two format obligations and no lint one. Biome, run as a linter, covers the two lint obligations and no format one. `tests/unit/stdlib/obligations.nix` holds the ids and what each framework leaf provides.
 
@@ -158,6 +159,7 @@ A `graceUntil` date does not hold an obligation; it postpones the failure (see [
 | `javascript.lint`, `typescript.lint` | `presets.javascript.lint.biome` |
 | `typescript.types` | `presets.typescript.type.tsc` |
 | `supply.advisories` | `presets.ci.github_actions.advisories` |
+| `scanners.opengrep` | `presets.scanners.opengrep` |
 
 Copy `examples/starter-presets/starter/` to your `presets/starter/` for a composition that meets every id when the matching languages are on. See [Consume the package](#apply).
 

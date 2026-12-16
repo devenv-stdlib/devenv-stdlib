@@ -74,6 +74,7 @@ in
       "typescript.lint"
       "typescript.types"
       "supply.advisories"
+      "scanners.opengrep"
     ];
   };
 
@@ -176,6 +177,7 @@ in
       "linters.vale" = [ "text.prose" ];
       "linters.yamlfmt" = [ "data.yaml" ];
       "presets.ci.github_actions.advisories" = [ "supply.advisories" ];
+      "presets.scanners.opengrep" = [ "scanners.opengrep" ];
       "presets.ci.github_actions.language-matrix" = [
         "ci.pipeline"
         "ci.tests"

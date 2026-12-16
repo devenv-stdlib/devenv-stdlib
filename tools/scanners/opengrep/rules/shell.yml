@@ -1,0 +1,44 @@
+# Local Opengrep rules for shell and for shell commands embedded in Nix.
+#
+# The pinned upstream bash ruleset already covers curl piped into bash (and
+# eval of curl output), so only real gaps are added here. Upstream's bash
+# rules are all WARNING/INFO, which the hook's --severity=ERROR filter drops;
+# a rule that must actually fail the hook is ERROR.
+rules:
+  # Upstream curl-pipe-bash only knows `bash`. `curl ... | sh` (and wget, and
+  # sh -c "$(curl ...)") runs the same remote code through the POSIX shell,
+  # which is what install scripts usually target. Download, verify, then run.
+  - id: shell-remote-pipe-to-shell
+    languages: [bash]
+    severity: ERROR
+    message: >-
+      Remote content piped into a shell runs whatever the server sends. Download it, verify its checksum, then run it.
+    metadata:
+      category: security
+      technology: [bash, curl, wget]
+      cwe: ["CWE-78: OS Command Injection"]
+    patterns:
+      - pattern-either:
+          - pattern: curl ... | ... sh ...
+          - pattern: curl ... | ... /bin/sh ...
+          - pattern: wget ... | ... sh ...
+          - pattern: wget ... | ... /bin/sh ...
+          - pattern: '... sh <(curl ...)'
+          - pattern: '... sh <(wget ...)'
+          - pattern: '... sh -c "$(curl ...)"'
+          - pattern: '... sh -c "$(wget ...)"'
+
+  # World-writable permissions let any local user modify the target, and in a
+  # build they leak into the store output. Grant owner and group only what
+  # they need. Applies to Nix files too, where the chmod sits in a shell body.
+  - id: shell-chmod-world-writable
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      chmod 777 makes the target world-writable. Grant the owner and group only the permissions they need.
+    metadata:
+      category: security
+      technology: [bash, nix]
+    paths:
+      include: ["*.sh", "*.bash", "*.nix"]
+    pattern-regex: '\bchmod\s+(-[a-zA-Z]+\s+)*(0?777|a\+rwx)\b'
