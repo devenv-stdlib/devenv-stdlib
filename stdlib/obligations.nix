@@ -60,6 +60,11 @@ let
       "javascript"
       "typescript"
     ]) "dependencies are checked against known advisories")
+    # Applies only once the scanner is on and enforcing, so no existing
+    # project gains an id; an opt-out leaves nothing to waive.
+    (obligation "scanners.opengrep" (
+      cfg: (cfg.tools.opengrep.enable or false) && (cfg.tools.opengrep.failOnFindings or true)
+    ) "opengrep scan findings fail the build")
   ];
 
   # Fields a consumer extra declaration may set.

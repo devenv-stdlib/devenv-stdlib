@@ -373,6 +373,8 @@ Off until you turn them on: [shfmt](https://github.com/mvdan/sh) formats shell s
 
 [Opengrep](https://opengrep.dev) is a Semgrep-compatible static analysis engine. `presets.scanners.opengrep.enable` turns on the `opengrep` prek hook, which scans the whole tree (not just changed files) with the pinned [opengrep-rules](https://github.com/opengrep/opengrep-rules) per-language directories at `ERROR` severity and fails on findings. Nix is not an Opengrep language, so Nix files are never matched. The hook is opt-in: a ruleset update can flag existing code without a code change on our side. Rules are pinned in `tools/scanners/opengrep.nix`; the publisher refreshes them with `update` (`includes/update/opengrep.sh`).
 
+Enabling the scanner covers the `scanners.opengrep` obligation. The hook already failed on findings; what this adds is the policy surface around that failure. `tools.opengrep.failOnFindings = false` keeps the scan printing findings but never failing (and removes the obligation), and `stdlib.policy.scanners.opengrep.waiver = "<reason>"` holds the obligation while the hook stays advisory. The hook has to run to see findings, so the failure happens there rather than during evaluation.
+
 ```bash
 opengrep scan --config <rules>/python .   # ad hoc, against a checked-out ruleset
 prek run opengrep --all-files             # run the hook once enabled

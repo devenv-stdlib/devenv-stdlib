@@ -1,0 +1,13 @@
+% opengrep, scanners, sast
+
+# Static analysis over the tree with the pinned opengrep-rules
+prek run opengrep --all-files
+
+# Ad hoc scan against a checked-out ruleset
+opengrep scan --config <rules>/python .
+
+# Enabled by presets.scanners.opengrep (tools.opengrep.enable).
+# Findings fail the hook by default. Keep the scan advisory instead:
+#   tools.opengrep.failOnFindings = false;
+# Or waive the obligation with a reason:
+#   stdlib.policy.scanners.opengrep.waiver = "findings triaged; advisory here";

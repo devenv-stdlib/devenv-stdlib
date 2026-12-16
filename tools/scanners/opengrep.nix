@@ -5,6 +5,13 @@
 #
 # The ruleset is fetched here and passed to the hook as ready-made store
 # paths; the hook itself only references packages.
+#
+# Findings fail the hook by default. The obligation `scanners.opengrep` gives
+# the policy surface (the applied preset covers it): its reasoned waiver, or
+# tools.opengrep.failOnFindings = false, keeps the scan reporting without
+# failing. The scan has to run to see findings, so the hook is where the error
+# happens; evaluation only knows the setting.
+{ lib, ... }:
 {
   name = "opengrep";
   category = "scanners";
@@ -45,10 +52,24 @@
       });
   };
 
+  options = {
+    tools.opengrep.failOnFindings = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Fail the opengrep hook when the scan reports findings. Set false to
+        keep scanning and printing findings without failing; the
+        `scanners.opengrep` obligation can instead be waived with a reason
+        under stdlib.policy.
+      '';
+    };
+  };
+
   project =
     {
       pkgs,
       lib,
+      config,
       ...
     }:
     let
@@ -79,6 +100,10 @@
       );
       package = pkgs.opengrep or null;
       exe = if package == null then "opengrep" else lib.getExe package;
+      # The reasoned waiver lives on the obligation's policy path; `or` keeps
+      # this readable when a host does not load the policy module.
+      waived = (config.stdlib.policy.scanners.opengrep.waiver or null) != null;
+      failOnFindings = config.tools.opengrep.failOnFindings && !waived;
     in
     {
       git-hooks.hooks.opengrep = {
@@ -86,7 +111,7 @@
         name = "opengrep";
         description = "Static analysis (SAST) with the pinned opengrep rules";
         entry = ''
-          ${exe} scan --error --quiet --severity=ERROR \
+          ${exe} scan ${lib.optionalString failOnFindings "--error"} --quiet --severity=ERROR \
             ${lib.concatMapStringsSep " " (c: "--config ${lib.escapeShellArg c}") configs} \
             --exclude .devenv --exclude node_modules --exclude .git --exclude .lane
         '';
