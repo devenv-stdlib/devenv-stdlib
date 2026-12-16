@@ -413,6 +413,22 @@ tuist auth whoami
 
 - Docs: [Tuist](https://tuist.dev) · [CLI repository](https://github.com/tuist/tuist)
 
+Do not enable `presets.rust.tuist` together with `presets.cache.mr-boxington`: mr-boxington prepends `~/.local/share/mbx/bin` (or the macOS equivalent) so its `cargo` shim wins on `PATH` and Tuist no longer routes through the toolchain cargo you set with `TUIST_CARGO_EXECUTABLE`. With both presets applied, load fails on obligation `cache.tuist-mr-boxington-exclusive` until you turn one preset off or waive with a reason (`stdlib.policy.cache.tuist-mr-boxington-exclusive.waiver`). See [Obligations](../stdlib.md#obligations).
+
+### mr-boxington
+
+[mr-boxington](https://mr-boxington.jdx.dev) (`mbx`) is a shared Cargo compile cache across worktrees. Enable `presets.cache.mr-boxington`; it installs the pinned release, runs `mbx setup --local` before shell entry, and prepends the shim directory to `PATH`. Use the `mr-boxington:doctor`, `mr-boxington:gc`, and `mr-boxington:stats` tasks for maintenance.
+
+```bash
+mbx doctor
+mbx gc
+mbx stats
+```
+
+Do not combine this preset with `presets.rust.tuist` (see [tuist](#tuist)).
+
+- Docs: [mr-boxington](https://mr-boxington.jdx.dev)
+
 ### Cargo plugins
 
 When Rust is available, `presets.rust.cargo-nextest` and `presets.rust.cargo-make` are on by default: [cargo-nextest](https://nexte.st/) is the `cargo nextest` test runner and [cargo-make](https://sagiegurari.github.io/cargo-make/) is the `cargo make` task runner. [cargo-binstall](https://github.com/cargo-bins/cargo-binstall), [cargo-expand](https://github.com/dtolnay/cargo-expand) and [cargo-insta](https://insta.rs/docs/cli/) are opt-in through `presets.rust.cargo-binstall`, `presets.rust.cargo-expand` and `presets.rust.cargo-insta`. All five install from the pinned nixpkgs when Rust is available.

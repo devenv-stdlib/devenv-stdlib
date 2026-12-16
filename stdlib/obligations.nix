@@ -16,6 +16,26 @@ let
   whenLanguage = languageOn;
   whenAnyLanguage = names: cfg: lib.any (name: languageOn name cfg) names;
 
+  tuistPresetApplied =
+    cfg:
+    let
+      p = cfg.presets or { };
+      r = p.rust or { };
+      t = r.tuist or { };
+    in
+    (t.enable or false) && (t.result.applied or false);
+
+  mrBoxingtonPresetApplied =
+    cfg:
+    let
+      p = cfg.presets or { };
+      c = p.cache or { };
+      m = c.mr-boxington or { };
+    in
+    (m.enable or false) && (m.result.applied or false);
+
+  whenTuistAndMrBoxingtonBothApplied = cfg: tuistPresetApplied cfg && mrBoxingtonPresetApplied cfg;
+
   obligation = id: applies: description: { inherit id applies description; };
 
   pinEntries = [
@@ -46,6 +66,9 @@ let
     (obligation "python.types" (whenLanguage "python") "Python code is type-checked")
     (obligation "rust.format" (whenLanguage "rust") "Rust code is formatted")
     (obligation "rust.lint" (whenLanguage "rust") "Rust code is linted")
+    (obligation "cache.tuist-mr-boxington-exclusive" whenTuistAndMrBoxingtonBothApplied
+      "presets.rust.tuist and presets.cache.mr-boxington are not enabled together: mr-boxington prepends a cargo shim that shadows Tuist routing unless you disable one preset or waive with a reason"
+    )
     (obligation "go.format" (whenLanguage "go") "Go code is formatted")
     (obligation "go.lint" (whenLanguage "go") "Go code is linted")
     (obligation "javascript.format" (whenLanguage "javascript") "JavaScript code is formatted")
