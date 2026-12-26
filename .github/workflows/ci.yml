@@ -166,7 +166,10 @@ jobs:
           unset GITHUB_TOKEN GH_TOKEN || true
 
           set +e
-          devenv shell -- prek run --all-files --show-diff-on-failure --color=never \
+          # Enable the languages tested by test.yml so their hooks run here once.
+          devenv --option languages.python.enable:bool true \
+            --option languages.javascript.enable:bool true \
+            shell -- prek run --all-files --show-diff-on-failure --color=never \
             2>&1 | tee prek.log
           status=${PIPESTATUS[0]}
           set -e

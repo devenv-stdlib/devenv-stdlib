@@ -80,7 +80,7 @@ jobs:
           rev="$(jq -r '.nodes.devenv.locked.rev' devenv.lock)"
           nix profile add "github:cachix/devenv/${rev}"
       - name: Test
-        run: "devenv --option languages.python.enable:bool true --option languages.python.version:string ${{ matrix.python_version }} --option supported.python.min:string ${{ matrix.policy_min }} test"
+        run: "devenv --option languages.python.enable:bool true --option languages.python.version:string ${{ matrix.python_version }} --option supported.python.min:string ${{ matrix.policy_min }} --option presets.ci.github_actions.language-matrix.runTestHooks:bool false test"
       - name: Save Nix store
         if: ${{ always() && !env.ACT && steps.nix-cache.outputs.hit-primary-key != 'true' }}
         uses: nix-community/cache-nix-action/save@v7
@@ -138,11 +138,11 @@ jobs:
       - name: Test
         run: |
           if [ "${{ matrix.runtime }}" = nodejs ]; then
-            devenv --option languages.javascript.enable:bool true --option languages.javascript.package:pkg ${{ matrix.pkg }} test
+            devenv --option languages.javascript.enable:bool true --option languages.javascript.package:pkg ${{ matrix.pkg }} --option presets.ci.github_actions.language-matrix.runTestHooks:bool false test
           elif [ "${{ matrix.runtime }}" = bun ]; then
-            devenv --option languages.javascript.enable:bool true --option languages.javascript.bun.enable:bool true test
+            devenv --option languages.javascript.enable:bool true --option languages.javascript.bun.enable:bool true --option presets.ci.github_actions.language-matrix.runTestHooks:bool false test
           else
-            devenv --option languages.javascript.enable:bool true --option languages.deno.enable:bool true test
+            devenv --option languages.javascript.enable:bool true --option languages.deno.enable:bool true --option presets.ci.github_actions.language-matrix.runTestHooks:bool false test
           fi
       - name: Save Nix store
         if: ${{ always() && !env.ACT && steps.nix-cache.outputs.hit-primary-key != 'true' }}

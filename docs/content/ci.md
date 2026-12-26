@@ -44,7 +44,7 @@ Local `test-devenv` runs the unit suite and then the integration suite, skipping
 | Workflow | Trigger | Runs |
 | --- | --- | --- |
 | `ci.yml` | Push to `main`/`master` and every pull request | **Lint (prek)** first (fail-fast; treefmt + residual prek). On PRs, **Detect path changes** skips unit, integration, or language-matrix jobs when their paths are untouched; a push to `main`/`master` always runs the full suite. Unit cells run `nix-unit:test`, then `devenv:test-devenv-bats`. **Fresh-consumer smoke** runs on every pull request and trunk push. Path-skipped jobs report as skipped under the ruleset's real job names. |
-| `test.yml` | Called from `ci.yml` | Per-language `devenv test` for each supported version, on Ubuntu 24.04 and 26.04. Job titles name the language and version. |
+| `test.yml` | Called from `ci.yml` | Per-language tests (`devenv test` without repeating git hooks) for each supported version, on Ubuntu 24.04 and 26.04. Job titles name the language and version. |
 | `setup-tests.yml` | Changes to setup or tag-hook paths, every tag push, and every pull request | **setup.sh BATS** when setup paths change (path filter on PRs, `paths:` on pushes; skipped when untouched). |
 | `pages.yml` | Push to `main`/`master`, pull requests, or manual | **Build docs site** when `docs/**` (or this workflow) changes on PRs; always on trunk push or `workflow_dispatch` so deploy has an artifact. |
 | `pr-quality.yml` | `pull_request` (`opened` / `synchronize` / `reopened` / `ready_for_review`) | [peakoss/anti-slop](https://github.com/marketplace/actions/anti-slop) when `presets.ci.github_actions.anti-slop.enable` is set. Runs in parallel with **Lint (prek)** as its own workflow, with no `needs:` gate. The **`PR quality (anti-slop)`** check fails when the gate fails; add that context to the branch ruleset after merge to block merge. Drafts are exempt by default. |
@@ -134,6 +134,16 @@ The language matrix and advisory workflows use `actions/checkout@v6`, and the PR
 The build matrix is a provider-agnostic **MatrixPlan** (`stdlib.ci.matrix`): named dimensions; cartesian or explicit allow lists; `exclude` filters; `include` cells appended after exclusion; and abstract **runner profiles** with a `providers.github_actions` bag (`runs-on`, …). Runner profile ids are runner catalog ids (`stdlib.ci.runners`, see [Runner catalog](#runner-catalog)). A declared job that expands to zero cells fails at plan construction instead of being silently omitted, and a dimension value cannot overwrite a reserved cell key (`runner`, `command`, `optional`, `providers`, `secrets`, `env`, `commandProfile`). Opt-in dimensions cover **fixtures** (for example `none` / `postgres`), **processes**, and **architecture** (`x86_64` / `aarch64` runner profile catalogs). Pass them through `versions.languageMatrixPlan` as `fixtures`, `processes`, and `arches`. Fixture and process values are resolved against their catalogs (`matrix.fixtureProvisioning`), an unknown value fails instead of running an inert cell, and fixture services become devenv options on the test command (each cell carries its own fixture's flags as `fixture_args`, interpolated as `devenv${{ matrix.fixture_args }}`). A `runnerProfiles` override is filtered by `arches` too.
 
 Without those arguments the plan stays x86_64-only with no fixture or process dimension, so the generated `test.yml` is unchanged.
+
+**Lint and tests.** `presets.ci.github_actions.language-matrix.hooks` controls where the generated workflow runs git hooks:
+
+| Value | Behavior |
+| --- | --- |
+| `"separate"` (default) | One `language-matrix-lint` job enables the matrix languages and runs `ci:language-matrix-lint`; matrix cells wait for it and run only `enterTest`. |
+| `"external"` | The caller runs lint separately; matrix cells run only `enterTest`. This repository uses this value because `ci.yml` has **Lint (prek)**. |
+| `"matrix"` | Every matrix cell runs the git hooks before `enterTest`. |
+
+Local `devenv test` continues to run git hooks before `enterTest`.
 
 **Expansion profiles** (`pr` / `schedule` / `push`) select a cell subset from the same plan. `pr` keeps only current-LTS runners by default. A job's `expansionProfiles.pr` overlay with a non-empty `match` or `matchAny` replaces that default; `schedule` and `push` keep every cell. To apply a profile, set `expansionProfile` on `languageMatrixPlan`, or call `matrix.forProfile plan "pr"` after `plan`.
 

@@ -206,6 +206,7 @@ in
       "presets.ci.github_actions.anti-slop.requireMaintainerCanModify"
       "presets.ci.github_actions.anti-slop.strict"
       "presets.ci.github_actions.language-matrix.enable"
+      "presets.ci.github_actions.language-matrix.hooks"
       "presets.ci.github_actions.language-matrix.strict"
       "presets.ci.github_actions.pr-metrics.action"
       "presets.ci.github_actions.pr-metrics.actionComment"

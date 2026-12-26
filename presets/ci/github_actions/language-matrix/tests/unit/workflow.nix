@@ -52,6 +52,10 @@ let
               type = lib.types.lines;
               default = "";
             };
+            git-hooks.enable = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+            };
             git-hooks.hooks = lib.mkOption {
               type = lib.types.attrsOf lib.types.anything;
               default = { };
@@ -268,6 +272,74 @@ in
       pyRows = true;
       rustRows = true;
       workflow = true;
+    };
+  };
+
+  testCiLanguageMatrixRunsHooksOnce = {
+    expr =
+      let
+        base = {
+          languages.python.enable = true;
+          languages.rust.enable = true;
+          supported.python.min = "3.12";
+          supported.rust.min = "1.85.0";
+          presets.ci.github_actions.language-matrix.enable = true;
+          presets.python.supported.enable = true;
+          presets.rust.supported.enable = true;
+          git-hooks.enable = true;
+          git-hooks.hooks.example.enable = true;
+          tasks."devenv:git-hooks:run".exec = "prek run --all-files";
+        };
+        yml =
+          cfg:
+          (lib.findFirst (g: g.path == ".github/workflows/test.yml") {
+            source.text = "";
+          } cfg.stdlib.generated).source.text;
+        mode =
+          hooks:
+          eval (
+            lib.recursiveUpdate base {
+              presets.ci.github_actions.language-matrix.hooks = hooks;
+            }
+          );
+        separate = eval base;
+        external = mode "external";
+        each = mode "matrix";
+        skipped = eval (
+          lib.recursiveUpdate base {
+            presets.ci.github_actions.language-matrix.runTestHooks = false;
+          }
+        );
+        count =
+          needle: text: lib.length (lib.filter (line: lib.hasInfix needle line) (lib.splitString "\n" text));
+      in
+      {
+        separateLint = contains "  language-matrix-lint:\n    name: Lint (prek)" (yml separate);
+        lintLanguages = contains "devenv --option languages.python.enable:bool true --option languages.rust.enable:bool true tasks run ci:language-matrix-lint" (
+          yml separate
+        );
+        dependencies = count "needs: language-matrix-lint" (yml separate);
+        skippedCells = count "language-matrix.runTestHooks:bool false test" (yml separate);
+        externalLint = contains "language-matrix-lint:" (yml external);
+        externalSkips = count "language-matrix.runTestHooks:bool false test" (yml external);
+        eachLint = contains "language-matrix-lint:" (yml each);
+        eachSkips = contains "runTestHooks" (yml each);
+        defaultHook = separate.tasks."devenv:git-hooks:run".exec;
+        skippedHook = skipped.tasks."devenv:git-hooks:run".exec;
+        lintDependsOnHooks = lib.elem "devenv:git-hooks:run" separate.tasks."ci:language-matrix-lint".after;
+      };
+    expected = {
+      separateLint = true;
+      lintLanguages = true;
+      dependencies = 2;
+      skippedCells = 2;
+      externalLint = false;
+      externalSkips = 2;
+      eachLint = false;
+      eachSkips = false;
+      defaultHook = "prek run --all-files";
+      skippedHook = "echo \"Git hooks run in the lint job.\"";
+      lintDependsOnHooks = true;
     };
   };
 
