@@ -89,7 +89,8 @@ pkgs.testers.runNixOSTest {
     machine.succeed(
         "python3 -c \"import pathlib; t=pathlib.Path('/etc/devenv/test-empty.yml').read_text(); assert 'name: Test' in t and 'workflow_call' in t\""
     )
-    machine.succeed("nix-instantiate --eval --strict /etc/devenv/eval.nix")
+    # This evaluation reads existing files and does not need the Nix daemon.
+    machine.succeed("NIX_REMOTE=dummy:// nix-instantiate --eval --strict /etc/devenv/eval.nix")
     machine.succeed("actionlint -config-file /etc/devenv/actionlint.yaml /etc/devenv/test-empty.yml")
     machine.succeed("actionlint -config-file /etc/devenv/actionlint.yaml /etc/devenv/test-python.yml")
     for path in [
