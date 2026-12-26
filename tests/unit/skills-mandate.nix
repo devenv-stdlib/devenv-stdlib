@@ -1,6 +1,6 @@
 # SKL-01–SKL-10: required skills and skill packs.
 # Reuses the feature suites so each scenario has one definition.
-harness@{ lib, stdlib, ... }:
+harness@{ lib, ... }:
 let
   e2e = import ../lib/e2e.nix { inherit lib; };
 in

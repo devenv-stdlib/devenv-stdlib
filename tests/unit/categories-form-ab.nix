@@ -492,7 +492,7 @@ in
   testCat01NestedSurface = {
     expr =
       let
-        options = (eval { } { }).options;
+        inherit ((eval { } { })) options;
       in
       {
         python = lib.elem "python" (builtins.attrNames stdlib.categories.tree.lang.children);

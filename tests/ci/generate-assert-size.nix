@@ -1,6 +1,6 @@
 # CI-06–CI-07: runner CPU and memory generation assertions.
 # Reuses the feature suites so each scenario has one definition.
-harness@{ lib, stdlib, ... }:
+harness@{ lib, ... }:
 let
   e2e = import ../lib/e2e.nix { inherit lib; };
 in
