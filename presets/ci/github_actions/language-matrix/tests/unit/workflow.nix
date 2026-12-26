@@ -340,6 +340,9 @@ in
       defaultHook = "prek run --all-files";
       skippedHook = "echo \"Git hooks run in the lint job.\"";
       lintDependsOnHooks = true;
+    };
+  };
+
   testCiLanguageMatrixTypeScriptOverrideGating = {
     expr =
       let
