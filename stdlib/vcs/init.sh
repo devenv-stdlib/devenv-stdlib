@@ -3,7 +3,8 @@
 # version-controlled tree. Existing repositories and their history are preserved.
 (
   [ -n "${DEVENV_ROOT:-}" ] && [ -d "$DEVENV_ROOT" ] || exit 0
-  if [ -n "${GIT_DIR:-}" ] || [ -n "${GIT_WORK_TREE:-}" ] || [ -n "${GIT_COMMON_DIR:-}" ]; then
+  if [ -n "${GIT_DIR:-}" ] || [ -n "${GIT_WORK_TREE:-}" ] || [ -n "${GIT_COMMON_DIR:-}" ] ||
+    [ -n "${GIT_OBJECT_DIRECTORY:-}" ]; then
     exit 0
   fi
   cd -- "$DEVENV_ROOT" 2>/dev/null || exit 0
