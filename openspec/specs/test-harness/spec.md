@@ -63,12 +63,16 @@ Owner suites SHALL be exactly `tools|presets/**/tests/{unit,integration}/default
 
 ### Requirement: Main suite is cross-cutting
 
-`tests/unit/default.nix` SHALL fold only its own directory and `stdlib/`; it SHALL NOT import production `tools/` or `presets/` (TH-07).
+`tests/unit/default.nix` SHALL fold only its own directory, `stdlib/`, and `tests/ci/`; it SHALL NOT import production `tools/` or `presets/` (TH-07).
 
 #### Scenario: Entry imports
 
 - **WHEN** the entry file is read
 - **THEN** it names `./.` and `./stdlib` and no `../../tools` or `../../presets` (TH-07)
+
+### Requirement: Core concept scenario tests
+
+The main suite SHALL include tests named after the core concept scenario IDs defined by the product specs. When a scenario test reuses an existing feature test through `tests/lib/e2e.nix`, the main suite SHALL run the scenario-named test and omit the original name. `mergeTests` SHALL combine the `e2eReused` metadata of multiple topics.
 
 ### Requirement: nixUnit options
 
