@@ -100,8 +100,15 @@ run_consumer() {
   devenv shell -- bash -euc '
     test "$(cd "$DEVENV_ROOT" && pwd -P)" = "$(pwd -P)"
     python3 --version
-    command -v ruff
     command -v pyright
+    printf "import sys\nimport os\nx=  1\n" > smoke_sample.py
+    treefmt --formatters ruff-format,ruff-check smoke_sample.py
+    test "$(cat smoke_sample.py)" = "x = 1"
+    rm smoke_sample.py
+    if [ -f acceptance.nix ]; then
+      test "$ACME_ACCEPTANCE" = enabled
+      test "$ACME_LAB" = enabled
+    fi
     python3 -c "print(\"fresh consumer shell ok\")"
   '
 
@@ -155,12 +162,6 @@ run_consumer "Acceptance examples" 2>&1 | tee "$scratch/acceptance.log"
 grep -q 'Applied presets' "$scratch/acceptance.log"
 grep -q 'stdlib:update-generated' "$scratch/acceptance.log"
 test ! -e .github/workflows/test.yml
-
-devenv shell -- bash -euc '
-  test "$ACME_ACCEPTANCE" = enabled
-  test "$ACME_LAB" = enabled
-  command -v ruff
-'
 
 if devenv tasks run stdlib:update-generated -- --dry-run; then
   echo "Expected dry run to report missing generated files" >&2

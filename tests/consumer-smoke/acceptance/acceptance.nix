@@ -50,7 +50,7 @@ in
     };
 
     # #203: configuration and execution assertions.
-    stdlib.assert.config = [
+    stdlib."assert".config = [
       {
         path = "config.toml";
         format = "toml";
@@ -63,7 +63,7 @@ in
         expect."http.server.listen" = "80";
       }
     ];
-    stdlib.assert.exec = {
+    stdlib."assert".exec = {
       enable = true;
       commands = [
         {
