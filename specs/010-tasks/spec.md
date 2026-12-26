@@ -63,7 +63,7 @@ As a preset author, enabling and exporting the same tool does not double-define 
 - **FR-001**: `tasks` lowers `<tool>:<leaf>` only when enabled and the host has `options.tasks`; function-valued declarations resolve with module args.
 - **FR-002**: `exportTasks` accepts tool-ref, `{ tool; only? }`, `{ name; only? }`, string; unknown tool is an error.
 - **FR-003**: `workflows` composes `before`/`after` around an anchor; edges merge and dedupe within one preset.
-- **FR-004**: #180: one body source per task (exported body default priority, enabled tool normal priority).
+- **FR-004**: #180: one body source per task across the enabled tool and all applied exporting presets (exported body default priority, enabled tool normal priority); workflow edges are combined without duplicates.
 - **FR-005**: #184: ref payload fields live under a reserved attr a nested tool cannot overwrite.
 - **FR-006**: `stdlib.tasks.*` and `stdlib.mkTool.tasks` stay experimental.
 

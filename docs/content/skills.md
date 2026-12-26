@@ -14,6 +14,8 @@ A declaration file may return one skill declaration, a list of them, or a functi
 
 The namespace is one directory level and defaults to the source owner, lowercased. The Vercel [skills CLI](https://github.com/vercel-labs/skills) installs flat `<name>/` directories and cannot namespace, so this framework installs the tree itself into `<namespace>/<name>/`, grouping skills by source. Agents key a skill by its leaf directory name, so leaf names must still be globally unique: the catalog rejects a duplicate rather than letting one shadow the other.
 
+Git hooks, prose linters and treefmt skip the installed tree, including a custom `stdlib.skills.root`, as well as skills and commands generated for agent integrations. See [vendored and generated content](#hooks-vendored-and-generated-content) for the full list.
+
 ## Declaring a skill
 
 ```nix
@@ -83,7 +85,7 @@ Enabling the tool enables the required skills and asserts they are enabled. A re
 | `stdlib.skills.require` | Every named skill leaf exists under the skills root (`<root>/<namespace>/<name>`; the namespace is the source owner, so a requirement names the leaf only). | `MSG-SKILL-MISSING`, naming the skill and the root |
 | `stdlib.skills.requirePacks` | Every named pack directory exists, relative to the skills root or as an escape path (absolute, or with `..`). | `MSG-SKILL-PACK-MISSING`, naming the pack and the root |
 
-Both default to `[ ]`, which mandates nothing. A pack is a directory: the mandate asserts presence only, not `skills.lock.json` agreement (that is `tests/skills.bats`, `MSG-SKILLS-LOCK`). The checks read the project root (`devenv.root`) at evaluation time, so they are meaningful in impure evaluation; under pure evaluation (`nix flake check`) the root cannot be read and a non-empty list fails closed. Skills failures are their own assert: a category overlay never populates these lists, and a missing skill fires `MSG-SKILL-*` without category or obligation noise.
+Both default to `[ ]`, which mandates nothing. A pack is a directory: the mandate asserts presence only, not `skills.lock.json` agreement (that is `tests/skills.bats`, `MSG-SKILLS-LOCK`). The checks read `stdlib.skills.root` (default `.agents/skills`, resolved against the project root `devenv.root`) at evaluation time, so they are meaningful in impure evaluation; under pure evaluation (`nix flake check`) the root cannot be read and a non-empty list fails closed. Skills failures are their own assert: a category overlay never populates these lists, and a missing skill fires `MSG-SKILL-*` without category or obligation noise.
 
 ```nix
 stdlib.skills.require = [ "writing-plans" "tdd" ];
