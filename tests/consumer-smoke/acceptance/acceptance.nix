@@ -141,7 +141,9 @@ in
       (check "#218 preset tool" config.tools.pyright.enable)
       (check "#220 test root" (config.stdlib.nixUnit.nixPathRootName == "mono"))
       (check "#221 language" (config.languages.python.enable && !config.languages.rust.enable))
-      (check "#222 generated files" (builtins.any (f: f.path == ".github/workflows/test.yml") config.stdlib.generated))
+      (check "#222 generated files" (
+        builtins.any (f: f.path == ".github/workflows/test.yml") config.stdlib.generated
+      ))
       (check "#223 runners" (stdlib.ci.runners.select { arch = "aarch64"; } != [ ]))
       (check "#223 matrix" (builtins.isAttrs (stdlib.ci.matrix.report plan)))
       (check "#224 report" (config.stdlib.report.enable && config.stdlib.report.enterShell))

@@ -1,6 +1,5 @@
 # #217: export a consumer tool's tasks and compose a workflow around an anchor.
-_:
-{
+_: {
   categoryPolicy = false;
   exportTasks = [ "acme-ruff" ];
   workflows = [

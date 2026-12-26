@@ -54,8 +54,7 @@ result
 EOF
 
 cat >devenv.local.nix <<'EOF'
-{ ... }:
-{
+_: {
   name = "fresh-consumer";
   presets.starter.baseline.enable = true;
   languages.python.enable = true;
