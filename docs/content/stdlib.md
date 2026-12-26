@@ -360,6 +360,80 @@ Only enabled tools and applied presets are checked. Silence one policy with `std
 
 OpenCode, Claude Code, and Codex product modules are [issue #33](https://github.com/devenv-stdlib/devenv-stdlib/issues/33), [issue #34](https://github.com/devenv-stdlib/devenv-stdlib/issues/34), and [issue #35](https://github.com/devenv-stdlib/devenv-stdlib/issues/35). This file does not install them. Follow-up tools land at `tools/harness/<name>.nix`.
 
+### Add a community harness
+
+Tool and preset files loaded by `stdlib.devenv.load` receive the same helpers as the `stdlib` argument. Outside the loader, read them from the flake input as `inputs.devenv-stdlib.lib.harness`. Both the Copier template and a hand-pinned tree use the loader described in [Consume the package](#apply).
+
+| Helper | Result |
+| --- | --- |
+| `stdlib.harness.category` | `"harness"`, the category for coding harness tools |
+| `stdlib.harness.installKinds` | `[ "nix" "catalog" ]`. A harness that updates itself uses `upgrade = "self"` |
+| `stdlib.harness.options name` | Options `enable`, `package`, `configDir`, `model`, `provider`, and `secretEnv`. The loader already declares `enable`, so remove it before adding the rest to a tool |
+| `stdlib.harness.configPath vendor file` | `.config/<vendor>/<file>`, relative to `$HOME` |
+| `stdlib.harness.toolPath name`, `stdlib.harness.presetPath name` | Conventional paths `tools/harness/<name>.nix` and `presets/harness/<name>.nix` |
+| `stdlib.harness.payloads { name, secretEnv?, project? }` | `{ project = …; }`, containing the given project configuration plus `name`, which sets devenv's project `name`. Rejects `secretEnv` entries that are not environment variable names |
+
+Create `tools/harness/acme-agent.nix`. Replace `hello` with the harness package:
+
+```nix
+{ lib, stdlib, ... }:
+let
+  harness = stdlib.harness;
+  name = "acme-agent";
+in
+{
+  inherit name;
+  category = harness.category;
+  install = {
+    kind = "nix";
+    attr = "hello";
+  };
+  options.tools.${name} = removeAttrs (harness.options name) [ "enable" ];
+  project =
+    { config, pkgs, ... }:
+    let
+      cfg = config.tools.${name};
+    in
+    {
+      packages = [ (if cfg.package != null then cfg.package else pkgs.hello) ];
+      env.ACME_AGENT_CONFIG = "${cfg.configDir}/config.json";
+    };
+}
+```
+
+Create an optional preset at `presets/harness/acme-agent.nix`:
+
+```nix
+{ tools, ... }:
+{
+  description = "Enable the Acme coding harness.";
+  categoryPolicy = false;
+  tools = [ tools.harness.acme-agent ];
+}
+```
+
+Load both directories and enable the preset in `devenv.nix`:
+
+```nix
+{ inputs, ... }:
+{
+  imports = [
+    (inputs.devenv-stdlib.lib.devenv.load {
+      tools = [ ./tools ];
+      presets = [ ./presets ];
+    })
+  ];
+
+  presets.harness.acme-agent.enable = true;
+  tools.acme-agent.model = "example-model";
+  tools.acme-agent.secretEnv = [ "ACME_API_KEY" ];
+}
+```
+
+The default `configDir` is the path returned by `stdlib.harness.configPath "acme-agent" "config.json"` without the file name.
+
+To enable only the tool, set `tools.acme-agent.enable = true`. Tools contributed to this repository under `tools/harness/` are included automatically. The framework's default preset roots do not include `presets/harness/`, so keep optional harness presets in the consumer project and pass its `presets` directory to the loader.
+
 ## Logging
 
 `stdlib.log` is the only logging API for tools and presets (`trace` / `debug` / `info` / `warn` / `warnIf` and the `'` variants). It wraps [nix-log](https://github.com/rvolosatovs/nix-log) privately via `mkLog`. Do **not** import `inputs.nix-log` or the raw nix-log library — nix-log is an implementation detail of `stdlib/log.nix`. Level is gated by `NIX_LOG` (default `WARN`).
