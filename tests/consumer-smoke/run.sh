@@ -167,16 +167,17 @@ grep -q 'Applied presets' "$scratch/acceptance.log"
 grep -q 'stdlib:update-generated' "$scratch/acceptance.log"
 test ! -e .github/workflows/test.yml
 
-if devenv tasks run stdlib:update-generated -- --dry-run; then
+if DEVENV_STDLIB_DRY_RUN=1 devenv tasks run --show-output stdlib:update-generated 2>&1 | tee "$scratch/dry-run.log"; then
   echo "Expected dry run to report missing generated files" >&2
   exit 1
 fi
+grep -q '==> ci:update-language-matrix (.github/workflows/test.yml)' "$scratch/dry-run.log"
 test ! -e .github/workflows/test.yml
 devenv tasks run stdlib:update-generated
 test -s .github/workflows/test.yml
 grep -q 'python' .github/workflows/test.yml
 grep -q '>>> devenv-stdlib >>>' .gitignore
-devenv tasks run stdlib:update-generated -- --dry-run
+DEVENV_STDLIB_DRY_RUN=1 devenv tasks run stdlib:update-generated
 
 devenv tasks run acme:build
 diff -u <(printf 'before\nbuild\nafter\n') .devenv-workflow
