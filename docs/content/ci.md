@@ -82,6 +82,8 @@ id -> {
 }
 ```
 
+Generated workflows keep the runner label or label list in `matrix.os` for `runs-on`. Job names and Nix cache keys use the scalar `matrix.runner_name`: the label itself for a single-label runner, or the runner profile id for a multi-label runner.
+
 GitHub-hosted ids name the facts (`ubuntu-2604-x86_64`); external-provider entries are provider-prefixed (`depot-ubuntu-2404-x86_64`). External GitHub Actions runner providers (Depot, RunsOn, …) are catalog entries only: their provider-specific labels live in the entry's `runsOn`, never at a matrix call site. `stdlib.ci.runners.select { os, arch, release, distro, provider, cpu, memory }` selects participating ids (omitted keys match everything; `cpu`/`memory` are minimum floors), `get` returns one entry (unknown id throws), `problems` reports malformed entries, and `profile` / `profilesFor` give the MatrixPlan profile shape. `cpu`/`memory` feed the CPU/memory size assert (`stdlib.assert.ci`, see [CI asserts](#ci-asserts)).
 
 
