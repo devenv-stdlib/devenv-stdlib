@@ -31,27 +31,29 @@ _: {
       cfg = config.presets.ci.github_actions.language-matrix;
     in
     {
-      options.presets.ci.github_actions.language-matrix = {
-        hooks = lib.mkOption {
-          type = lib.types.enum [
-            "separate"
-            "external"
-            "matrix"
-          ];
-          default = "separate";
-          description = ''
-            Where generated CI runs git hooks. "separate" generates one lint job
-            before the matrix cells, "external" relies on a lint job in the caller,
-            and "matrix" runs the hooks in every matrix cell.
-          '';
+      options.presets.ci.github_actions.language-matrix =
+        (import ./_language-matrix-dimensions.nix { inherit lib; })
+        // {
+          hooks = lib.mkOption {
+            type = lib.types.enum [
+              "separate"
+              "external"
+              "matrix"
+            ];
+            default = "separate";
+            description = ''
+              Where generated CI runs git hooks. "separate" generates one lint job
+              before the matrix cells, "external" relies on a lint job in the caller,
+              and "matrix" runs the hooks in every matrix cell.
+            '';
+          };
+          runTestHooks = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            internal = true;
+            description = "Run git hooks during devenv test. Generated matrix cells set this to false.";
+          };
         };
-        runTestHooks = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          internal = true;
-          description = "Run git hooks during devenv test. Generated matrix cells set this to false.";
-        };
-      };
       config = lib.optionalAttrs (options ? tasks) {
         tasks = lib.mkIf (!cfg.runTestHooks && ((config.git-hooks or { }).enable or false)) {
           "devenv:git-hooks:run".exec = lib.mkForce ''echo "Git hooks run in the lint job."'';
@@ -118,9 +120,28 @@ _: {
       # every cell runner is a runner catalog entry that satisfies the job's
       # OS / CPU / memory floors. checkPlan returns the plan, so rendering it
       # forces the asserts.
-      matrixPlan = versions.languageMatrixPlan (
-        snapshot // { inherit (config.presets.ci.github_actions.language-matrix) hooks; }
-      );
+      matrixArgs = snapshot // {
+        inherit (config.presets.ci.github_actions.language-matrix)
+          hooks
+          arches
+          fixtures
+          runnerProfiles
+          fixtureProfiles
+          expansionProfile
+          ;
+        strategy =
+          let
+            st = config.presets.ci.github_actions.language-matrix.strategy;
+          in
+          {
+            inherit (st)
+              failFast
+              maxParallel
+              maxCells
+              ;
+          };
+      };
+      matrixPlan = versions.languageMatrixPlan matrixArgs;
       checkedPlan = stdlib."assert".ci.checkPlan { plan = matrixPlan; };
       workflowYaml = ci.backends.github_actions.render checkedPlan;
 
@@ -156,7 +177,7 @@ _: {
       {
         stdlib = {
           # Structured matrix for stdlib.report (devenv evaluator).
-          markers.ciMatrix = versions.languageMatrixReport snapshot;
+          markers.ciMatrix = versions.languageMatrixReport matrixArgs;
           # Full MatrixPlan (expanded cells) for tooling / future backends.
           markers.ciMatrixPlan = matrixPlan;
 
