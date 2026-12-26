@@ -656,6 +656,13 @@ let
             Individual skills can still be disabled with skills.<name>.enable = false.
           '';
         };
+        plugins = lib.mapAttrs (plugin: data: {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Install the ${plugin} skill plugin. ${data.description}";
+          };
+        }) (import ../skills/pm-plugins.nix);
         root = lib.mkOption {
           type = lib.types.str;
           default = ".agents/skills";
@@ -689,6 +696,8 @@ let
               default =
                 if (d.framework or null) == "recommended" then
                   config.stdlib.skills.recommended.enable
+                else if d ? framework then
+                  config.stdlib.skills.plugins.${d.framework}.enable
                 else
                   d.spec.defaultEnable;
               description = "Install the ${d.spec.name} skill (${d.spec.id}) from ${d.spec.source}.";

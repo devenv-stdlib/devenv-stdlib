@@ -1,10 +1,106 @@
 {
   "skills": {
+    "ab-test-analysis": {
+      "hash": "sha256-Xyg9AcpaSXqLDMfUn62WIGchZ8dcOTdYZ/eqRl9uWHY=",
+      "namespace": "phuryn",
+      "path": "pm-data-analytics/skills/ab-test-analysis",
+      "source": "phuryn/pm-skills"
+    },
+    "analyze-feature-requests": {
+      "hash": "sha256-XMu6vGABXSc3Ectp/J8547cI/fTwIhUEszm54BHJZdM=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/analyze-feature-requests",
+      "source": "phuryn/pm-skills"
+    },
+    "ansoff-matrix": {
+      "hash": "sha256-+z562JwPDVBFCrqsO9BVRkYLI+b32y8Rxo9gHReRA+A=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/ansoff-matrix",
+      "source": "phuryn/pm-skills"
+    },
+    "beachhead-segment": {
+      "hash": "sha256-NB1upB4QMKiGrq/UgLD95+dTXjw71bw8KizI5J61xFs=",
+      "namespace": "phuryn",
+      "path": "pm-go-to-market/skills/beachhead-segment",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorm-experiments-existing": {
+      "hash": "sha256-Ge2a846Nrd99RGq+WXbIfoxOpQ1gFoZk2VXKcX5EXBg=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/brainstorm-experiments-existing",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorm-experiments-new": {
+      "hash": "sha256-Y7884Jeh4t3dDyMm/q/+aXtzPEu4FcH2a77LzPmxpms=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/brainstorm-experiments-new",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorm-ideas-existing": {
+      "hash": "sha256-4L61a+EbZxqGtogXm7kBuMnobNbptv2ZLKt5ncN4GhY=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/brainstorm-ideas-existing",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorm-ideas-new": {
+      "hash": "sha256-naghcZ9jl07j+mP5sh71+b2lxETmCBT2InxPPRt36AY=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/brainstorm-ideas-new",
+      "source": "phuryn/pm-skills"
+    },
+    "brainstorm-okrs": {
+      "hash": "sha256-rDLgel4v4CLic628ubSeZT2VaAYmmz0l9KM30CARESA=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/brainstorm-okrs",
+      "source": "phuryn/pm-skills"
+    },
+    "business-model": {
+      "hash": "sha256-SzBcroT7SJz2RwDAfu1rrLiJAenD4N7VmXEdLyHEod0=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/business-model",
+      "source": "phuryn/pm-skills"
+    },
     "code-review": {
       "hash": "sha256-NbLiLpjciby4cnXBCDmF1UBjpBFdE9iAFROYEvlW07g=",
       "namespace": "mattpocock",
       "path": "skills/engineering/code-review",
       "source": "mattpocock/skills"
+    },
+    "cohort-analysis": {
+      "hash": "sha256-VhjM6yS5nfyUWjjsXsf1kME2a0LnVdi8N/fphX29cmA=",
+      "namespace": "phuryn",
+      "path": "pm-data-analytics/skills/cohort-analysis",
+      "source": "phuryn/pm-skills"
+    },
+    "competitive-battlecard": {
+      "hash": "sha256-BUDguRifVf82ImY25crSj2rn3WBC0ykl0fdP7zb0fco=",
+      "namespace": "phuryn",
+      "path": "pm-go-to-market/skills/competitive-battlecard",
+      "source": "phuryn/pm-skills"
+    },
+    "competitor-analysis": {
+      "hash": "sha256-e151SVeVxLHCGV3SfQWMSJ+6Dkhw+yiOmR89riUPyEM=",
+      "namespace": "phuryn",
+      "path": "pm-market-research/skills/competitor-analysis",
+      "source": "phuryn/pm-skills"
+    },
+    "create-prd": {
+      "hash": "sha256-mQhKUtKyz0uH0ed06Ntz+3YgRbDyaXUdRL1yGVUz2qc=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/create-prd",
+      "source": "phuryn/pm-skills"
+    },
+    "customer-journey-map": {
+      "hash": "sha256-donUIWGrKnO6TD5L61XR29x/dkEaBPfV5vq7LjJmbAI=",
+      "namespace": "phuryn",
+      "path": "pm-market-research/skills/customer-journey-map",
+      "source": "phuryn/pm-skills"
+    },
+    "derive-tests": {
+      "hash": "sha256-C7jKgWk6gQxe9IXcZoZWtv6/DNVg5qiK6BijcbLo1gs=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/derive-tests",
+      "source": "phuryn/product-engineering"
     },
     "devenv-languages": {
       "hash": "sha256-NZ2HdYMI5XJ3DIf3diylNG0szL50krzTtKIIhGohEpU=",
@@ -24,17 +120,395 @@
       "path": "skills/devenv-troubleshooting",
       "source": "devenv-stdlib/devenv-skills"
     },
+    "document-app": {
+      "hash": "sha256-EN5Z7DLF7gW3aeVBZTUh+TKsPW6hVVjk9tEK/TvHyBo=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/document-app",
+      "source": "phuryn/product-engineering"
+    },
+    "draft-nda": {
+      "hash": "sha256-GhYKhO5c9Bi1qbE8cjrk2DO5ST0ArVF80D2UWAP88pM=",
+      "namespace": "phuryn",
+      "path": "pm-toolkit/skills/draft-nda",
+      "source": "phuryn/pm-skills"
+    },
+    "dummy-dataset": {
+      "hash": "sha256-VjabIekdD472iQPLVTVRcQHDZNmkexiPa3OJ9wmWGZ8=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/dummy-dataset",
+      "source": "phuryn/pm-skills"
+    },
+    "grammar-check": {
+      "hash": "sha256-c3cREKcp9oXO5MbaK+pQKhsYPTkUb8VKwkAhrnb7iwI=",
+      "namespace": "phuryn",
+      "path": "pm-toolkit/skills/grammar-check",
+      "source": "phuryn/pm-skills"
+    },
+    "growth-loops": {
+      "hash": "sha256-X7lvGxtSU3le0fJ+z5GJJv+mZFbgFy+5E95kBDDcaP4=",
+      "namespace": "phuryn",
+      "path": "pm-go-to-market/skills/growth-loops",
+      "source": "phuryn/pm-skills"
+    },
+    "gtm-motions": {
+      "hash": "sha256-A6qwCkauj6q1H8BgpFLxSARqILtza7H8i5t02k5vFTA=",
+      "namespace": "phuryn",
+      "path": "pm-go-to-market/skills/gtm-motions",
+      "source": "phuryn/pm-skills"
+    },
+    "gtm-strategy": {
+      "hash": "sha256-HkHrWQeJfE4VQskGbMm+KzFKqjipO7rJcAQj4rtgkyI=",
+      "namespace": "phuryn",
+      "path": "pm-go-to-market/skills/gtm-strategy",
+      "source": "phuryn/pm-skills"
+    },
+    "ideal-customer-profile": {
+      "hash": "sha256-VT0keOV9ThKWhDrptQUbTuOAonF5+s8G9KSctxurE5Q=",
+      "namespace": "phuryn",
+      "path": "pm-go-to-market/skills/ideal-customer-profile",
+      "source": "phuryn/pm-skills"
+    },
+    "identify-assumptions-existing": {
+      "hash": "sha256-N8v7gIl/uDqzFtertlsvN+/4j/zaRg9QUyHCpX/F4c4=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/identify-assumptions-existing",
+      "source": "phuryn/pm-skills"
+    },
+    "identify-assumptions-new": {
+      "hash": "sha256-rYAEqKE5uORujijUSsnFsCfbUchk3o8yz7kTLtaTwxQ=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/identify-assumptions-new",
+      "source": "phuryn/pm-skills"
+    },
+    "independent-review": {
+      "hash": "sha256-6OJlfJ/CTO5c69DSwzUbvO4ub88VwWm4oQkt9E0QVrY=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/independent-review",
+      "source": "phuryn/product-engineering"
+    },
+    "intended-vs-implemented": {
+      "hash": "sha256-7cg8Med6e1yVQ23JO0859vOx2m7/RDkGD272fO/dG+o=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/intended-vs-implemented",
+      "source": "phuryn/product-engineering"
+    },
+    "interview-script": {
+      "hash": "sha256-yX1ZEBKVeCJK+jfEUngEQ3erHsN6tsXbb8AFWksvQSY=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/interview-script",
+      "source": "phuryn/pm-skills"
+    },
+    "job-stories": {
+      "hash": "sha256-xkcuEsMHtrYQEqiWfH+xjo45x0DX/KpYPW015lNIzsU=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/job-stories",
+      "source": "phuryn/pm-skills"
+    },
+    "lean-canvas": {
+      "hash": "sha256-1AgRfW5ROrVuXF9fz9gRZZPSllVv15W82kaoEzJqThM=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/lean-canvas",
+      "source": "phuryn/pm-skills"
+    },
+    "live-polls": {
+      "hash": "sha256-Jn7MANRjKoRQ0tExTRA2X2+fCFYR2SAslRs/Bb+7lMs=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/live-polls",
+      "source": "phuryn/pm-skills"
+    },
+    "live-qa": {
+      "hash": "sha256-eDlWCa9j8W2spA0f9rqgDh46wMr4lQjVHQzV9TRIckA=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/live-qa",
+      "source": "phuryn/pm-skills"
+    },
+    "market-segments": {
+      "hash": "sha256-fJEmINVuvzC6ealLkM8Gw5jR41Oxg59M8EgWmbLPiHs=",
+      "namespace": "phuryn",
+      "path": "pm-market-research/skills/market-segments",
+      "source": "phuryn/pm-skills"
+    },
+    "market-sizing": {
+      "hash": "sha256-8CwhObCk/bGhORBo/j5cOgTy4z2CtDuoKbkakBmxbb8=",
+      "namespace": "phuryn",
+      "path": "pm-market-research/skills/market-sizing",
+      "source": "phuryn/pm-skills"
+    },
+    "marketing-ideas": {
+      "hash": "sha256-lxhtqVWJmD1pH99weixNF8gjaqI+iZqCUbMrnwLGDWk=",
+      "namespace": "phuryn",
+      "path": "pm-marketing-growth/skills/marketing-ideas",
+      "source": "phuryn/pm-skills"
+    },
+    "metrics-dashboard": {
+      "hash": "sha256-jIg4AxswihR9JKgpBao/LNlDA0+c2uKWEFTuVlZqo9c=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/metrics-dashboard",
+      "source": "phuryn/pm-skills"
+    },
+    "monetization-strategy": {
+      "hash": "sha256-Dr3kA7vkceM5cS5FqTGDNeHMW6Cu0ycbS0IP5tprbHM=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/monetization-strategy",
+      "source": "phuryn/pm-skills"
+    },
+    "north-star-metric": {
+      "hash": "sha256-yl3+9DW34zZJx59r3B0I8V4iAuuSSXB3UsTE/H8QgcM=",
+      "namespace": "phuryn",
+      "path": "pm-marketing-growth/skills/north-star-metric",
+      "source": "phuryn/pm-skills"
+    },
+    "opportunity-solution-tree": {
+      "hash": "sha256-AWixLMaIMnYBvy9PSFY1seW42WgX9S8LHzKPT0KDboY=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/opportunity-solution-tree",
+      "source": "phuryn/pm-skills"
+    },
+    "outcome-roadmap": {
+      "hash": "sha256-QWnk6dm+oh+if250O4bvgad3AJ1TGvSoXrgwKlL8oTs=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/outcome-roadmap",
+      "source": "phuryn/pm-skills"
+    },
+    "pestle-analysis": {
+      "hash": "sha256-4uHLPzIz9VIuhEISfq13TQGA+SfxRsWP8APoFknvEQU=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/pestle-analysis",
+      "source": "phuryn/pm-skills"
+    },
+    "pm-code-review": {
+      "hash": "sha256-hw9ejOqh5x3+v+4kVlkyh/0bSrjVgCrPNpntOR0Qmqg=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/code-review",
+      "source": "phuryn/product-engineering"
+    },
+    "porters-five-forces": {
+      "hash": "sha256-Tsr8QjWuXedCqf2ZYQTX8FTyKgRYQvwqJ0UtawxtEdY=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/porters-five-forces",
+      "source": "phuryn/pm-skills"
+    },
+    "positioning-ideas": {
+      "hash": "sha256-feN2EP+WiDFZrqfZGR1tF1cWtxrs61eU/JONM5lrI+c=",
+      "namespace": "phuryn",
+      "path": "pm-marketing-growth/skills/positioning-ideas",
+      "source": "phuryn/pm-skills"
+    },
+    "pre-mortem": {
+      "hash": "sha256-PLk+xk5FLt5GmuvED7jVd1H1NdY5EeCAjb7yySTR/so=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/pre-mortem",
+      "source": "phuryn/pm-skills"
+    },
+    "pricing-strategy": {
+      "hash": "sha256-Up9QXRZIagEyS+BOU2J0yEQalJfuJcDXTio3YFPO8n4=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/pricing-strategy",
+      "source": "phuryn/pm-skills"
+    },
+    "prioritization-frameworks": {
+      "hash": "sha256-awvc9MUklgcooLooaF6JP224dxVDKmcaJhI4ATIaauw=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/prioritization-frameworks",
+      "source": "phuryn/pm-skills"
+    },
+    "prioritize-assumptions": {
+      "hash": "sha256-StwSTJfjEdsXvrWee38s4+qFB/7tn/rp2Z00E57PTUs=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/prioritize-assumptions",
+      "source": "phuryn/pm-skills"
+    },
+    "prioritize-features": {
+      "hash": "sha256-hq6pbGtk3I0O/uq3SWOeQJC5Hryaf8UCNEvUTuihNr0=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/prioritize-features",
+      "source": "phuryn/pm-skills"
+    },
+    "privacy-policy": {
+      "hash": "sha256-YDauOjPVim7Fajvx9hYSxQba5qkfll+afxuNuHahEtU=",
+      "namespace": "phuryn",
+      "path": "pm-toolkit/skills/privacy-policy",
+      "source": "phuryn/pm-skills"
+    },
+    "product-name": {
+      "hash": "sha256-06yq8HnVF3pBp4bHNkIX0Yq5sQa0vsXxfSygD+05nBQ=",
+      "namespace": "phuryn",
+      "path": "pm-marketing-growth/skills/product-name",
+      "source": "phuryn/pm-skills"
+    },
+    "product-strategy": {
+      "hash": "sha256-4l5YAagvKPW6s5mOXBR0QHTwm2fsQvwQe62hgW561yw=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/product-strategy",
+      "source": "phuryn/pm-skills"
+    },
+    "product-vision": {
+      "hash": "sha256-/z6UsUD3oNe/b/AZDGVKW8kDYpyvbYHqvcodjhlaX44=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/product-vision",
+      "source": "phuryn/pm-skills"
+    },
+    "release-gate": {
+      "hash": "sha256-kqDoNGr0hVxcna35B7P1fTvrCzkfdnTrJyOrLNJ2cpQ=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/release-gate",
+      "source": "phuryn/product-engineering"
+    },
+    "release-notes": {
+      "hash": "sha256-Glj9yZ2ZA68Ko8L27JrJyU9MzU9s4NizIF4K8gzv7UM=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/release-notes",
+      "source": "phuryn/pm-skills"
+    },
+    "retro": {
+      "hash": "sha256-Zt40C6FlSqxSq/NhHfZIj4xVPJvtRlkwi9u41ZrayL8=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/retro",
+      "source": "phuryn/pm-skills"
+    },
+    "review-resume": {
+      "hash": "sha256-ine+n36Kb5oU0nPMtL40hQooUsbT3KOUZ30BWzOj68A=",
+      "namespace": "phuryn",
+      "path": "pm-toolkit/skills/review-resume",
+      "source": "phuryn/pm-skills"
+    },
+    "sentiment-analysis": {
+      "hash": "sha256-biktWEUmNMEqlE2TdaIs+ycvUfnozuWig2j//BinwMo=",
+      "namespace": "phuryn",
+      "path": "pm-market-research/skills/sentiment-analysis",
+      "source": "phuryn/pm-skills"
+    },
+    "ship-check": {
+      "hash": "sha256-Qoi7XzSz06AHxmov+FN03m1msL1gAF7Sh0+MQihdSR0=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/ship-check",
+      "source": "phuryn/product-engineering"
+    },
+    "shipping-artifacts": {
+      "hash": "sha256-YcjuIw/fedrqQ2134ReopnlThOW1oE+C5TpMoDiBrJY=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/shipping-artifacts",
+      "source": "phuryn/product-engineering"
+    },
+    "sprint-plan": {
+      "hash": "sha256-kOwNnLCUrZ+Ecodf/VW96oTyHyNVh5OQa0xLEQUHOHc=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/sprint-plan",
+      "source": "phuryn/pm-skills"
+    },
+    "sql-queries": {
+      "hash": "sha256-gT2F2bw7PLvyayEj1F2wsmMvTa9UZCNUJJEDSxcV8LU=",
+      "namespace": "phuryn",
+      "path": "pm-data-analytics/skills/sql-queries",
+      "source": "phuryn/pm-skills"
+    },
+    "stakeholder-map": {
+      "hash": "sha256-EUWvNiwN4K4dRxPsQgw+nCunDF3rWUciMpqSRCOzv38=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/stakeholder-map",
+      "source": "phuryn/pm-skills"
+    },
+    "startup-canvas": {
+      "hash": "sha256-dA7q3ywtk3HGPiLzYWyAQJwuWYG3dWJS6md6MmQR7pA=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/startup-canvas",
+      "source": "phuryn/pm-skills"
+    },
+    "static-audit": {
+      "hash": "sha256-6ND3wCLDEvdsXoqdwaYQzLfZDjWCGBpI4jqVcO3Tw98=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/static-audit",
+      "source": "phuryn/product-engineering"
+    },
+    "strategy-red-team": {
+      "hash": "sha256-3+SyfdCTLc3Z7+TAE/PE8SqOdNJEmfwDDRUViLuAag8=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/strategy-red-team",
+      "source": "phuryn/pm-skills"
+    },
+    "summarize-interview": {
+      "hash": "sha256-FI+cHieAG5CZRDE0PMEzucDy6y28m0Z+zX0NPgtelgo=",
+      "namespace": "phuryn",
+      "path": "pm-product-discovery/skills/summarize-interview",
+      "source": "phuryn/pm-skills"
+    },
+    "summarize-meeting": {
+      "hash": "sha256-JPVI2BhAxjIY9vzzh2I44Wjk2C1dtuxZg7jaydPMkrc=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/summarize-meeting",
+      "source": "phuryn/pm-skills"
+    },
+    "survey-design": {
+      "hash": "sha256-zi1OyYEDuvszvSSTJV7b37+06w4PZM+M06L2c3v7MEk=",
+      "namespace": "phuryn",
+      "path": "pm-market-research/skills/survey-design",
+      "source": "phuryn/pm-skills"
+    },
+    "swot-analysis": {
+      "hash": "sha256-UAo0+DG2QXnMsmLvEK00G26LWZeV8qhOSnO/cJq4z5E=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/swot-analysis",
+      "source": "phuryn/pm-skills"
+    },
     "tdd": {
       "hash": "sha256-lrk/KY1V2n0y2mjeOfPR6+41H985hIffwrTnlARyq8I=",
       "namespace": "mattpocock",
       "path": "skills/engineering/tdd",
       "source": "mattpocock/skills"
     },
+    "test-harness": {
+      "hash": "sha256-TLr9on2yL3UpR10UY2/VHBIub6q+SHOiT9M0a05JlZg=",
+      "namespace": "phuryn",
+      "path": "ai-shipping/skills/test-harness",
+      "source": "phuryn/product-engineering"
+    },
+    "test-scenarios": {
+      "hash": "sha256-q+PiUw4cvtwLSISdQKsIYmgBW7DJc+XniVI5rJvwl7c=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/test-scenarios",
+      "source": "phuryn/pm-skills"
+    },
+    "user-personas": {
+      "hash": "sha256-Hvlru/2SO1mdJ1f0B7+ceXMbOqwIWE7ajomB7saYpqk=",
+      "namespace": "phuryn",
+      "path": "pm-market-research/skills/user-personas",
+      "source": "phuryn/pm-skills"
+    },
+    "user-segmentation": {
+      "hash": "sha256-kjxFP72XMeWapaBh4c6r/UbqsZoR+AnOPYVn0fi3Rx8=",
+      "namespace": "phuryn",
+      "path": "pm-market-research/skills/user-segmentation",
+      "source": "phuryn/pm-skills"
+    },
+    "user-stories": {
+      "hash": "sha256-tjR878SHnKbEjGILnFMClFHOybX+bP9H99+9HVkAQt8=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/user-stories",
+      "source": "phuryn/pm-skills"
+    },
+    "value-prop-statements": {
+      "hash": "sha256-3j6EdnBza2YBdgo+TyJQrCvH2Owh4988cN2fvPXX6nw=",
+      "namespace": "phuryn",
+      "path": "pm-marketing-growth/skills/value-prop-statements",
+      "source": "phuryn/pm-skills"
+    },
+    "value-proposition": {
+      "hash": "sha256-EteftJG3ASqd55TSY9budl1+stLIf68tsd63+rZ+HGw=",
+      "namespace": "phuryn",
+      "path": "pm-product-strategy/skills/value-proposition",
+      "source": "phuryn/pm-skills"
+    },
     "verification-before-completion": {
       "hash": "sha256-6xf0LdH4R2f21zu5wD0EGZCiyz/hpkFPBl9Yf26jBCs=",
       "namespace": "obra",
       "path": "skills/verification-before-completion",
       "source": "obra/superpowers"
+    },
+    "wwas": {
+      "hash": "sha256-i03h+SIa1GCN/MMxyMFK8cFpSp3JaoRamAx5vQ2RSYo=",
+      "namespace": "phuryn",
+      "path": "pm-execution/skills/wwas",
+      "source": "phuryn/pm-skills"
     }
   },
   "sources": {
@@ -52,6 +526,16 @@
       "narHash": "sha256-rP5YsyGuPd9YSW/Fj3aukrq1bLuV+nwwQMK4JaZQgkI=",
       "rev": "22f0b463e7a5e579904dd6211a520321035526f7",
       "url": "https://github.com/obra/superpowers"
+    },
+    "phuryn/pm-skills": {
+      "narHash": "sha256-MiD6KJlqihgfPmgM2rSEx4gd1qwvxD0WUAC6EzG6yAY=",
+      "rev": "9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef",
+      "url": "https://github.com/phuryn/pm-skills"
+    },
+    "phuryn/product-engineering": {
+      "narHash": "sha256-E2M7OTTva6LSGDbE8bpLfPuHF+p0fqlBjGYoMK4sHik=",
+      "rev": "bf61f64818da7ee15a573716003d2140e499d11a",
+      "url": "https://github.com/phuryn/product-engineering"
     }
   },
   "version": 1
