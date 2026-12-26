@@ -540,6 +540,8 @@ scan-advisories
 
 Tool leaves may declare `minVersion`. When the tool is enabled the loader compares it to the version the installed CLI reports (`--version`) and fails closed with `MSG-MINVER` if the CLI is older or its version cannot be read. The check is an **exec assert**: running the CLI during evaluation is off by default for security on a tempered codebase. Enable it with `stdlib.assert.exec.enable = true`, `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation), or `devenv.local.nix`; there is deliberately no `enableInCI` and no warn-only knob. When a gated tool is enabled with exec asserts off, one `MSG-EXEC-DISABLED` warning lists the affected tools.
 
+The shipped `tools/durability/dura.nix` (`nix`) and `tools/cache/mr-boxington.nix` (`binary`) declare `minVersion`. This repository enables dura through `bundle/project/baseline.nix`.
+
 `minVersion` needs an install kind with a probeable CLI (`nix`, `binary` or `catalog`); `project`, `vscode-extension` and `docker-image` leaves are rejected at declaration time. The helpers behind it are public: `lib.tool.version.parse`, `lib.tool.version.satisfies` and `lib.tool.version.assertMin`.
 
 ```nix
