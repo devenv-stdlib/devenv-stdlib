@@ -101,7 +101,7 @@ These defaults apply to projects created from the Copier template and to hand-pi
 | Nix packages | Your nixpkgs follows the framework pin. The examples leave unfree packages disabled unless you set `allowUnfree: true` |
 | Supported hosts | Ubuntu 26.04 and 24.04 LTS, on x86_64 or aarch64. The default CI language matrix uses x86_64 runners; pass `arches` to `versions.languageMatrixPlan` to include aarch64. See [CI and tests](#ci) |
 | Git rerere | `lib.devenv.load` leaves `rerere.enabled` and `rerere.autoupdate` unchanged. The publisher checkout's own `devenv.nix` sets both to `true` in its local git config on shell entry |
-| Docker | `lib.devenv.load` leaves `DOCKER_HOST` unchanged. The publisher checkout's own `devenv.nix` defaults local Docker to rootless `unix://$XDG_RUNTIME_DIR/docker.sock` (or `/run/user/$(id -u)/docker.sock`), preserves an existing `DOCKER_HOST`, and leaves it unset in CI |
+| Docker | `lib.devenv.load` leaves `DOCKER_HOST` unchanged. The publisher checkout's own `devenv.nix` sets local Docker by default to the rootless socket `unix://$XDG_RUNTIME_DIR/docker.sock` (or `/run/user/$(id -u)/docker.sock`), preserves an existing `DOCKER_HOST`, and leaves it unset in CI |
 | Status report | `stdlib.report.enable` and `stdlib.report.enterShell` are `true` |
 | Category warnings | `stdlib.categories.warnings.enable = true` and `stdlib.categories.warnings.strict = false`; unused categories produce warnings |
 | Generated files | `devenv shell` reports stale tracked generated files. Run `devenv tasks run stdlib:update-generated` to write them. The managed `.gitignore` section (`stdlib.gitignore.enable`) is off |
