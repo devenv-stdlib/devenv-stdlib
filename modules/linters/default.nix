@@ -11,6 +11,7 @@
 let
   lintersLib = stdlib.linters;
   cfg = config.linters;
+  vendored = import ../lib/vendored-content.nix lib (config.stdlib.skills.root or ".agents/skills");
 
   treefmtEnabled = lib.any (name: cfg.${name}.enable) (builtins.attrNames lintersLib.treefmt);
 
@@ -99,17 +100,7 @@ in
       # Vendored skills / agent integration / Spec Kit scaffold — not ours to reflow
       # (matches git-hooks.excludes). Also ignore stray relative Nix stores
       # (bad XDG_CACHE_HOME) and build products.
-      treefmt.config.settings.global.excludes = [
-        ".agents/skills/*"
-        ".cursor/skills/*"
-        ".opencode/*"
-        ".specify/scripts/*"
-        ".specify/templates/*"
-        ".specify/workflows/*"
-        ".specify/integrations/*"
-        # github/gitignore data, copied verbatim (not ours to reformat or
-        # spell-check).
-        "stdlib/gitignore/templates/*"
+      treefmt.config.settings.global.excludes = vendored.treefmt ++ [
         ".devenv/*"
         ".git/*"
         ".pre-commit-config.yaml"

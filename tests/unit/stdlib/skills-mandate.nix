@@ -19,8 +19,9 @@ let
         {
           options.devenv.root = lib.mkOption {
             type = lib.types.path;
-            default = root;
+            default = fixture;
           };
+          config.stdlib.skills.root = lib.mkDefault "agents/skills";
         }
         extra
         (stdlib.devenv.load { })
@@ -233,6 +234,36 @@ in
       (messages."MSG-SKILL-MISSING".format {
         skill = "not-installed";
         root = toString root;
+      })
+    ];
+  };
+
+  testSkillMandateDefaultRoot = {
+    expr = mandateRows (eval {
+      stdlib.skills.root = ".agents/skills";
+      stdlib.skills.require = [ "default-skill" ];
+      stdlib.skills.requirePacks = [ "acme" ];
+    });
+    expected = [ ];
+  };
+
+  testSkillMandateAbsoluteRoot = {
+    expr = mandateRows (eval {
+      stdlib.skills.root = toString root;
+      stdlib.skills.require = [ "writing-plans" ];
+    });
+    expected = [ ];
+  };
+
+  testSkillMandateIgnoresProjectRootSkills = {
+    expr = mandateRows (eval {
+      stdlib.skills.root = ".agents/skills";
+      stdlib.skills.require = [ "writing-plans" ];
+    });
+    expected = [
+      (messages."MSG-SKILL-MISSING".format {
+        skill = "writing-plans";
+        root = toString (fixture + "/.agents/skills");
       })
     ];
   };
