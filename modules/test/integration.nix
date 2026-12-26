@@ -105,6 +105,12 @@
       # pin every matrix key so each act invocation runs exactly one cell.
       # Require a non-empty matrix object — a bare jobID line would re-expand
       # every cell in parallel.
+      act_platforms=(
+        -P ubuntu-24.04=devenv-act:24.04
+        -P ubuntu-26.04=devenv-act:24.04
+        -P ubuntu-24.04-arm=devenv-act:24.04
+        -P ubuntu-26.04-arm=devenv-act:24.04
+      )
       run_act_serial() {
         local workflow=$1
         local job filters
@@ -112,8 +118,7 @@
         local cells
         cells="$(
           act workflow_call -W "$workflow" -n --json --pull=false \
-            -P ubuntu-24.04=devenv-act:24.04 \
-            -P ubuntu-26.04=devenv-act:24.04 2>/dev/null \
+            "''${act_platforms[@]}" 2>/dev/null \
             | jq -r 'select(.jobID != null and ((.matrix // {}) | length) > 0)
                 | [.jobID, (.matrix | to_entries | map("--matrix=\(.key):\(.value)") | join(" "))]
                 | join(" ")' \
@@ -123,8 +128,7 @@
           # Matrix-less jobs (e.g. no-language-matrix fixtures): one -j per id.
           cells="$(
             act -W "$workflow" -l --pull=false \
-              -P ubuntu-24.04=devenv-act:24.04 \
-              -P ubuntu-26.04=devenv-act:24.04 2>/dev/null \
+              "''${act_platforms[@]}" 2>/dev/null \
               | awk 'NR > 1 && $2 != "" && $2 != "ID" { print $2 }' | sort -u
           )"
         fi
@@ -140,8 +144,7 @@
             --container-options "$act_opts" \
             -j "$job" $filters \
             -W "$workflow" \
-            -P ubuntu-24.04=devenv-act:24.04 \
-            -P ubuntu-26.04=devenv-act:24.04 \
+            "''${act_platforms[@]}" \
             >"$act_log" 2>&1; then
             echo "==> act -j $job: ok"
           else
