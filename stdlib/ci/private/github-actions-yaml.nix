@@ -34,6 +34,26 @@ let
     else
       runs;
 
+  # Scalar runner identifier for job names and cache keys. Single-label runners
+  # keep their label; multi-label runners use the profile id.
+  runnerName =
+    plan: cell:
+    let
+      os = ghaOs plan cell;
+      profileId = cell.runner or null;
+      bag =
+        if profileId == null then
+          null
+        else
+          matrixLib.profileRunsOn plan.runnerProfiles "github_actions" profileId;
+    in
+    if !(builtins.isList os) then
+      os
+    else if bag != null && (bag.runs-on or null) != null then
+      toString profileId
+    else
+      lib.concatStringsSep "-" (map toString os);
+
   # Fields that must not appear in strategy.matrix.include rows.
   metaKeys = [
     "runner"
@@ -64,7 +84,11 @@ let
         else
           rest;
     in
-    { inherit os; } // removeAttrs withOpt [ "os" ];
+    { inherit os; }
+    // removeAttrs withOpt [ "os" ]
+    // {
+      runner_name = runnerName plan cell;
+    };
 
   matrixRow =
     attrs:
