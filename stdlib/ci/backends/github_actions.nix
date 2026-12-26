@@ -53,13 +53,13 @@ let
         if isLint then
           "Lint (prek)"
         else
-        {
-          python = "Python \${{ matrix.python_version }} (\${{ matrix.runner_name }})";
-          rust = "Rust \${{ matrix.channel }} \${{ matrix.version }} (\${{ matrix.runner_name }})";
-          go = "Go \${{ matrix.version }} (\${{ matrix.runner_name }})";
-          javascript = "JavaScript \${{ matrix.runtime }} \${{ matrix.version }} (\${{ matrix.runner_name }})";
-        }
-        .${job.name} or "${job.name} (\${{ matrix.runner_name }})";
+          {
+            python = "Python \${{ matrix.python_version }} (\${{ matrix.runner_name }})";
+            rust = "Rust \${{ matrix.channel }} \${{ matrix.version }} (\${{ matrix.runner_name }})";
+            go = "Go \${{ matrix.version }} (\${{ matrix.runner_name }})";
+            javascript = "JavaScript \${{ matrix.runtime }} \${{ matrix.version }} (\${{ matrix.runner_name }})";
+          }
+          .${job.name} or "${job.name} (\${{ matrix.runner_name }})";
       attachmentPlan = plan.attachments or attachmentsLib.emptyPlan;
       slotted = attachmentsLib.bySlot attachmentPlan {
         provider = "github_actions";

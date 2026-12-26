@@ -337,15 +337,19 @@ let
         if hooks == "matrix" then
           command
         else
-          lib.replaceStrings [ " test" ] [
-            " --option presets.ci.github_actions.language-matrix.runTestHooks:bool false test"
-          ] command;
+          lib.replaceStrings
+            [ " test" ]
+            [
+              " --option presets.ci.github_actions.language-matrix.runTestHooks:bool false test"
+            ]
+            command;
       lintLanguages =
         lib.optional pythonOn "python"
         ++ lib.optional rustOn "rust"
         ++ lib.optional goOn "go"
         ++ lib.optional (
-          javascriptOn && lib.any (r: lib.elem r javascript.runtimes) [
+          javascriptOn
+          && lib.any (r: lib.elem r javascript.runtimes) [
             "nodejs"
             "bun"
           ]
@@ -416,11 +420,13 @@ let
     let
       selected = if expansionProfile == null then full else matrix.forProfile full expansionProfile;
     in
-    if !(lib.elem hooks [
-      "matrix"
-      "separate"
-      "external"
-    ]) then
+    if
+      !(lib.elem hooks [
+        "matrix"
+        "separate"
+        "external"
+      ])
+    then
       throw "versions.languageMatrixPlan: unknown hooks mode '${toString hooks}'; use matrix, separate or external"
     else if hooks == "separate" then
       selected

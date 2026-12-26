@@ -53,9 +53,14 @@ _: {
         };
       };
       config = lib.optionalAttrs (options ? tasks) {
-        tasks = lib.mkIf (!cfg.runTestHooks && (lib.hasAttrByPath [ "git-hooks" "enable" ] options && config.git-hooks.enable)) {
-          "devenv:git-hooks:run".exec = lib.mkForce ''echo "Git hooks run in the lint job."'';
-        };
+        tasks =
+          lib.mkIf
+            (
+              !cfg.runTestHooks && (lib.hasAttrByPath [ "git-hooks" "enable" ] options && config.git-hooks.enable)
+            )
+            {
+              "devenv:git-hooks:run".exec = lib.mkForce ''echo "Git hooks run in the lint job."'';
+            };
       };
     };
 
@@ -188,7 +193,9 @@ _: {
           after = [
             "devenv:enterShell"
           ]
-          ++ lib.optional (lib.hasAttrByPath [ "git-hooks" "enable" ] options && config.git-hooks.enable) "devenv:git-hooks:run";
+          ++ lib.optional (
+            lib.hasAttrByPath [ "git-hooks" "enable" ] options && config.git-hooks.enable
+          ) "devenv:git-hooks:run";
           exec = ''echo "Language-matrix lint completed."'';
         };
       })

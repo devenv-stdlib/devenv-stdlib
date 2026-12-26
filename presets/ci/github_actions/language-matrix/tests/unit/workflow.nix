@@ -311,8 +311,7 @@ in
           }
         );
         count =
-          needle: text:
-          lib.length (lib.filter (line: lib.hasInfix needle line) (lib.splitString "\n" text));
+          needle: text: lib.length (lib.filter (line: lib.hasInfix needle line) (lib.splitString "\n" text));
       in
       {
         separateLint = contains "  language-matrix-lint:\n    name: Lint (prek)" (yml separate);
