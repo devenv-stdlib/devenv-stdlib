@@ -32,9 +32,36 @@ Local `test-devenv` runs the unit suite and then the integration suite, skipping
 | `pr-metrics.yml` | Pull request (`opened` / `synchronize` / `ready_for_review` / `edited` / …) | [microsoft/PR-Metrics](https://github.com/marketplace/actions/pr-metrics) when `presets.ci.github_actions.pr-metrics.enable` is set. Runs in parallel with **Lint (prek)** as its own workflow. The **`PR size (pr-metrics)`** check fails when reject-above-medium trips; add that context to the branch ruleset after merge to block merge. Drafts are skipped by default. |
 | `aletheore.yml` | Pull request | [Aletheore](https://www.aletheore.com) ([Marketplace Action](https://github.com/marketplace/actions/aletheore)) evidence-grounded PR diff review, in parallel with **Lint (prek)** as its own workflow. The **`Security review (Aletheore)`** check fails when `fail-on-new-secrets` (default true) trips; add that context to the branch ruleset after merge to block merge. No draft exemption. |
 | `advisories.yml` | Daily schedule and `workflow_dispatch`, when enabled | [osv-scanner](https://google.github.io/osv-scanner/) over the project's lockfiles when `presets.ci.github_actions.advisories.enable` is set. A known advisory fails the run. It is not a pull request check. |
+| `flake-budget.yml` | Pull requests, daily schedule, or manual | Measures the CI rerun-pass rate and requires a flake fix when it exceeds 10%. |
 | `update-lock.yml` | Weekly Monday and `workflow_dispatch` | `devenv update git-hooks` only; opens a PR when that input changes. |
 
 CI and `setup.sh` install the devenv CLI from the **locked** `devenv` input revision in `devenv.lock` (`github:cachix/devenv/<rev>`), not from floating `nixpkgs#devenv`. That keeps the CLI aligned with `require_version: true` in `devenv.yaml`. The v2.4.0 modules tag still ships `latest-version=2.3.1`, so `devenv.nix` sets `devenv.latestVersion = "2.4.0"` to match the release CLI.
+
+## CI flake budget
+
+`.github/workflows/flake-budget.yml` runs `.github/scripts/flake-budget.py` on every pull request and once a day. It measures runs of `ci.yml` created during the last 14 days and writes the result to the workflow job summary. Each workflow run counts once, even if it was rerun several times.
+
+A **rerun-pass** is a run that succeeds after an earlier attempt failed, timed out, or failed to start. The rate is the number of rerun-pass runs divided by the number of measured runs:
+
+- Cancelled attempts, including those cancelled by concurrency, are ignored. A run with only cancelled attempts is excluded entirely.
+- A run that succeeds after only cancelled attempts counts as a normal success.
+- If a run failed and a later rerun was cancelled, the earlier failure remains in the measured runs.
+- Runs still in progress and skipped runs are excluded.
+- Runs that remain failed count in the denominator but not in the numerator.
+
+If the rate is **greater than 10%**, the **CI flake budget** check fails pull requests unless they are dedicated flake fixes. Exactly 10% is within budget. To submit a flake fix:
+
+1. Give the pull request a title starting with `fix(flake):`, `test(flake):`, or `ci(flake):`.
+2. Add a line to its description such as `Flake fix: serialize concurrent cache restores.`
+3. Leave feature commits (`feat: ...`) out of that pull request.
+
+Reviewers verify that the change actually addresses the flakiness. Once a flake-fix pull request merges into the default branch, the measurement window starts again after that merge, so feature work can resume. The rate also recovers when older runs leave the 14-day window. If the GitHub API cannot provide the required data, the check fails.
+
+To require this check before merging, add **CI flake budget** to the branch ruleset's required checks. Run the measurement locally with an authenticated GitHub CLI:
+
+```bash
+python3 .github/scripts/flake-budget.py --repo devenv-stdlib/devenv-stdlib
+```
 
 ## Runners and act
 
