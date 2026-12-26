@@ -12,8 +12,6 @@
 }:
 {
   config,
-  options,
-  pkgs ? { },
   ...
 }@moduleArgs:
 let
@@ -50,7 +48,7 @@ let
       [
         {
           inherit priority;
-          value = value;
+          inherit value;
           ordered = true;
         }
       ]
