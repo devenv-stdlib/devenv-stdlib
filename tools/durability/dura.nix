@@ -10,6 +10,7 @@
     kind = "nix";
     attr = "dura";
   };
+  minVersion = "0.2.0";
   tasks =
     { pkgs, ... }:
     let
