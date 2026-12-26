@@ -12,9 +12,15 @@
 }:
 {
   config,
+  pkgs ? { },
+  options,
   ...
 }@moduleArgs:
 let
+  # Forward the module arguments that function-valued task declarations expect.
+  taskArgs = moduleArgs // {
+    inherit pkgs options;
+  };
   taskDecls = lib.filter (decl: decl ? exportTasks || decl ? workflows) decls;
   applied = lib.filter (
     decl:
@@ -91,7 +97,7 @@ let
             moduleArgs = {
               inherit stdlib;
             }
-            // moduleArgs;
+            // taskArgs;
           }
         )
     ) (lib.filter (d: config.tools.${d.spec.name}.enable or false) discoveredTools)
@@ -103,7 +109,7 @@ let
       exported = tasksLib.export {
         items = decl.exportTasks or [ ];
         discovered = discoveredTools;
-        inherit moduleArgs;
+        moduleArgs = taskArgs;
       };
       composed = tasksLib.workflows (decl.workflows or [ ]);
     in
@@ -198,7 +204,7 @@ let
     lib.foldl' (a: b: a // b) { } rendered;
 in
 {
-  config = lib.optionalAttrs (tasksLib.hostHasTasks moduleArgs) {
+  config = lib.optionalAttrs (tasksLib.hostHasTasks taskArgs) {
     tasks = lib.mapAttrs renderTask byTask;
   };
 }
