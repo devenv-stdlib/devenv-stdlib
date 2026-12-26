@@ -36,6 +36,20 @@ Local `test-devenv` runs the unit suite and then the integration suite, skipping
 
 CI and `setup.sh` install the devenv CLI from the **locked** `devenv` input revision in `devenv.lock` (`github:cachix/devenv/<rev>`), not from floating `nixpkgs#devenv`. That keeps the CLI aligned with `require_version: true` in `devenv.yaml`. The v2.4.0 modules tag still ships `latest-version=2.3.1`, so `devenv.nix` sets `devenv.latestVersion = "2.4.0"` to match the release CLI.
 
+## Pinned CI and release dependencies
+
+External `uses:` references in `.github/workflows/` are pinned to full commit SHAs, with the version tag in a trailing comment. Local reusable workflows such as `./.github/workflows/test.yml` use the current checkout. The `pinned-actions` prek hook runs `modules/hooks/pinned-actions.py` locally and in **Lint (prek)**. It also checks composite actions and the built-in workflow generators. Docker actions must use a `sha256` digest.
+
+```bash
+prek run pinned-actions --all-files
+```
+
+When updating a generated workflow, update its generator as well and run `devenv tasks run stdlib:update-generated`. The language-matrix pins live in `stdlib/ci/backends/github_actions.nix` and `stdlib/ci/private/github-actions-yaml.nix`; other CI presets define their own pins.
+
+The release job installs semantic-release plugins with `npm ci` from `.github/release/package.json` and `.github/release/package-lock.json`, which lock the plugins and their transitive dependencies. To update a plugin, change its exact version in `.github/release/package.json`, run `npm install --prefix .github/release --package-lock-only --ignore-scripts`, and commit both files.
+
+`renovate.json` configures weekly Renovate pull requests for GitHub Actions and the release plugins. Custom matchers update the Nix generators and golden tests together with the workflows. Enable the [Renovate GitHub App](https://github.com/apps/renovate) for the repository to run it. Review each update and regenerate workflows if the generated-file check reports a difference.
+
 ## Runners and act
 
 ### Runner catalog
