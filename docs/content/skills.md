@@ -58,6 +58,8 @@ devenv tasks run skills:install   # materialize the enabled skills
 
 Installation is explicit: no task edge installs skills at shell entry, and `skills:install` never re-pins - it materializes exactly what the lock says. `skills:update` is the only task that resolves upstream `HEAD`, rewrites the lock and prunes entries no declaration names; run it first, then `install`. Every source in the lock is pinned (`rev` + a sha256 `narHash`), and `checkLock` rejects an unpinned one. The tasks need `git`, `jq`, `nix` and coreutils on `PATH` and stop with a message that names a missing one.
 
+After a successful run in a project outside any version-controlled tree, both tasks initialize the project's Git repository with SHA-256 and leave existing repositories unchanged. The temporary repositories used to fetch skills from SHA-1 upstreams such as GitHub use SHA-1. `skills:update` calculates a new SHA-256 `narHash` from the fetched content and writes it to the lock, replacing any previous value. `skills:install` verifies the fetched content against the `narHash` recorded in the lock. See [Consume the package](#apply) for details.
+
 ## Tools that require skills
 
 A tool declaration may name skills it needs. Tool files receive the catalog's skill refs as `skills`:

@@ -59,7 +59,7 @@ presets.mcp.serena.enable = true;
 
 ### Copier
 
-[Copier](https://copier.readthedocs.io/en/stable) is on PATH inside this repository's `devenv shell`; a project generated from the template does not get it. New projects start from the Copier template (`copier copy gh:devenv-stdlib/devenv-stdlib-template my-project`), and `copier update` keeps a generated project in sync as the library structure evolves; see [Consume the package](#apply). It still works as a general scaffolding CLI for other projects.
+[Copier](https://copier.readthedocs.io/en/stable) is on PATH inside this repository's `devenv shell`; a project generated from the template does not get it. New projects start from the Copier template (`copier copy gh:devenv-stdlib/devenv-stdlib-template my-project`), and `copier update` keeps a generated project in sync as the library structure evolves; see [Consume the package](#apply). It still works as a general scaffolding CLI for other projects. The bundled Copier is version 9.19.2 or later and supports updating both SHA-256 and SHA-1 Git repositories, including recording conflicts.
 
 ```bash
 copier --version

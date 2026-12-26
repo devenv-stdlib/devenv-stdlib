@@ -77,7 +77,7 @@ let
               include:
         ${lib.concatMapStringsSep "\n" matrixRow rows}
           steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v6
             - name: Own workspace under act
               if: ''${{ env.ACT }}
               run: |
