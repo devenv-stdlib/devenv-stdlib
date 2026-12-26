@@ -179,7 +179,7 @@ grep -q 'python' .github/workflows/test.yml
 grep -q '>>> devenv-stdlib >>>' .gitignore
 DEVENV_STDLIB_DRY_RUN=1 devenv tasks run stdlib:update-generated
 
-devenv tasks run acme:build
+devenv tasks run --mode all acme:build
 diff -u <(printf 'before\nbuild\nafter\n') .devenv-workflow
 
 devenv tasks run --show-output nix-unit:test
