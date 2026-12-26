@@ -26,9 +26,12 @@ tests/integration/matrix-shapes.nix
 tests/integration/workflows.nix
 tests/lib/harness.nix
 tests/shell/weave-git-snippet.nix
+tests/unit/assert-exec.nix
 tests/unit/categories-cardinality.nix
 tests/unit/categories-form-ab.nix
+tests/unit/cross-layer.nix
 tests/unit/devenv-shell.nix
+tests/unit/loader-inventory.nix
 tests/unit/problems.nix
 tests/unit/stdlib/api.nix
 tests/unit/stdlib/assert-config-lenses.nix

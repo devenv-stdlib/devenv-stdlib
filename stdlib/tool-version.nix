@@ -210,7 +210,12 @@ let
     pkgs: exe:
     builtins.readFile (
       pkgs.runCommandLocal "stdlib-min-version-probe" { } ''
-        { ${exe} --version || true; } > "$out" 2>&1 || true
+        ${exe} --version > probe-stdout 2> probe-stderr || true
+        {
+          cat probe-stdout
+          printf '\n'
+          cat probe-stderr
+        } > "$out" || true
       ''
     );
 
