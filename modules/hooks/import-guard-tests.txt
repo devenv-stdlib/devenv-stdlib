@@ -59,6 +59,7 @@ tests/unit/stdlib/skills-mandate.nix
 tests/unit/stdlib/skills-repo.nix
 tests/unit/stdlib/skills.nix
 tests/unit/stdlib/starter-bundle.nix
+tests/unit/stdlib/task-dedupe.nix
 tests/unit/stdlib/tasks.nix
 tests/unit/stdlib/tool-version-gates.nix
 tests/unit/stdlib/tool-version.nix

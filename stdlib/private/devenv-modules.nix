@@ -3,7 +3,6 @@
   lib,
   stdlib,
   leafLib,
-  tasksLib,
   discovery,
   log,
   report,
@@ -328,50 +327,6 @@ let
           } leafArgs
         else
           decl.project;
-      # Presets export tool-declared tasks and/or compose workflow edges.
-      # Only when the host declares options.tasks (devenv); fixtures may omit it.
-      #
-      # Do NOT gate on `logged.applied` inside this let: the value is wrapped in
-      # `mkIf logged.applied` below, and pushDownProperties forces `content`.
-      # Re-checking `logged.applied` here re-enters realize → config → cycle
-      # (infinite recursion / Failed to get attribute 'config.cachix.enable').
-      # exportTasks / workflows must be static lists (or not read `config`);
-      # scope-gated exports belong in the preset `module` mkIf, like packages.
-      taskConfig =
-        if !(tasksLib.hostHasTasks moduleArgs) then
-          { }
-        else
-          let
-            exported = tasksLib.export {
-              items = decl.exportTasks or [ ];
-              discovered = discoveredTools;
-              inherit moduleArgs;
-            };
-            composed = tasksLib.workflows (decl.workflows or [ ]);
-            # Merge edges before defaulting: a workflow edge on a task the
-            # export already defines must union with it, not replace it.
-            merged = tasksLib.mergeEdges [
-              exported
-              composed
-            ];
-            # #180: an enabled tool lowers its own body at normal priority, so
-            # exported bodies are defaults. Edges composed around a task the
-            # preset does not export keep normal priority (they may target
-            # devenv tasks, whose own definition would drop a default edge).
-            # A field that is already a module property (mkIf, mkOverride, …)
-            # keeps its own priority; wrapping it in mkDefault would make the
-            # property attrset itself the value.
-            defaultField =
-              value: if builtins.isAttrs value && value ? _type then value else lib.mkDefault value;
-            defaults = lib.mapAttrs (
-              id: body: if builtins.hasAttr id exported then lib.mapAttrs (_: defaultField) body else body
-            ) merged;
-          in
-          # Static key (see tool.applyLocal): a non-applied preset must not
-          # evaluate its exports.
-          {
-            tasks = defaults;
-          };
       # An applied preset contributes its gitignore lines to the managed
       # section (stdlib/gitignore.nix). Only when the host declares the option.
       gitignoreConfig =
@@ -397,7 +352,6 @@ let
         # Project payload only. Tool enables are lowered in enablePresetTools
         # so tools.* merges do not re-enter realize via mkIf logged.applied.
         (lib.mkIf logged.applied projectConfig)
-        (lib.mkIf logged.applied taskConfig)
         (lib.mkIf logged.applied gitignoreConfig)
       ];
     };
