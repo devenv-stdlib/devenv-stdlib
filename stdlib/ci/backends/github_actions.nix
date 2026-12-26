@@ -48,12 +48,12 @@ let
       # Human-readable job titles (from #124); stay local to this renderer.
       displayName =
         {
-          python = "Python \${{ matrix.python_version }} (\${{ matrix.os }})";
-          rust = "Rust \${{ matrix.channel }} \${{ matrix.version }} (\${{ matrix.os }})";
-          go = "Go \${{ matrix.version }} (\${{ matrix.os }})";
-          javascript = "JavaScript \${{ matrix.runtime }} \${{ matrix.version }} (\${{ matrix.os }})";
+          python = "Python \${{ matrix.python_version }} (\${{ matrix.runner_name }})";
+          rust = "Rust \${{ matrix.channel }} \${{ matrix.version }} (\${{ matrix.runner_name }})";
+          go = "Go \${{ matrix.version }} (\${{ matrix.runner_name }})";
+          javascript = "JavaScript \${{ matrix.runtime }} \${{ matrix.version }} (\${{ matrix.runner_name }})";
         }
-        .${job.name} or "${job.name} (\${{ matrix.os }})";
+        .${job.name} or "${job.name} (\${{ matrix.runner_name }})";
       attachmentPlan = plan.attachments or attachmentsLib.emptyPlan;
       slotted = attachmentsLib.bySlot attachmentPlan {
         provider = "github_actions";
@@ -96,8 +96,8 @@ let
               if: ''${{ !env.ACT }}
               uses: nix-community/cache-nix-action/restore@v7
               with:
-                primary-key: nix-''${{ matrix.os }}-''${{ github.job }}-''${{ hashFiles('devenv.lock', 'devenv.yaml') }}
-                restore-prefixes-first-match: nix-''${{ matrix.os }}-''${{ github.job }}-
+                primary-key: nix-''${{ matrix.runner_name }}-''${{ github.job }}-''${{ hashFiles('devenv.lock', 'devenv.yaml') }}
+                restore-prefixes-first-match: nix-''${{ matrix.runner_name }}-''${{ github.job }}-
             - uses: cachix/cachix-action@v16
               with:
                 name: devenv
@@ -166,17 +166,29 @@ let
       scalars = lib.filter builtins.isString raw;
       lists = lib.filter builtins.isList raw;
       hasMulti = lists != [ ];
-      fmtOs =
-        v: if builtins.isList v then "[${lib.concatStringsSep ", " (map builtins.toJSON v)}]" else v;
+      emptyRows = lib.filter (r: r != null) (
+        map (
+          id:
+          let
+            bag = (plan.runnerProfiles.${id} or { }).providers.github_actions or { };
+            runs = bag.runs-on or null;
+          in
+          if runs == null || runs == [ ] then
+            null
+          else
+            rowAttrs ({ strict = false; } // plan) { runner = id; } { }
+        ) (matrixLib.runnerIds plan.runnerProfiles)
+      );
       matrixYaml =
         if hasMulti then
           "include:\n${
-            lib.concatMapStringsSep "\n" (
-              v: "            - os: ${if builtins.isList v then fmtOs v else builtins.toJSON v}"
-            ) (scalars ++ lists)
+            lib.concatMapStringsSep "\n" matrixRow (
+              lib.filter (r: builtins.isString r.os) emptyRows ++ lib.filter (r: builtins.isList r.os) emptyRows
+            )
           }"
         else
           "os: [${lib.concatStringsSep ", " (map builtins.toJSON scalars)}]";
+      emptyName = if hasMulti then "\${{ matrix.runner_name }}" else "\${{ matrix.os }}";
     in
     ''
       name: Test
@@ -185,7 +197,7 @@ let
         workflow_call:
       jobs:
         no-language-matrix:
-          name: No language matrix (''${{ matrix.os }})
+          name: No language matrix (${emptyName})
           strategy:
             fail-fast: false
             matrix:

@@ -333,6 +333,85 @@ in
     };
   };
 
+  testGhaMultiLabelRunnersHaveDistinctScalarNamesAndCaches = {
+    expr =
+      let
+        multi = {
+          os = "linux";
+          arch = "x86_64";
+          providers.github_actions.runs-on = [
+            "self-hosted"
+            "linux"
+          ];
+        };
+        runnerProfiles = {
+          gpu-a = multi;
+          gpu-b = multi;
+          inherit (matrix.defaultRunnerProfiles) ubuntu-2404-x86_64;
+        };
+        plan = matrix.plan {
+          inherit runnerProfiles;
+          jobs.custom = {
+            command = "echo test";
+            dimensions.runner = [
+              "gpu-a"
+              "gpu-b"
+              "ubuntu-2404-x86_64"
+            ];
+          };
+        };
+        yaml = gha.render plan;
+        empty = gha.emptyWorkflow (plan // { jobs = { }; });
+        rows = map (c: gha.rowAttrs plan c { }) plan.jobs.custom.cells;
+      in
+      {
+        names = map (r: r.runner_name) rows;
+        os = map (r: r.os) rows;
+        jobName = contains "name: custom (\${{ matrix.runner_name }})" yaml;
+        runsOn = contains "runs-on: \${{ matrix.os }}" yaml;
+        primary = contains "primary-key: nix-\${{ matrix.runner_name }}-\${{ github.job }}-" yaml;
+        restore = contains "restore-prefixes-first-match: nix-\${{ matrix.runner_name }}-\${{ github.job }}-" yaml;
+        renderedRows = lib.all (r: contains (gha.padJob (gha.matrixRow r)) yaml) rows;
+        emptyName = contains "name: No language matrix (\${{ matrix.runner_name }})" empty;
+        emptyRows = lib.all (r: contains "runner_name: ${builtins.toJSON r.runner_name}" empty) rows;
+        legacySingle = (gha.rowAttrs plan { os = "ubuntu-24.04"; } { }).runner_name;
+        legacyMulti =
+          (gha.rowAttrs plan {
+            os = [
+              "self-hosted"
+              "arm64"
+            ];
+          } { }).runner_name;
+      };
+    expected = {
+      names = [
+        "gpu-a"
+        "gpu-b"
+        "ubuntu-24.04"
+      ];
+      os = [
+        [
+          "self-hosted"
+          "linux"
+        ]
+        [
+          "self-hosted"
+          "linux"
+        ]
+        "ubuntu-24.04"
+      ];
+      jobName = true;
+      runsOn = true;
+      primary = true;
+      restore = true;
+      renderedRows = true;
+      emptyName = true;
+      emptyRows = true;
+      legacySingle = "ubuntu-24.04";
+      legacyMulti = "self-hosted-arm64";
+    };
+  };
+
   # CodeRabbit: scalars must use toJSON so embedded quotes stay YAML-safe.
   testGhaMatrixScalarsUseToJson = {
     expr =

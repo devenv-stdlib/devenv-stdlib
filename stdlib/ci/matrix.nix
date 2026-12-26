@@ -86,6 +86,7 @@ let
   # (a fixture named "command" would otherwise replace the job's command).
   reservedCellKeys = [
     "runner"
+    "runner_name"
     "optional"
     "providers"
     "secrets"
