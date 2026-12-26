@@ -9,7 +9,9 @@ let
     inherit lib;
     skills = skillsLib;
   };
-  repoSkills = catalog.merge (skillsLib.specs (stdlib.discover [ ../../../skills ]));
+  repoSkills = lib.filter (d: (d.framework or "recommended") == "recommended") (
+    catalog.merge (skillsLib.specs (stdlib.discover [ ../../../skills ]))
+  );
   repoLock = skillsLib.readLock ../../../skills.lock.json;
 in
 {
