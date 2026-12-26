@@ -183,8 +183,7 @@ let
         if hasMulti then
           "include:\n${
             lib.concatMapStringsSep "\n" matrixRow (
-              lib.filter (r: builtins.isString r.os) emptyRows
-              ++ lib.filter (r: builtins.isList r.os) emptyRows
+              lib.filter (r: builtins.isString r.os) emptyRows ++ lib.filter (r: builtins.isList r.os) emptyRows
             )
           }"
         else

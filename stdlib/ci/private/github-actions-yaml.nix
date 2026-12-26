@@ -84,7 +84,9 @@ let
         else
           rest;
     in
-    { inherit os; }
+    {
+      inherit os;
+    }
     // removeAttrs withOpt [ "os" ]
     // {
       runner_name = runnerName plan cell;
