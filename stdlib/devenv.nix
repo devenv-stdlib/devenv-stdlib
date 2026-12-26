@@ -112,7 +112,6 @@ let
       lib
       stdlib
       leafLib
-      tasksLib
       log
       report
       ;
@@ -197,6 +196,11 @@ let
       ++ map scope.toolLib.moduleOf discoveredTools
       ++ map (decl: modules.applyPreset scope decl discoveredTools) decls
       ++ [
+        (import ./private/devenv-tasks.nix { inherit lib stdlib tasksLib; } {
+          inherit decls discoveredTools;
+        })
+      ]
+      ++ [
         (import ./private/devenv-task-warnings.nix { inherit lib tasksLib; } { inherit decls; })
       ]
       ++ map modules.enablePresetTools decls
@@ -222,6 +226,7 @@ let
         (modules.reportModule {
           inherit (scope) categoryWarnings;
           inherit toolSpecs;
+          presetDecls = decls;
         })
         (import ./nix-unit.nix { inherit lib; }).module
       ];

@@ -81,7 +81,7 @@ referenced task. Disabled presets SHALL NOT be checked.
 
 ### Requirement: One body source (#180)
 
-When a preset enables a tool and also exports it, each task body SHALL have one source of definitions: the exported body SHALL be default priority and the enabled tool's lowered body normal priority, so conflicting `exec` strings do not fail the merge (TASK-05). Edges that several sources declare on the same field are out of scope (OPEN in the PRD).
+When a preset enables a tool and also exports it, or several applied presets export the same tool, each task body SHALL have one source of definitions. The enabled tool's lowered body SHALL take precedence; otherwise exported bodies SHALL be default priority (TASK-05). Workflow `before` and `after` edges SHALL be combined across sources without duplicates.
 
 #### Scenario: Enable plus export
 

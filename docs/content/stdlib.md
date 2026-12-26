@@ -329,9 +329,9 @@ An unknown `categoryPolicy` id, a bad cardinality, or a `policies` value not bui
 
 A language enabled only by another language's devenv module is not available here; an explicit `languages.<id>.enable`, `stdlib.categories.policies.<id>.available = true` or `mode = "on"` opts it back in.
 
-**Shared any-of groups:** languages in `stdlib.categories.policy.anyOfLanguageGroups` (today `javascript` and `typescript`) share usage. An applied preset or enabled tool under one language also counts for the other, for both `lang.<id>` and `lang.<id>.linters`. For example, the docs site enables only TypeScript and is formatted by `javascript.lint.prettier`, so `lang.typescript.linters` is not reported as unused.
+**Shared any-of groups:** languages in `stdlib.categories.policy.anyOfLanguageGroups` (today `javascript` and `typescript`) share usage only through presets and tools bound to the shared policy, such as `categoryPolicy = "javascript-or-typescript"`. Such an applied preset or enabled tool counts for both languages, for `lang.<id>` and, when it is a linter, `lang.<id>.linters`. For example, the docs site enables only TypeScript and is formatted by `javascript.lint.prettier`, so `lang.typescript.linters` is not reported as unused. With both languages enabled, applying only the JavaScript-only `javascript.debtmap` leaves `lang.typescript` reported as unused.
 
-Warnings go through module `warnings`, `stdlib.log.warn'` during the status inventory, and the report section **Unused available categories**. Opt out with `stdlib.categories.warnings.enable = false`. Under `stdlib.devenv.load`, every loaded tool that is enabled counts as usage. Outside the loader, pass the inventory as `stdlib.categories.warnings.toolIndex` (`[ { name, category, enable } ]`).
+Warnings go through module `warnings`, `stdlib.log.warn'` during the status inventory, and the report section **Unused available categories**. Opt out with `stdlib.categories.warnings.enable = false`. Under `stdlib.devenv.load`, every loaded tool that is enabled counts as usage. Outside the loader, pass the inventory as `stdlib.categories.warnings.toolIndex` (`[ { name, category, enable } ]`). An entry may also set `categoryPolicy`, for example `categoryPolicy = "javascript-or-typescript"`, to count as shared usage.
 
 `stdlib.categories.warnings.strict = true` turns each unused-category warning into a failed assertion. `enable = false` still wins: nothing warns or fails.
 
@@ -569,9 +569,9 @@ A preset file under `presets/` returns a thin declaration: an attrset, or a func
 }
 ```
 
-Enabling and exporting the same tool is safe for the task body, but edges a workflow declares on a field the tool also declares can still be dropped or duplicated across sources (OPEN Q1 in the PRD); keep workflow edges on fields the tool does not declare, or wait for the dedupe.
+When a tool is enabled and one or more presets export it, or several presets export the same tool, the loader defines each task body once. Workflow `before` and `after` edges from all of these sources are combined, and each edge appears once.
 
-An `exportTasks` item is a tool ref, `{ tool = <ref|name>; only = [ "<leaf>" ]; }`, `{ name = "<tool>"; only = [ "<leaf>" ]; }` or a tool name. `only` keeps unqualified leaf names. Exporting a category (a ref with tools under it) is an error that names its leaves. A task body has one source: an exported body is a default definition, so the enabled tool's own lowered body wins and edges are not duplicated within one preset (#180; cross-source edge dedupe is still open, see OPEN Q1 in the PRD).
+An `exportTasks` item is a tool ref, `{ tool = <ref|name>; only = [ "<leaf>" ]; }`, `{ name = "<tool>"; only = [ "<leaf>" ]; }` or a tool name. `only` keeps unqualified leaf names. Exporting a category (a ref with tools under it) is an error that names its leaves. A task body has one source: when the tool is enabled, its own lowered body supplies the fields it declares. Otherwise the first applied preset that exports a field supplies it, and identical exports from other presets are omitted. Conflicting exports still fail evaluation. Exported bodies are default definitions, so consumer definitions can override them.
 
 The loader emits a warning when an applied preset's workflow names an `around` anchor that is not defined in the merged task graph. It also warns about cycles formed by `before` and `after` edges, including cycles that combine tool, preset, and consumer tasks. Dependency suffixes such as `@completed` refer to the same task. These warnings do not stop evaluation.
 

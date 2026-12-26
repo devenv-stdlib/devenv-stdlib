@@ -155,7 +155,7 @@ The enterShell snippet SHALL print the summary inside single quotes and escape e
 
 ### Requirement: Unused-category warnings
 
-A category warning SHALL be emitted only for an available language/service category that has no enabled tool under its category prefix and no applied preset under the matching attrpath prefix. Any-of language siblings SHALL count as usage. `stdlib.categories.warnings.enable = false` SHALL clear the module warnings (REP-12). A language enabled only by another language's devenv module SHALL NOT count as available here; an explicit project `languages.<id>.enable`, `stdlib.categories.policies.<id>.available = true` or `mode = "on"` SHALL count. When definition provenance is unavailable the enable SHALL count as before.
+A category warning SHALL be emitted only for an available language/service category that has no enabled tool under its category prefix and no applied preset under the matching attrpath prefix. Any-of language siblings SHALL count as usage only when the preset or tool is bound to that group's shared policy. `stdlib.categories.warnings.enable = false` SHALL clear the module warnings (REP-12). A language enabled only by another language's devenv module SHALL NOT count as available here; an explicit project `languages.<id>.enable`, `stdlib.categories.policies.<id>.available = true` or `mode = "on"` SHALL count. When definition provenance is unavailable the enable SHALL count as before.
 
 #### Scenario: Available and unused
 
