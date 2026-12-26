@@ -93,7 +93,7 @@ e2e.select harness [
             runCommandLocal =
               _: _: _:
               ../fixtures/exec-asserts/ok;
-          } [ ../fixtures/exec-asserts/devenv.local.nix ]).config;
+          } [ ../fixtures/exec-asserts/local-module.nix ]).config;
       in
       {
         enable = cfg.stdlib."assert".exec.enable;
@@ -127,7 +127,7 @@ e2e.select harness [
             throw "unexpected sandbox configuration: ${builtins.toJSON env}";
         cfg =
           (eval { runCommandLocal = captured; } [
-            ../fixtures/exec-asserts/devenv.local.nix
+            ../fixtures/exec-asserts/local-module.nix
           ]).config;
       in
       execRows cfg;
