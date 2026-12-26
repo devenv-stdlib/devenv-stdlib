@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import importlib.util
 import unittest
 from datetime import timedelta
@@ -6,6 +5,8 @@ from pathlib import Path
 
 path = Path(__file__).resolve().parents[1] / ".github/scripts/flake-budget.py"
 spec = importlib.util.spec_from_file_location("flake_budget", path)
+if spec is None or spec.loader is None:
+    raise ImportError(f"Cannot load {path}")
 fb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fb)
 
@@ -16,6 +17,7 @@ class FakeAPI:
         self.attempts = {}
         self.prs = []
         self.commits = []
+        self.pr: dict = {}
 
     def add(self, *conclusions, status="completed"):
         run_id = len(self.runs) + 1
@@ -29,7 +31,9 @@ class FakeAPI:
         }
         self.runs.append(run)
         for i, conclusion in enumerate(conclusions[:-1], 1):
-            self.attempts[f"actions/runs/{run_id}/attempts/{i}"] = {"conclusion": conclusion}
+            self.attempts[f"actions/runs/{run_id}/attempts/{i}"] = {
+                "conclusion": conclusion
+            }
         return run
 
     def get(self, path, **params):
@@ -45,7 +49,10 @@ class FakeAPI:
             start, end = params["created"].split("..")
             runs = [r for r in self.runs if start <= r["created_at"] <= end]
             offset = (params["page"] - 1) * 100
-            return {"total_count": len(runs), "workflow_runs": runs[offset : offset + 100]}
+            return {
+                "total_count": len(runs),
+                "workflow_runs": runs[offset : offset + 100],
+            }
         raise AssertionError(path)
 
 
@@ -72,7 +79,9 @@ class FlakeBudgetTest(unittest.TestCase):
         ]
         for conclusions, expected in cases:
             with self.subTest(conclusions=conclusions):
-                self.assertEqual(fb.classify(self.api, self.api.add(*conclusions)), expected)
+                self.assertEqual(
+                    fb.classify(self.api, self.api.add(*conclusions)), expected
+                )
         pending = self.api.add(None, status="in_progress")
         self.assertEqual(fb.classify(self.api, pending), "pending")
 
@@ -95,14 +104,20 @@ class FlakeBudgetTest(unittest.TestCase):
         self.api.pr = {"number": 1, "title": "feat: add feature", "body": ""}
         self.assertFalse(fb.gate(self.api, self.api.pr)[0])
 
-        self.api.pr = {"number": 1, "title": "fix(flake): stabilize cache restore", "body": ""}
+        self.api.pr = {
+            "number": 1,
+            "title": "fix(flake): stabilize cache restore",
+            "body": "",
+        }
         self.assertFalse(fb.gate(self.api, self.api.pr)[0])
 
         self.api.pr["body"] = "Flake fix: serialize concurrent cache restores."
         self.api.commits = [{"commit": {"message": "fix: serialize cache restores"}}]
         self.assertTrue(fb.gate(self.api, self.api.pr)[0])
 
-        self.api.commits.append({"commit": {"message": "feat(ci): add another feature"}})
+        self.api.commits.append(
+            {"commit": {"message": "feat(ci): add another feature"}}
+        )
         self.assertFalse(fb.gate(self.api, self.api.pr)[0])
 
     def test_merged_flake_fix_resets_window(self):
@@ -120,7 +135,10 @@ class FlakeBudgetTest(unittest.TestCase):
             {**fix, "number": 4, "title": "fix: unrelated bug"},
             fix,
         ]
-        self.assertEqual(fb.last_fix(self.api, "main", start, end), (fb.parse_time(fix["merged_at"]), 2))
+        self.assertEqual(
+            fb.last_fix(self.api, "main", start, end),
+            (fb.parse_time(fix["merged_at"]), 2),
+        )
 
     def test_pagination_and_large_windows(self):
         start = fb.parse_time("2026-10-10T00:00:00Z")
