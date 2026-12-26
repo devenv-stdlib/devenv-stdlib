@@ -247,7 +247,7 @@ def cmd_nixos_test(args: argparse.Namespace) -> int:
     if args.skipped:
         status = "skipped"
         message = "nixosTest skipped"
-        details = "Skipped inside act (no /dev/kvm in the act container)."
+        details = "Skipped inside act (nested systemd containers require additional privileges)."
     elif args.status == 0:
         status = "passed"
         message = ""

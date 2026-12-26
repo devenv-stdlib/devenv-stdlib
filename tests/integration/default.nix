@@ -1,4 +1,4 @@
-# nixosTest integration suite. Host policy is the current Ubuntu LTS and the previous one.
+# nixosTest integration suite using a systemd-nspawn container. Host policy is the current Ubuntu LTS and the previous one.
 let
   pkgs = import <nixpkgs> { };
   inherit (pkgs) lib;
@@ -45,10 +45,9 @@ assert evalOk;
 assert matrixShapes.ok;
 pkgs.testers.runNixOSTest {
   name = "devenv4monorepo";
+  requiredFeatures.kvm = false;
 
-  nodes.machine = {
-    virtualisation.memorySize = 1024;
-    virtualisation.diskSize = 4096;
+  containers.machine = {
     environment = {
       systemPackages = [
         pkgs.git

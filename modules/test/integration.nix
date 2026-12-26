@@ -21,7 +21,7 @@ _: {
     nix_jobs="$(nproc 2>/dev/null || echo auto)"
     nixos_log="$junit_dir/nixos-test.log"
     if [ -n "''${ACT:-}" ]; then
-      echo "skip nixosTest inside act (no /dev/kvm in the act container)"
+      echo "skip nixosTest inside act (nested systemd containers require additional privileges)"
       python3 "$report" nixos-test \
         --skipped \
         --status 0 \
