@@ -76,7 +76,7 @@ As a consumer, a regenerated file is readable like before, and entering the shel
 - **FR-009**: Writers MUST preserve an existing target's mode and MUST NOT create 0600 files (GEN-09).
 - **FR-010**: Writer scripts MUST be valid shell (GEN-10).
 - **FR-011**: `mode` MUST be `copy` (default) or `ensure-newline` on this tree, with `block` reserved for #356; the inventory MUST normalize a missing mode to `copy` (GEN-11).
-- **FR-012**: `enterShell` MUST NOT write generated files (GEN-12).
+- **FR-012**: `enterShell` MUST NOT write generated files (GEN-12). Exception: the managed `.gitignore` section is written automatically when `linters.lychee` and `stdlib.gitignore` are enabled, unless `DEVENV_STDLIB_DRY_RUN=1`.
 - **FR-013**: `stdlib.generate.*` MUST stay stable and the option surface experimental in v1 (GEN-13).
 
 ### Key Entities

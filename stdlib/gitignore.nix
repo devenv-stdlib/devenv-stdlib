@@ -15,8 +15,9 @@
 # writer (stdlib/private/gitignore-block.sh) rewrites only that section, so
 # hand-written entries outside it are preserved byte for byte.
 #
-# Like the other tracked generated files, enterShell dry-runs it and the
-# `stdlib:update-gitignore` task writes it (stdlib.generated, mode = block:
+# enterShell writes it automatically while linters.lychee is enabled, unless
+# DEVENV_STDLIB_DRY_RUN=1. Otherwise enterShell dry-runs it. The
+# `stdlib:update-gitignore` task also writes it (stdlib.generated, mode = block:
 # staleness is the writer's own --dry-run, not a cmp against static source).
 #
 # Ordering inside the block is git-safe: plain ignore patterns are sorted (a
@@ -165,8 +166,9 @@ let
           default = false;
           description = ''
             Manage a .gitignore section between devenv-stdlib markers from the
-            languages the project enables, services, tools and presets. Nothing
-            auto-enables (decision 12); turn it on in the project.
+            languages the project enables, services, tools and presets. Enabled
+            by default when linters.lychee is enabled; otherwise off by default.
+            Set to false to leave .gitignore unmanaged.
           '';
         };
         path = lib.mkOption {
@@ -250,6 +252,8 @@ let
       taskId = "stdlib:update-gitignore";
       hasTasks = options ? tasks;
       hasScripts = options ? scripts;
+      hasEnterShell = options ? enterShell;
+      autoSync = cfg.enable && (config.linters.lychee.enable or false);
     in
     {
       # mkIf alone still registers `tasks` / `scripts` definitions when the
@@ -276,6 +280,23 @@ let
         ++ lib.optionals hasTasks [
           (lib.mkIf cfg.enable {
             tasks.${taskId}.exec = writer;
+          })
+        ]
+        ++ lib.optionals hasEnterShell [
+          (lib.mkIf autoSync {
+            enterShell = lib.mkBefore ''
+              if [ "''${DEVENV_STDLIB_DRY_RUN:-0}" != 1 ]; then
+                if _stdlib_gitignore_output=$(bash -c ${lib.escapeShellArg writer}); then
+                  case "$_stdlib_gitignore_output" in
+                    "up to date:"*) ;;
+                    *) printf '%s\n' "$_stdlib_gitignore_output" ;;
+                  esac
+                else
+                  printf '%s\n' "$_stdlib_gitignore_output" ${lib.escapeShellArg "Could not update ${cfg.path}; run: devenv tasks run ${taskId}"} >&2
+                fi
+                unset _stdlib_gitignore_output
+              fi
+            '';
           })
         ]
       );

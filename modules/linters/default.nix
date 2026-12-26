@@ -50,6 +50,8 @@ let
   );
 in
 {
+  imports = [ ./gitignore.nix ];
+
   options.linters = lib.mapAttrs (
     _name: meta:
     {

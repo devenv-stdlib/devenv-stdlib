@@ -642,6 +642,93 @@ in
     };
   };
 
+  testGitignoreLycheeCacheFollowsLinter = {
+    expr =
+      let
+        host = import ../../lib/devenv-host.nix { inherit lib stdlib; };
+        eval =
+          args: extra:
+          (lib.evalModules {
+            modules = [
+              { _module.args.pkgs = { }; }
+              host
+              { stdlib.report.enable = false; }
+              { config = extra; }
+              (stdlib.devenv.load args)
+            ];
+          }).config;
+        starterArgs.presets = [ ../../../examples/starter-presets ];
+        starter.presets.starter.baseline.enable = true;
+        block =
+          cfg:
+          let
+            generated = lib.filter (g: (g.mode or "") == "block") cfg.stdlib.generated;
+          in
+          if generated == [ ] then "" else builtins.readFile (builtins.head generated).source;
+        state = cfg: {
+          ignores = contains "\n.lycheecache\n" (block cfg);
+          automatic = contains "gitignore-block.sh" cfg.enterShell;
+        };
+      in
+      {
+        default = state (eval { } { });
+        enabled = state (eval { } { linters.lychee.enable = true; });
+        starter = state (eval starterArgs starter);
+        starterDisabled = state (
+          eval starterArgs (
+            starter
+            // {
+              linters.lychee.enable = lib.mkForce false;
+            }
+          )
+        );
+        optOut = state (
+          eval { } {
+            linters.lychee.enable = true;
+            stdlib.gitignore.enable = false;
+          }
+        );
+        starterOptOut = state (
+          eval starterArgs (
+            starter
+            // {
+              stdlib.gitignore.enable = false;
+            }
+          )
+        );
+        manual = state (eval { } { stdlib.gitignore.enable = true; });
+        overridden = lib.hasSuffix "\n!.lycheecache\n# <<< devenv-stdlib <<<\n" (
+          block (
+            eval { } {
+              linters.lychee.enable = true;
+              stdlib.gitignore.extra = [ "!.lycheecache" ];
+            }
+          )
+        );
+      };
+    expected =
+      let
+        off = {
+          ignores = false;
+          automatic = false;
+        };
+        on = {
+          ignores = true;
+          automatic = true;
+        };
+      in
+      {
+        default = off;
+        enabled = on;
+        starter = on;
+        starterDisabled = off;
+        optOut = off;
+        starterOptOut = off;
+        manual = off;
+        overridden = true;
+      };
+  };
+
   # A malformed gitignore declaration fails when the tool is read.
   testGitignoreToolRejectsNonList = {
     expr =
