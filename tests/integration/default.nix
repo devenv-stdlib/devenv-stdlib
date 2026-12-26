@@ -23,19 +23,25 @@ let
       value.source = pkgs.writeText "matrix-${name}.yml" matrixShapes.fixtures.${name};
     }) matrixShapes.names
   );
-  # Copy repo root into the store so the relative imports in eval.nix,
-  # stdlib/versions.nix and stdlib/project.nix resolve. A lone
-  # `${./file.nix}` store file has no siblings to import.
+  # Preserve the relative layout of the files imported by eval.nix.
+  evalSource = lib.fileset.toSource {
+    root = ../..;
+    fileset = lib.fileset.unions [
+      ../../stdlib
+      ./eval.nix
+      ./matrix-shapes.nix
+    ];
+  };
   evalNix = pkgs.writeText "eval.nix" ''
-    import (${../..} + "/tests/integration/eval.nix") {
+    import (${evalSource} + "/tests/integration/eval.nix") {
       lib = (import <nixpkgs> { }).lib;
-      versions = import (${../..} + "/stdlib/versions.nix") {
+      versions = import (${evalSource} + "/stdlib/versions.nix") {
         lib = (import <nixpkgs> { }).lib;
       };
-      project = import (${../..} + "/stdlib/project.nix") {
+      project = import (${evalSource} + "/stdlib/project.nix") {
         lib = (import <nixpkgs> { }).lib;
       };
-      matrixShapes = import (${../..} + "/tests/integration/matrix-shapes.nix") {
+      matrixShapes = import (${evalSource} + "/tests/integration/matrix-shapes.nix") {
         lib = (import <nixpkgs> { }).lib;
       };
     }
