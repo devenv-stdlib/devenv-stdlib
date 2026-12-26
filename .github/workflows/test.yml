@@ -45,7 +45,7 @@ jobs:
             python_version: "3.14.6"
             version: "3.14.6"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Own workspace under act
         if: ${{ env.ACT }}
         run: |
@@ -99,7 +99,7 @@ jobs:
             runtime: "nodejs"
             version: "22.23.2"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Own workspace under act
         if: ${{ env.ACT }}
         run: |
