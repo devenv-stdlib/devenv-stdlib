@@ -219,6 +219,7 @@ let
         (modules.reportModule {
           inherit (scope) categoryWarnings;
           inherit toolSpecs;
+          presetDecls = decls;
         })
         (import ./nix-unit.nix { inherit lib; }).module
       ];

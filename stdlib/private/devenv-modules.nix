@@ -571,7 +571,11 @@ let
   # Forced summary after all presets realize. warnings = end of eval;
   # enterShell = Nix-built echo (not a wrapper script) plus generated-file dry-run.
   reportModule =
-    { categoryWarnings, toolSpecs }:
+    {
+      categoryWarnings,
+      toolSpecs,
+      presetDecls ? [ ],
+    }:
     {
       config,
       lib,
@@ -587,6 +591,7 @@ let
             inherit config options;
             tools = categoryWarnings.usageTools config toolSpecs;
             presets = config.presets or { };
+            inherit presetDecls;
           }
         else
           [ ];
