@@ -8,13 +8,14 @@ env:
   MISE_GITHUB_TOKEN: ${{ github.token }}
 jobs:
   python:
-    name: Python ${{ matrix.python_version }} (${{ matrix.os }})
+    name: Python ${{ matrix.python_version }} (${{ matrix.runner_name }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: "ubuntu-24.04"
+            runner_name: "ubuntu-24.04"
             version: "3.12"
     steps:
       - uses: actions/checkout@v4
@@ -35,8 +36,8 @@ jobs:
         if: ${{ !env.ACT }}
         uses: nix-community/cache-nix-action/restore@v7
         with:
-          primary-key: nix-${{ matrix.os }}-${{ github.job }}-${{ hashFiles('devenv.lock', 'devenv.yaml') }}
-          restore-prefixes-first-match: nix-${{ matrix.os }}-${{ github.job }}-
+          primary-key: nix-${{ matrix.runner_name }}-${{ github.job }}-${{ hashFiles('devenv.lock', 'devenv.yaml') }}
+          restore-prefixes-first-match: nix-${{ matrix.runner_name }}-${{ github.job }}-
       - uses: cachix/cachix-action@v16
         with:
           name: devenv
