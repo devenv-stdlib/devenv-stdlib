@@ -14,6 +14,8 @@ A declaration file may return one skill declaration, a list of them, or a functi
 
 The namespace is one directory level and defaults to the source owner, lowercased. The Vercel [skills CLI](https://github.com/vercel-labs/skills) installs flat `<name>/` directories and cannot namespace, so this framework installs the tree itself into `<namespace>/<name>/`, grouping skills by source. Agents key a skill by its leaf directory name, so leaf names must still be globally unique: the catalog rejects a duplicate rather than letting one shadow the other.
 
+Git hooks, prose linters and treefmt skip the installed tree, including a custom `stdlib.skills.root`, as well as skills and commands generated for agent integrations. See [vendored and generated content](#hooks-vendored-and-generated-content) for the full list.
+
 ## Declaring a skill
 
 ```nix
