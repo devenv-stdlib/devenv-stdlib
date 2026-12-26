@@ -45,8 +45,14 @@ let
           "\n  continue-on-error: \${{ matrix.optional }}"
         else
           "";
+      lint = plan.lintJob or null;
+      isLint = lint != null && (job.name or null) == lint.name;
+      needsYaml = if lint != null && !isLint then "\n  needs: ${lint.name}" else "";
       # Human-readable job titles (from #124); stay local to this renderer.
       displayName =
+        if isLint then
+          "Lint (prek)"
+        else
         {
           python = "Python \${{ matrix.python_version }} (\${{ matrix.runner_name }})";
           rust = "Rust \${{ matrix.channel }} \${{ matrix.version }} (\${{ matrix.runner_name }})";
@@ -70,7 +76,7 @@ let
       body = ''
         ${job.name}:
           name: ${displayName}
-          runs-on: ''${{ matrix.os }}${continueYaml}
+          runs-on: ''${{ matrix.os }}${continueYaml}${needsYaml}
           strategy:
             fail-fast: ${if failFast then "true" else "false"}${maxParallelYaml}
             matrix:
@@ -107,7 +113,7 @@ let
                 rev="$(jq -r '.nodes.devenv.locked.rev' devenv.lock)"
                 nix profile add "github:cachix/devenv/''${rev}"
             __ATTACH_PRE_COMMAND__
-            - name: Test
+            - name: ${if isLint then "Lint" else "Test"}
               ${runYaml testRun}
             __ATTACH_POST__
             - name: Save Nix store
@@ -223,7 +229,31 @@ let
         ++ lib.filter (n: !(lib.elem n langOrder)) (lib.attrNames jobs)
       );
     in
-    lib.concatMapStrings (n: jobYaml plan jobs.${n}) ordered;
+    let
+      lint = plan.lintJob or null;
+      lintYaml =
+        if lint == null || ordered == [ ] then
+          ""
+        else if jobs ? ${lint.name} then
+          throw "ci.backends.github_actions: job name '${lint.name}' is reserved for the lint job"
+        else
+          let
+            first = lib.head jobs.${lib.head ordered}.cells;
+            cell = {
+              optional = false;
+            }
+            // lib.optionalAttrs (first ? runner) { inherit (first) runner; }
+            // lib.optionalAttrs (first ? os) { inherit (first) os; };
+          in
+          jobYaml plan {
+            inherit (lint) name command;
+            cells = [ cell ];
+            strategy = {
+              failFast = false;
+            };
+          };
+    in
+    lintYaml + lib.concatMapStrings (n: jobYaml plan jobs.${n}) ordered;
 
   # Render MatrixPlan → workflow YAML text.
   render =
