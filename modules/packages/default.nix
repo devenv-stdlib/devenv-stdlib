@@ -17,7 +17,7 @@
     pkgs.parallel # bats --jobs
     pkgs.shellcheck
     pkgs.commitlint
-    pkgs.copier
+    (import ./copier.nix { inherit pkgs; })
     pkgs.nodejs
     pkgs.navi
   ]
