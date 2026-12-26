@@ -479,11 +479,52 @@ jobs:
     # Attachment steps read named secrets from the reusable workflow.
     secrets: inherit
 
+  # Independent of path filters: consumer examples and docs also define this contract.
+  consumer-smoke:
+    name: Fresh-consumer smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+
+      - name: Restore Nix store
+        id: nix-cache
+        if: ${{ !env.ACT }}
+        uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+        with:
+          primary-key: nix-${{ runner.os }}-consumer-smoke-${{ hashFiles('flake.lock', 'devenv.lock', 'consumer-*') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-consumer-smoke-
+
+      - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16
+        with:
+          name: devenv
+
+      - name: Install devenv
+        run: |
+          rev="$(jq -r '.nodes.devenv.locked.rev' devenv.lock)"
+          nix profile add "github:cachix/devenv/${rev}"
+
+      - name: Build and test a scratch consumer
+        run: bash tests/consumer-smoke/run.sh
+
+      - name: Save Nix store
+        if: ${{ always() && !env.ACT && steps.nix-cache.outputs.hit-primary-key != 'true' }}
+        uses: nix-community/cache-nix-action/save@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+        with:
+          primary-key: ${{ steps.nix-cache.outputs.primary-key }}
+          gc-max-store-size-linux: 5G
+
   release:
     name: Semantic release
-    needs: [changes, integration-tests]
+    needs: [changes, integration-tests, consumer-smoke]
     if: >-
-      github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && needs.integration-tests.result == 'success' && vars.RELEASE_HOLD != 'true'
+      github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && needs.integration-tests.result == 'success' && needs.consumer-smoke.result == 'success' && vars.RELEASE_HOLD != 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
