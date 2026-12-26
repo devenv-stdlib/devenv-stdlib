@@ -49,6 +49,7 @@ in
   # Upstream default updateContentCommand is `devenv test`; here that is the
   # full enterTest suite (bats / act), so create only materializes the shell.
   devcontainer.enable = true;
+  devcontainer.settings.image = "ghcr.io/cachix/devenv/devcontainer:latest@sha256:124212f0c64aecdfd57acf10c959ae17708afeaf9bd1f7c823f39c5ade20b981";
   devcontainer.settings.updateContentCommand = "devenv shell -- true";
 
   # Dogfood CI presets (pr-metrics, anti-slop, aletheore, language-matrix,

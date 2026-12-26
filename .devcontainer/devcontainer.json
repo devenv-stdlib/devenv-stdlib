@@ -9,7 +9,7 @@
       "extensions": []
     }
   },
-  "image": "ghcr.io/cachix/devenv/devcontainer:latest",
+  "image": "ghcr.io/cachix/devenv/devcontainer:latest@sha256:124212f0c64aecdfd57acf10c959ae17708afeaf9bd1f7c823f39c5ade20b981",
   "overrideCommand": false,
   "updateContentCommand": "devenv shell -- true"
 }

@@ -19,7 +19,17 @@ jobs:
             policy_min: "3.12"
             python_version: "3.12.13"
             version: "3.12.13"
+          - os: "ubuntu-26.04"
+            implementation: "cpython"
+            policy_min: "3.12"
+            python_version: "3.12.13"
+            version: "3.12.13"
           - os: "ubuntu-24.04"
+            implementation: "cpython"
+            policy_min: "3.12"
+            python_version: "3.13.14"
+            version: "3.13.14"
+          - os: "ubuntu-26.04"
             implementation: "cpython"
             policy_min: "3.12"
             python_version: "3.13.14"
@@ -29,16 +39,6 @@ jobs:
             policy_min: "3.12"
             python_version: "3.14.6"
             version: "3.14.6"
-          - os: "ubuntu-26.04"
-            implementation: "cpython"
-            policy_min: "3.12"
-            python_version: "3.12.13"
-            version: "3.12.13"
-          - os: "ubuntu-26.04"
-            implementation: "cpython"
-            policy_min: "3.12"
-            python_version: "3.13.14"
-            version: "3.13.14"
           - os: "ubuntu-26.04"
             implementation: "cpython"
             policy_min: "3.12"
@@ -74,7 +74,7 @@ jobs:
           rev="$(jq -r '.nodes.devenv.locked.rev' devenv.lock)"
           nix profile add "github:cachix/devenv/${rev}"
       - name: Test
-        run: devenv --option languages.python.enable:bool true --option languages.python.version:string ${{ matrix.python_version }} --option supported.python.min:string ${{ matrix.policy_min }} test
+        run: "devenv --option languages.python.enable:bool true --option languages.python.version:string ${{ matrix.python_version }} --option supported.python.min:string ${{ matrix.policy_min }} test"
       - name: Save Nix store
         if: ${{ always() && !env.ACT && steps.nix-cache.outputs.hit-primary-key != 'true' }}
         uses: nix-community/cache-nix-action/save@v7
@@ -92,12 +92,12 @@ jobs:
             pkg: "nodejs_22"
             policy_min: "22"
             runtime: "nodejs"
-            version: "22.23.2"
+            version: "22.24.0"
           - os: "ubuntu-26.04"
             pkg: "nodejs_22"
             policy_min: "22"
             runtime: "nodejs"
-            version: "22.23.2"
+            version: "22.24.0"
     steps:
       - uses: actions/checkout@v6
       - name: Own workspace under act
