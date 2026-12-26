@@ -56,7 +56,9 @@ let
       else
         status=1
         echo "==> bats junit fallback: FAILED"
-        python3 "$report" bats-fallback           --input "$junit_dir/report.xml"           --log "$fallback_log" || cat "$fallback_log"
+        python3 "$report" bats-fallback \
+          --input "$junit_dir/report.xml" \
+          --log "$fallback_log" || cat "$fallback_log"
       fi
     fi
     python3 "$report" enrich-bats \
