@@ -17,7 +17,10 @@ def is_workflow(path):
     p = Path(path)
     if p.suffix not in (".yml", ".yaml"):
         return False
-    return p.parent.as_posix() == ".github/workflows" or p.name in ("action.yml", "action.yaml")
+    return p.parent.as_posix() == ".github/workflows" or p.name in (
+        "action.yml",
+        "action.yaml",
+    )
 
 
 def allowed(value):
@@ -53,7 +56,9 @@ def check_yaml(path, text):
     def check_uses(node):
         entry = mapping(node)
         if "<<" in entry:
-            fail(entry["<<"], "YAML merge keys are not supported; write steps explicitly")
+            fail(
+                entry["<<"], "YAML merge keys are not supported; write steps explicitly"
+            )
         if "uses" in entry:
             value = entry["uses"]
             ref = value.value if isinstance(value, yaml.ScalarNode) else None
