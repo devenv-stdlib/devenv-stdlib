@@ -117,4 +117,45 @@ in
       }
     ];
   };
+
+  testStdlibMrBoxingtonVersionGate = {
+    expr =
+      let
+        version = stdlib.tool.version;
+        gate =
+          execEnabled: output:
+          version.gate {
+            inherit execEnabled;
+            spec = mbx;
+            pkgs.mr-boxington = {
+              type = "derivation";
+              outPath = "/mr-boxington";
+              meta.mainProgram = "mbx";
+            };
+            probe =
+              _: exe:
+              if execEnabled && exe == "/mr-boxington/bin/mbx" then
+                output
+              else
+                throw "unexpected version probe: ${exe}";
+          };
+      in
+      {
+        inherit (mbx) minVersion;
+        off = gate false "";
+        current = map (a: a.assertion) (gate true "mbx ${(release "x86_64-linux").version}");
+        old = gate true "mbx 1.9.0";
+      };
+    expected = {
+      minVersion = "2.0.0";
+      off = [ ];
+      current = [ true ];
+      old = [
+        {
+          assertion = false;
+          message = "stdlib.assert.minVersion: tools.mr-boxington: installed 1.9.0 < minVersion 2.0.0";
+        }
+      ];
+    };
+  };
 }
