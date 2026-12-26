@@ -18,21 +18,10 @@ let
   cfg = config.linters;
   lintersLib = stdlib.linters;
   hasPkg = name: pkgs ? ${name};
+  vendored = import ../lib/vendored-content.nix lib (config.stdlib.skills.root or ".agents/skills");
 in
 {
-  # Vendored skills / agent integration / Spec Kit scaffold — not ours to lint or reflow.
-  # .agents/skills: installed by the skills:install task (skills/ declarations + skills.lock.json)
-  # .cursor/skills: Spec Kit cursor-agent skills
-  # .opencode: Spec Kit OpenCode commands (kept for migrate)
-  # .specify/{scripts,templates,workflows,integrations}: Spec Kit upstream scaffold
-  # stdlib/gitignore/templates: github/gitignore data, copied verbatim
-  git-hooks.excludes = [
-    "^\\.agents/skills/"
-    "^\\.cursor/skills/"
-    "^\\.opencode/"
-    "^\\.specify/(scripts|templates|workflows|integrations)/"
-    "^stdlib/gitignore/templates/"
-  ];
+  git-hooks.excludes = vendored.regex;
 
   assertions = lib.flatten [
     (lib.optional (cfg.commitlint.enable && !hasPkg "commitlint") {
@@ -108,7 +97,7 @@ in
       excludes = [ "^\\.lane/" ];
       # Vendored trees must not be passed to vale at all, hence --glob
       # (a TokenIgnores entry would only silence findings inside a file).
-      entry = "${pkgs.vale}/bin/vale --glob='!{.agents/skills,.cursor/skills,.opencode,.specify}/**'";
+      entry = "${pkgs.vale}/bin/vale ${lib.escapeShellArg "--glob=${vendored.vale}"}";
     };
 
     harper = lib.mkIf (cfg.harper.enable && hasPkg "harper") {
