@@ -61,7 +61,7 @@ teardown_file() {
 }
 
 setup() {
-  unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+  unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
   TMP="$BATS_TEST_TMPDIR"
   DEVENV_ROOT="$TMP/new project"
   mkdir -p "$DEVENV_ROOT"
@@ -147,6 +147,21 @@ run_shell() {
   run run_shell
   [ "$status" -eq 0 ]
   [ ! -e "$DEVENV_ROOT/.git" ]
+}
+
+@test "consumer shell skips initialization with an external Git object directory" {
+  mkdir "$TMP/objects"
+  export GIT_OBJECT_DIRECTORY="$TMP/objects"
+  run run_shell
+  [ "$status" -eq 0 ]
+  [ ! -e "$DEVENV_ROOT/.git" ]
+  [ -z "$(ls -A "$GIT_OBJECT_DIRECTORY")" ]
+
+  unset GIT_OBJECT_DIRECTORY
+  run run_shell
+  [ "$status" -eq 0 ]
+  [ -d "$DEVENV_ROOT/.git/objects" ]
+  [ "$(git -C "$DEVENV_ROOT" rev-parse --show-object-format)" = sha256 ]
 }
 
 record_git() {
