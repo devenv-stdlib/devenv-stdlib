@@ -146,7 +146,12 @@ if load not in s:
     raise SystemExit("consumer-devenv.nix.example: expected lib.devenv.load call")
 s = s.replace(load, load + """      categories = ./categories-overlay.nix;
       devenvModules = inputs.devenv;
-      obligations = [ { id = "acme.license"; description = "license headers"; } ];
+      obligations = [
+        {
+          id = "acme.license";
+          description = "license headers";
+        }
+      ];
 """, 1)
 imports = "  imports = [\n"
 if imports not in s:
