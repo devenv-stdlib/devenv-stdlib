@@ -74,7 +74,7 @@ When adding a non-Nix tool to the **package**: run `devenv tasks run non-nix:add
 
 ## Generated files
 
-Tracked generated files are **not** written on `enterShell`. Dry-run on shell entry reports stale paths; write them with devenv tasks (`--dry-run` compares only, including newline-only diffs). `devenv tasks run stdlib:update-generated -- --dry-run` compares every generated file at once (see [Standard library](stdlib.md#generated-files)).
+Tracked generated files are **not** written on `enterShell`. Dry-run on shell entry reports stale paths; write them with devenv tasks (`--dry-run` compares only, including newline-only diffs). `DEVENV_STDLIB_DRY_RUN=1 devenv tasks run stdlib:update-generated` compares every generated file at once (see [Standard library](stdlib.md#generated-files)).
 
 | File | Writer | Git | Update |
 | --- | --- | --- | --- |
@@ -184,7 +184,7 @@ One topic per commit. Subjects must pass `commitlint` (`@commitlint/config-conve
 
 Types: `feat`, `fix`, `docs`, `ci`, `test`, `chore`. A `!` before the colon (`feat!:`, `fix(stdlib)!:`) or a `BREAKING CHANGE:` footer makes a major release.
 
-`ci.yml` runs the `Semantic release` job on a push to `master` or `main` after the integration tests pass, unless the `RELEASE_HOLD` repository variable is `true`. While it is `true` the job is skipped: no tag, no GitHub Release, and no rewrite of `stdlib/version.nix`. The other jobs in `ci.yml` still run. With any other value, or no variable, the job runs on the next such push. semantic-release then reads every commit since the last tag, so the commits merged under the hold ship as one release, and the breaking ones among them make it a single major release.
+`ci.yml` runs the `Semantic release` job on a push to `master` or `main` after the integration tests and the fresh-consumer smoke job pass, unless the `RELEASE_HOLD` repository variable is `true`. While it is `true` the job is skipped: no tag, no GitHub Release, and no rewrite of `stdlib/version.nix`. The other jobs in `ci.yml` still run. With any other value, or no variable, the job runs on the next such push. semantic-release then reads every commit since the last tag, so the commits merged under the hold ship as one release, and the breaking ones among them make it a single major release.
 
 `prek` runs `pre-commit` and `commit-msg`. `hooks/reference-transaction` (installed on `enterShell`) runs the suite when a tag is created or force-moved. `DEVENV_SKIP_TAG_TESTS=1 git tag …` bypasses it. The hook is a no-op when `CI` or `GITHUB_ACTIONS` is set.
 

@@ -24,7 +24,7 @@ Local `test-devenv` runs the unit suite and then the integration suite, skipping
 
 | Workflow | Trigger | Runs |
 | --- | --- | --- |
-| `ci.yml` | Push to `main`/`master` and every pull request | **Lint (prek)** first (fail-fast; treefmt + residual prek). On PRs, **Detect path changes** skips unit, integration, or language-matrix jobs when their paths are untouched; a push to `main`/`master` always runs the full suite. Unit cells run `nix-unit:test`, then `devenv:test-devenv-bats`. Path-skipped jobs report as skipped under the ruleset's real job names. |
+| `ci.yml` | Push to `main`/`master` and every pull request | **Lint (prek)** first (fail-fast; treefmt + residual prek). On PRs, **Detect path changes** skips unit, integration, or language-matrix jobs when their paths are untouched; a push to `main`/`master` always runs the full suite. Unit cells run `nix-unit:test`, then `devenv:test-devenv-bats`. **Fresh-consumer smoke** runs on every pull request and trunk push. Path-skipped jobs report as skipped under the ruleset's real job names. |
 | `test.yml` | Called from `ci.yml` | Per-language `devenv test` for each supported version, on Ubuntu 24.04 and 26.04. Job titles name the language and version. |
 | `setup-tests.yml` | Changes to setup or tag-hook paths, every tag push, and every pull request | **setup.sh BATS** when setup paths change (path filter on PRs, `paths:` on pushes; skipped when untouched). |
 | `pages.yml` | Push to `main`/`master`, pull requests, or manual | **Build docs site** when `docs/**` (or this workflow) changes on PRs; always on trunk push or `workflow_dispatch` so deploy has an artifact. |
@@ -180,7 +180,14 @@ Then run `devenv tasks run ci:update-advisories` (or `stdlib:update-generated`) 
 
 ## Fresh-consumer smoke
 
-[#208](https://github.com/devenv-stdlib/devenv-stdlib/issues/208) tracks a CI job that builds a scratch consumer and runs `devenv shell` / `devenv test`. When that job lands, its fixture is `consumer-devenv.yaml.example` + `consumer-devenv.nix.example` (and optionally `examples/starter-presets/starter/`), not a `devenvModules` output from the pin. The pin publishes `lib` only; the load call belongs in `devenv.nix`.
+The **Fresh-consumer smoke** job in `ci.yml` runs on every pull request and every push to `main`/`master`. Semantic release waits for it to pass. It creates a separate git repository from `consumer-devenv.yaml.example`, `consumer-devenv.nix.example`, and `consumer-flake.nix.example`, points the pin at the checkout under test, copies `examples/starter-presets/starter/`, and enables Python. It runs `devenv shell` and `devenv test`, then adds the consumer acceptance examples in `tests/consumer-smoke/acceptance/` and runs both commands again. A second scratch consumer evaluates the Rust language example and the Form A category overlay.
+
+Reproduce it with Nix and the devenv CLI installed:
+
+```shell
+bash tests/consumer-smoke/run.sh
+CONSUMER_SMOKE_DIR=/tmp/fresh-consumer bash tests/consumer-smoke/run.sh  # keep the scratch files; directory must not exist
+```
 
 ## JUnit
 
