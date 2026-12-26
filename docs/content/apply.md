@@ -28,7 +28,7 @@ Existing repositories retain their object format, history, index, and configurat
 
 ## Pin the package by hand
 
-Without the template, write the pin yourself. For a new project, you can initialize Git first with `git init --object-format=sha256`; otherwise, the first `devenv shell` does it (see [Git object format](#apply-git-object-format)).
+Without the template, write the pin yourself. For a new project, you can initialize Git first with `git init --object-format=sha256`; otherwise, the first `devenv shell` initializes Git as described above.
 
 ```yaml
 # devenv.yaml (see consumer-devenv.yaml.example)
