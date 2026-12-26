@@ -8,10 +8,18 @@ let
   mergeTests =
     label: acc: next:
     let
-      dups = lib.intersectLists (builtins.attrNames acc) (builtins.attrNames next);
+      dups = lib.subtractLists [ "e2eReused" ] (
+        lib.intersectLists (builtins.attrNames acc) (builtins.attrNames next)
+      );
     in
     if dups != [ ] then
       throw "suite.load: duplicate tests in ${label}: ${lib.concatStringsSep ", " dups}"
+    else if acc ? e2eReused && next ? e2eReused then
+      acc
+      // next
+      // {
+        e2eReused = lib.unique (acc.e2eReused ++ next.e2eReused);
+      }
     else
       acc // next;
 in

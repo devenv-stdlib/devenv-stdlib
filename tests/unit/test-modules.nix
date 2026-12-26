@@ -10,6 +10,12 @@ let
   batsScript = unit.scripts.test-devenv-bats.exec;
   integrationScript = integration.scripts.test-devenv-integration.exec;
   devenvScript = devenv.scripts.test-devenv.exec;
+  labels = [
+    "ubuntu-24.04"
+    "ubuntu-26.04"
+    "ubuntu-24.04-arm"
+    "ubuntu-26.04-arm"
+  ];
   # The text after the first occurrence of `first`, for order assertions.
   after = first: text: lib.concatStringsSep first (lib.drop 1 (lib.splitString first text));
 in
@@ -111,6 +117,21 @@ in
       insideAct = true;
       hosted = true;
       noKvm = true;
+    };
+  };
+
+  testIntegrationActMapsUbuntuRunners = {
+    expr = {
+      integration = map (label: lib.hasInfix "-P ${label}=devenv-act:24.04" integrationScript) labels;
+      local = map (
+        label: lib.hasInfix "-P ${label}=devenv-act:24.04\n" (builtins.readFile ../../.actrc)
+      ) labels;
+      shared = lib.length (lib.splitString "\${act_platforms[@]}" integrationScript) - 1;
+    };
+    expected = {
+      integration = map (_: true) labels;
+      local = map (_: true) labels;
+      shared = 3;
     };
   };
 

@@ -959,7 +959,6 @@ in
       install = [
         "nix"
         "catalog"
-        "self"
       ];
       config = ".config/opencode/config.json";
       tool = "tools/harness/opencode.nix";
@@ -969,6 +968,33 @@ in
         name = "demo";
       };
     };
+  };
+
+  testStdlibHarnessInstallKindsAcceptedByTools = {
+    expr = map (
+      kind:
+      let
+        install =
+          {
+            nix = {
+              kind = "nix";
+              attr = "hello";
+            };
+            catalog = {
+              kind = "catalog";
+              name = "demo";
+            };
+          }
+          .${kind};
+      in
+      (stdlib.mkTool.meta {
+        name = "demo-harness";
+        category = stdlib.harness.category;
+        inherit install;
+        upgrade = "self";
+      }).install.kind
+    ) stdlib.harness.installKinds;
+    expected = stdlib.harness.installKinds;
   };
 
   testStdlibHarnessRejectsSecretLiteral = {
