@@ -1,10 +1,14 @@
-_: {
+{ pkgs, ... }: {
 
   scripts.test-devenv-integration.exec = ''
     set -euo pipefail
     cd "$DEVENV_ROOT"
     # shellcheck disable=SC1091
     . "$DEVENV_ROOT/includes/shell/nix-path.sh"
+    case ":''${NIX_PATH:-}:" in
+      *:nixpkgs=*:) ;;
+      *) export NIX_PATH="nixpkgs=${pkgs.path}''${NIX_PATH:+:$NIX_PATH}" ;;
+    esac
     ensure_nixpkgs_on_nix_path
 
     # devenv tasks and act have no TTY; tput/pretty-bats SIGPIPE without TERM.
