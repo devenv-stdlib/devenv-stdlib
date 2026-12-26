@@ -6,8 +6,10 @@ let
   lib = import <nixpkgs/lib>;
   suite = import ../lib/suite.nix { inherit lib; };
   inherit (suite) mergeTests;
+  tests = lib.foldl' (acc: dir: mergeTests (toString dir) acc (suite.load dir)) { } [
+    ./.
+    ./stdlib
+    ../ci
+  ];
 in
-lib.foldl' (acc: dir: mergeTests (toString dir) acc (suite.load dir)) { } [
-  ./.
-  ./stdlib
-]
+removeAttrs tests ([ "e2eReused" ] ++ (tests.e2eReused or [ ]))
