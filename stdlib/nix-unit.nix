@@ -46,9 +46,6 @@ let
       junit_dir="${junitDir}"
       report="${privateReporter}"
       mkdir -p "$junit_dir"
-      # Drop only this task's prior XML so removed suites cannot leave stale
-      # reports for publish-unit-test-result (leave bats.xml / other junit/*).
-      rm -f "$junit_dir"/nix-unit.xml "$junit_dir"/nix-unit-*.xml
       status=0
       root_name="${nixPathRootName}"
 
@@ -89,6 +86,29 @@ let
           -I "''${root_name}=$DEVENV_ROOT" \
           --output "$out" || status=1
       }
+
+      # Fail before running suites if two paths produce the same report name.
+      seen_slugs=()
+      seen_suites=()
+      slug_collision=0
+      while IFS= read -r suite; do
+        [ -n "$suite" ] || continue
+        rel="''${suite#"$DEVENV_ROOT"/}"
+        slug="$(suite_slug "$rel")"
+        for i in "''${!seen_slugs[@]}"; do
+          if [ "''${seen_slugs[$i]}" = "$slug" ]; then
+            echo "error: JUnit report slug collision for nix-unit-$slug.xml: ''${seen_suites[$i]} and $rel" >&2
+            slug_collision=1
+          fi
+        done
+        seen_slugs+=("$slug")
+        seen_suites+=("$rel")
+      done < <(list_owner_unit_suites)
+      [ "$slug_collision" -eq 0 ] || exit 1
+
+      # Drop only this task's prior XML so removed suites cannot leave stale
+      # reports for publish-unit-test-result (leave bats.xml / other junit/*).
+      rm -f "$junit_dir"/nix-unit.xml "$junit_dir"/nix-unit-*.xml
 
       ${mainBlock}
 
