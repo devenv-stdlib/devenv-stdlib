@@ -31,6 +31,7 @@ _: {
       cfg = config.presets.ci.github_actions.language-matrix;
     in
     {
+      imports = [ ./_language-matrix-python.nix ];
       options.presets.ci.github_actions.language-matrix =
         (import ./_language-matrix-dimensions.nix { inherit lib; })
         // {
