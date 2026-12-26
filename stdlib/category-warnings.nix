@@ -13,9 +13,11 @@
 # - services.<id>      ↔ presets services.<id>.*
 #
 # Any-of language groups (categoryPolicy.anyOfLanguageGroups, today
-# javascript+typescript) share usage: an applied javascript.lint.prettier
-# (javascript-or-typescript) counts for lang.typescript.linters too — e.g. the
-# docs site enables TypeScript only and is formatted by shared Prettier.
+# javascript+typescript) share usage only for leaves bound to the shared policy:
+# an applied javascript.lint.prettier (javascript-or-typescript) counts for
+# lang.typescript.linters too — e.g. the docs site enables TypeScript only and
+# is formatted by shared Prettier. A JavaScript-only leaf counts only for
+# JavaScript.
 #
 # Opt out with stdlib.categories.warnings.enable = false;
 # stdlib.categories.warnings.strict = true fails evaluation instead.
@@ -62,37 +64,49 @@ let
     path:
     "category ${path}: available but unused (no enabled tool or applied preset under this category)";
 
+  sharedPolicies =
+    a: b:
+    map (group: lib.concatStringsSep "-or-" group) (
+      lib.filter (group: lib.elem a group && lib.elem b group) categoryPolicy.anyOfLanguageGroups
+    );
+
+  languageCheck =
+    lang: lint:
+    let
+      toolPrefix = l: if lint then "lang.${l}.linters" else "lang.${l}";
+      presetPrefix =
+        l:
+        if lint then
+          [
+            l
+            "lint"
+          ]
+        else
+          [ l ];
+      siblings = siblingsOf lang;
+    in
+    {
+      path = toolPrefix lang;
+      available = categoryPolicy.languageAvailable lang;
+      toolPrefixes = [ (toolPrefix lang) ] ++ map toolPrefix siblings;
+      presetPrefixes = [ (presetPrefix lang) ] ++ map presetPrefix siblings;
+      own = {
+        tool = toolPrefix lang;
+        preset = presetPrefix lang;
+      };
+      shared = map (s: {
+        tool = toolPrefix s;
+        preset = presetPrefix s;
+        policies = sharedPolicies lang s;
+      }) siblings;
+    };
+
   checks =
     let
-      langChecks = lib.concatMap (
-        lang:
-        let
-          siblings = siblingsOf lang;
-        in
-        [
-          {
-            path = "lang.${lang}";
-            available = categoryPolicy.languageAvailable lang;
-            toolPrefixes = [ "lang.${lang}" ] ++ map (s: "lang.${s}") siblings;
-            presetPrefixes = [ [ lang ] ] ++ map (s: [ s ]) siblings;
-          }
-          {
-            path = "lang.${lang}.linters";
-            available = categoryPolicy.languageAvailable lang;
-            toolPrefixes = [ "lang.${lang}.linters" ] ++ map (s: "lang.${s}.linters") siblings;
-            presetPrefixes = [
-              [
-                lang
-                "lint"
-              ]
-            ]
-            ++ map (s: [
-              s
-              "lint"
-            ]) siblings;
-          }
-        ]
-      ) supported.languages;
+      langChecks = lib.concatMap (lang: [
+        (languageCheck lang false)
+        (languageCheck lang true)
+      ]) supported.languages;
       serviceChecks = map (svc: {
         path = "services.${svc}";
         available = categoryPolicy.serviceAvailable svc;
@@ -107,10 +121,46 @@ let
     in
     langChecks ++ serviceChecks;
 
+  toolPolicyIds =
+    t:
+    let
+      category = t.category or "";
+      arg =
+        if t ? categoryPolicy && t.categoryPolicy != null then
+          t.categoryPolicy
+        else if lib.hasInfix "." category then
+          category
+        else
+          null;
+    in
+    map (p: p.id) (lib.filter (p: p != null) (categoryPolicy.toolPolicies arg));
+
+  presetPolicyIds =
+    leaf:
+    let
+      p = leaf.categoryPolicy or null;
+    in
+    lib.optional (builtins.isString p) p;
+
+  usesShared = policies: ids: lib.any (id: lib.elem id policies) ids;
+
   categoryUsed =
     tools: leaves: c:
-    lib.any (prefix: enabledToolsUnder tools prefix != [ ]) c.toolPrefixes
-    || lib.any (prefix: appliedPresetsUnder leaves prefix != [ ]) c.presetPrefixes;
+    if c ? own then
+      enabledToolsUnder tools c.own.tool != [ ]
+      || appliedPresetsUnder leaves c.own.preset != [ ]
+      || lib.any (
+        s:
+        lib.any (t: usesShared s.policies (toolPolicyIds t)) (enabledToolsUnder tools s.tool)
+        || lib.any (leaf: usesShared s.policies (presetPolicyIds leaf)) (
+          appliedPresetsUnder leaves s.preset
+        )
+      ) c.shared
+    else
+      lib.any (prefix: enabledToolsUnder tools prefix != [ ]) c.toolPrefixes
+      || lib.any (prefix: appliedPresetsUnder leaves prefix != [ ]) c.presetPrefixes;
+
+  pathKey = builtins.toJSON;
 
   unusedPaths =
     {
@@ -118,10 +168,21 @@ let
       tools ? [ ],
       presets ? { },
       leaves ? null,
+      presetDecls ? [ ],
       options ? null,
     }:
     let
-      presetLeaves = if leaves != null then leaves else report.flattenPresetLeaves presets;
+      declsByPath = lib.listToAttrs (map (decl: lib.nameValuePair (pathKey decl.path) decl) presetDecls);
+      presetLeaves = map (
+        leaf:
+        let
+          key = pathKey leaf.path;
+        in
+        if declsByPath ? ${key} then
+          leaf // { categoryPolicy = declsByPath.${key}.categoryPolicy or null; }
+        else
+          leaf
+      ) (if leaves != null then leaves else report.flattenPresetLeaves presets);
       # Intent only: a language enabled solely by another language's module is
       # not something the project asked for.
       availabilityConfig = availability.intendedLanguages options config;
@@ -136,10 +197,14 @@ let
   usageTools =
     config: toolSpecs:
     config.stdlib.categories.warnings.toolIndex
-    ++ map (spec: {
-      inherit (spec) name category;
-      enable = config.tools.${spec.name}.enable or false;
-    }) toolSpecs;
+    ++ map (
+      spec:
+      {
+        inherit (spec) name category;
+        enable = config.tools.${spec.name}.enable or false;
+      }
+      // lib.optionalAttrs (spec ? categoryPolicy) { inherit (spec) categoryPolicy; }
+    ) toolSpecs;
 
   optionsModule =
     { lib, ... }:
@@ -152,7 +217,8 @@ let
             When true, warn about language/service categories that are
             available (languages.* / services.* / categories.policies) but have
             no enabled tool and no applied preset underneath. Shared any-of
-            groups (javascript-or-typescript) count sibling lint/tool usage.
+            groups (javascript-or-typescript) count sibling usage only for
+            presets and tools bound to that shared policy.
             A language enabled only by another language's devenv module does
             not count as available. Also gates unrelated-participation
             warnings.
@@ -186,14 +252,23 @@ let
                   type = lib.types.bool;
                   default = false;
                 };
+                categoryPolicy = lib.mkOption {
+                  type = lib.types.nullOr (lib.types.either lib.types.str (lib.types.enum [ false ]));
+                  default = null;
+                  description = ''
+                    Policy of this tool, such as "javascript-or-typescript".
+                    null uses the policies of the tool's category.
+                  '';
+                };
               };
             }
           );
           default = [ ];
           description = ''
             Extra tool inventory used when deciding if a category is in use.
-            Each entry is { name, category, enable }. Tools the loader
-            discovered already count while enabled.
+            Each entry is { name, category, enable } with an optional
+            categoryPolicy. Tools the loader discovered already count while
+            enabled.
           '';
         };
       };
@@ -212,6 +287,7 @@ let
         inherit config options;
         tools = usageTools config toolSpecs;
         presets = config.presets or { };
+        inherit presetDecls;
       };
     in
     {

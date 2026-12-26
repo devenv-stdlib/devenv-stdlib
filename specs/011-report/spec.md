@@ -94,7 +94,7 @@ As a consumer enabling a language, I am warned only while nothing under it is us
 - **FR-009**: the enterShell generated check SHALL be read-only and mode-aware: `cmp` for copy, the last byte for ensure-newline, and `<script> --dry-run` for block (REP-09).
 - **FR-010**: the enterShell summary SHALL be single-quoted with `'\''` escapes (REP-10).
 - **FR-011**: `stdlib.report.enable = false` SHALL remove both channels; `enterShell = false` only the shell text (REP-11).
-- **FR-012**: category warnings SHALL fire only for available, unused categories, counting sibling usage, and SHALL honor the opt-out (REP-12).
+- **FR-012**: category warnings SHALL fire only for available, unused categories, counting sibling usage only for presets and tools bound to the shared policy, and SHALL honor the opt-out (REP-12).
 - **FR-013**: the warning SHALL be one exact line with no trailing newline (REP-13).
 - **FR-014**: prefix matching SHALL be segment-wise (REP-14).
 - **FR-015**: `openMessage` SHALL keep the locked MSG-OBLIG-OPEN body: singular/plural header, aligned rows, provider fallback, hints (REP-15). The soft variant is #203-locked, implemented in `stdlib/policy.nix`, and covered by the policy tests; the exactly once suffix assertion stays with the obligations spec.

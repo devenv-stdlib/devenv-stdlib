@@ -44,7 +44,7 @@ skill_hash() (
   while IFS= read -r name; do
     ns=$(jq -r --arg n "$name" '.skills[$n].namespace' "$LOCK")
     [ -f "$SKILLS_DIR/$ns/$name/SKILL.md" ] || {
-      echo "missing .agents/skills/$ns/$name/SKILL.md"
+      echo "stdlib.assert.skills-lock: installed skills do not match skills.lock.json (missing .agents/skills/$ns/$name/SKILL.md)"
       return 1
     }
   done < <(jq -r '.skills | keys[]' "$LOCK")
@@ -67,11 +67,11 @@ skill_hash() (
       skill=$(basename "$dir")
       is_local_namespaced "$name/$skill" && continue
       jq -e --arg n "$skill" '.skills[$n]' "$LOCK" >/dev/null || {
-        echo "$name/$skill is not in skills.lock.json"
+        echo "stdlib.assert.skills-lock: installed skills do not match skills.lock.json ($name/$skill is not in skills.lock.json)"
         return 1
       }
       [ "$(jq -r --arg n "$skill" '.skills[$n].namespace' "$LOCK")" = "$name" ] || {
-        echo "$name/$skill has the wrong namespace in skills.lock.json"
+        echo "stdlib.assert.skills-lock: installed skills do not match skills.lock.json ($name/$skill has the wrong namespace in skills.lock.json)"
         return 1
       }
     done
@@ -84,7 +84,7 @@ skill_hash() (
     want=$(jq -r --arg n "$name" '.skills[$n].hash' "$LOCK")
     got=$(skill_hash "$SKILLS_DIR/$ns/$name")
     [ "$want" = "$got" ] || {
-      echo "$ns/$name hash mismatch: lock $want, tree $got"
+      echo "stdlib.assert.skills-lock: installed skills do not match skills.lock.json ($ns/$name hash mismatch: lock $want, tree $got)"
       return 1
     }
   done < <(jq -r '.skills | keys[]' "$LOCK")

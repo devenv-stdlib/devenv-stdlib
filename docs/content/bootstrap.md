@@ -28,7 +28,9 @@ The shell banner prints `devenv4monorepo ready: <user>@<hostname>` in this check
 
 ## Codespaces / Dev Containers
 
-`devcontainer.enable` writes `.devcontainer/devcontainer.json` (committed) from the [devenv Codespaces integration](https://devenv.sh/integrations/codespaces-devcontainer/). Open this repo in GitHub Codespaces, or in VS Code / Cursor via **Dev Containers: Reopen in Container**. The image is `ghcr.io/cachix/devenv/devcontainer:latest`; after create it runs `devenv shell -- true`, which materializes the shell only. The container is the devenv project toolchain.
+`devcontainer.enable` writes `.devcontainer/devcontainer.json` (committed) from the [devenv Codespaces integration](https://devenv.sh/integrations/codespaces-devcontainer/). Open this repo in GitHub Codespaces, or in VS Code / Cursor via **Dev Containers: Reopen in Container**. The image is set by `devcontainer.settings.image` in `devenv.nix` to `ghcr.io/cachix/devenv/devcontainer:latest@sha256:124212f0c64aecdfd57acf10c959ae17708afeaf9bd1f7c823f39c5ade20b981`. This digest identifies a multi-platform image index for Linux amd64 and arm64. After create, the container runs `devenv shell -- true`, which materializes the shell only. The container is the devenv project toolchain.
+
+To update the image, review a new digest from GHCR, change `devcontainer.settings.image`, run `devenv shell -- true`, and commit both `devenv.nix` and the regenerated `.devcontainer/devcontainer.json`. Consumers can set the same option in their own `devenv.nix`, whether they started from the Copier template or added the flake pin manually.
 
 ## Everyday commands
 

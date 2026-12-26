@@ -79,6 +79,8 @@ jobs:
               - 'devenv.nix'
               - 'modules/languages/**'
               - 'presets/**'
+              - 'bundle/**'
+              - '.github/actionlint.yaml'
               - '.github/workflows/test.yml'
               - '.github/workflows/ci.yml'
 
@@ -459,15 +461,19 @@ jobs:
           gc-max-store-size-linux: 5G
 
   check-language-matrix-workflow:
-    name: Check language-matrix workflow exists
+    name: Check language-matrix workflow is up to date
     needs: [changes, integration-tests]
     if: >-
       always() && !cancelled() && needs.changes.outputs.language == 'true' && (needs.changes.outputs.integration != 'true' || needs.integration-tests.result == 'success')
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     outputs:
       exists: ${{ steps.check.outputs.exists }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - id: check
         name: Detect .github/workflows/test.yml
         run: |
@@ -475,7 +481,51 @@ jobs:
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::error::.github/workflows/test.yml is missing; run devenv tasks run ci:update-language-matrix"
+            exit 1
           fi
+
+      - name: Own workspace under act
+        if: ${{ env.ACT }}
+        run: |
+          sudo mkdir -p /home/runner/.cache/nix /nix
+          sudo chown -R "$(id -u):$(id -g)" "${GITHUB_WORKSPACE}" /home/runner/.cache
+          if ! sudo chown -R "$(id -u):$(id -g)" /nix; then
+            sudo chown "$(id -u):$(id -g)" /nix
+          fi
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+
+      - name: Restore Nix store
+        if: ${{ !env.ACT }}
+        uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+        with:
+          primary-key: nix-${{ runner.os }}-language-matrix-drift-${{ hashFiles('devenv.lock', 'devenv.yaml') }}
+          restore-prefixes-first-match: |
+            nix-${{ runner.os }}-language-matrix-drift-
+            nix-${{ runner.os }}-lint-
+
+      - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16
+        with:
+          name: devenv
+
+      - name: Install devenv
+        run: |
+          rev="$(jq -r '.nodes.devenv.locked.rev' devenv.lock)"
+          nix profile add "github:cachix/devenv/${rev}"
+
+      - name: Compare committed files with generator output
+        env:
+          DEVENV_STDLIB_DRY_RUN: "1"
+        run: |
+          set -uo pipefail
+          status=0
+          devenv tasks run --mode single --show-output ci:update-language-matrix || status=1
+          devenv tasks run --mode single --show-output ci:update-actionlint || status=1
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Generated language-matrix files differ or could not be generated. Run devenv tasks run ci:update-language-matrix and devenv tasks run ci:update-actionlint, then commit the result."
+          fi
+          exit "$status"
 
   language-matrix:
     name: Language matrix
@@ -485,11 +535,53 @@ jobs:
     # Attachment steps read named secrets from the reusable workflow.
     secrets: inherit
 
+  # Independent of path filters: consumer examples and docs also define this contract.
+  consumer-smoke:
+    name: Fresh-consumer smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+
+      - name: Restore Nix store
+        id: nix-cache
+        if: ${{ !env.ACT }}
+        uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+        with:
+          primary-key: nix-${{ runner.os }}-consumer-smoke-${{ hashFiles('flake.lock', 'devenv.lock', 'consumer-*') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-consumer-smoke-
+
+      - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16
+        with:
+          name: devenv
+
+      - name: Install devenv
+        run: |
+          rev="$(jq -r '.nodes.devenv.locked.rev' devenv.lock)"
+          nix profile add "github:cachix/devenv/${rev}"
+
+      - name: Build and test a scratch consumer
+        run: bash tests/consumer-smoke/run.sh
+
+      - name: Save Nix store
+        if: ${{ always() && !env.ACT && steps.nix-cache.outputs.hit-primary-key != 'true' }}
+        uses: nix-community/cache-nix-action/save@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+        with:
+          primary-key: ${{ steps.nix-cache.outputs.primary-key }}
+          gc-max-store-size-linux: 5G
+
   release:
     name: Semantic release
-    needs: [changes, integration-tests]
+    needs: [changes, integration-tests, consumer-smoke]
     if: >-
-      github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && needs.integration-tests.result == 'success' && vars.RELEASE_HOLD != 'true'
+      github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && needs.integration-tests.result == 'success' && needs.consumer-smoke.result == 'success' && vars.RELEASE_HOLD != 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

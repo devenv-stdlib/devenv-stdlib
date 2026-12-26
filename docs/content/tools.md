@@ -540,6 +540,8 @@ scan-advisories
 
 Tool leaves may declare `minVersion`. When the tool is enabled the loader compares it to the version the installed CLI reports (`--version`) and fails closed with `MSG-MINVER` if the CLI is older or its version cannot be read. The check is an **exec assert**: running the CLI during evaluation is off by default for security on a tempered codebase. Enable it with `stdlib.assert.exec.enable = true`, `STDLIB_ASSERT_EXEC_ENABLE=1` (impure evaluation), or `devenv.local.nix`; there is deliberately no `enableInCI` and no warn-only knob. When a gated tool is enabled with exec asserts off, one `MSG-EXEC-DISABLED` warning lists the affected tools.
 
+The shipped `tools/durability/dura.nix` (`nix`) and `tools/cache/mr-boxington.nix` (`binary`) declare `minVersion`. This repository enables dura through `bundle/project/baseline.nix`.
+
 `minVersion` needs an install kind with a probeable CLI (`nix`, `binary` or `catalog`); `project`, `vscode-extension` and `docker-image` leaves are rejected at declaration time. The helpers behind it are public: `lib.tool.version.parse`, `lib.tool.version.satisfies` and `lib.tool.version.assertMin`.
 
 ```nix
@@ -553,7 +555,7 @@ Tool leaves may declare `minVersion`. When the tool is enabled the loader compar
 
 ### BATS and act
 
-[BATS](https://bats-core.readthedocs.io/) is the shell test runner (`bats -r --jobs 1 tests`; the suite is serial until it is verified under `--jobs` above 1). [act](https://nektosact.com/) replays GitHub Actions locally; `test-devenv` builds `devenv-act:24.04` and runs `act workflow_call` on generated workflows. `.actrc` maps both `ubuntu-24.04` and `ubuntu-26.04` to that image. Local act uses the rootless Engine (`DOCKER_HOST`). `act` and `actionlint` are on PATH while integration tests run; the default `packages` list omits them.
+[BATS](https://bats-core.readthedocs.io/) is the shell test runner (`bats -r --jobs 1 tests`; the suite is serial until it is verified under `--jobs` above 1). [act](https://nektosact.com/) replays GitHub Actions locally; `test-devenv` builds `devenv-act:24.04` and runs `act workflow_call` on generated workflows. `.actrc` maps `ubuntu-24.04`, `ubuntu-26.04`, `ubuntu-24.04-arm`, and `ubuntu-26.04-arm` to that image. Local act uses the rootless Engine (`DOCKER_HOST`). `act` and `actionlint` are on PATH while integration tests run; the default `packages` list omits them.
 
 ```bash
 bats -r --jobs 1 tests
