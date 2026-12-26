@@ -80,7 +80,7 @@ renderNewline() {
   printf 'old\n' >"$ROOT/out.txt"
   run bash "$BATS_TEST_TMPDIR/sync.sh" --dry-run
   [ "$status" -eq 1 ]
-  [ "$output" = "stale: out.txt" ]
+  [ "$output" = "$(printf 'stale: out.txt\n--- out.txt (current)\n+++ out.txt (generated)\n@@ -1 +1 @@\n-old\n+hello')" ]
   [ "$(cat "$ROOT/out.txt")" = "old" ]
 }
 
@@ -88,7 +88,7 @@ renderNewline() {
   printf 'old\n' >"$ROOT/out.txt"
   DEVENV_STDLIB_DRY_RUN=1 run bash "$BATS_TEST_TMPDIR/sync.sh"
   [ "$status" -eq 1 ]
-  [ "$output" = "stale: out.txt" ]
+  [ "$output" = "$(printf 'stale: out.txt\n--- out.txt (current)\n+++ out.txt (generated)\n@@ -1 +1 @@\n-old\n+hello')" ]
 }
 
 @test "copy writer rejects an unknown option and a positional argument" {
