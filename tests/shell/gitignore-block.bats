@@ -202,3 +202,86 @@ back\slash
   mode="$(stat -c %a "$ROOT/.gitignore" 2>/dev/null || stat -f %Lp "$ROOT/.gitignore")"
   [ "$mode" = "640" ]
 }
+
+@test "ignores generated pre-commit configuration and preserves consumer content" {
+  git -C "$ROOT" init -q
+  printf 'mine\n' >"$ROOT/.gitignore"
+  block ".pre-commit-config.yaml"
+  run_helper --pre-commit-config .pre-commit-config.yaml
+  [ "$status" -eq 0 ]
+  ln -s /nix/store/generated-pre-commit-config "$ROOT/.pre-commit-config.yaml"
+  git -C "$ROOT" check-ignore -q .pre-commit-config.yaml
+  [ "$(head -n 1 "$ROOT/.gitignore")" = mine ]
+  run_helper --pre-commit-config .pre-commit-config.yaml
+  [ "$status" -eq 0 ]
+  [ "$output" = "up to date: .gitignore" ]
+}
+
+@test "preserves tracked consumer-maintained pre-commit configuration" {
+  git -C "$ROOT" init -q
+  printf 'repos: []\n' >"$ROOT/.pre-commit-config.yaml"
+  git -C "$ROOT" add .pre-commit-config.yaml
+  block ".lycheecache" ".pre-commit-config.yaml" "" "!.pre-commit-config.yaml" "" ".pre-commit-config.yaml"
+  run_helper --pre-commit-config .pre-commit-config.yaml
+  [ "$status" -eq 0 ]
+  [ "$(cat "$ROOT/.gitignore")" = "# >>> devenv-stdlib >>>
+.lycheecache
+
+!.pre-commit-config.yaml
+
+.pre-commit-config.yaml
+# <<< devenv-stdlib <<<" ]
+  [ "$(cat "$ROOT/.pre-commit-config.yaml")" = "repos: []" ]
+  git -C "$ROOT" ls-files --error-unmatch .pre-commit-config.yaml
+
+  # The index still identifies a tracked configuration if the working file is missing.
+  rm "$ROOT/.pre-commit-config.yaml"
+  run_helper --pre-commit-config .pre-commit-config.yaml --dry-run
+  [ "$status" -eq 0 ]
+  [ "$output" = "up to date: .gitignore" ]
+}
+
+@test "preserves untracked consumer-maintained pre-commit configuration" {
+  git -C "$ROOT" init -q
+  printf 'repos: []\n' >"$ROOT/.pre-commit-config.yaml"
+  block ".pre-commit-config.yaml" "" "!keep"
+  run_helper --pre-commit-config .pre-commit-config.yaml
+  [ "$status" -eq 0 ]
+  [ "$(cat "$ROOT/.gitignore")" = "# >>> devenv-stdlib >>>
+!keep
+# <<< devenv-stdlib <<<" ]
+
+  rm "$ROOT/.gitignore" "$ROOT/.pre-commit-config.yaml"
+  ln -s shared-hooks.yaml "$ROOT/.pre-commit-config.yaml"
+  block ".pre-commit-config.yaml"
+  run_helper --pre-commit-config .pre-commit-config.yaml
+  [ "$status" -eq 0 ]
+  [ ! -e "$ROOT/.gitignore" ]
+}
+
+@test "adds ignore entry for a previously committed generated pre-commit symlink" {
+  git -C "$ROOT" init -q
+  ln -s /nix/store/generated-pre-commit-config "$ROOT/.pre-commit-config.yaml"
+  git -C "$ROOT" add .pre-commit-config.yaml
+  block ".pre-commit-config.yaml"
+  run_helper --pre-commit-config .pre-commit-config.yaml
+  [ "$status" -eq 0 ]
+  git -C "$ROOT" ls-files --error-unmatch .pre-commit-config.yaml
+  git -C "$ROOT" rm -q --cached .pre-commit-config.yaml
+  git -C "$ROOT" check-ignore -q .pre-commit-config.yaml
+  [ -L "$ROOT/.pre-commit-config.yaml" ]
+}
+
+@test "handles pre-commit configuration generated in copy mode" {
+  git -C "$ROOT" init -q
+  printf 'repos: []\n' >"$ROOT/.pre-commit-config.yaml"
+  block ".pre-commit-config.yaml"
+  run_helper --pre-commit-copy .pre-commit-config.yaml
+  [ "$status" -eq 0 ]
+  git -C "$ROOT" check-ignore -q .pre-commit-config.yaml
+  git -C "$ROOT" add -f .pre-commit-config.yaml
+  run_helper --pre-commit-copy .pre-commit-config.yaml
+  [ "$status" -eq 0 ]
+  ! grep -qxF '.pre-commit-config.yaml' "$ROOT/.gitignore"
+  git -C "$ROOT" ls-files --error-unmatch .pre-commit-config.yaml
+}
