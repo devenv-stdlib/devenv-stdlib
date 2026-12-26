@@ -354,7 +354,7 @@ Only enabled tools and applied presets are checked. Silence one policy with `std
 
 ## Coding harnesses
 
-`stdlib/harness.nix` is the shared foundation from [issue #32](https://github.com/devenv-stdlib/devenv-stdlib/issues/32): option shapes, a config path under `$HOME`, install kinds (`nix`, `catalog`, `self`), and the devenv `project` payload tools use via `mkTool`.
+`stdlib/harness.nix` is the shared foundation from [issue #32](https://github.com/devenv-stdlib/devenv-stdlib/issues/32): option shapes, a config path under `$HOME`, install kinds (`nix`, `catalog`), and the devenv `project` payload tools use via `mkTool`.
 
 `secretEnv` entries are environment variable names. A literal is rejected. Values are not written into the Nix store.
 
