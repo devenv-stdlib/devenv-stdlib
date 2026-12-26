@@ -29,7 +29,7 @@
 
   project=$(pwd -P) || exit 0
   case "$project" in
-    / | /nix/store | /nix/store/*) exit 0 ;;
+  / | /nix/store | /nix/store/*) exit 0 ;;
   esac
   check_parents "$project"
   check_parents "$(pwd -L)"
