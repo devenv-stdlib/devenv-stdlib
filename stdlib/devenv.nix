@@ -200,6 +200,9 @@ let
           inherit decls discoveredTools;
         })
       ]
+      ++ [
+        (import ./private/devenv-task-warnings.nix { inherit lib tasksLib; } { inherit decls; })
+      ]
       ++ map modules.enablePresetTools decls
       ++ map modules.enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
       ++ lib.optional (discoveredSkills != [ ]) (modules.skillsTasksModule discoveredSkills)
@@ -378,6 +381,7 @@ in
             ./vcs/init.nix
             ../modules/linters
             ../modules/hooks/common.nix
+            ../modules/hooks/gitignore.nix
             # Language-scoped consumer options the framework presets read
             # (pythonTypeChecker, typescript.bundler, python.extensionToolchain).
             ../modules/languages

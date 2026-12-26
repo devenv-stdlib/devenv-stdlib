@@ -4,6 +4,12 @@
 # directly by tests/shell/gitignore-block.bats.
 #
 # Usage: gitignore-block.sh --root DIR --path FILE --block FILE [--dry-run]
+#        [--pre-commit-config FILE | --pre-commit-copy FILE]
+#
+# --pre-commit-config omits the generated ignore entry for FILE when the
+# consumer maintains FILE (a tracked regular file, or an existing file that
+# devenv did not generate). --pre-commit-copy does the same for a tracked
+# regular file when devenv generates FILE in copy mode.
 #
 # --path is relative to --root. --block is a file holding the full section,
 # markers included. Exit codes: 0 up to date (or written), 1 stale in
@@ -14,6 +20,8 @@ root=""
 path=""
 block=""
 dry_run="${DEVENV_STDLIB_DRY_RUN:-0}"
+pre_commit=""
+pre_commit_copy=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -27,6 +35,16 @@ while [ "$#" -gt 0 ]; do
     ;;
   --block)
     block="$2"
+    shift 2
+    ;;
+  --pre-commit-config)
+    pre_commit="$2"
+    pre_commit_copy=0
+    shift 2
+    ;;
+  --pre-commit-copy)
+    pre_commit="$2"
+    pre_commit_copy=1
     shift 2
     ;;
   --dry-run)
@@ -69,6 +87,50 @@ fi
 target="$root/$path"
 begin="# >>> devenv-stdlib >>>"
 end="# <<< devenv-stdlib <<<"
+
+if [ -n "$pre_commit" ]; then
+  preserve=0
+  config_file="$root/$pre_commit"
+  if command -v git >/dev/null 2>&1; then
+    indexed="$(git -C "$root" --literal-pathspecs ls-files -s -- "$pre_commit" 2>/dev/null || true)"
+    while read -r mode object _; do
+      [ -n "$mode" ] || continue
+      if [ "$mode" = 120000 ]; then
+        link="$(git -C "$root" cat-file -p "$object")"
+        case "$link" in
+        /nix/store/*) ;;
+        *) preserve=1 ;;
+        esac
+      else
+        preserve=1
+      fi
+    done <<<"$indexed"
+  fi
+  if [ -L "$config_file" ]; then
+    case "$(readlink "$config_file")" in
+    /nix/store/*) ;;
+    *) preserve=1 ;;
+    esac
+  elif [ -e "$config_file" ] && [ "$pre_commit_copy" = 0 ]; then
+    preserve=1
+  fi
+
+  if [ "$preserve" = 1 ]; then
+    filtered="$(mktemp)"
+    trap 'rm -f "$filtered"' EXIT
+    # The first group contains generated patterns; later groups contain
+    # negations and the project's own extra lines, which remain unchanged.
+    PRE_COMMIT_ENTRY="$pre_commit" awk -v b="$begin" -v e="$end" '
+      $0 == b || $0 == e { print; previous = $0; next }
+      !later && $0 == "" { later = 1 }
+      !later && ($0 ~ /^!/ || $0 ~ /^#/) { later = 1 }
+      !later && !removed && $0 == ENVIRON["PRE_COMMIT_ENTRY"] { removed = 1; next }
+      $0 == "" && previous == b { next }
+      { print; previous = $0 }
+    ' "$block" >"$filtered"
+    block="$filtered"
+  fi
+fi
 
 # The block is markers-only when it has no lines between them.
 block_has_entries() {

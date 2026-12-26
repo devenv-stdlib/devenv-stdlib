@@ -74,7 +74,7 @@ When adding a non-Nix tool to the **package**: run `devenv tasks run non-nix:add
 
 ## Generated files
 
-Tracked generated files are **not** written on `enterShell`. Dry-run on shell entry reports stale paths; write them with devenv tasks (`--dry-run` compares only, including newline-only diffs). `DEVENV_STDLIB_DRY_RUN=1 devenv tasks run stdlib:update-generated` compares every generated file at once (see [Standard library](stdlib.md#generated-files)).
+When `stdlib.gitignore` is enabled and either `linters.lychee` is enabled or devenv generates the pre-commit configuration, `enterShell` automatically updates the managed `.gitignore` section. Other tracked generated files are **not** written on `enterShell`. Dry-run on shell entry reports stale paths; write them with devenv tasks (`--dry-run` compares only, including newline-only diffs). `DEVENV_STDLIB_DRY_RUN=1 devenv tasks run stdlib:update-generated` compares every generated file at once (see [Standard library](stdlib.md#generated-files)).
 
 | File | Writer | Git | Update |
 | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ Tracked generated files are **not** written on `enterShell`. Dry-run on shell en
 | `.github/workflows/pr-quality.yml` | `ci.github_actions.anti-slop` | committed | `devenv tasks run ci:update-anti-slop` |
 | `.github/workflows/pr-metrics.yml` | `ci.github_actions.pr-metrics` | committed | `devenv tasks run ci:update-pr-metrics` |
 | `.github/workflows/aletheore.yml` | `ci.github_actions.aletheore` | committed | `devenv tasks run ci:update-aletheore` |
-| `.gitignore` (managed section) | `stdlib.gitignore` | committed when enabled | `devenv tasks run stdlib:update-gitignore` |
+| `.gitignore` (managed section) | `stdlib.gitignore` | committed when enabled | automatic on shell entry with lychee or generated pre-commit configuration; `devenv tasks run stdlib:update-gitignore` |
 | language-matrix + anti-slop + pr-metrics + aletheore above | `stdlib:update-generated` | — | `devenv tasks run stdlib:update-generated` |
 | `.devcontainer/devcontainer.json` | devenv `devcontainer.enable` | committed | devenv built-in |
 | `.debtmap.toml` | `modules/debtmap/` | gitignored | `devenv:files` |
@@ -142,7 +142,7 @@ build-act-image              # devenv-act:24.04 for local act
 | `tests/import-guard.bats` | `modules/hooks/import-guard.py`: who may name `stdlib/` by path, and leaves staying in their tree |
 | `tests/flake-budget.bats` | `.github/scripts/flake-budget.py`: CI rerun-pass rate and pull request gate |
 | `tests/pinned-actions.bats` | `modules/hooks/pinned-actions.py`: immutable GitHub Actions references |
-| `tests/integration/` | nixosTest (generated `test.yml` + eval asserts) |
+| `tests/integration/` | nixosTest in a `systemd-nspawn` container (generated `test.yml` + eval asserts; see [CI and tests](#ci)) |
 
 ### Test layout
 

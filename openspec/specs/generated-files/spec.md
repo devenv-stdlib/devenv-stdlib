@@ -128,7 +128,7 @@ Each writer script SHALL parse as shell: no line starts with `;` from a spliced 
 
 ### Requirement: enterShell never writes
 
-`enterShell` SHALL only dry-run generated files and name the task when one is stale (GEN-12).
+`enterShell` SHALL only dry-run generated files and name the task when one is stale (GEN-12). The managed `.gitignore` section is an exception: when `stdlib.gitignore` is enabled and either `linters.lychee` is enabled or devenv generates the pre-commit configuration, `enterShell` SHALL write that section unless `DEVENV_STDLIB_DRY_RUN=1`.
 
 #### Scenario: Stale workflow on shell entry
 
