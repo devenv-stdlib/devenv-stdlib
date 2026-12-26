@@ -362,11 +362,11 @@ in
           configs:
           let
             cfg = eval (lib.foldl' lib.recursiveUpdate base configs);
-            generated = builtins.tryEval (
-              (lib.findFirst (g: g.path == ".github/workflows/test.yml") {
-                source.text = "";
-              } cfg.stdlib.generated).source.text
-            );
+            generated =
+              builtins.tryEval
+                (lib.findFirst (g: g.path == ".github/workflows/test.yml") {
+                  source.text = "";
+                } cfg.stdlib.generated).source.text;
           in
           if !generated.success then
             "error"
