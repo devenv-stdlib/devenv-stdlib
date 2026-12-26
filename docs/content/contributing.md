@@ -56,6 +56,20 @@ refresh-toolchain-latest  # endoflife catalog; separate from update
 
 `update` in this checkout does **not** run a full `devenv update`. Lock policy stays: `git-hooks` weekly; nixpkgs only when intended. Bump the `devenv` input (and matching `require_version` / CLI install pin / `devenv.latestVersion` in `devenv.nix`) only when intentionally moving to a new devenv release.
 
+When bumping devenv, update the `devenv` input in `devenv.yaml`, run `devenv update devenv`, and install the CLI from the new locked revision in `devenv.lock`. Then read `src/modules/latest-version` at that same revision and compare it with the new CLI version:
+
+```bash
+rev="$(jq -r '.nodes.devenv.locked.rev' devenv.lock)"
+gh api -H 'Accept: application/vnd.github.raw' \
+  "repos/cachix/devenv/contents/src/modules/latest-version?ref=$rev"
+devenv version
+```
+
+- If the upstream `latest-version` matches the new CLI, remove the `devenv.latestVersion` override from both `devenv.nix` and `consumer-devenv.nix.example`, along with the comments that explain the override.
+- If the upstream value differs from the new CLI, set `devenv.latestVersion` in both files to the new CLI version and update those comments.
+
+With `require_version: true`, a stale override makes devenv reject the new CLI. Update the consumer example and the version mentions in [Consume the package](#apply) and [CI and tests](#ci), and update `stdlib/devenv-supported.nix` if the new release changes the language or service snapshot. Enter `devenv shell` to check that the CLI and modules versions match.
+
 When adding a non-Nix tool to the **package**: run `devenv tasks run non-nix:add -- …` (or edit `modules/non-nix/catalog.toml` by hand) so each `[[tool]]` has a one-line `#` comment (what it does + docs URL), keep install via mise or the existing Docker/Marketplace path, and let `includes/update/non-nix.sh` bump the pin. Document it. Remove with `non-nix:remove`. Monorepo teams use `non-nix:add-local` / `non-nix:remove-local` against `modules/non-nix/catalog.local.toml` instead (committed; `update` refreshes them). The author Cursor rule enforces the comment shape. Consumers still get shipped pin moves only after a release + bumping `devenv-stdlib`. Agent skills: add or edit a declaration under `skills/` (one file per source), list the source in `.agents/skills/README.md`, then run `devenv tasks run skills:update` (re-pins at upstream HEAD and rewrites `skills.lock.json`) and `skills:install` (materializes the namespaced tree). The install task reads the lock at run time; review the diff it writes.
 
 ## Generated files
@@ -178,6 +192,7 @@ Locked PRDs live on the [GitHub Wiki](https://github.com/devenv-stdlib/devenv-st
 | --- | --- |
 | [#213](https://github.com/devenv-stdlib/devenv-stdlib/issues/213) | [213. Public surface and versioning (2.0)](https://github.com/devenv-stdlib/devenv-stdlib/wiki/213.-Public-surface-and-versioning-(2.0)) |
 | [#214](https://github.com/devenv-stdlib/devenv-stdlib/issues/214) | [214. Consumer entrypoints](https://github.com/devenv-stdlib/devenv-stdlib/wiki/214.-Consumer-entrypoints) |
+| [#215](https://github.com/devenv-stdlib/devenv-stdlib/issues/215) | [215. Categories](https://github.com/devenv-stdlib/devenv-stdlib/wiki/215.-Categories) |
 
 ## Commits and tags
 
