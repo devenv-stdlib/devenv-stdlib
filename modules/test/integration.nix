@@ -86,6 +86,10 @@ _: {
       # name-only --env lets act inject an empty/dummy secret → 401 / rate-limit 403.
       # shellcheck disable=SC1091
       . "$DEVENV_ROOT/modules/test/act-github-env.sh"
+      trap act_github_token_cleanup EXIT
+      trap 'exit 130' INT
+      trap 'exit 143' TERM
+      trap 'exit 129' HUP
       act_github_token_prepare
       act_opts="--user runner --env HOME=/home/runner --env TMPDIR=/tmp --env RUNNER_TEMP=/tmp --env RUNNER_TOOL_CACHE=/tmp/toolcache -v devenv-act-nix:/nix -v devenv-act-nix-cache:/home/runner/.cache/nix"
       if [ -n "$ACT_GITHUB_TOKEN_OPTS" ]; then
@@ -149,6 +153,7 @@ _: {
       fi
       echo "==> act generated python matrix"
       run_act_serial "$junit_dir/workflows/python.yml" || status=1
+      act_github_token_cleanup
     fi
 
     # Additive per-tool / per-preset integration suites (nix-build each default.nix).
