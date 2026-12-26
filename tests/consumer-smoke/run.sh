@@ -90,7 +90,8 @@ path = locked.get("path") or urllib.parse.urlparse(locked.get("url", "")).path
 if pathlib.Path(path).resolve() != pathlib.Path(sys.argv[1]).resolve():
     sys.exit("Consumer flake does not point to the checkout under test")
 PY
-nix eval --json --expr "builtins.attrNames (builtins.getFlake \"git+file://$root\").outputs" |
+rev="$(git -C "$root" rev-parse HEAD)"
+nix eval --json --expr "builtins.attrNames (builtins.getFlake \"git+file://$root?rev=$rev\").outputs" |
   python3 -c 'import json,sys; v=json.load(sys.stdin); assert v == ["lib"], v; print("Framework outputs:", v)'
 
 run_consumer() {
