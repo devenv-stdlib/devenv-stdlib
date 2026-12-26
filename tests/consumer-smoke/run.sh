@@ -96,6 +96,7 @@ nix eval --json --expr "builtins.attrNames (builtins.getFlake \"git+file://$root
 run_consumer() {
   local phase="$1"
   echo "==> $phase: devenv shell"
+  # shellcheck disable=SC2016 # The inner shell expands these variables.
   devenv shell -- bash -euc '
     test "$(cd "$DEVENV_ROOT" && pwd -P)" = "$(pwd -P)"
     python3 --version
