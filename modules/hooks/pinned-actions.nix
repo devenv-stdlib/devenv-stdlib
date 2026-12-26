@@ -1,6 +1,6 @@
 # Rejects mutable GitHub Actions references in this repository's workflows,
 # composite actions, and workflow generators.
-{ pkgs }:
+{ pkgs, ... }:
 let
   python = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);
 in
