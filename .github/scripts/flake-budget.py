@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Measure CI runs that pass after a failed attempt and enforce the flake budget."""
 
 import argparse
@@ -35,14 +34,20 @@ class GitHub:
             ["gh", "api", f"repos/{self.repo}/{path}{query}"],
             text=True,
             capture_output=True,
+            check=False,
         )
         if result.returncode:
-            raise RuntimeError(f"GitHub API request failed for {path}: {result.stderr.strip()}")
+            raise RuntimeError(
+                f"GitHub API request failed for {path}: {result.stderr.strip()}"
+            )
         return json.loads(result.stdout)
 
 
 def is_flake_fix(pr):
-    return bool(FIX_TITLE.search(pr.get("title") or "") and FIX_BODY.search(pr.get("body") or ""))
+    return bool(
+        FIX_TITLE.search(pr.get("title") or "")
+        and FIX_BODY.search(pr.get("body") or "")
+    )
 
 
 def last_fix(api, branch, start, end):
@@ -70,7 +75,7 @@ def last_fix(api, branch, start, end):
 
 
 def list_runs(api, start, end):
-    params = dict(created=f"{stamp(start)}..{stamp(end)}", per_page=100, page=1)
+    params = {"created": f"{stamp(start)}..{stamp(end)}", "per_page": 100, "page": 1}
     path = "actions/workflows/ci.yml/runs"
     first = api.get(path, **params)
     if first["total_count"] >= 1000:
@@ -78,7 +83,9 @@ def list_runs(api, start, end):
         if seconds < 1:
             raise RuntimeError("Too many CI runs in one second to measure completely")
         middle = start + timedelta(seconds=seconds // 2)
-        return list_runs(api, start, middle) + list_runs(api, middle + timedelta(seconds=1), end)
+        return list_runs(api, start, middle) + list_runs(
+            api, middle + timedelta(seconds=1), end
+        )
     runs = list(first["workflow_runs"])
     page = 1
     batch = first["workflow_runs"]
@@ -87,7 +94,9 @@ def list_runs(api, start, end):
         batch = api.get(path, **{**params, "page": page})["workflow_runs"]
         runs.extend(batch)
     if len({r["id"] for r in runs}) < first["total_count"]:
-        raise RuntimeError("GitHub returned an incomplete list of CI runs; rerun this check")
+        raise RuntimeError(
+            "GitHub returned an incomplete list of CI runs; rerun this check"
+        )
     return runs
 
 
@@ -108,7 +117,9 @@ def classify(api, run):
 
 
 def measure(api, runs):
-    counts = dict.fromkeys(["pending", "cancelled", "skipped", "rerun-pass", "other"], 0)
+    counts = dict.fromkeys(
+        ["pending", "cancelled", "skipped", "rerun-pass", "other"], 0
+    )
     flaky = []
     seen = set()
     for run in runs:
@@ -130,7 +141,9 @@ def measure(api, runs):
 
 def pr_commits(api, pr):
     if pr.get("commits", 0) > 250:
-        raise RuntimeError("Pull request has more than 250 commits; split it before checking")
+        raise RuntimeError(
+            "Pull request has more than 250 commits; split it before checking"
+        )
     commits = []
     page = 1
     while True:
@@ -147,9 +160,11 @@ def gate(api, pr):
     if not is_flake_fix(pr):
         return (
             False,
-            "Flake budget exceeded. Fix flakiness before feature work: use a "
-            "`fix(flake): ...`, `test(flake): ...`, or `ci(flake): ...` PR title "
-            "and add a `Flake fix: ...` line to the PR description.",
+            (
+                "Flake budget exceeded. Fix flakiness before feature work: use a "
+                "`fix(flake): ...`, `test(flake): ...`, or `ci(flake): ...` PR title "
+                "and add a `Flake fix: ...` line to the PR description."
+            ),
         )
     for commit in pr_commits(api, pr):
         subject = commit["commit"]["message"].splitlines()[0]
@@ -172,7 +187,9 @@ def report(result, start, end, reset):
         f"- Excluded: {c['cancelled']} cancelled, {c['pending']} in progress, {c['skipped']} skipped or other",
     ]
     if reset:
-        lines.append(f"- Window starts after flake-fix pull request #{reset[1]} was merged.")
+        lines.append(
+            f"- Window starts after flake-fix pull request #{reset[1]} was merged."
+        )
     if result["flaky"]:
         lines += ["", "Runs that passed after a failed attempt:", ""]
         for run in result["flaky"]:
@@ -185,8 +202,12 @@ def main():
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"))
     parser.add_argument("--branch", default="main")
     parser.add_argument("--days", type=int, default=14)
-    parser.add_argument("--end", help="End of the measurement window (ISO 8601); defaults to now")
-    parser.add_argument("--pr-event", help="GitHub pull_request event JSON; enforce the budget")
+    parser.add_argument(
+        "--end", help="End of the measurement window (ISO 8601); defaults to now"
+    )
+    parser.add_argument(
+        "--pr-event", help="GitHub pull_request event JSON; enforce the budget"
+    )
     args = parser.parse_args()
     if not args.repo:
         parser.error("--repo or GITHUB_REPOSITORY is required")
@@ -194,7 +215,11 @@ def main():
         parser.error("--days must be positive")
 
     api = GitHub(args.repo)
-    end = parse_time(args.end) if args.end else datetime.now(timezone.utc).replace(microsecond=0)
+    end = (
+        parse_time(args.end)
+        if args.end
+        else datetime.now(timezone.utc).replace(microsecond=0)
+    )
     start = end - timedelta(days=args.days)
     reset = last_fix(api, args.branch, start, end)
     if reset:
@@ -214,7 +239,10 @@ def main():
         with open(summary, "a", encoding="utf-8") as f:
             f.write(text)
     if not ok:
-        print("::error::CI flake budget exceeded; submit a dedicated flake fix.", file=sys.stderr)
+        print(
+            "::error::CI flake budget exceeded; submit a dedicated flake fix.",
+            file=sys.stderr,
+        )
     return 0 if ok else 1
 
 
