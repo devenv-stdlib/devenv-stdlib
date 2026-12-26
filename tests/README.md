@@ -23,3 +23,11 @@ Owner suites are discovered additively: any `tools/**/tests/unit/default.nix` or
 Shared loaders live in `tests/lib/` (`suite.nix`, `discover-suites.nix`, `harness.nix`, `mock-framework.nix`).
 
 The harness contract (suite loading, owner discovery, the `stdlib.nixUnit` module, runner ownership, JUnit report names) is TH-01 to TH-20 in `openspec/specs/test-harness/spec.md`; the product view is `docs/prd-220-test-harness.md`. Runner ownership: BATS owns shell/install mechanics, nix-unit owns Nix evaluation and message/product rows, nixosTest + act own integration, and OpenSpec/Spec Kit own product e2e contracts.
+
+## Core concept goldens
+
+`tests/unit/default.nix` also loads `tests/ci/`, which holds CI generation assertions. The core concept test files name tests after the scenario IDs in `openspec/specs/`. See the table in `docs/content/contributing.md` under Test layout for the full mapping.
+
+`tests/lib/e2e.nix` maps existing tests to scenario IDs. The main suite drops the original names listed in `e2eReused`, so each mapped test runs under its scenario name. Running an individual feature file still uses its original names.
+
+`tests/skills.bats` and `tests/import-guard.bats` stay at their existing locations for script mechanics. Their MSG-* goldens live in nix-unit.

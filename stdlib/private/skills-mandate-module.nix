@@ -14,9 +14,18 @@
 { config, options, ... }:
 let
   cfg = config.stdlib.skills;
-  # devenv.root is the project root; the fallback keeps fixtures and direct
-  # module evaluation working (same pattern as presets/docs/lint.nix).
-  root = (config.devenv or { }).root or ./.;
+  # stdlib.skills.root is resolved against the project root (devenv.root); the
+  # fallback keeps fixtures and direct module evaluation working (same pattern
+  # as presets/docs/lint.nix).
+  projectRoot = (config.devenv or { }).root or ./.;
+  skillsDir = cfg.root or ".agents/skills";
+  root =
+    if lib.hasPrefix "/" skillsDir then
+      /. + skillsDir
+    else if builtins.isPath projectRoot then
+      projectRoot + "/${skillsDir}"
+    else
+      /. + "${toString projectRoot}/${skillsDir}";
   rootText = toString root;
 
   skillRows =
