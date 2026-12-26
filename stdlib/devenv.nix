@@ -200,6 +200,9 @@ let
           inherit decls discoveredTools;
         })
       ]
+      ++ [
+        (import ./private/devenv-task-warnings.nix { inherit lib tasksLib; } { inherit decls; })
+      ]
       ++ map modules.enablePresetTools decls
       ++ map modules.enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
       ++ lib.optional (discoveredSkills != [ ]) (modules.skillsTasksModule discoveredSkills)
