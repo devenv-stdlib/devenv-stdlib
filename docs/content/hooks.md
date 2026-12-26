@@ -110,8 +110,9 @@ Alongside hooks, enable `presets.ci.github_actions.anti-slop` and run `devenv ta
 
 Autofixes (including PRs from forks) are pushed by [pre-commit.ci lite](https://pre-commit.ci/lite.html), not by `GITHUB_TOKEN`. Install the [pre-commit-ci-lite](https://github.com/apps/pre-commit-ci-lite) GitHub App on the repository. The Action job only has `contents: read`; the App applies the diff from outside the runner, which is what lets [pre-commit.ci](https://pre-commit.ci/) write a fork branch. A fork `pull_request` workflow cannot do that itself: GitHub issues a read-only token and withholds repository secrets.
 
-## Conventional Commits
+This repository also enables the `pinned-actions` hook (`modules/hooks/pinned-actions.nix`), which rejects GitHub Actions references that are not pinned to full commit SHAs. See [Pinned CI and release dependencies](#ci-pinned-ci-and-release-dependencies).
 
+## Conventional Commits
 Commit messages must follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `ci:`, `test:`, `chore:`). The `commitlint` hook rejects other subjects. On push to `master` or `main`, CI runs [semantic-release](https://semantic-release.gitbook.io/semantic-release/) to version, tag, and publish a GitHub Release. Those tags are what consumers pin as `devenv-stdlib` by default once releases exist.
 
 ## Hook versions

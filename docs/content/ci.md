@@ -83,6 +83,20 @@ To require this check before merging, add **CI flake budget** to the branch rule
 python3 .github/scripts/flake-budget.py --repo devenv-stdlib/devenv-stdlib
 ```
 
+## Pinned CI and release dependencies
+
+External `uses:` references in `.github/workflows/` are pinned to full commit SHAs, with the version tag in a trailing comment. Local reusable workflows such as `./.github/workflows/test.yml` use the current checkout. The `pinned-actions` prek hook runs `modules/hooks/pinned-actions.py` locally and in **Lint (prek)**. It also checks composite actions and the built-in workflow generators. Docker actions must use a `sha256` digest.
+
+```bash
+prek run pinned-actions --all-files
+```
+
+When updating a generated workflow, update its generator as well and run `devenv tasks run stdlib:update-generated`. The language-matrix pins live in `stdlib/ci/backends/github_actions.nix` and `stdlib/ci/private/github-actions-yaml.nix`; other CI presets define their own pins.
+
+The release job installs semantic-release plugins with `npm ci` from `.github/release/package.json` and `.github/release/package-lock.json`, which lock the plugins and their transitive dependencies. To update a plugin, change its exact version in `.github/release/package.json`, run `npm install --prefix .github/release --package-lock-only --ignore-scripts`, and commit both files.
+
+`renovate.json` configures weekly Renovate pull requests for GitHub Actions and the release plugins. Custom matchers update the Nix generators and golden tests together with the workflows. Enable the [Renovate GitHub App](https://github.com/apps/renovate) for the repository to run it. Review each update and regenerate workflows if the generated-file check reports a difference.
+
 ## Runners and act
 
 ### Runner catalog
@@ -127,7 +141,7 @@ This repository defines its Python and JavaScript matrix selection in `bundle/ci
 
 `devenv shell` does not write `.github/workflows/pr-quality.yml` or `.github/workflows/pr-metrics.yml` either. When you enable `ci.github_actions.anti-slop` or `ci.github_actions.pr-metrics`, the stdlib status report dry-runs those files and names `devenv tasks run ci:update-anti-slop` / `ci:update-pr-metrics` (or `stdlib:update-generated`) when they are stale.
 
-The language matrix and advisory workflows use `actions/checkout@v6`, and the PR metrics workflow pins `actions/checkout` v6.1.0 by commit. Both support SHA-256 and SHA-1 repositories. Aletheore uses its own pinned checkout action, v7. After upgrading devenv-stdlib, run `devenv tasks run stdlib:update-generated` and commit the regenerated workflows.
+The language matrix, advisory, and PR metrics workflows pin `actions/checkout` v6.1.0 by commit, which supports SHA-256 and SHA-1 repositories. Aletheore uses its own pinned checkout action, v7. After upgrading devenv-stdlib, run `devenv tasks run stdlib:update-generated` and commit the regenerated workflows.
 
 ## Matrix plan
 

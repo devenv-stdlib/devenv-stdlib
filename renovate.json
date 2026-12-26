@@ -1,0 +1,100 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "enabledManagers": [
+    "github-actions",
+    "npm",
+    "custom.regex"
+  ],
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    ".agents/**",
+    ".cursor/**",
+    ".opencode/**",
+    ".specify/**",
+    "tests/fixtures/mock-framework/**"
+  ],
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "timezone": "UTC",
+  "npm": {
+    "managerFilePatterns": [
+      "/^\\.github/release/package\\.json$/"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "GitHub Actions pins in workflow generators and golden tests",
+      "managerFilePatterns": [
+        "stdlib/ci/backends/github_actions.nix",
+        "stdlib/ci/private/github-actions-yaml.nix",
+        "presets/ci/github_actions/advisories/_workflow-text.nix",
+        "presets/ci/github_actions/advisories/tests/unit/workflow.nix",
+        "tests/fixtures/ci/matrixplan-phase1-empty-attachments.yml",
+        "tests/unit/ci-attachments.nix"
+      ],
+      "matchStrings": [
+        "uses:\\s*(?<depName>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(?:/[A-Za-z0-9_./-]+)?@(?<currentDigest>[0-9a-f]{40}) # (?<currentValue>v[0-9][0-9A-Za-z.-]*)"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "github-actions"
+    },
+    {
+      "customType": "regex",
+      "description": "GitHub Actions defaults in CI presets",
+      "managerFilePatterns": [
+        "presets/ci/github_actions/anti-slop.nix",
+        "presets/ci/github_actions/aletheore.nix",
+        "presets/ci/github_actions/pr-metrics.nix"
+      ],
+      "matchStrings": [
+        "default = \"(?<depName>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)@(?<currentDigest>[0-9a-f]{40})\";[\\s\\S]*?(?:actionComment|checkoutComment) = lib\\.mkOption \\{[\\s\\S]*?default = \"(?<currentValue>v[0-9][0-9A-Za-z.-]*)\";"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "github-actions"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": [
+        "github-actions",
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "github-tags"
+      ],
+      "groupName": "GitHub Actions",
+      "pinDigests": true
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "github-runner",
+        "uses-with"
+      ],
+      "enabled": false
+    },
+    {
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        ".github/release/**"
+      ],
+      "groupName": "semantic-release plugins",
+      "rangeStrategy": "pin",
+      "lockFileMaintenance": {
+        "enabled": true
+      }
+    }
+  ]
+}

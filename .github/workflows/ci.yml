@@ -28,9 +28,9 @@ jobs:
       integration: ${{ steps.flags.outputs.integration }}
       language: ${{ steps.flags.outputs.language }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
         id: filter
         if: github.event_name == 'pull_request'
         with:
@@ -110,13 +110,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         if: github.event_name != 'pull_request'
         with:
           # Do not write GITHUB_TOKEN into .git/config for PR-controlled hooks.
           persist-credentials: false
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         if: github.event_name == 'pull_request'
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
@@ -135,16 +135,16 @@ jobs:
             sudo chown "$(id -u):$(id -g)" /nix
           fi
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
 
       - name: Restore Nix store
         if: ${{ !env.ACT }}
-        uses: nix-community/cache-nix-action/restore@v7
+        uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         with:
           primary-key: nix-${{ runner.os }}-lint-${{ hashFiles('devenv.lock', 'devenv.yaml', 'devenv.nix', 'modules/hooks/**', 'modules/debtmap/hooks.nix') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-lint-
 
-      - uses: cachix/cachix-action@v16
+      - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16
         with:
           name: devenv
 
@@ -196,7 +196,7 @@ jobs:
 
       - name: Upload prek log
         if: ${{ always() && !env.ACT }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: prek.log
           path: prek.log
@@ -204,13 +204,13 @@ jobs:
 
       - name: Upload prek failure comment body
         if: ${{ failure() && !env.ACT && github.event_name == 'pull_request' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: prek-comment
           path: prek-comment.md
           if-no-files-found: ignore
 
-      - uses: pre-commit-ci/lite-action@v1.1.0
+      - uses: pre-commit-ci/lite-action@5d6cc0eb514c891a40562a58a8e71576c5c7fb43 # v1.1.0
         if: ${{ always() && !env.ACT && github.event_name == 'pull_request' }}
         with:
           msg: "chore: apply hook autofixes"
@@ -235,7 +235,7 @@ jobs:
         id: download
         if: ${{ !env.ACT }}
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: prek-comment
           path: report
@@ -299,7 +299,7 @@ jobs:
       checks: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Own workspace under act
         if: ${{ env.ACT }}
@@ -313,19 +313,19 @@ jobs:
             sudo chown "$(id -u):$(id -g)" /nix
           fi
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
 
       # Combined cache-nix-action only saves on success(); failed jobs never
       # populated test-devenv keys. Restore + always-save fills Actions cache.
       - name: Restore Nix store
         id: nix-cache
         if: ${{ !env.ACT }}
-        uses: nix-community/cache-nix-action/restore@v7
+        uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         with:
           primary-key: nix-${{ matrix.os }}-${{ github.job }}-${{ hashFiles('devenv.lock', 'devenv.yaml', 'devenv.nix') }}
           restore-prefixes-first-match: nix-${{ matrix.os }}-${{ github.job }}-
 
-      - uses: cachix/cachix-action@v16
+      - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16
         with:
           name: devenv
 
@@ -349,7 +349,7 @@ jobs:
 
       - name: Upload JUnit reports
         if: ${{ always() && !env.ACT }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: junit-unit-tests-${{ matrix.os }}
           path: junit/**/*.xml
@@ -357,7 +357,7 @@ jobs:
 
       - name: Publish test results
         if: ${{ always() && !env.ACT }}
-        uses: EnricoMi/publish-unit-test-result-action@v2
+        uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2
         with:
           check_name: Unit tests results (${{ matrix.os }})
           files: |
@@ -367,7 +367,7 @@ jobs:
 
       - name: Save Nix store
         if: ${{ always() && !env.ACT && steps.nix-cache.outputs.hit-primary-key != 'true' }}
-        uses: nix-community/cache-nix-action/save@v7
+        uses: nix-community/cache-nix-action/save@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         with:
           primary-key: ${{ steps.nix-cache.outputs.primary-key }}
           gc-max-store-size-linux: 5G
@@ -390,7 +390,7 @@ jobs:
       checks: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Own workspace under act
         if: ${{ env.ACT }}
@@ -404,7 +404,7 @@ jobs:
             sudo chown "$(id -u):$(id -g)" /nix
           fi
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
         with:
           # systemd-nspawn integration containers need root inside the Nix sandbox.
           extra_nix_config: |
@@ -415,12 +415,12 @@ jobs:
       - name: Restore Nix store
         id: nix-cache
         if: ${{ !env.ACT }}
-        uses: nix-community/cache-nix-action/restore@v7
+        uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         with:
           primary-key: nix-${{ matrix.os }}-${{ github.job }}-${{ hashFiles('devenv.lock', 'devenv.yaml', 'devenv.nix') }}
           restore-prefixes-first-match: nix-${{ matrix.os }}-${{ github.job }}-
 
-      - uses: cachix/cachix-action@v16
+      - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16
         with:
           name: devenv
 
@@ -440,7 +440,7 @@ jobs:
 
       - name: Upload JUnit reports
         if: ${{ always() && !env.ACT }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: junit-integration-tests-${{ matrix.os }}
           path: junit/**/*.xml
@@ -448,7 +448,7 @@ jobs:
 
       - name: Publish test results
         if: ${{ always() && !env.ACT }}
-        uses: EnricoMi/publish-unit-test-result-action@v2
+        uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2
         with:
           check_name: Integration tests results (${{ matrix.os }})
           files: |
@@ -458,7 +458,7 @@ jobs:
 
       - name: Save Nix store
         if: ${{ always() && !env.ACT && steps.nix-cache.outputs.hit-primary-key != 'true' }}
-        uses: nix-community/cache-nix-action/save@v7
+        uses: nix-community/cache-nix-action/save@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         with:
           primary-key: ${{ steps.nix-cache.outputs.primary-key }}
           gc-max-store-size-linux: 5G
@@ -592,15 +592,15 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
 
       - name: Restore Nix store
         id: nix-cache
-        uses: nix-community/cache-nix-action/restore@v7
+        uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         with:
           primary-key: nix-${{ runner.os }}-${{ github.job }}-${{ hashFiles('devenv.lock', 'devenv.yaml') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-${{ github.job }}-
@@ -613,10 +613,9 @@ jobs:
           # nixpkgs semantic-release ships analyzer, notes, npm, and github.
           # exec + git (stdlib/version.nix bump) resolve via NODE_PATH.
           plugins="${RUNNER_TEMP}/semantic-release-plugins"
-          nix shell nixpkgs#nodejs --command npm install --prefix "$plugins" \
-            @semantic-release/exec@7.1.0 \
-            @semantic-release/git@10.0.1 \
-            conventional-changelog-conventionalcommits@9.3.1
+          mkdir -p "$plugins"
+          cp .github/release/package.json .github/release/package-lock.json "$plugins/"
+          nix shell nixpkgs#nodejs --command npm ci --prefix "$plugins" --ignore-scripts
           export NODE_PATH="${plugins}/node_modules${NODE_PATH:+:$NODE_PATH}"
           # The analyzer and notes generator import the preset from the
           # checkout by ESM resolution, which ignores NODE_PATH.
@@ -625,7 +624,7 @@ jobs:
 
       - name: Save Nix store
         if: ${{ always() && steps.nix-cache.outputs.hit-primary-key != 'true' }}
-        uses: nix-community/cache-nix-action/save@v7
+        uses: nix-community/cache-nix-action/save@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         with:
           primary-key: ${{ steps.nix-cache.outputs.primary-key }}
           gc-max-store-size-linux: 5G

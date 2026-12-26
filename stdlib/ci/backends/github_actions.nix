@@ -83,7 +83,7 @@ let
               include:
         ${lib.concatMapStringsSep "\n" matrixRow rows}
           steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
             - name: Own workspace under act
               if: ''${{ env.ACT }}
               run: |
@@ -96,15 +96,15 @@ let
                   sudo chown "$(id -u):$(id -g)" /nix
                 fi
             __ATTACH_PRE_TOOLCHAIN__
-            - uses: cachix/install-nix-action@v31
+            - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
             - name: Restore Nix store
               id: nix-cache
               if: ''${{ !env.ACT }}
-              uses: nix-community/cache-nix-action/restore@v7
+              uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7
               with:
                 primary-key: nix-''${{ matrix.runner_name }}-''${{ github.job }}-''${{ hashFiles('devenv.lock', 'devenv.yaml') }}
                 restore-prefixes-first-match: nix-''${{ matrix.runner_name }}-''${{ github.job }}-
-            - uses: cachix/cachix-action@v16
+            - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16
               with:
                 name: devenv
             - name: Install devenv
@@ -118,7 +118,7 @@ let
             __ATTACH_POST__
             - name: Save Nix store
               if: ''${{ always() && !env.ACT && steps.nix-cache.outputs.hit-primary-key != 'true' }}
-              uses: nix-community/cache-nix-action/save@v7
+              uses: nix-community/cache-nix-action/save@7df957e333c1e5da7721f60227dbba6d06080569 # v7
               with:
                 primary-key: ''${{ steps.nix-cache.outputs.primary-key }}
                 gc-max-store-size-linux: 5G

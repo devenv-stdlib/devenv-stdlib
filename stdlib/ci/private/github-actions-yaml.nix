@@ -218,7 +218,7 @@ let
         in
         "    - name: ${yamlScalar "Upload ${artName}"}\n"
         + "      if: \${{ always() }}\n"
-        + "      uses: actions/upload-artifact@v4\n"
+        + "      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4\n"
         + "      with:\n"
         # upload-artifact@v4 names must be unique across the whole run.
         + "        name: ${yamlScalar "${artName}-\${{ github.job }}-\${{ strategy.job-index }}"}\n"

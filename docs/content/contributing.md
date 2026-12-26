@@ -141,6 +141,7 @@ build-act-image              # devenv-act:24.04 for local act
 | `tests/tag-hook.bats` | failing suite blocks `git tag` |
 | `tests/import-guard.bats` | `modules/hooks/import-guard.py`: who may name `stdlib/` by path, and leaves staying in their tree |
 | `tests/flake-budget.bats` | `.github/scripts/flake-budget.py`: CI rerun-pass rate and pull request gate |
+| `tests/pinned-actions.bats` | `modules/hooks/pinned-actions.py`: immutable GitHub Actions references |
 | `tests/integration/` | nixosTest in a `systemd-nspawn` container (generated `test.yml` + eval asserts; see [CI and tests](#ci)) |
 
 ### Test layout

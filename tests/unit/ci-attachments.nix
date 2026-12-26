@@ -393,7 +393,9 @@ in
         yaml = gha.render plan;
         prepAt = lib.strings.stringLength (lib.head (lib.splitString ''name: "prep-tc"'' yaml));
         installNixAt = lib.strings.stringLength (
-          lib.head (lib.splitString "uses: cachix/install-nix-action@v31" yaml)
+          lib.head (
+            lib.splitString "uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31" yaml
+          )
         );
         preCmdAt = lib.strings.stringLength (lib.head (lib.splitString ''name: "pre-cmd"'' yaml));
         testAt = lib.strings.stringLength (lib.head (lib.splitString "- name: Test\n" yaml));
@@ -446,7 +448,7 @@ in
         yaml = gha.render plan;
         # After padJob, steps are indented with 6 spaces before `-`.
         uploadStep = contains ''- name: "Upload junit"'' yaml;
-        uploadUses = contains "uses: actions/upload-artifact@v4" yaml;
+        uploadUses = contains "uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4" yaml;
         quotedPath = contains ''path: "junit/**/*.xml"'' yaml;
         # Unique per job and matrix cell (upload-artifact@v4 rejects duplicates).
         cellName = contains ''name: "junit-''${{ github.job }}-''${{ strategy.job-index }}"'' yaml;

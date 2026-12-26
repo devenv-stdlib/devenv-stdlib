@@ -18,6 +18,7 @@ in
     # linters.*, debtmap.* and residual prek hooks ship through
     # stdlib.devenv.load below (consumer path). Import-guard stays dogfood-only.
     ./hooks/import-guard.nix
+    ./hooks/pinned-actions.nix
     # Tool declarations under tools/lang/... plus thin presets under
     # presets/<lang>/<category>/ (attrpaths like python.lint.ruff) come from
     # the framework catalog that stdlib.devenv.load builds in, below. No empty
