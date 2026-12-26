@@ -1,0 +1,41 @@
+{
+  "artifact": "devenv-languages",
+  "kind": "skill",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "Add Python to my devenv with its formatter and linter.",
+        "top_k": 3
+      },
+      {
+        "prompt": "Enable the Rust toolchain and configure its version policy.",
+        "top_k": 3
+      },
+      {
+        "prompt": "The JavaScript language tool is inert; which language and formatter presets should I enable?",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "devenv shell fails with a category cardinality violation; diagnose this evaluation error.",
+        "owner": "devenv-troubleshooting"
+      },
+      {
+        "prompt": "Review this pull request against our coding standards and the originating issue.",
+        "owner": "code-review"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Enable Python in devenv and add a linter.",
+      "expected_output": "Python and its lint preset are enabled.",
+      "expectations": [
+        "The configuration enables languages.python."
+      ],
+      "trust_level": "provisional"
+    }
+  ]
+}

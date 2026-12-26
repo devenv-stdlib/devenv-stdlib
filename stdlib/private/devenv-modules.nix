@@ -604,9 +604,17 @@ let
   # skills.<name>.enable options for a skills directory, plus the install
   # root and lock path. The paths are declared even with no skills so
   # consumers can set them before adding declarations.
-  skillsOptionsModule = discoveredSkills: _: {
+  skillsOptionsModule = discoveredSkills: { config, ... }: {
     options = {
       stdlib.skills = {
+        recommended.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            Install the recommended agent skills shipped by devenv-stdlib.
+            Individual skills can still be disabled with skills.<name>.enable = false.
+          '';
+        };
         root = lib.mkOption {
           type = lib.types.str;
           default = ".agents/skills";
@@ -637,7 +645,11 @@ let
           lib.nameValuePair d.spec.name {
             enable = lib.mkOption {
               type = lib.types.bool;
-              default = d.spec.defaultEnable;
+              default =
+                if (d.framework or null) == "recommended" then
+                  config.stdlib.skills.recommended.enable
+                else
+                  d.spec.defaultEnable;
               description = "Install the ${d.spec.name} skill (${d.spec.id}) from ${d.spec.source}.";
             };
           }
@@ -662,30 +674,70 @@ let
       enabled = lib.filter (d: config.skills.${d.spec.name}.enable) discoveredSkills;
       specs = map (d: d.spec);
       inherit (skillsLib) taskIds;
-      install = skillsLib.installScript {
-        skills = specs enabled;
-        inherit (cfg) root lockFile;
-      };
-      update = skillsLib.updateScript {
-        skills = specs discoveredSkills;
-        inherit (cfg) lockFile;
-      };
+      framework = lib.filter (d: d ? framework) discoveredSkills;
+      frameworkNames = map (d: d.spec.name) framework;
+      hasFramework = framework != [ ];
+      projectRoot = (config.devenv or { }).root or null;
+      # Keep the tasks available after disabling every framework skill, so
+      # skills:install can remove the skills recorded in the project lock.
+      previouslyLocked =
+        let
+          file = /. + "${toString projectRoot}/${cfg.lockFile}";
+          read = builtins.tryEval (
+            if projectRoot != null && builtins.pathExists file then
+              builtins.fromJSON (builtins.readFile file)
+            else
+              { }
+          );
+        in
+        read.success
+        && builtins.isAttrs read.value
+        && lib.any (name: (read.value.skills or { }) ? ${name}) frameworkNames;
+      active =
+        !hasFramework
+        || lib.any (d: !(d ? framework)) discoveredSkills
+        || enabled != [ ]
+        || previouslyLocked;
+      install = skillsLib.installScript (
+        {
+          skills = specs enabled;
+          inherit (cfg) root lockFile;
+        }
+        // lib.optionalAttrs hasFramework {
+          framework = {
+            lockFile = ../skills/lock.json;
+            skills = frameworkNames;
+          };
+        }
+      );
+      update = skillsLib.updateScript (
+        {
+          skills = specs discoveredSkills;
+          inherit (cfg) lockFile;
+        }
+        // lib.optionalAttrs hasFramework {
+          framework = {
+            skills = frameworkNames;
+            enabled = map (d: d.spec.name) (lib.filter (d: d ? framework) enabled);
+          };
+        }
+      );
     in
     {
       config = lib.mkMerge (
         lib.optionals (options ? packages) [
           # The generated tasks shell out to git, jq and nix; a consumer that
           # only imports lib.devenv.load gets them here.
-          {
+          (lib.mkIf active {
             packages = [
               pkgs.git
               pkgs.jq
               pkgs.nix
             ];
-          }
+          })
         ]
         ++ lib.optionals (options ? tasks) [
-          {
+          (lib.mkIf active {
             tasks.${taskIds.update} = {
               exec = update + "\n" + builtins.readFile ../vcs/init.sh;
               showOutput = true;
@@ -696,7 +748,7 @@ let
               exec = install + "\n" + builtins.readFile ../vcs/init.sh;
               showOutput = true;
             };
-          }
+          })
         ]
       );
     };

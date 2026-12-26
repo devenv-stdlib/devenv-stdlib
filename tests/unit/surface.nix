@@ -335,6 +335,12 @@ in
       "presets.vcs.weave.strict"
       "python.extensionToolchain"
       "pythonTypeChecker"
+      "skills.code-review.enable"
+      "skills.devenv-languages.enable"
+      "skills.devenv-setup.enable"
+      "skills.devenv-troubleshooting.enable"
+      "skills.tdd.enable"
+      "skills.verification-before-completion.enable"
       "stdlib.\"assert\".config"
       "stdlib.\"assert\".config.*.expect"
       "stdlib.\"assert\".config.*.format"
@@ -588,6 +594,7 @@ in
       "stdlib.report.enable"
       "stdlib.report.enterShell"
       "stdlib.skills.lockFile"
+      "stdlib.skills.recommended.enable"
       "stdlib.skills.require"
       "stdlib.skills.requirePacks"
       "stdlib.skills.root"
@@ -712,7 +719,15 @@ in
   # A skills directory adds per-skill options and the install/update tasks.
   testSurfaceSkillOptionPaths = {
     expr = skillsOptionPaths;
-    expected = [ "skills.single.enable" ];
+    expected = [
+      "skills.code-review.enable"
+      "skills.devenv-languages.enable"
+      "skills.devenv-setup.enable"
+      "skills.devenv-troubleshooting.enable"
+      "skills.single.enable"
+      "skills.tdd.enable"
+      "skills.verification-before-completion.enable"
+    ];
   };
 
   testSurfaceSkillTaskNames = {

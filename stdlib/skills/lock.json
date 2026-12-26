@@ -1,0 +1,58 @@
+{
+  "skills": {
+    "code-review": {
+      "hash": "sha256-NbLiLpjciby4cnXBCDmF1UBjpBFdE9iAFROYEvlW07g=",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/code-review",
+      "source": "mattpocock/skills"
+    },
+    "devenv-languages": {
+      "hash": "sha256-NZ2HdYMI5XJ3DIf3diylNG0szL50krzTtKIIhGohEpU=",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-languages",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-setup": {
+      "hash": "sha256-M2SFpo0oQ46dO8aAe1H6C99+sPOMhvH1i0sFBKnhvqw=",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-setup",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "devenv-troubleshooting": {
+      "hash": "sha256-14beBrdy36qiiHECR5ielwtX87/EGkCXnI0zTAU2BJU=",
+      "namespace": "devenv-stdlib",
+      "path": "skills/devenv-troubleshooting",
+      "source": "devenv-stdlib/devenv-skills"
+    },
+    "tdd": {
+      "hash": "sha256-lrk/KY1V2n0y2mjeOfPR6+41H985hIffwrTnlARyq8I=",
+      "namespace": "mattpocock",
+      "path": "skills/engineering/tdd",
+      "source": "mattpocock/skills"
+    },
+    "verification-before-completion": {
+      "hash": "sha256-6xf0LdH4R2f21zu5wD0EGZCiyz/hpkFPBl9Yf26jBCs=",
+      "namespace": "obra",
+      "path": "skills/verification-before-completion",
+      "source": "obra/superpowers"
+    }
+  },
+  "sources": {
+    "devenv-stdlib/devenv-skills": {
+      "narHash": "sha256-/6D1RO/T8uoTHASLjKjbfsDlVnjpHK7XBDt5Vslo3Gg=",
+      "rev": "5d64004969420b0c9f9b9d425a3e882c23dba31f",
+      "url": "https://github.com/devenv-stdlib/devenv-skills"
+    },
+    "mattpocock/skills": {
+      "narHash": "sha256-40bcWR+l4kz/PwksVFfNvsf/Il3ByhYYqUK0TOUtrAE=",
+      "rev": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+      "url": "https://github.com/mattpocock/skills"
+    },
+    "obra/superpowers": {
+      "narHash": "sha256-rP5YsyGuPd9YSW/Fj3aukrq1bLuV+nwwQMK4JaZQgkI=",
+      "rev": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "url": "https://github.com/obra/superpowers"
+    }
+  },
+  "version": 1
+}

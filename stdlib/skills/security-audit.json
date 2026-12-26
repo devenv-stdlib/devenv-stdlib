@@ -1,0 +1,66 @@
+{
+  "auditor": "agentnode-dev/skills-security-audit",
+  "revision": "24b005b16a7d0347c7cded0393c0b2ef98dc78a9",
+  "skills": {
+    "code-review": {
+      "critical": 0,
+      "hash": "sha256-NbLiLpjciby4cnXBCDmF1UBjpBFdE9iAFROYEvlW07g=",
+      "info": 0,
+      "path": "skills/engineering/code-review",
+      "rev": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+      "source": "mattpocock/skills",
+      "summary": "Reviews a diff through read-only Git commands and sub-agents. No credential access or external data transmission.",
+      "warning": 0
+    },
+    "devenv-languages": {
+      "critical": 0,
+      "hash": "sha256-NZ2HdYMI5XJ3DIf3diylNG0szL50krzTtKIIhGohEpU=",
+      "info": 0,
+      "path": "skills/devenv-languages",
+      "rev": "5d64004969420b0c9f9b9d425a3e882c23dba31f",
+      "source": "devenv-stdlib/devenv-skills",
+      "summary": "Configures devenv language toolchains, formatters, and services. No downloads or credential access.",
+      "warning": 0
+    },
+    "devenv-setup": {
+      "critical": 0,
+      "hash": "sha256-M2SFpo0oQ46dO8aAe1H6C99+sPOMhvH1i0sFBKnhvqw=",
+      "info": 0,
+      "path": "skills/devenv-setup",
+      "rev": "5d64004969420b0c9f9b9d425a3e882c23dba31f",
+      "source": "devenv-stdlib/devenv-skills",
+      "summary": "Configures devenv inputs and local development files. Refers to the official devenv documentation and asks the user which revision to pin.",
+      "warning": 0
+    },
+    "devenv-troubleshooting": {
+      "critical": 0,
+      "hash": "sha256-14beBrdy36qiiHECR5ielwtX87/EGkCXnI0zTAU2BJU=",
+      "info": 0,
+      "path": "skills/devenv-troubleshooting",
+      "rev": "5d64004969420b0c9f9b9d425a3e882c23dba31f",
+      "source": "devenv-stdlib/devenv-skills",
+      "summary": "Diagnoses devenv evaluation errors using local inspection and evaluation commands. No credential access or external data transmission.",
+      "warning": 0
+    },
+    "tdd": {
+      "critical": 0,
+      "hash": "sha256-lrk/KY1V2n0y2mjeOfPR6+41H985hIffwrTnlARyq8I=",
+      "info": 0,
+      "path": "skills/engineering/tdd",
+      "rev": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+      "source": "mattpocock/skills",
+      "summary": "Describes test-driven development with illustrative test and mocking examples. No executable scripts.",
+      "warning": 0
+    },
+    "verification-before-completion": {
+      "critical": 0,
+      "hash": "sha256-6xf0LdH4R2f21zu5wD0EGZCiyz/hpkFPBl9Yf26jBCs=",
+      "info": 0,
+      "path": "skills/verification-before-completion",
+      "rev": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "source": "obra/superpowers",
+      "summary": "Requires running verification before claiming completion. No credential access or external data transmission.",
+      "warning": 0
+    }
+  }
+}

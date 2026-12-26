@@ -558,7 +558,7 @@ stdlib.devenv.load {
 }
 ```
 
-The loader declares `skills.<name>.enable` (default `defaultEnable`, else `false`) and two tasks: `skills:install` materializes the enabled skills from their pinned sources, and `skills:update` re-pins every source at upstream HEAD and refreshes the lock. `stdlib.skills.root` (default `.agents/skills`) and `stdlib.skills.lockFile` (default `skills.lock.json`) tune the paths; the lock is read at task run time, so `update` then `install` sees the new pins. `stdlib.skills` also exposes the building blocks (`specs`, `checkLock`, `installScript`, `updateScript`, `taskIds`), and `mkTool` accepts `requiresSkills = [ skills.<name> ]` to enable and require a skill alongside a tool.
+The published loader also provides the [recommended skills](#skills-recommended-skills), enabled together with `stdlib.skills.recommended.enable`. The loader declares `skills.<name>.enable` (default `defaultEnable`, else `false`) and two tasks: `skills:install` materializes the enabled skills from their pinned sources, and `skills:update` re-pins every source at upstream HEAD and refreshes the lock. `stdlib.skills.root` (default `.agents/skills`) and `stdlib.skills.lockFile` (default `skills.lock.json`) tune the paths; the lock is read at task run time, so `update` then `install` sees the new pins. `stdlib.skills` also exposes the building blocks (`specs`, `checkLock`, `installScript`, `updateScript`, `taskIds`), and `mkTool` accepts `requiresSkills = [ skills.<name> ]` to enable and require a skill alongside a tool.
 
 ## No compat shims (pre-release)
 

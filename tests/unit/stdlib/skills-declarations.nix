@@ -4,7 +4,11 @@
 { lib, ... }:
 let
   stdlib = import ../../../stdlib { inherit lib; };
-  discovered = stdlib.skills.specs (stdlib.discover [ ../../../skills ]);
+  catalog = import ../../../stdlib/private/skills-catalog.nix {
+    inherit lib;
+    inherit (stdlib) skills;
+  };
+  discovered = catalog.merge (stdlib.skills.specs (stdlib.discover [ ../../../skills ]));
   specs = map (entry: entry.spec) discovered;
   names = map (spec: spec.name) specs;
   readme = builtins.readFile ../../../.agents/skills/README.md;

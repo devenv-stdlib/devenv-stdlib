@@ -1,0 +1,39 @@
+name: Skills audit
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit recommended skills
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check out skills-security-audit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: agentnode-dev/skills-security-audit
+          ref: 24b005b16a7d0347c7cded0393c0b2ef98dc78a9
+          path: .skills-security-audit
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Verify security reviews and stage recommended skills
+        run: python3 stdlib/skills/audit.py --stage "$RUNNER_TEMP/skills-audit" --security-dir .skills-security-audit
+
+      - name: Evaluate recommended skills
+        uses: ahnafyy/skills-evals@ef618aabbbd4c03cd7ccc44916f91f320eb389ea # v0.2.0
+        with:
+          root: ${{ runner.temp }}/skills-audit
