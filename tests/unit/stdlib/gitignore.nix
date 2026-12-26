@@ -652,67 +652,81 @@ in
             modules = [
               { _module.args.pkgs = { }; }
               host
+              { stdlib.report.enable = false; }
               { config = extra; }
               (stdlib.devenv.load args)
             ];
           }).config;
+        starterArgs.presets = [ ../../../examples/starter-presets ];
+        starter.presets.starter.baseline.enable = true;
         block =
           cfg:
           let
             generated = lib.filter (g: (g.mode or "") == "block") cfg.stdlib.generated;
           in
           if generated == [ ] then "" else builtins.readFile (builtins.head generated).source;
-        ignores = cfg: contains "\n.lycheecache\n" (block cfg);
-        managed.stdlib.gitignore.enable = true;
+        state = cfg: {
+          ignores = contains "\n.lycheecache\n" (block cfg);
+          automatic = contains "gitignore-block.sh" cfg.enterShell;
+        };
       in
       {
-        default = ignores (eval { } managed);
-        enabled = ignores (
-          eval { } (
-            managed
+        default = state (eval { } { });
+        enabled = state (eval { } { linters.lychee.enable = true; });
+        starter = state (eval starterArgs starter);
+        starterDisabled = state (
+          eval starterArgs (
+            starter
             // {
-              linters.lychee.enable = true;
-            }
-          )
-        );
-        starter = ignores (
-          eval { presets = [ ../../../examples/starter-presets ]; } (
-            managed
-            // {
-              presets.starter.baseline.enable = true;
-            }
-          )
-        );
-        starterDisabled = ignores (
-          eval { presets = [ ../../../examples/starter-presets ]; } (
-            managed
-            // {
-              presets.starter.baseline.enable = true;
               linters.lychee.enable = lib.mkForce false;
             }
           )
         );
-        unmanaged = block (eval { } { linters.lychee.enable = true; });
+        optOut = state (
+          eval { } {
+            linters.lychee.enable = true;
+            stdlib.gitignore.enable = false;
+          }
+        );
+        starterOptOut = state (
+          eval starterArgs (
+            starter
+            // {
+              stdlib.gitignore.enable = false;
+            }
+          )
+        );
+        manual = state (eval { } { stdlib.gitignore.enable = true; });
         overridden = lib.hasSuffix "\n!.lycheecache\n# <<< devenv-stdlib <<<\n" (
           block (
             eval { } {
               linters.lychee.enable = true;
-              stdlib.gitignore = {
-                enable = true;
-                extra = [ "!.lycheecache" ];
-              };
+              stdlib.gitignore.extra = [ "!.lycheecache" ];
             }
           )
         );
       };
-    expected = {
-      default = false;
-      enabled = true;
-      starter = true;
-      starterDisabled = false;
-      unmanaged = "";
-      overridden = true;
-    };
+    expected =
+      let
+        off = {
+          ignores = false;
+          automatic = false;
+        };
+        on = {
+          ignores = true;
+          automatic = true;
+        };
+      in
+      {
+        default = off;
+        enabled = on;
+        starter = on;
+        starterDisabled = off;
+        optOut = off;
+        starterOptOut = off;
+        manual = off;
+        overridden = true;
+      };
   };
 
   # A malformed gitignore declaration fails when the tool is read.
