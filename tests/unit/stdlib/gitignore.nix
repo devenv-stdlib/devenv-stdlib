@@ -642,6 +642,79 @@ in
     };
   };
 
+  testGitignoreLycheeCacheFollowsLinter = {
+    expr =
+      let
+        host = import ../../lib/devenv-host.nix { inherit lib stdlib; };
+        eval =
+          args: extra:
+          (lib.evalModules {
+            modules = [
+              { _module.args.pkgs = { }; }
+              host
+              { config = extra; }
+              (stdlib.devenv.load args)
+            ];
+          }).config;
+        block =
+          cfg:
+          let
+            generated = lib.filter (g: (g.mode or "") == "block") cfg.stdlib.generated;
+          in
+          if generated == [ ] then "" else builtins.readFile (builtins.head generated).source;
+        ignores = cfg: contains "\n.lycheecache\n" (block cfg);
+        managed.stdlib.gitignore.enable = true;
+      in
+      {
+        default = ignores (eval { } managed);
+        enabled = ignores (
+          eval { } (
+            managed
+            // {
+              linters.lychee.enable = true;
+            }
+          )
+        );
+        starter = ignores (
+          eval { presets = [ ../../../examples/starter-presets ]; } (
+            managed
+            // {
+              presets.starter.baseline.enable = true;
+            }
+          )
+        );
+        starterDisabled = ignores (
+          eval { presets = [ ../../../examples/starter-presets ]; } (
+            managed
+            // {
+              presets.starter.baseline.enable = true;
+              linters.lychee.enable = lib.mkForce false;
+            }
+          )
+        );
+        unmanaged = block (eval { } { linters.lychee.enable = true; });
+        overridden = lib.hasSuffix "\n!.lycheecache\n# <<< devenv-stdlib <<<\n" (
+          block (
+            eval { } {
+              linters.lychee.enable = true;
+              stdlib.gitignore = {
+                enable = true;
+                extra = [ "!.lycheecache" ];
+              };
+            }
+          )
+        );
+      };
+    expected = {
+      default = false;
+      enabled = true;
+      starter = true;
+      starterDisabled = false;
+      unmanaged = "";
+      overridden = true;
+    };
+  };
+
   # A malformed gitignore declaration fails when the tool is read.
   testGitignoreToolRejectsNonList = {
     expr =
