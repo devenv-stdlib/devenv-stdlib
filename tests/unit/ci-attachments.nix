@@ -393,7 +393,9 @@ in
         yaml = gha.render plan;
         prepAt = lib.strings.stringLength (lib.head (lib.splitString ''name: "prep-tc"'' yaml));
         installNixAt = lib.strings.stringLength (
-          lib.head (lib.splitString "uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31" yaml)
+          lib.head (
+            lib.splitString "uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31" yaml
+          )
         );
         preCmdAt = lib.strings.stringLength (lib.head (lib.splitString ''name: "pre-cmd"'' yaml));
         testAt = lib.strings.stringLength (lib.head (lib.splitString "- name: Test\n" yaml));
