@@ -25,6 +25,10 @@ let
       outPath = "/lychee";
       meta.mainProgram = "lychee";
     };
+    writeText = name: text: {
+      inherit name text;
+      outPath = "/tmp/${name}";
+    };
     writeShellScriptBin = name: _: {
       type = "derivation";
       outPath = "/${name}";
@@ -112,6 +116,35 @@ in
       file = true;
       languages = [ "python" ];
       hook = true;
+    };
+  };
+
+  testDogfoodCommittedLanguageMatrixMatchesGenerator = {
+    expr =
+      let
+        cfg = eval (
+          withBaseline
+          // {
+            supported.javascript.runtimes = [ "nodejs" ];
+            supported.javascript.nodejs.min = "22";
+          }
+        );
+        generated =
+          path:
+          (lib.findFirst (g: g.path == path) (throw "missing generated file ${path}") cfg.stdlib.generated)
+          .source.text;
+      in
+      {
+        workflow = generated ".github/workflows/test.yml" == builtins.readFile ../../../.github/workflows/test.yml;
+        actionlint = generated ".github/actionlint.yaml" == builtins.readFile ../../../.github/actionlint.yaml;
+        pythonEnabledLocally = cfg.languages.python.enable;
+        javascriptEnabledLocally = cfg.languages.javascript.enable;
+      };
+    expected = {
+      workflow = true;
+      actionlint = true;
+      pythonEnabledLocally = false;
+      javascriptEnabledLocally = false;
     };
   };
 
