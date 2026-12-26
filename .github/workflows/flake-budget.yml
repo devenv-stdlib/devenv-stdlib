@@ -1,0 +1,38 @@
+name: CI flake budget
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: flake-budget-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flake-budget:
+    name: CI flake budget
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Measure and enforce flake budget
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          args=(--branch "$DEFAULT_BRANCH")
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            args+=(--pr-event "$GITHUB_EVENT_PATH")
+          fi
+          python3 .github/scripts/flake-budget.py "${args[@]}"
