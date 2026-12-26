@@ -12,7 +12,7 @@ bats tests/shell         # nix-path, docker-rootless, ensure-git-rerere
 
 ## Test suites
 
-`test-devenv-unit` runs `nix-unit:test` (all `tools/**` and `presets/**` unit suites, plus `tests/unit` when present) and then BATS. CI runs those as two steps: `nix-unit:test`, then `devenv:test-devenv-bats`. BATS TAP goes to `junit/bats.log`; the CI log shows a pass count, or the full log on failure.
+`test-devenv-unit` runs `nix-unit:test` (all `tools/**` and `presets/**` unit suites, plus `tests/unit` when present) and then BATS. CI runs those as two steps: `nix-unit:test`, then `devenv:test-devenv-bats`. BATS TAP goes to `junit/bats.log`; the CI log shows a pass count, or the full log on failure. If the first run produces no JUnit report, BATS reruns with the JUnit formatter and writes that run's diagnostics to `junit/bats-junit-fallback.log`. On a fallback failure, the runner prints a bounded view of this log, including diagnostic lines, and the test failures recorded in the JUnit report. Both full logs remain on disk.
 
 nix-unit runs several suites. The main suite covers stdlib and other cross-cutting topics under `tests/unit/`. The runner then discovers each `tools/**/tests/unit/default.nix` and `presets/**/tests/unit/default.nix` and runs it as a separate suite, producing `nix-unit.xml` plus `nix-unit-<slug>.xml`. The slug encodes `/` as `--`; if two suites produce the same slug, the task fails before running any suite and names both paths. See the [Test layout](#contributing-test-layout) section. The JUnit XML reporter is a private stdlib detail (`stdlib/private/nix-unit-junit.py`); the `nix-unit:test` task runs it for you. The harness contract is TH-01 to TH-20 in `openspec/specs/test-harness/spec.md`.
 
