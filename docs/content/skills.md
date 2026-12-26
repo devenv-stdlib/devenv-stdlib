@@ -74,6 +74,33 @@ The first `skills:install` copies the shipped pins of enabled recommended skills
 
 The skills tasks are available when the project declares its own skills, enables a shipped skill, or has a shipped skill recorded in its lock.
 
+## Optional product management plugins
+
+devenv-stdlib also ships the product management plugins from [phuryn/pm-skills](https://github.com/phuryn/pm-skills) (MIT). All of these plugins are off by default, including when `stdlib.skills.recommended.enable` is true. Enable only the plugins a project needs:
+
+```nix
+stdlib.skills.plugins.pm-ai-shipping.enable = true;
+skills.pricing-strategy.enable = true; # or enable an individual skill
+```
+
+Then run `devenv tasks run skills:install`. The plugins use the same shipped lock as the recommended skills. They are optional and are not part of the recommended list, so the recommended-skills audit does not cover them; review them before enabling them.
+
+| Plugin (`stdlib.skills.plugins.<plugin>.enable`) | Skills |
+| --- | --- |
+| `pm-product-discovery` | `analyze-feature-requests`, `brainstorm-experiments-existing`, `brainstorm-experiments-new`, `brainstorm-ideas-existing`, `brainstorm-ideas-new`, `identify-assumptions-existing`, `identify-assumptions-new`, `interview-script`, `metrics-dashboard`, `opportunity-solution-tree`, `prioritize-assumptions`, `prioritize-features`, `summarize-interview` |
+| `pm-product-strategy` | `ansoff-matrix`, `business-model`, `lean-canvas`, `monetization-strategy`, `pestle-analysis`, `porters-five-forces`, `pricing-strategy`, `product-strategy`, `product-vision`, `startup-canvas`, `swot-analysis`, `value-proposition` |
+| `pm-execution` | `brainstorm-okrs`, `create-prd`, `dummy-dataset`, `job-stories`, `live-polls`, `live-qa`, `outcome-roadmap`, `pre-mortem`, `prioritization-frameworks`, `release-notes`, `retro`, `sprint-plan`, `stakeholder-map`, `strategy-red-team`, `summarize-meeting`, `test-scenarios`, `user-stories`, `wwas` |
+| `pm-market-research` | `competitor-analysis`, `customer-journey-map`, `market-segments`, `market-sizing`, `sentiment-analysis`, `survey-design`, `user-personas`, `user-segmentation` |
+| `pm-data-analytics` | `ab-test-analysis`, `cohort-analysis`, `sql-queries` |
+| `pm-go-to-market` | `beachhead-segment`, `competitive-battlecard`, `growth-loops`, `gtm-motions`, `gtm-strategy`, `ideal-customer-profile` |
+| `pm-marketing-growth` | `marketing-ideas`, `north-star-metric`, `positioning-ideas`, `product-name`, `value-prop-statements` |
+| `pm-toolkit` | `draft-nda`, `grammar-check`, `privacy-policy`, `review-resume` |
+| `pm-ai-shipping` | `pm-code-review`, `derive-tests`, `document-app`, `independent-review`, `intended-vs-implemented`, `release-gate`, `ship-check`, `shipping-artifacts`, `static-audit`, `test-harness` |
+
+Upstream moved the AI shipping skills to [phuryn/product-engineering](https://github.com/phuryn/product-engineering) (MIT), so `pm-ai-shipping` installs the complete current plugin from that repository. Its `code-review` skill installs as `pm-code-review`, preserving the upstream files and their hashes; the existing `code-review` skill remains the one from mattpocock/skills. The renamed skill's frontmatter still contains the upstream name `code-review`.
+
+This repository keeps its existing product management skills enabled through its own declarations in `skills/phuryn-pm-skills.nix`. Those declarations take precedence over the shipped ones, as with any consumer declaration.
+
 ## Auditing recommended skills
 
 Every recommended skill must pass two checks before it is added or updated:
