@@ -4,7 +4,7 @@
 { lib, ... }:
 let
   unit = import ../../modules/test/unit.nix { };
-  integration = import ../../modules/test/integration.nix { };
+  integration = import ../../modules/test/integration.nix { pkgs.path = "/nix/store/test-nixpkgs"; };
   devenv = import ../../modules/test/devenv.nix { pkgs = throw "test module pkgs must stay lazy"; };
   unitScript = unit.scripts.test-devenv-unit.exec;
   batsScript = unit.scripts.test-devenv-bats.exec;
