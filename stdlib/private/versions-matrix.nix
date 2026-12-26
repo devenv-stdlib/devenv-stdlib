@@ -416,8 +416,7 @@ let
           )
         )
       );
-    in
-    let
+
       selected = if expansionProfile == null then full else matrix.forProfile full expansionProfile;
     in
     if

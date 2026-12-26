@@ -343,4 +343,76 @@ in
     };
   };
 
+  testCiLanguageMatrixTypeScriptOverrideGating = {
+    expr =
+      let
+        base = {
+          presets.ci.github_actions.language-matrix.enable = true;
+          presets.typescript.ci-matrix.enable = true;
+          presets.javascript.supported.enable = true;
+        };
+        override = {
+          stdlib.categories.policies.typescript.available = true;
+        };
+        runtimes = {
+          supported.javascript.runtimes = [ "nodejs" ];
+          supported.javascript.nodejs.min = "22";
+        };
+        result =
+          configs:
+          let
+            cfg = eval (lib.foldl' lib.recursiveUpdate base configs);
+            generated =
+              builtins.tryEval
+                (lib.findFirst (g: g.path == ".github/workflows/test.yml") {
+                  source.text = "";
+                } cfg.stdlib.generated).source.text;
+          in
+          if !generated.success then
+            "error"
+          else if contains "\n  javascript:" generated.value then
+            "javascript"
+          else
+            "none";
+      in
+      {
+        overrideEmpty = result [ override ];
+        overrideExplicitEmpty = result [
+          override
+          { supported.javascript.runtimes = [ ]; }
+        ];
+        modeOnEmpty = result [ { stdlib.categories.policies.typescript.mode = "on"; } ];
+        overrideRuntimes = result [
+          override
+          runtimes
+        ];
+        enabledEmpty = result [ { languages.typescript.enable = true; } ];
+        enabledRuntimes = result [
+          { languages.typescript.enable = true; }
+          runtimes
+        ];
+        disabledEmpty = result [ ];
+        modeOff = result [
+          override
+          runtimes
+          { stdlib.categories.policies.typescript.mode = "off"; }
+        ];
+        javascriptEnabledEmpty = result [
+          override
+          { languages.javascript.enable = true; }
+        ];
+      };
+    expected = {
+      overrideEmpty = "none";
+      overrideExplicitEmpty = "none";
+      modeOnEmpty = "none";
+      overrideRuntimes = "javascript";
+      enabledEmpty = "error";
+      enabledRuntimes = "javascript";
+      disabledEmpty = "none";
+      modeOff = "none";
+      javascriptEnabledEmpty = "error";
+    };
+  };
+
 }

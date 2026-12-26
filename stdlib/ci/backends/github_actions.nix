@@ -228,8 +228,7 @@ let
         lib.filter (n: jobs ? ${n}) langOrder
         ++ lib.filter (n: !(lib.elem n langOrder)) (lib.attrNames jobs)
       );
-    in
-    let
+
       lint = plan.lintJob or null;
       lintYaml =
         if lint == null || ordered == [ ] then

@@ -1087,8 +1087,8 @@ in
         filteredRunners = filtered.runners;
         filteredArches = filtered.plan.arches;
         inventoryArches = inv.arches;
-        fixtures = inv.fixtures;
-        processes = inv.processes;
+        inherit (inv) fixtures;
+        inherit (inv) processes;
         cells = inv.languages.python.cells;
         formatted = contains "  fixtures: none, postgres" text && contains "  processes: default" text;
         customRunners = customReport.runners;

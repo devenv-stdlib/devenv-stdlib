@@ -11,7 +11,7 @@ let
   pkg =
     name:
     derivation {
-      name = name;
+      inherit name;
       system = "x86_64-linux";
       builder = "/bin/sh";
     };

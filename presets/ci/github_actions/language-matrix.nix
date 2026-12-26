@@ -210,7 +210,7 @@ _: {
           after = [
             "devenv:enterShell"
           ]
-          ++ lib.optional (((config.git-hooks or { }).enable or false)) "devenv:git-hooks:run";
+          ++ lib.optional ((config.git-hooks or { }).enable or false) "devenv:git-hooks:run";
           exec = ''echo "Language-matrix lint completed."'';
         };
       })
