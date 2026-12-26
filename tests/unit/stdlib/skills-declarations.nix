@@ -6,7 +6,7 @@ let
   stdlib = import ../../../stdlib { inherit lib; };
   catalog = import ../../../stdlib/private/skills-catalog.nix {
     inherit lib;
-    skills = stdlib.skills;
+    inherit (stdlib) skills;
   };
   discovered = lib.filter (d: (d.framework or "recommended") == "recommended") (
     catalog.merge (stdlib.skills.specs (stdlib.discover [ ../../../skills ]))

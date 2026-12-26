@@ -31,10 +31,7 @@ jobs:
           node-version: 22
 
       - name: Verify security reviews and stage recommended skills
-        run: >-
-          python3 stdlib/skills/audit.py
-          --stage "$RUNNER_TEMP/skills-audit"
-          --security-dir .skills-security-audit
+        run: python3 stdlib/skills/audit.py --stage "$RUNNER_TEMP/skills-audit" --security-dir .skills-security-audit
 
       - name: Evaluate recommended skills
         uses: ahnafyy/skills-evals@ef618aabbbd4c03cd7ccc44916f91f320eb389ea # v0.2.0
