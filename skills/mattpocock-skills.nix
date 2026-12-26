@@ -36,13 +36,6 @@ in
   (
     defaults
     // {
-      name = "code-review";
-      path = "skills/engineering/code-review";
-    }
-  )
-  (
-    defaults
-    // {
       name = "codebase-design";
       path = "skills/engineering/codebase-design";
     }
@@ -192,13 +185,6 @@ in
     // {
       name = "software-factory";
       path = "skills/in-progress/software-factory";
-    }
-  )
-  (
-    defaults
-    // {
-      name = "tdd";
-      path = "skills/engineering/tdd";
     }
   )
   (

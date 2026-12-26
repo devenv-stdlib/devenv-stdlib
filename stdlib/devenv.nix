@@ -97,6 +97,10 @@ let
   inherit (pinScope) presetLib discovery;
   tasksLib = import ./tasks.nix { inherit lib; };
   skillsLib = import ./skills.nix { inherit lib stdlib; };
+  skillsCatalog = import ./private/skills-catalog.nix {
+    inherit lib;
+    skills = skillsLib;
+  };
   skillsMandate = import ./private/skills-mandate-module.nix {
     inherit lib;
     skills = skillsLib;
@@ -160,13 +164,15 @@ let
       presetDirs ? [ ],
       tools ? [ ],
       skills ? [ ],
+      frameworkSkills ? false,
       categories ? null,
       devenvModules ? null,
       obligationTable ? obligations,
     }:
     let
       scope = scopeFor { inherit categories devenvModules obligationTable; };
-      discoveredSkills = skillsLib.specs (loadLib.discover skills);
+      consumerSkills = skillsLib.specs (loadLib.discover skills);
+      discoveredSkills = if frameworkSkills then skillsCatalog.merge consumerSkills else consumerSkills;
       skillRefs = skillsLib.refsFromSpecs discoveredSkills;
       discoveredTools = scope.toolLib.specsWith { skills = skillRefs; } (loadLib.discover tools);
       toolSpecs = map (found: found.spec) discoveredTools;
@@ -343,7 +349,7 @@ in
       presetDirs = args.presets or [ ];
       tools = [ ../tools ] ++ (args.tools or [ ]);
       skills = args.skills or [ ];
-      discoveredSkills = skillsLib.specs (loadLib.discover skills);
+      discoveredSkills = skillsCatalog.merge (skillsLib.specs (loadLib.discover skills));
       skillRefs = skillsLib.refsFromSpecs discoveredSkills;
       discoveredTools = scope.toolLib.specsWith { skills = skillRefs; } (loadLib.discover tools);
       toolRefs = scope.toolLib.refsFromSpecs discoveredTools;
@@ -359,6 +365,7 @@ in
       {
         imports =
           (modulesFor {
+            frameworkSkills = true;
             inherit
               categoryRoots
               presetDirs

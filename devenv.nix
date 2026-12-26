@@ -56,6 +56,7 @@ in
   # modules/devenv.nix → stdlib.devenv.load { presets = [ ../bundle ]; }.
   # Nothing auto-enables (decision 12): turn the composition root on here.
   presets.project.baseline.enable = true;
+  stdlib.skills.recommended.enable = true;
 
   # Dogfood: analyze this repository's own Nix sources with debtmap.
   languages.nix.enable = true;
