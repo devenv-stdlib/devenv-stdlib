@@ -325,6 +325,103 @@ def cmd_enrich_bats(args: argparse.Namespace) -> int:
     return 1 if failed(cases_from_junit(dest)) else 0
 
 
+def cmd_bats_fallback(args: argparse.Namespace) -> int:
+    """Print a bounded fallback log and the failures recorded in its JUnit XML."""
+    log_path = Path(args.log)
+    content = log_path.read_text(encoding="utf-8", errors="replace")
+    lines = content.splitlines()
+    max_lines = 160
+    max_chars = 12000
+
+    def excerpt(items: list[str], head: int, tail: int, source: str) -> None:
+        text = "\n".join(items)
+        if len(items) <= head + tail and len(text) <= max_chars:
+            if items:
+                print(text)
+            return
+        if len(items) <= head + tail:
+            # A few very long lines can still exceed the output limit.
+            print(text[: max_chars // 2])
+            print(f"... output truncated; full content: {source} ...")
+            print(text[-max_chars // 2 :])
+            return
+        for line in items[:head]:
+            print(line if len(line) <= 1000 else line[:1000] + " ... [line truncated]")
+        print(
+            f"... {len(items) - head - tail} lines omitted; full content: {source} ..."
+        )
+        for line in items[-tail:]:
+            print(line if len(line) <= 1000 else line[:1000] + " ... [line truncated]")
+
+    print(f"==> bats junit fallback log ({log_path})")
+    if len(lines) <= max_lines and len(content) <= max_chars:
+        sys.stdout.write(content)
+        if content and not content.endswith("\n"):
+            print()
+    else:
+        head, tail = 40, 80
+        excerpt(lines, head, tail, str(log_path))
+        diagnostic = re.compile(
+            r"not ok|assert|fail|error|syntax|in test file|\(from function",
+            re.IGNORECASE,
+        )
+        selected: set[int] = set()
+        if len(lines) > head + tail:
+            end = len(lines) - tail
+            for i in range(head, end):
+                if diagnostic.search(lines[i]):
+                    selected.update(range(i, min(i + 4, end)))
+        if selected:
+            print(f"==> bats junit fallback diagnostics ({log_path})")
+            indices = sorted(selected)
+            limit = 80
+            previous = None
+            for i in indices[:limit]:
+                if previous is not None and i != previous + 1:
+                    print("...")
+                line = lines[i]
+                if len(line) > 1000:
+                    line = line[:1000] + " ... [line truncated]"
+                print(f"{i + 1}: {line}")
+                previous = i
+            if len(indices) > limit:
+                print(
+                    f"... {len(indices) - limit} diagnostic lines omitted; "
+                    f"full content: {log_path} ..."
+                )
+
+    # BATS writes assertion failures to the JUnit XML, not necessarily to stderr.
+    report_path = Path(args.input)
+    try:
+        root = ET.parse(report_path).getroot()
+    except (OSError, ET.ParseError):
+        return 0
+    failures = []
+    for testcase in root.iter("testcase"):
+        for child in testcase:
+            if child.tag in ("failure", "error"):
+                failures.append((testcase, child))
+    if failures:
+        print(
+            f"==> bats junit fallback test failures ({report_path.parent / 'bats.xml'})"
+        )
+    for index, (testcase, failure) in enumerate(failures):
+        name = testcase.get("name", "")
+        classname = testcase.get("classname", "")
+        print(f"FAILED {classname}: {name}" if classname else f"FAILED {name}")
+        if index >= 20:
+            continue
+        details = []
+        message = failure.get("message")
+        if message:
+            details.extend(message.splitlines())
+        details.extend((failure.text or "").splitlines())
+        for output in testcase.findall("system-out"):
+            details.extend((output.text or "").splitlines())
+        excerpt(details, 20, 20, str(report_path.parent / "bats.xml"))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -356,6 +453,13 @@ def build_parser() -> argparse.ArgumentParser:
     bats.add_argument("--output", required=True)
     bats.add_argument("--root", default=".")
     bats.set_defaults(func=cmd_enrich_bats)
+    fallback = sub.add_parser(
+        "bats-fallback", help="Print a bounded BATS fallback log and its test failures"
+    )
+    fallback.add_argument("--input", required=True)
+    fallback.add_argument("--log", required=True)
+    fallback.set_defaults(func=cmd_bats_fallback)
+
     return parser
 
 

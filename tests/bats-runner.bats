@@ -133,3 +133,37 @@ run_runner() {
     [[ "$output" == *"short fallback failure"* ]]
   done
 }
+
+@test "both BATS runners bound fallback output and preserve assertion failures" {
+  for mode in long long-initial-failure; do
+    export MODE="$mode"
+    for runner in test-devenv-unit test-devenv-bats; do
+      run_runner "$runner"
+      [ "$status" -eq 1 ]
+      [[ "$output" == *"fallback diagnostic line 1"* ]]
+      [[ "$output" == *"Assertion failed: middle diagnostic"* ]]
+      [[ "$output" == *"fallback diagnostic line 500"* ]]
+      [[ "$output" == *"Assertion failed: expected 3, got 4"* ]]
+      [[ "$output" == *"lines omitted"* ]]
+      [ "$(wc -l <"$FIXTURE/junit/bats-junit-fallback.log")" -eq 500 ]
+      [ "$(cat "$FIXTURE/junit/bats.log")" = 'initial output without a report' ]
+      [ "$(printf '%s\n' "$output" | wc -l)" -lt 200 ]
+      grep -q 'Assertion failed: expected 3, got 4' "$FIXTURE/junit/bats.xml"
+    done
+  done
+}
+
+@test "BATS fallback output handles very long lines" {
+  python3 - "$FIXTURE/junit" <<'PY'
+import sys
+from pathlib import Path
+d = Path(sys.argv[1])
+d.mkdir(parents=True, exist_ok=True)
+(d / "long.log").write_text("x" * 30000 + "\n")
+PY
+  run python3 "$REPO_DIR/tests/junit-report.py" bats-fallback \
+    --input "$FIXTURE/junit/missing.xml" --log "$FIXTURE/junit/long.log"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"output truncated"* ]]
+  [ "${#output}" -lt 13000 ]
+}

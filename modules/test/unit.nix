@@ -49,13 +49,16 @@ let
       cat "$bats_log"
     fi
     if [ ! -s "$junit_dir/report.xml" ]; then
+      fallback_log="$junit_dir/bats-junit-fallback.log"
       if bats --jobs 1 --formatter junit --recursive "$DEVENV_ROOT/tests" \
-        >"$junit_dir/report.xml" 2>"$bats_log"; then
+        >"$junit_dir/report.xml" 2>"$fallback_log"; then
         :
       else
         status=1
         echo "==> bats junit fallback: FAILED"
-        cat "$bats_log"
+        python3 "$report" bats-fallback \
+          --input "$junit_dir/report.xml" \
+          --log "$fallback_log" || cat "$fallback_log"
       fi
     fi
     python3 "$report" enrich-bats \
