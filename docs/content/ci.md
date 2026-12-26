@@ -101,6 +101,8 @@ Host jobs restore `/nix` from the GitHub Actions cache (`cache-nix-action/restor
 
 `devenv shell` does not write `.github/workflows/test.yml` or `.github/actionlint.yaml`. The stdlib status report dry-runs both files and names `devenv tasks run ci:update-language-matrix` / `ci:update-actionlint` (or `stdlib:update-generated`) when they are stale. The writer is the composable preset `ci.github_actions.language-matrix` (`presets/ci/github_actions/language-matrix.nix`).
 
+This repository defines its Python and JavaScript matrix selection in `bundle/ci/dogfood.nix`, so a fresh checkout generates the committed `test.yml` without `devenv.local.nix`. The `check-language-matrix-workflow` job in `ci.yml` runs `ci:update-language-matrix` and `ci:update-actionlint` with `DEVENV_STDLIB_DRY_RUN=1`. It prints a diff and fails when either committed file differs from the generated output, before the language-matrix jobs run.
+
 `devenv shell` does not write `.github/workflows/pr-quality.yml` or `.github/workflows/pr-metrics.yml` either. When you enable `ci.github_actions.anti-slop` or `ci.github_actions.pr-metrics`, the stdlib status report dry-runs those files and names `devenv tasks run ci:update-anti-slop` / `ci:update-pr-metrics` (or `stdlib:update-generated`) when they are stale.
 
 ## Matrix plan
