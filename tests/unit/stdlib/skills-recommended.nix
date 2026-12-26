@@ -25,9 +25,11 @@ let
   base = eval { } { };
   recommended = eval { } { stdlib.skills.recommended.enable = true; };
   custom = eval { skills = [ fixture ]; } { stdlib.skills.recommended.enable = true; };
-  names = map (d: d.spec.name) catalog.shipped;
+  names = map (d: d.spec.name) (lib.filter (d: d.framework == "recommended") catalog.shipped);
   enabled = cfg: lib.filter (name: cfg.skills.${name}.enable) names;
-  repoSkills = catalog.merge (skillsLib.specs (stdlib.discover [ ../../../skills ]));
+  repoSkills = lib.filter (d: (d.framework or "recommended") == "recommended") (
+    catalog.merge (skillsLib.specs (stdlib.discover [ ../../../skills ]))
+  );
   shippedLock = skillsLib.readLock catalog.lockFile;
   repoLock = skillsLib.readLock ../../../skills.lock.json;
 in

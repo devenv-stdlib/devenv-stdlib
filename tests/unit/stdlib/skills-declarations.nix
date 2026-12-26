@@ -8,7 +8,9 @@ let
     inherit lib;
     inherit (stdlib) skills;
   };
-  discovered = catalog.merge (stdlib.skills.specs (stdlib.discover [ ../../../skills ]));
+  discovered = lib.filter (d: (d.framework or "recommended") == "recommended") (
+    catalog.merge (stdlib.skills.specs (stdlib.discover [ ../../../skills ]))
+  );
   specs = map (entry: entry.spec) discovered;
   names = map (spec: spec.name) specs;
   readme = builtins.readFile ../../../.agents/skills/README.md;
