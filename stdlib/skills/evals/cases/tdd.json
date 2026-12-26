@@ -1,0 +1,41 @@
+{
+  "artifact": "tdd",
+  "kind": "skill",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "Write a failing test for this bug before fixing it.",
+        "top_k": 3
+      },
+      {
+        "prompt": "Build this new feature test-first using red-green-refactor.",
+        "top_k": 3
+      },
+      {
+        "prompt": "Help me write integration tests before implementing the invoice parser.",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "Review this pull request against our coding standards and the originating issue.",
+        "owner": "code-review"
+      },
+      {
+        "prompt": "This repository has no devenv at all; bootstrap a monorepo development environment from scratch.",
+        "owner": "devenv-setup"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a discount calculation using test-driven development.",
+      "expected_output": "A failing test is written before the implementation.",
+      "expectations": [
+        "The test fails before the implementation is changed."
+      ],
+      "trust_level": "provisional"
+    }
+  ]
+}

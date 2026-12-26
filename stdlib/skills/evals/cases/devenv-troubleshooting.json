@@ -1,0 +1,41 @@
+{
+  "artifact": "devenv-troubleshooting",
+  "kind": "skill",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "devenv shell fails with a category cardinality violation; diagnose this evaluation error.",
+        "top_k": 3
+      },
+      {
+        "prompt": "nix eval fails because of an overlay collision. Help me troubleshoot.",
+        "top_k": 3
+      },
+      {
+        "prompt": "Why does devenv test fail with an unknown field error?",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "Write a failing test for this bug before fixing it.",
+        "owner": "tdd"
+      },
+      {
+        "prompt": "I'm about to claim this work is complete; what verification should I run first?",
+        "owner": "verification-before-completion"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Diagnose a devenv evaluation that fails with an unknown field.",
+      "expected_output": "The cause of the evaluation error is identified and fixed.",
+      "expectations": [
+        "The first error in the evaluation output is examined."
+      ],
+      "trust_level": "provisional"
+    }
+  ]
+}

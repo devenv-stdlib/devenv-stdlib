@@ -1,0 +1,41 @@
+{
+  "artifact": "code-review",
+  "kind": "skill",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "Review this pull request against our coding standards and the originating issue.",
+        "top_k": 3
+      },
+      {
+        "prompt": "Review the changes since main for code smells and spec compliance.",
+        "top_k": 3
+      },
+      {
+        "prompt": "Review this branch and report standards and spec findings separately.",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "I'm about to claim this work is complete; what verification should I run first?",
+        "owner": "verification-before-completion"
+      },
+      {
+        "prompt": "Add Python to my devenv with its formatter and linter.",
+        "owner": "devenv-languages"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review the changes on this branch since main.",
+      "expected_output": "A review reports standards and specification findings.",
+      "expectations": [
+        "The review covers both coding standards and the specification."
+      ],
+      "trust_level": "provisional"
+    }
+  ]
+}
