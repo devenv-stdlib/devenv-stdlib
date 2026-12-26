@@ -49,11 +49,23 @@ snippet() {
   [[ "$output" == *"git merge driver configured"* ]]
 }
 
-@test "no .git: weave is not invoked" {
+@test "new project: SHA-256 repository is initialized before weave setup" {
+  unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
   : >"$WEAVE_LOG"
   rm -rf "$DEVENV_ROOT/.git"
   run bash -c "$(snippet)"
   [ "$status" -eq 0 ]
+  [ "$(git -C "$DEVENV_ROOT" rev-parse --show-object-format)" = sha256 ]
+  grep -qx setup "$WEAVE_LOG"
+}
+
+@test "no .git: weave is not invoked" {
+  : >"$WEAVE_LOG"
+  rm -rf "$DEVENV_ROOT/.git"
+  export GIT_DIR="$TMP/external.git"
+  run bash -c "$(snippet)"
+  [ "$status" -eq 0 ]
+  [ ! -e "$DEVENV_ROOT/.git" ]
   [ ! -s "$WEAVE_LOG" ]
 }
 
