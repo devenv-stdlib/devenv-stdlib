@@ -243,7 +243,7 @@ let
               Git-tracked files produced by stdlib generators. enterShell dry-runs
               these (no writes) and the status report names the update task when
               a file is stale. `devenv tasks run stdlib:update-generated` writes
-              all of them; add `-- --dry-run` (or set DEVENV_STDLIB_DRY_RUN=1) to
+              all of them; set DEVENV_STDLIB_DRY_RUN=1 to
               compare only. One entry per path; mode = copy needs a source (the
               writer fails without one).
             '';
