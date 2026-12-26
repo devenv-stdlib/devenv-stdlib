@@ -5,6 +5,7 @@ presets/cache/mr-boxington/tests/unit/project.nix
 presets/cache/sbh/tests/unit/project.nix
 presets/ci/github_actions/aletheore/tests/unit/workflow.nix
 presets/ci/github_actions/anti-slop/tests/unit/workflow.nix
+presets/ci/github_actions/language-matrix/tests/unit/standalone.nix
 presets/ci/github_actions/language-matrix/tests/unit/workflow.nix
 presets/ci/github_actions/pr-metrics/tests/unit/extensions.nix
 presets/ci/github_actions/pr-metrics/tests/unit/workflow.nix
