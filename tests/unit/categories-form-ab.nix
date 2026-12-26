@@ -1,5 +1,5 @@
 # Form A / Form B categories overlays on lib.devenv.load (#215): CAT-02–06,
-# CAT-25 and MSG-LOAD-OVERLAY. Tool fixtures sit on overlay paths, so each
+# CAT-01, CAT-24, CAT-25 and MSG-LOAD-OVERLAY. Tool fixtures sit on overlay paths, so each
 # scenario loads only the tool directory its overlay defines.
 { lib, ... }:
 let
@@ -486,5 +486,57 @@ in
       offWhileEnabled = false;
       onWhileDisabled = true;
     };
+  };
+
+  # CAT-01: nested categories replace the flat legacy API.
+  testCat01NestedSurface = {
+    expr =
+      let
+        options = (eval { } { }).options;
+      in
+      {
+        python = lib.elem "python" (builtins.attrNames stdlib.categories.tree.lang.children);
+        linters = lib.elem "linters" (
+          builtins.attrNames (stdlib.categories.resolve "lang.python").children
+        );
+        flatLib = lib.filter (n: stdlib ? ${n}) [
+          "categoryPolicy"
+          "categoryWarnings"
+          "category-policy"
+        ];
+        nestedOptions = options.stdlib ? categories;
+        flatOptions = lib.filter (n: options ? ${n}) [
+          "categoryPolicy"
+          "categoryWarnings"
+        ];
+      };
+    expected = {
+      python = true;
+      linters = true;
+      flatLib = [ ];
+      nestedOptions = true;
+      flatOptions = [ ];
+    };
+  };
+
+  # CAT-24: cardinality and warning walk helpers are not public exports.
+  testCat24PrivateHelpersAbsent = {
+    expr =
+      let
+        private = [
+          "cardinalityViolation"
+          "unusedPaths"
+          "unusedWarnings"
+          "toolPolicies"
+        ];
+        surfaces = [
+          stdlib
+          stdlib.categories
+          stdlib.categories.policy
+          stdlib.categories.warnings
+        ];
+      in
+      lib.unique (lib.concatMap (surface: lib.filter (n: surface ? ${n}) private) surfaces);
+    expected = [ ];
   };
 }
