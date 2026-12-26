@@ -68,7 +68,7 @@ GitHub-hosted runners skip nested act entirely (`GITHUB_ACTIONS`) and keep the r
 
 Host jobs restore `/nix` from the GitHub Actions cache (`cache-nix-action/restore`), then **always save** after the job (`cache-nix-action/save` with `if: always()`) so a failed run still seeds the next restore. The combined action's post step only runs on success, which left `test-devenv` with no cache keys. Act skips the Actions cache (`!env.ACT`); nested jobs reuse the Docker `/nix` volume for that host run only. `cachix use devenv` stays pull-only (no push token).
 
-`ci.yml` and the generated `test.yml` set `MISE_GITHUB_TOKEN: ${{ github.token }}` at the workflow level. Every `devenv shell` and `devenv test` runs `mise install`, and `github:` tools such as debtmap call the GitHub API, which allows 60 unauthenticated requests per hour per runner IP. The built-in token needs no repository secret. The Lint job still clears `GITHUB_TOKEN` and `GH_TOKEN` for hooks, and its token is read-only (`contents: read`).
+`ci.yml` and the generated `test.yml` set `MISE_GITHUB_TOKEN: ${{ github.token }}` at the workflow level. Every `devenv shell` and `devenv test` runs `mise install`, and `github:` tools such as debtmap call the GitHub API, which allows 60 unauthenticated requests per hour per runner IP. The built-in token needs no repository secret. Local nested `act` receives the token through protected temporary files passed with `--secret-file`, `--env-file`, and the container `--env-file` option. It preserves other entries from the project's `.env` and `.secrets` files and removes the temporary files after the act runs. The Lint job still clears `GITHUB_TOKEN` and `GH_TOKEN` for hooks, and its token is read-only (`contents: read`).
 
 ## Generated workflows
 
