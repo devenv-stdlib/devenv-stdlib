@@ -36,7 +36,7 @@
 #     enable = true;
 #     action = "microsoft/PR-Metrics@ac92804a3a0c8b711ca02dd9956ac6a7f2a1d2ca"; # v1.7.18
 #     actionComment = "v1.7.18";
-#     checkoutAction = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"; # v4
+#     checkoutAction = "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"; # v6.1.0
 #     baseSize = 200;
 #     growthRate = "2.0";
 #     testFactor = "1.0";
