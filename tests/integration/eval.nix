@@ -1,4 +1,4 @@
-# Host-side asserts reused by the nixosTest VM. All arguments are store paths.
+# Host-side asserts reused by the nixosTest container. All arguments are store paths.
 {
   lib,
   versions,

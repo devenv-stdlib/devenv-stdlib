@@ -1,4 +1,4 @@
-# nixosTest integration suite. Host policy is the current Ubuntu LTS and the previous one.
+# nixosTest integration suite using a systemd-nspawn container. Host policy is the current Ubuntu LTS and the previous one.
 let
   pkgs = import <nixpkgs> { };
   inherit (pkgs) lib;
@@ -51,10 +51,9 @@ assert evalOk;
 assert matrixShapes.ok;
 pkgs.testers.runNixOSTest {
   name = "devenv4monorepo";
+  requiredFeatures.kvm = false;
 
-  nodes.machine = {
-    virtualisation.memorySize = 1024;
-    virtualisation.diskSize = 4096;
+  containers.machine = {
     environment = {
       systemPackages = [
         pkgs.git
@@ -96,7 +95,8 @@ pkgs.testers.runNixOSTest {
     machine.succeed(
         "python3 -c \"import pathlib; t=pathlib.Path('/etc/devenv/test-empty.yml').read_text(); assert 'name: Test' in t and 'workflow_call' in t\""
     )
-    machine.succeed("nix-instantiate --eval --strict /etc/devenv/eval.nix")
+    # This evaluation reads existing files and does not need the Nix daemon.
+    machine.succeed("NIX_REMOTE=dummy:// nix-instantiate --eval --strict /etc/devenv/eval.nix")
     machine.succeed("actionlint -config-file /etc/devenv/actionlint.yaml /etc/devenv/test-empty.yml")
     machine.succeed("actionlint -config-file /etc/devenv/actionlint.yaml /etc/devenv/test-python.yml")
     for path in [
