@@ -14,6 +14,8 @@ in
   ];
   description = "supported.javascript options; CI matrix flag when JavaScript is available.";
   module = _: {
+    # The CI matrix preset imports this module too; load it only once.
+    key = "devenv-stdlib/supported/javascript";
     options.supported.javascript = lib.mkOption {
       type = lib.types.submodule {
         options = {

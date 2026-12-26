@@ -12,6 +12,8 @@ in
   ];
   description = "supported.rust options and CI matrix flag when Rust is available.";
   module = _: {
+    # The CI matrix preset imports this module too; load it only once.
+    key = "devenv-stdlib/supported/rust";
     options.supported.rust = lib.mkOption {
       type = lib.types.submodule {
         options = versionPolicy {

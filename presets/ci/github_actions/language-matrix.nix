@@ -1,7 +1,7 @@
 # Composable CI preset: owns language/OS test.yml matrix generation.
 # Attrpath: ci.github_actions.language-matrix.
 # Builds a MatrixPlan (stdlib.ci.matrix) and renders via the GHA backend.
-_: {
+{ lib, stdlib, ... }: {
   path = [
     "ci"
     "github_actions"
@@ -31,7 +31,16 @@ _: {
       cfg = config.presets.ci.github_actions.language-matrix;
     in
     {
-      imports = [ ./_language-matrix-python.nix ];
+      # Declare the version policies even when only the CI presets are loaded.
+      imports = [
+        ./_language-matrix-python.nix
+      ]
+      ++ map (file: (import file { inherit lib stdlib; }).module) [
+        ../../python/supported.nix
+        ../../rust/supported.nix
+        ../../go/supported.nix
+        ../../javascript/supported.nix
+      ];
       options.presets.ci.github_actions.language-matrix =
         (import ./_language-matrix-dimensions.nix { inherit lib; })
         // {
@@ -76,18 +85,43 @@ _: {
       inherit (stdlib) log ci generate;
 
       # CI matrix inputs (supported.* and per-language ciMatrix) come from
-      # presets/<lang>/supported.nix and related tool presets.
+      # presets/<lang>/supported.nix and related tool presets. When a language's
+      # preset is not loaded, use languages.<lang>.enable unless the project
+      # explicitly sets that language's ciMatrix flag.
       langOn = name: (config.languages.${name} or { }).enable or false;
       usePresets = config ? stdlib.lang;
       flag = name: (config.stdlib.lang.${name} or { }).ciMatrix or false;
-      pythonOn = if usePresets then flag "python" else langOn "python";
-      rustOn = if usePresets then flag "rust" else langOn "rust";
-      goOn = if usePresets then flag "go" else langOn "go";
-      javascriptOn =
-        if usePresets then
-          flag "javascript" || flag "typescript"
+      selected =
+        name:
+        let
+          preset =
+            if name == "typescript" then
+              [
+                "presets"
+                "typescript"
+                "ci-matrix"
+                "enable"
+              ]
+            else
+              [
+                "presets"
+                name
+                "supported"
+                "enable"
+              ];
+        in
+        if !usePresets then
+          langOn name
+        else if lib.hasAttrByPath preset options then
+          flag name
+        else if lib.hasAttr name (config.stdlib.lang or { }) then
+          flag name
         else
-          langOn "javascript" || langOn "typescript";
+          langOn name;
+      pythonOn = selected "python";
+      rustOn = selected "rust";
+      goOn = selected "go";
+      javascriptOn = selected "javascript" || selected "typescript";
 
       snapshot =
         log.debug' "ci.github_actions.language-matrix snapshot"
