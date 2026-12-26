@@ -4,6 +4,7 @@
   ci,
   versions,
   contains,
+  stdlib,
   ...
 }:
 let
@@ -1032,4 +1033,106 @@ in
       lib.unique (map (c: matrix.allRunnerProfiles.${c.runner}.arch) plan.jobs.python.cells);
     expected = [ "aarch64" ];
   };
+  testMatrixReportUsesFilteredCells = {
+    expr =
+      let
+        base = {
+          pythonOn = true;
+          python = versions.emptyPython // {
+            min = "3.12";
+          };
+        };
+        arm = base // {
+          arches = [
+            "x86_64"
+            "aarch64"
+          ];
+          fixtures = [
+            "none"
+            "postgres"
+          ];
+          processes = [ "default" ];
+          expansionProfile = "pr";
+        };
+        armOnly = matrix.report (
+          versions.languageMatrixPlan (
+            base
+            // {
+              arches = [ "aarch64" ];
+            }
+          )
+        );
+        filtered = versions.languageMatrixReport arm;
+        inv = stdlib.report.matrixInventory filtered;
+        text = stdlib.report.formatReport { matrix = inv; };
+        custom = matrix.plan {
+          runnerProfiles = ci.runners.profilesFor [
+            "ubuntu-2404-x86_64"
+            "runs-on-ubuntu-2404-aarch64"
+          ];
+          jobs.custom = {
+            expansion = "explicit";
+            allow = [
+              { runner = "runs-on-ubuntu-2404-aarch64"; }
+              { os = "ubuntu-26.04-arm"; }
+            ];
+          };
+        };
+        customReport = matrix.report custom;
+        defaultInv = stdlib.report.matrixInventory (versions.languageMatrixReport base);
+      in
+      {
+        armRunners = armOnly.runners;
+        armArches = armOnly.arches;
+        filteredRunners = filtered.runners;
+        filteredArches = filtered.plan.arches;
+        inventoryArches = inv.arches;
+        fixtures = inv.fixtures;
+        processes = inv.processes;
+        cells = inv.languages.python.cells;
+        formatted = contains "  fixtures: none, postgres" text && contains "  processes: default" text;
+        customRunners = customReport.runners;
+        customArches = customReport.arches;
+        defaultHasFixtures = defaultInv ? fixtures || defaultInv ? processes;
+      };
+    expected = {
+      armRunners = [
+        "ubuntu-24.04-arm"
+        "ubuntu-26.04-arm"
+      ];
+      armArches = [ "aarch64" ];
+      filteredRunners = [
+        "ubuntu-26.04"
+        "ubuntu-26.04-arm"
+      ];
+      filteredArches = [
+        "aarch64"
+        "x86_64"
+      ];
+      inventoryArches = [
+        "aarch64"
+        "x86_64"
+      ];
+      fixtures = [
+        "none"
+        "postgres"
+      ];
+      processes = [ "default" ];
+      cells = [
+        "ubuntu-26.04/cpython/3.12/3.12/fixture=none/process=default"
+        "ubuntu-26.04-arm/cpython/3.12/3.12/fixture=none/process=default"
+        "ubuntu-26.04/cpython/3.12/3.12/fixture=postgres/process=default"
+        "ubuntu-26.04-arm/cpython/3.12/3.12/fixture=postgres/process=default"
+      ];
+      formatted = true;
+      customRunners = [
+        "runs-on"
+        "ubuntu-24.04-arm"
+        "ubuntu-26.04-arm"
+      ];
+      customArches = [ "aarch64" ];
+      defaultHasFixtures = false;
+    };
+  };
+
 }
