@@ -8,7 +8,7 @@
 | `tests/unit/*.nix` | Other cross-cutting helpers, including `devenv-shell.nix` (production `defaultRoots` load used by `devenv shell`) and `surface.nix` (goldens for the option paths, task names and script names that load declares) |
 | `tools/<…>/<name>/tests/{unit,integration}/` | That **real** tool only |
 | `presets/<…>/<name>/tests/{unit,integration}/` | That **real** preset only |
-| `tests/integration/` | Cross-cutting nixosTest / workflow fixtures |
+| `tests/integration/` | Cross-cutting nixosTest in a systemd container / workflow fixtures |
 
 The main suite must not load production `tools/` or `presets/` for API coverage. Use `tests/lib/mock-framework.nix` + `tests/fixtures/mock-framework/{tools,presets}/` instead. Real leaf behavior stays in owner suites. Two files are the exception, because they are about the production catalog itself: `tests/unit/devenv-shell.nix` evaluates production `defaultRoots` the way `modules/devenv.nix` does for `devenv shell`, and `tests/unit/surface.nix` snapshots what that load declares.
 

@@ -16,7 +16,26 @@ bats tests/shell         # nix-path, docker-rootless, ensure-git-rerere
 
 nix-unit runs several suites. The main suite covers stdlib and other cross-cutting topics under `tests/unit/`. The runner then discovers each `tools/**/tests/unit/default.nix` and `presets/**/tests/unit/default.nix` and runs it as a separate suite, producing `nix-unit.xml` plus `nix-unit-<slug>.xml`. See the [Test layout](#contributing-test-layout) section. The JUnit XML reporter is a private stdlib detail (`stdlib/private/nix-unit-junit.py`); the `nix-unit:test` task runs it for you. The harness contract is TH-01 to TH-20 in `openspec/specs/test-harness/spec.md`.
 
-`test-devenv-integration` runs the main nixosTest and actionlint, then builds every discovered `tools|presets/**/tests/integration/default.nix`. On GitHub-hosted runners (`GITHUB_ACTIONS`) it skips nested act, because the language matrix already runs through the reusable `test.yml`. Locally, integration still runs act with matrix cells pinned one at a time. Integration `nix-build` uses `-j "$(nproc)"`. Act step output is captured per job and printed only on failure.
+`test-devenv-integration` runs the main nixosTest in a `systemd-nspawn` container (`containers.machine` in `tests/integration/default.nix`) and actionlint, then builds every discovered `tools|presets/**/tests/integration/default.nix`. On GitHub-hosted runners (`GITHUB_ACTIONS`) it skips nested act, because the language matrix already runs through the reusable `test.yml`. Locally, integration still runs act with matrix cells pinned one at a time. Integration `nix-build` uses `-j "$(nproc)"`. Act step output is captured per job and printed only on failure.
+
+The integration container requires a Linux Nix daemon configured as follows. The integration job in `.github/workflows/ci.yml` applies these settings through `cachix/install-nix-action`.
+
+```nix
+{
+  nix.settings = {
+    auto-allocate-uids = true;
+    extra-system-features = [ "uid-range" ];
+    experimental-features = [
+      "nix-command"
+      "flakes"
+      "auto-allocate-uids"
+      "cgroups"
+    ];
+  };
+}
+```
+
+For a non-NixOS host, add the equivalent settings to `/etc/nix/nix.conf` and restart the Nix daemon. See the [NixOS test requirements](https://nixos.org/manual/nixos/unstable/#sec-running-nixos-tests-requirements).
 
 Local `test-devenv` runs the unit suite and then the integration suite, skipping integration when unit failed. Each nix-unit suite stays single-process (no `--jobs`).
 
