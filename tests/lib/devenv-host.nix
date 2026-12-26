@@ -42,7 +42,11 @@ in
     git-hooks = anything;
     treefmt = anything;
     processes = anything;
-    tasks = anything;
+    # Like devenv's task submodules, evaluate each task field independently.
+    tasks = lib.mkOption {
+      type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf lib.types.anything);
+      default = { };
+    };
     # rust.mold is upstream rust's linker option, written by presets.rust.mold.
     languages = lib.genAttrs stdlib.devenvSupported.languages (_: enableOpt) // {
       rust = enableOpt // {
