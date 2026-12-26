@@ -60,6 +60,25 @@ A tool's `tasks` declaration SHALL be lowered as `<tool>:<leaf>` only when the t
 - **WHEN** the preset applies
 - **THEN** the satellite lists both anchors once each (TASK-04)
 
+### Requirement: Workflow graph warnings
+
+The loader SHALL emit a warning, without failing evaluation, when an applied preset's workflow
+names an `around` anchor that does not exist in the merged task graph. It SHALL also warn about
+cycles in the merged `before` and `after` edges. Dependency state suffixes SHALL resolve to the
+referenced task. Disabled presets SHALL NOT be checked.
+
+#### Scenario: Dangling anchor
+
+- **GIVEN** an applied preset has a workflow around an undefined task
+- **WHEN** the configuration is evaluated
+- **THEN** `warnings` names the preset and the missing anchor
+
+#### Scenario: Cycle
+
+- **GIVEN** the merged task graph contains a `before`/`after` cycle
+- **WHEN** the configuration is evaluated
+- **THEN** `warnings` describes the cycle
+
 ### Requirement: One body source (#180)
 
 When a preset enables a tool and also exports it, each task body SHALL have one source of definitions: the exported body SHALL be default priority and the enabled tool's lowered body normal priority, so conflicting `exec` strings do not fail the merge (TASK-05). Edges that several sources declare on the same field are out of scope (OPEN in the PRD).
