@@ -471,6 +471,9 @@ let
       root ? ".agents/skills",
       lockFile ? "skills.lock.json",
       tools ? { },
+      # { lockFile, skills }: shipped pins for framework skills, used when the
+      # project lock has no entry for an enabled one.
+      framework ? null,
     }:
     let
       t = scriptTools tools;
@@ -492,10 +495,51 @@ let
       root="''${DEVENV_ROOT:?DEVENV_ROOT is not set}"
       lock="$root"/${quote lockFile}
       skills_root="$root"/${quote root}
-      [ -f "$lock" ] || { echo "skills: no $lock; run ${taskIds.update}" >&2; exit 1; }
+      ${lib.optionalString (framework == null) ''
+        [ -f "$lock" ] || { echo "skills: no $lock; run ${taskIds.update}" >&2; exit 1; }
+      ''}
       ${commandCheck t}
       work="$(mktemp -d)"
       trap 'rm -rf "$work"' EXIT
+
+      ${lib.optionalString (framework != null) ''
+        consumer_lock="$lock"
+        framework_lock=${quote (toString framework.lockFile)}
+        framework_enabled=${
+          quote (builtins.toJSON (lib.intersectLists framework.skills (map (spec: spec.name) skills)))
+        }
+        if [ ! -f "$lock" ]; then
+          [ "$framework_enabled" != "[]" ] || { echo "skills: no $lock; run ${taskIds.update}" >&2; exit 1; }
+          printf '{"version":1,"sources":{},"skills":{}}\n' > "$work/initial-lock.json"
+        else
+          cp "$lock" "$work/initial-lock.json"
+        fi
+        ${t.jq} --sort-keys --indent 2 \
+          --slurpfile shipped "$framework_lock" \
+          --argjson enabled "$framework_enabled" '
+          $shipped[0] as $f
+          | if (type != "object") or (has("sources") | not) then
+              error("skills: not a v1 skills lock")
+            else . end
+          | reduce $enabled[] as $n (.;
+              $f.skills[$n] as $entry
+              | if $entry == null then error("skills: \($n) has no shipped lock entry")
+                elif (.skills // {}) | has($n) then
+                  if .skills[$n].source != $entry.source then
+                    error("skills: \($n): lock source differs from the shipped declaration")
+                  else . end
+                elif (.sources // {}) | has($entry.source) then
+                  if .sources[$entry.source] != $f.sources[$entry.source] then
+                    error("skills: \($n): \($entry.source) is pinned differently in the project lock and the devenv-stdlib catalog; run skills:update or declare your own \($n) skill")
+                  else .skills[$n] = $entry end
+                else
+                  .sources[$entry.source] = $f.sources[$entry.source]
+                  | .skills[$n] = $entry
+                end
+            )
+        ' "$work/initial-lock.json" > "$work/install-lock.json"
+        lock="$work/install-lock.json"
+      ''}
 
       ${skillHashSnippet { inherit tools; }}
 
@@ -605,6 +649,17 @@ let
             echo "skills: removed $other/$name (now $ns/$name)"
           done
         done
+      ${lib.optionalString (framework != null) ''
+
+        # Record the shipped pins so later installs and updates use the same
+        # revisions and can prune these skills when they are disabled.
+        if [ ! -f "$consumer_lock" ] || ! ${t.jq} -e --slurpfile next "$lock" '. == $next[0]' "$consumer_lock" >/dev/null; then
+          if [ "$framework_enabled" != "[]" ]; then
+            cp "$lock" "$consumer_lock.tmp"
+            mv "$consumer_lock.tmp" "$consumer_lock"
+          fi
+        fi
+      ''}
     '';
 
   # Re-pin every source at upstream HEAD and refresh the per-skill hashes.
@@ -614,6 +669,9 @@ let
       skills,
       lockFile ? "skills.lock.json",
       tools ? { },
+      # { skills, enabled }: framework skills are updated only when enabled or
+      # already recorded in the project lock.
+      framework ? null,
     }:
     let
       t = scriptTools tools;
@@ -686,16 +744,60 @@ let
           '.skills[$n] = { source: $s, path: $p, namespace: $ns, hash: $h }'
       }
 
-      ${lib.concatMapStrings (
-        item:
-        "update_source ${quote item.source} ${quote (builtins.head (specsOf item.source)).url} ${item.dir}\n"
-        + lib.concatMapStrings (
-          spec:
-          "update_skill ${quote spec.name} ${quote spec.source} ${item.dir} ${quote spec.path} ${quote spec.namespace}\n"
-        ) (specsOf item.source)
-      ) sources}
-      write_lock --argjson skills ${quote skillJson} --argjson sources ${quote sourceJson} \
-        '.version = 1 | .skills |= with_entries(select(.key as $k | $skills | index($k))) | .sources |= with_entries(select(.key as $k | $sources | index($k)))'
+      ${
+        if framework == null then
+          lib.concatMapStrings (
+            item:
+            "update_source ${quote item.source} ${quote (builtins.head (specsOf item.source)).url} ${item.dir}\n"
+            + lib.concatMapStrings (
+              spec:
+              "update_skill ${quote spec.name} ${quote spec.source} ${item.dir} ${quote spec.path} ${quote spec.namespace}\n"
+            ) (specsOf item.source)
+          ) sources
+          + ''
+            write_lock --argjson skills ${quote skillJson} --argjson sources ${quote sourceJson} \
+              '.version = 1 | .skills |= with_entries(select(.key as $k | $skills | index($k))) | .sources |= with_entries(select(.key as $k | $sources | index($k)))'
+          ''
+        else
+          let
+            mapping = lib.listToAttrs (map (spec: lib.nameValuePair spec.name spec.source) skills);
+          in
+          ''
+            mkdir -p "$work/included"
+            ${t.jq} -c \
+              --argjson declared ${quote (builtins.toJSON mapping)} \
+              --argjson framework ${quote (builtins.toJSON framework.skills)} \
+              --argjson enabled ${quote (builtins.toJSON framework.enabled)} '
+              (.skills // {}) as $locked
+              | [ $declared | keys[]
+                  | select(. as $n
+                    | ($framework | index($n)) == null
+                      or ($enabled | index($n)) != null
+                      or ($locked | has($n))) ]
+            ' "$work_lock" > "$work/included.json"
+            while IFS= read -r name; do
+              touch "$work/included/$name"
+            done < <(${t.jq} -r '.[]' "$work/included.json")
+          ''
+          + lib.concatMapStrings (
+            item:
+            "if "
+            + lib.concatMapStringsSep " || " (spec: "[ -e \"$work/included/\"${quote spec.name} ]") (
+              specsOf item.source
+            )
+            + "; then\n"
+            + "update_source ${quote item.source} ${quote (builtins.head (specsOf item.source)).url} ${item.dir}\n"
+            + lib.concatMapStrings (
+              spec:
+              "if [ -e \"$work/included/\"${quote spec.name} ]; then update_skill ${quote spec.name} ${quote spec.source} ${item.dir} ${quote spec.path} ${quote spec.namespace}; fi\n"
+            ) (specsOf item.source)
+            + "fi\n"
+          ) sources
+          + ''
+            write_lock --slurpfile skills "$work/included.json" \
+              '.version = 1 | .skills |= with_entries(select(.key as $k | $skills[0] | index($k))) | ([.skills[].source] | unique) as $used | .sources |= with_entries(select(.key as $k | $used | index($k)))'
+          ''
+      }
       mv "$work_lock" "$lock"
 
       echo "skills: updated $lock"
