@@ -135,8 +135,10 @@ in
           .source.text;
       in
       {
-        workflow = generated ".github/workflows/test.yml" == builtins.readFile ../../../.github/workflows/test.yml;
-        actionlint = generated ".github/actionlint.yaml" == builtins.readFile ../../../.github/actionlint.yaml;
+        workflow =
+          generated ".github/workflows/test.yml" == builtins.readFile ../../../.github/workflows/test.yml;
+        actionlint =
+          generated ".github/actionlint.yaml" == builtins.readFile ../../../.github/actionlint.yaml;
         pythonEnabledLocally = cfg.languages.python.enable;
         javascriptEnabledLocally = cfg.languages.javascript.enable;
       };
