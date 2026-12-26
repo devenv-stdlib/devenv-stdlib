@@ -17,6 +17,10 @@
         "3.14.6"
       ];
     };
+    supported.javascript = {
+      runtimes = [ "nodejs" ];
+      nodejs.min = "22";
+    };
   };
   categoryPolicy = false;
   when = _: true;
