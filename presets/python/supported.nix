@@ -12,6 +12,8 @@ in
   ];
   description = "supported.python options and CI matrix flag when Python is on.";
   module = _: {
+    # The CI matrix preset imports this module too; load it only once.
+    key = "devenv-stdlib/supported/python";
     options.supported.python = lib.mkOption {
       type = lib.types.submodule {
         options = versionPolicy {
