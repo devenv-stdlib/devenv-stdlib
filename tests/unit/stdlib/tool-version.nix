@@ -204,4 +204,32 @@ in
     };
     expected = null;
   };
+
+  # The default probe stores stdout before stderr, so a version mentioned in a
+  # diagnostic on stderr cannot override the version printed on stdout.
+  testProbeCapturesStdoutBeforeStderr = {
+    expr =
+      let
+        row = builtins.head (
+          v.gate {
+            execEnabled = true;
+            spec = spec { minVersion = "2.0.0"; };
+            pkgs = pkgs // {
+              runCommandLocal =
+                _name: _env: script:
+                if
+                  lib.hasInfix "--version > probe-stdout 2> probe-stderr" script
+                  && lib.hasInfix "cat probe-stdout" script
+                  && lib.hasInfix "cat probe-stderr" script
+                then
+                  ../../fixtures/tool-version/at-least.txt
+                else
+                  throw "probe does not capture stdout and stderr separately";
+            };
+          }
+        );
+      in
+      row.assertion;
+    expected = true;
+  };
 }

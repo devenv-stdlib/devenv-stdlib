@@ -21,10 +21,10 @@ in
   presetPath = name: "presets/harness/${name}.nix";
 
   # Install kinds a later mkTool will accept. No package wiring here.
+  # Self-updating harnesses use upgrade = "self".
   installKinds = [
     "nix"
     "catalog"
-    "self"
   ];
 
   # Public options a harness tool spreads into its module. `secretEnv` is a

@@ -114,8 +114,107 @@ let
         }
       ];
     }).config;
+  cfgCustomSkills =
+    (lib.evalModules {
+      modules = [
+        { _module.args.pkgs = pkgs; }
+        host
+        (stdlib.devenv.load { })
+        { stdlib.skills.root = "./vendor/agent+(skills)/"; }
+      ];
+    }).config;
+
+  excludedBy =
+    c: path:
+    lib.any (
+      pattern:
+      let
+        full = if lib.hasSuffix "$" pattern then pattern else pattern + ".*";
+      in
+      builtins.match full path != null
+    ) c.git-hooks.excludes;
+
+  vendoredPaths = [
+    ".agents/skills/acme/example/SKILL.md"
+    ".cursor/skills/speckit-plan/SKILL.md"
+    ".claude/skills/example/SKILL.md"
+    ".codex/skills/example/SKILL.md"
+    ".github/skills/example/SKILL.md"
+    ".future-agent/skills/example/SKILL.md"
+    ".opencode/commands/speckit.plan.md"
+    ".claude/commands/opsx/propose.md"
+    ".cursor/commands/opsx-propose.md"
+    ".gemini/commands/speckit.plan.md"
+    ".github/prompts/speckit.plan.prompt.md"
+    ".github/agents/speckit.plan.agent.md"
+    ".clinerules/workflows/opsx-propose.md"
+    ".specify/templates/spec-template.md"
+    "stdlib/gitignore/templates/example.txt"
+  ];
+
+  ownedPaths = [
+    "README.md"
+    "AGENTS.md"
+    "docs/content/skills.md"
+    "docs/skills/example/SKILL.md"
+    ".agents/README.md"
+    ".cursor/rules/documentation.mdc"
+    ".claude/commands/release.md"
+    ".github/pull_request_template.md"
+    ".github/prompts/release.prompt.md"
+    ".github/workflows/README.md"
+    ".specify/memory/constitution.md"
+    "specs/feature/spec.md"
+    "openspec/specs/feature/spec.md"
+    "vendor/agent+(skills)/example/SKILL.md"
+  ];
 in
 {
+  testHooksExcludeVendoredSkills = {
+    expr = {
+      excluded = lib.filter (excludedBy cfg) vendoredPaths;
+      owned = lib.filter (excludedBy cfg) ownedPaths;
+    };
+    expected = {
+      excluded = vendoredPaths;
+      owned = [ ];
+    };
+  };
+
+  testCustomSkillsRootIsExcluded = {
+    expr = {
+      hooks = map (excludedBy cfgCustomSkills) [
+        "vendor/agent+(skills)/acme/example/SKILL.md"
+        "vendor/agent+(skills)-notes/README.md"
+        "vendor/agent+(skills)"
+        "README.md"
+      ];
+      treefmt = lib.elem "vendor/agent+(skills)/*" cfgCustomSkills.treefmt.config.settings.global.excludes;
+    };
+    expected = {
+      hooks = [
+        true
+        false
+        false
+        false
+      ];
+      treefmt = true;
+    };
+  };
+
+  testTreefmtExcludesAgentSkills = {
+    expr = lib.all (path: lib.elem path cfg.treefmt.config.settings.global.excludes) [
+      ".*/skills/*"
+      ".opencode/*"
+      ".specify/scripts/*"
+      ".specify/templates/*"
+      ".specify/workflows/*"
+      ".specify/integrations/*"
+      "stdlib/gitignore/templates/*"
+    ];
+    expected = true;
+  };
+
   testDevenvShellLoadsDefaultPresets = {
     expr = {
       mbxApplied = cfg.presets.cache.mr-boxington.result.applied;
