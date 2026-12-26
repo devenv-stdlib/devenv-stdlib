@@ -446,7 +446,7 @@ One entry per path: a duplicate is a failed assertion (`stdlib.generated: duplic
 
 The writers are `stdlib.generate.mkSyncFileExec` (copy) and `stdlib.generate.mkEnsureTrailingNewlineExec` (newline); both take `--dry-run` or `DEVENV_STDLIB_DRY_RUN=1` to compare only (exit 1 when stale), reject any other argument, and keep the target's mode (a new file gets the umask mode, not `mktemp`'s 0600).
 
-`devenv tasks run stdlib:update-generated` runs every entry in order and exits non-zero if any writer failed; it forwards its arguments, so `devenv tasks run stdlib:update-generated -- --dry-run` compares all of them. `enterShell` never writes these files: it dry-runs them and the status report names the stale ones.
+`devenv tasks run stdlib:update-generated` runs every entry in order and exits non-zero if any writer failed; it forwards its arguments, so `devenv tasks run stdlib:update-generated -- --dry-run` compares all of them. When `linters.lychee` and `stdlib.gitignore` are enabled, `enterShell` automatically updates the managed `.gitignore` section, unless `DEVENV_STDLIB_DRY_RUN=1`. For other generated files, `enterShell` dry-runs them and the status report names the stale ones.
 
 ## Loaders
 
