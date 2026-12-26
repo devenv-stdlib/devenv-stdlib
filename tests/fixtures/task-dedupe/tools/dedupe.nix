@@ -1,5 +1,4 @@
-_:
-{
+_: {
   name = "dedupe";
   category = "profilers.cpu";
   install.kind = "project";
