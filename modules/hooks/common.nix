@@ -18,54 +18,67 @@ let
   cfg = config.linters;
   lintersLib = stdlib.linters;
   hasPkg = name: pkgs ? ${name};
+  vendored = import ../lib/vendored-content.nix lib (config.stdlib.skills.root or ".agents/skills");
 in
 {
-  # Vendored skills / agent integration / Spec Kit scaffold — not ours to lint or reflow.
-  # .agents/skills: installed by the skills:install task (skills/ declarations + skills.lock.json)
-  # .cursor/skills: Spec Kit cursor-agent skills
-  # .opencode: Spec Kit OpenCode commands (kept for migrate)
-  # .specify/{scripts,templates,workflows,integrations}: Spec Kit upstream scaffold
-  # stdlib/gitignore/templates: github/gitignore data, copied verbatim
-  git-hooks.excludes = [
-    "^\\.agents/skills/"
-    "^\\.cursor/skills/"
-    "^\\.opencode/"
-    "^\\.specify/(scripts|templates|workflows|integrations)/"
-    "^stdlib/gitignore/templates/"
-  ];
+  git-hooks.excludes = vendored.regex;
 
   assertions = lib.flatten [
     (lib.optional (cfg.commitlint.enable && !hasPkg "commitlint") {
       assertion = false;
-      message = "linters.commitlint.enable requires pkgs.commitlint";
+      message = stdlib."assert".messages."MSG-PKGS".format {
+        name = "commitlint";
+        pkg = "commitlint";
+      };
     })
     (lib.optional (cfg.proselint.enable && !hasPkg "proselint") {
       assertion = false;
-      message = "linters.proselint.enable requires pkgs.proselint";
+      message = stdlib."assert".messages."MSG-PKGS".format {
+        name = "proselint";
+        pkg = "proselint";
+      };
     })
     (lib.optional (cfg.vale.enable && !hasPkg "vale") {
       assertion = false;
-      message = "linters.vale.enable requires pkgs.vale";
+      message = stdlib."assert".messages."MSG-PKGS".format {
+        name = "vale";
+        pkg = "vale";
+      };
     })
     (lib.optional (cfg.harper.enable && !hasPkg "harper") {
       assertion = false;
-      message = "linters.harper.enable requires pkgs.harper";
+      message = stdlib."assert".messages."MSG-PKGS".format {
+        name = "harper";
+        pkg = "harper";
+      };
     })
     (lib.optional (cfg."taplo-lint".enable && !hasPkg "taplo") {
       assertion = false;
-      message = "linters.taplo-lint.enable requires pkgs.taplo";
+      message = stdlib."assert".messages."MSG-PKGS".format {
+        name = "taplo-lint";
+        pkg = "taplo";
+      };
     })
     (lib.optional (cfg.gitleaks.enable && !hasPkg "gitleaks") {
       assertion = false;
-      message = "linters.gitleaks.enable requires pkgs.gitleaks";
+      message = stdlib."assert".messages."MSG-PKGS".format {
+        name = "gitleaks";
+        pkg = "gitleaks";
+      };
     })
     (lib.optional (cfg.trivy.enable && !hasPkg "trivy") {
       assertion = false;
-      message = "linters.trivy.enable requires pkgs.trivy";
+      message = stdlib."assert".messages."MSG-PKGS".format {
+        name = "trivy";
+        pkg = "trivy";
+      };
     })
     (lib.optional (cfg.lychee.enable && !(hasPkg "lychee" && pkgs ? writeShellScriptBin)) {
       assertion = false;
-      message = "linters.lychee.enable requires pkgs.lychee and pkgs.writeShellScriptBin";
+      message = stdlib."assert".messages."MSG-PKGS".format {
+        name = "lychee";
+        pkg = if hasPkg "lychee" then "writeShellScriptBin" else "lychee";
+      };
     })
   ];
 
@@ -108,7 +121,7 @@ in
       excludes = [ "^\\.lane/" ];
       # Vendored trees must not be passed to vale at all, hence --glob
       # (a TokenIgnores entry would only silence findings inside a file).
-      entry = "${pkgs.vale}/bin/vale --glob='!{.agents/skills,.cursor/skills,.opencode,.specify}/**'";
+      entry = "${pkgs.vale}/bin/vale ${lib.escapeShellArg "--glob=${vendored.vale}"}";
     };
 
     harper = lib.mkIf (cfg.harper.enable && hasPkg "harper") {

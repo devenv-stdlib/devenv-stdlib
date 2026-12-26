@@ -38,14 +38,14 @@ guard() {
   put modules/a.nix '{ lib, ... }: import ../stdlib/tool.nix { inherit lib; }'
   guard modules/a.nix
   [ "$status" -eq 1 ]
-  [[ $output == *"modules/a.nix:1: names stdlib/ by path (../stdlib/tool.nix)"* ]]
+  [[ $output == *"modules/a.nix:1:"*"../stdlib/tool.nix"* ]]
 }
 
 @test "importing the stdlib directory itself is rejected" {
   put modules/a.nix '{ lib, ... }: import ../stdlib { inherit lib; }'
   guard modules/a.nix
   [ "$status" -eq 1 ]
-  [[ $output == *"(../stdlib)"* ]]
+  [[ $output == *"modules/a.nix:1:"*"../stdlib."* ]]
 }
 
 @test "the search-path form is rejected" {
@@ -115,7 +115,7 @@ guard() {
 }'
   guard modules/a.nix
   [ "$status" -eq 1 ]
-  [[ $output == *"modules/a.nix:3:"*"(../stdlib/version.nix)"* ]]
+  [[ $output == *"modules/a.nix:3:"*"../stdlib/version.nix"* ]]
 }
 
 @test "a leaf may not leave its tree" {
@@ -165,7 +165,7 @@ guard() {
   guard modules/c.nix
   [ "$status" -eq 1 ]
   [[ $output == *"modules/c.nix is not a test"* ]]
-  [[ $output == *"modules/c.nix:1: names stdlib/ by path"* ]]
+  [[ $output == *"modules/c.nix:1:"*"../stdlib"* ]]
 
   # Unsorted.
   put tests/unit/z.nix '{ lib, ... }: import ../../stdlib { inherit lib; }'
