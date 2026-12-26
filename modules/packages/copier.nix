@@ -1,26 +1,14 @@
-# Copier with temporary update repositories matching the destination's Git
-# object format, so `copier update` works in SHA-256 and SHA-1 projects.
+# Copier 9.19.2 and later support `copier update` in SHA-256 Git repositories,
+# including recording conflicts, while retaining support for SHA-1 repositories.
 { pkgs }:
-pkgs.copier.overrideAttrs (old: {
-  postPatch = (old.postPatch or "") + ''
-    ${pkgs.python3}/bin/python3 - <<'PY'
-    from pathlib import Path
-
-    path = Path("copier/_main.py")
-    source = path.read_text()
-    old = '        git = get_git()\n        git("init", retcode=None)\n        git("add", ".")'
-    new = (
-        "        git = get_git()\n"
-        "        object_format = get_git(self.subproject.local_abspath)(\n"
-        '            "rev-parse", "--show-object-format"\n'
-        "        ).strip()\n"
-        '        git("init", f"--object-format={object_format}", retcode=None)\n'
-        '        git("add", ".")'
-    )
-    if source.count(old) == 1:
-        path.write_text(source.replace(old, new))
-    elif "get_git_object_format" not in source:
-        raise SystemExit("Copier update initialization changed; check SHA-256 support")
-    PY
-  '';
-})
+if pkgs.lib.versionAtLeast pkgs.copier.version "9.19.2" then
+  pkgs.copier
+else
+  pkgs.copier.overrideAttrs (old: {
+    version = "9.19.2";
+    src = pkgs.fetchurl {
+      url = "https://github.com/copier-org/copier/archive/refs/tags/v9.19.2.tar.gz";
+      hash = "sha256-l+DDBxCAoWnrqlO4KjfesLBvNd5NChKmKBj0DI6+0JA=";
+    };
+    dependencies = (old.dependencies or [ ]) ++ [ pkgs.python3Packages.platformdirs ];
+  })
