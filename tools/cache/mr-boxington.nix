@@ -78,6 +78,7 @@ in
     kind = "binary";
     inherit package;
   };
+  minVersion = "2.0.0";
   tasks =
     { pkgs, ... }:
     {

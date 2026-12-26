@@ -63,12 +63,16 @@ Owner suites SHALL be exactly `tools|presets/**/tests/{unit,integration}/default
 
 ### Requirement: Main suite is cross-cutting
 
-`tests/unit/default.nix` SHALL fold only its own directory and `stdlib/`; it SHALL NOT import production `tools/` or `presets/` (TH-07).
+`tests/unit/default.nix` SHALL fold only its own directory, `stdlib/`, and `tests/ci/`; it SHALL NOT import production `tools/` or `presets/` (TH-07).
 
 #### Scenario: Entry imports
 
 - **WHEN** the entry file is read
 - **THEN** it names `./.` and `./stdlib` and no `../../tools` or `../../presets` (TH-07)
+
+### Requirement: Core concept scenario tests
+
+The main suite SHALL include tests named after the core concept scenario IDs defined by the product specs. When a scenario test reuses an existing feature test through `tests/lib/e2e.nix`, the main suite SHALL run the scenario-named test and omit the original name. `mergeTests` SHALL combine the `e2eReused` metadata of multiple topics.
 
 ### Requirement: nixUnit options
 
@@ -135,7 +139,7 @@ The task SHALL write `junit/nix-unit.xml` for the main suite and `junit/nix-unit
 - **GIVEN** `tools/a-b` and `tools/a/b`
 - **THEN** their report basenames differ (TH-14)
 
-The slug encoding is pinned: `/` SHALL be encoded as `--` and the suffix (`/tests/{unit,integration}/default.nix`) SHALL be dropped before encoding. The encoding is not reversible: a path component that itself contains `--` can still collide (`tools/a--b` and `tools/a/b` both encode to `tools--a--b`). Consumers SHALL treat `nix-unit-<slug>.xml` and `integration-<slug>.log` basenames as stable, and SHALL NOT parse the slug back into a path.
+The slug encoding is pinned: `/` SHALL be encoded as `--` and the suffix (`/tests/{unit,integration}/default.nix`) SHALL be dropped before encoding. The encoding is not reversible: a path component that itself contains `--` can still collide (`tools/a--b` and `tools/a/b` both encode to `tools--a--b`). The nix-unit task SHALL fail before removing previous reports or running any suite when two owner suites produce the same slug, and SHALL name both paths. Consumers SHALL treat `nix-unit-<slug>.xml` and `integration-<slug>.log` basenames as stable, and SHALL NOT parse the slug back into a path.
 
 ### Requirement: Tool PATH
 

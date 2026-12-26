@@ -140,7 +140,11 @@ let
       reserved = lib.filter (path: builtins.elem "_ref" path) paths;
     in
     if dupes != [ ] then
-      throw "mkTool: duplicate tool attrpaths: ${toString dupes}"
+      throw (
+        (import ./assert/messages.nix { inherit lib; })."MSG-LOAD-DUP".format {
+          path = lib.concatStringsSep ", " dupes;
+        }
+      )
     else if reserved != [ ] then
       throw "mkTool: _ref is reserved and cannot be a tool path segment: ${toString reserved}"
     else
@@ -489,7 +493,18 @@ let
       names = map (d: d.spec.name) discovered;
       dupes = lib.unique (lib.filter (n: lib.count (x: x == n) names > 1) names);
     in
-    if dupes != [ ] then throw "mkTool: duplicate tool name(s): ${toString dupes}" else discovered;
+    if dupes != [ ] then
+      throw (
+        (import ./assert/messages.nix { inherit lib; })."MSG-LOAD-DUP".format {
+          path = lib.concatStringsSep ", " (
+            lib.unique (
+              map (d: pathString d.spec.path) (lib.filter (d: builtins.elem d.spec.name dupes) discovered)
+            )
+          );
+        }
+      )
+    else
+      discovered;
 
   specs = specsWith { };
 

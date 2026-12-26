@@ -17,6 +17,66 @@ let
     };
 
   hasWarn = path: warnings: lib.any (w: lib.hasInfix "category ${path}:" w) warnings;
+
+  fixture = ../../fixtures/shared-language-warnings;
+  devenvLoad = import ../../../stdlib/devenv.nix { inherit lib; };
+  freeform = lib.types.submodule {
+    freeformType = lib.types.lazyAttrsOf lib.types.anything;
+  };
+  evalLoaded =
+    extra:
+    (lib.evalModules {
+      modules = [
+        { _module.args.pkgs = { }; }
+        {
+          options = {
+            languages = lib.mkOption {
+              type = freeform;
+              default = { };
+            };
+            services = lib.mkOption {
+              type = freeform;
+              default = { };
+            };
+            assertions = lib.mkOption {
+              type = lib.types.listOf lib.types.anything;
+              default = [ ];
+            };
+            warnings = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
+            };
+            enterShell = lib.mkOption {
+              type = lib.types.lines;
+              default = "";
+            };
+          };
+          config = lib.mkMerge [
+            {
+              languages.javascript.enable = true;
+              languages.typescript.enable = true;
+            }
+            extra
+          ];
+        }
+      ]
+      ++ devenvLoad.modulesFor {
+        presetDirs = [ (fixture + "/presets") ];
+        tools = [ (fixture + "/tools") ];
+      };
+    }).config;
+
+  languageWarnings =
+    extra:
+    let
+      cfg = evalLoaded extra;
+    in
+    lib.filter (path: hasWarn path cfg.warnings) [
+      "lang.javascript"
+      "lang.javascript.linters"
+      "lang.typescript"
+      "lang.typescript.linters"
+    ];
 in
 {
   testCategoryWarningsApiExport = {
@@ -172,6 +232,7 @@ in
                 "lint"
                 "prettier"
               ];
+              categoryPolicy = "javascript-or-typescript";
               result = {
                 applied = true;
                 triggered = true;
@@ -218,6 +279,7 @@ in
             {
               name = "prettier";
               category = "lang.javascript.linters";
+              categoryPolicy = "javascript-or-typescript";
               enable = true;
             }
           ];
@@ -243,6 +305,154 @@ in
       noTypescriptLinters = true;
     };
   };
+
+  testCategoryWarningsLoadedPresetsRespectSharedPolicy = {
+    expr = {
+      none = languageWarnings { };
+      jsLocal = languageWarnings { presets.javascript.lint.local.enable = true; };
+      jsDefault = languageWarnings { presets.javascript.lint.default-policy.enable = true; };
+      jsShared = languageWarnings { presets.javascript.lint.shared.enable = true; };
+      tsLocal = languageWarnings { presets.typescript.lint.local.enable = true; };
+      tsShared = languageWarnings { presets.typescript.lint.shared.enable = true; };
+      both = languageWarnings {
+        presets.javascript.lint.local.enable = true;
+        presets.typescript.lint.local.enable = true;
+      };
+    };
+    expected = {
+      none = [
+        "lang.javascript"
+        "lang.javascript.linters"
+        "lang.typescript"
+        "lang.typescript.linters"
+      ];
+      jsLocal = [
+        "lang.typescript"
+        "lang.typescript.linters"
+      ];
+      jsDefault = [
+        "lang.typescript"
+        "lang.typescript.linters"
+      ];
+      jsShared = [ ];
+      tsLocal = [
+        "lang.javascript"
+        "lang.javascript.linters"
+      ];
+      tsShared = [ ];
+      both = [ ];
+    };
+  };
+
+  testCategoryWarningsLoadedToolsRespectSharedPolicy = {
+    expr = {
+      jsLocal = languageWarnings { tools.js-local.enable = true; };
+      jsShared = languageWarnings { tools.js-shared.enable = true; };
+      tsLocal = languageWarnings { tools.ts-local.enable = true; };
+      tsShared = languageWarnings { tools.ts-shared.enable = true; };
+      disabled = languageWarnings { tools.js-shared.enable = false; };
+    };
+    expected = {
+      jsLocal = [
+        "lang.typescript"
+        "lang.typescript.linters"
+      ];
+      jsShared = [ ];
+      tsLocal = [
+        "lang.javascript"
+        "lang.javascript.linters"
+      ];
+      tsShared = [ ];
+      disabled = [
+        "lang.javascript"
+        "lang.javascript.linters"
+        "lang.typescript"
+        "lang.typescript.linters"
+      ];
+    };
+  };
+
+  testCategoryWarningsToolIndexRespectsSharedPolicy =
+    let
+      indexed =
+        extra:
+        languageWarnings {
+          stdlib.categories.warnings.toolIndex = [
+            (
+              {
+                name = "external";
+                category = "lang.javascript.linters";
+                enable = true;
+              }
+              // extra
+            )
+          ];
+        };
+    in
+    {
+      expr = {
+        local = indexed { };
+        shared = indexed { categoryPolicy = "javascript-or-typescript"; };
+        disabled = indexed {
+          categoryPolicy = "javascript-or-typescript";
+          enable = false;
+        };
+      };
+      expected = {
+        local = [
+          "lang.typescript"
+          "lang.typescript.linters"
+        ];
+        shared = [ ];
+        disabled = [
+          "lang.javascript"
+          "lang.javascript.linters"
+          "lang.typescript"
+          "lang.typescript.linters"
+        ];
+      };
+    };
+
+  testCategoryWarningsSharedPolicyMatchesReportAndStrict =
+    let
+      reportLines =
+        extra:
+        let
+          cfg = evalLoaded extra;
+          warnings = lib.filter (w: !(lib.hasPrefix "category " w)) cfg.warnings;
+        in
+        {
+          typescript = lib.any (w: lib.hasInfix "lang.typescript.linters" w) warnings;
+          javascript = lib.any (w: lib.hasInfix "lang.javascript.linters" w) warnings;
+        };
+      strict = evalLoaded {
+        presets.javascript.lint.local.enable = true;
+        stdlib.categories.warnings.strict = true;
+      };
+    in
+    {
+      expr = {
+        local = reportLines { presets.javascript.lint.local.enable = true; };
+        shared = reportLines { presets.javascript.lint.shared.enable = true; };
+        strict = map (a: a.message) (
+          lib.filter (a: !a.assertion && lib.hasPrefix "category " a.message) strict.assertions
+        );
+      };
+      expected = {
+        local = {
+          typescript = true;
+          javascript = false;
+        };
+        shared = {
+          typescript = false;
+          javascript = false;
+        };
+        strict = map categoryWarnings.mkWarning [
+          "lang.typescript"
+          "lang.typescript.linters"
+        ];
+      };
+    };
 
   testCategoryWarningsServiceUnused = {
     expr =

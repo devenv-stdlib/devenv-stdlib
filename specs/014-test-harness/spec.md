@@ -96,7 +96,7 @@ As a contributor, I know which runner owns which test: BATS for shell/install me
 - **FR-011**: A host without `tasks`/`scripts` MUST evaluate without error and register nothing (TH-11).
 - **FR-012**: The run script MUST run main first when included, then each owner suite separately; `includeMain = false` MUST drop only main (TH-12).
 - **FR-013**: The script MUST pass `-I <root_name>=$DEVENV_ROOT`, defaulting to `config.name` (TH-13).
-- **FR-014**: JUnit names MUST be `nix-unit.xml` (main) and `nix-unit-<slug>.xml` (owner), with `/` as `--`, and only stale own reports removed (TH-14).
+- **FR-014**: JUnit names MUST be `nix-unit.xml` (main) and `nix-unit-<slug>.xml` (owner), with `/` as `--`, and only stale own reports removed (TH-14). The nix-unit task MUST fail before running suites if two owner suites produce the same slug.
 - **FR-015**: The task PATH MUST provide `nix-unit` and `python3` (TH-15).
 - **FR-016**: BATS MUST be serial, recursive, TAP + JUnit, output on failure, enriched to `bats.xml` (TH-16).
 - **FR-017**: `test-devenv-unit` MUST run nix-unit then BATS; the BATS-only script MUST NOT (TH-17).

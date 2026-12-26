@@ -329,9 +329,9 @@ An unknown `categoryPolicy` id, a bad cardinality, or a `policies` value not bui
 
 A language enabled only by another language's devenv module is not available here; an explicit `languages.<id>.enable`, `stdlib.categories.policies.<id>.available = true` or `mode = "on"` opts it back in.
 
-**Shared any-of groups:** languages in `stdlib.categories.policy.anyOfLanguageGroups` (today `javascript` and `typescript`) share usage. An applied preset or enabled tool under one language also counts for the other, for both `lang.<id>` and `lang.<id>.linters`. For example, the docs site enables only TypeScript and is formatted by `javascript.lint.prettier`, so `lang.typescript.linters` is not reported as unused.
+**Shared any-of groups:** languages in `stdlib.categories.policy.anyOfLanguageGroups` (today `javascript` and `typescript`) share usage only through presets and tools bound to the shared policy, such as `categoryPolicy = "javascript-or-typescript"`. Such an applied preset or enabled tool counts for both languages, for `lang.<id>` and, when it is a linter, `lang.<id>.linters`. For example, the docs site enables only TypeScript and is formatted by `javascript.lint.prettier`, so `lang.typescript.linters` is not reported as unused. With both languages enabled, applying only the JavaScript-only `javascript.debtmap` leaves `lang.typescript` reported as unused.
 
-Warnings go through module `warnings`, `stdlib.log.warn'` during the status inventory, and the report section **Unused available categories**. Opt out with `stdlib.categories.warnings.enable = false`. Under `stdlib.devenv.load`, every loaded tool that is enabled counts as usage. Outside the loader, pass the inventory as `stdlib.categories.warnings.toolIndex` (`[ { name, category, enable } ]`).
+Warnings go through module `warnings`, `stdlib.log.warn'` during the status inventory, and the report section **Unused available categories**. Opt out with `stdlib.categories.warnings.enable = false`. Under `stdlib.devenv.load`, every loaded tool that is enabled counts as usage. Outside the loader, pass the inventory as `stdlib.categories.warnings.toolIndex` (`[ { name, category, enable } ]`). An entry may also set `categoryPolicy`, for example `categoryPolicy = "javascript-or-typescript"`, to count as shared usage.
 
 `stdlib.categories.warnings.strict = true` turns each unused-category warning into a failed assertion. `enable = false` still wins: nothing warns or fails.
 
@@ -354,11 +354,85 @@ Only enabled tools and applied presets are checked. Silence one policy with `std
 
 ## Coding harnesses
 
-`stdlib/harness.nix` is the shared foundation from [issue #32](https://github.com/devenv-stdlib/devenv-stdlib/issues/32): option shapes, a config path under `$HOME`, install kinds (`nix`, `catalog`, `self`), and the devenv `project` payload tools use via `mkTool`.
+`stdlib/harness.nix` is the shared foundation from [issue #32](https://github.com/devenv-stdlib/devenv-stdlib/issues/32): option shapes, a config path under `$HOME`, install kinds (`nix`, `catalog`), and the devenv `project` payload tools use via `mkTool`.
 
 `secretEnv` entries are environment variable names. A literal is rejected. Values are not written into the Nix store.
 
 OpenCode, Claude Code, and Codex product modules are [issue #33](https://github.com/devenv-stdlib/devenv-stdlib/issues/33), [issue #34](https://github.com/devenv-stdlib/devenv-stdlib/issues/34), and [issue #35](https://github.com/devenv-stdlib/devenv-stdlib/issues/35). This file does not install them. Follow-up tools land at `tools/harness/<name>.nix`.
+
+### Add a community harness
+
+Tool and preset files loaded by `stdlib.devenv.load` receive the same helpers as the `stdlib` argument. Outside the loader, read them from the flake input as `inputs.devenv-stdlib.lib.harness`. Both the Copier template and a hand-pinned tree use the loader described in [Consume the package](#apply).
+
+| Helper | Result |
+| --- | --- |
+| `stdlib.harness.category` | `"harness"`, the category for coding harness tools |
+| `stdlib.harness.installKinds` | `[ "nix" "catalog" ]`. A harness that updates itself uses `upgrade = "self"` |
+| `stdlib.harness.options name` | Options `enable`, `package`, `configDir`, `model`, `provider`, and `secretEnv`. The loader already declares `enable`, so remove it before adding the rest to a tool |
+| `stdlib.harness.configPath vendor file` | `.config/<vendor>/<file>`, relative to `$HOME` |
+| `stdlib.harness.toolPath name`, `stdlib.harness.presetPath name` | Conventional paths `tools/harness/<name>.nix` and `presets/harness/<name>.nix` |
+| `stdlib.harness.payloads { name, secretEnv?, project? }` | `{ project = …; }`, containing the given project configuration plus `name`, which sets devenv's project `name`. Rejects `secretEnv` entries that are not environment variable names |
+
+Create `tools/harness/acme-agent.nix`. Replace `hello` with the harness package:
+
+```nix
+{ lib, stdlib, ... }:
+let
+  harness = stdlib.harness;
+  name = "acme-agent";
+in
+{
+  inherit name;
+  category = harness.category;
+  install = {
+    kind = "nix";
+    attr = "hello";
+  };
+  options.tools.${name} = removeAttrs (harness.options name) [ "enable" ];
+  project =
+    { config, pkgs, ... }:
+    let
+      cfg = config.tools.${name};
+    in
+    {
+      packages = [ (if cfg.package != null then cfg.package else pkgs.hello) ];
+      env.ACME_AGENT_CONFIG = "${cfg.configDir}/config.json";
+    };
+}
+```
+
+Create an optional preset at `presets/harness/acme-agent.nix`:
+
+```nix
+{ tools, ... }:
+{
+  description = "Enable the Acme coding harness.";
+  categoryPolicy = false;
+  tools = [ tools.harness.acme-agent ];
+}
+```
+
+Load both directories and enable the preset in `devenv.nix`:
+
+```nix
+{ inputs, ... }:
+{
+  imports = [
+    (inputs.devenv-stdlib.lib.devenv.load {
+      tools = [ ./tools ];
+      presets = [ ./presets ];
+    })
+  ];
+
+  presets.harness.acme-agent.enable = true;
+  tools.acme-agent.model = "example-model";
+  tools.acme-agent.secretEnv = [ "ACME_API_KEY" ];
+}
+```
+
+The default `configDir` is the path returned by `stdlib.harness.configPath "acme-agent" "config.json"` without the file name.
+
+To enable only the tool, set `tools.acme-agent.enable = true`. Tools contributed to this repository under `tools/harness/` are included automatically. The framework's default preset roots do not include `presets/harness/`, so keep optional harness presets in the consumer project and pass its `presets` directory to the loader.
 
 ## Logging
 
@@ -446,7 +520,7 @@ One entry per path: a duplicate is a failed assertion (`stdlib.generated: duplic
 
 The writers are `stdlib.generate.mkSyncFileExec` (copy) and `stdlib.generate.mkEnsureTrailingNewlineExec` (newline); both take `--dry-run` or `DEVENV_STDLIB_DRY_RUN=1` to compare only (exit 1 when stale), reject any other argument, and keep the target's mode (a new file gets the umask mode, not `mktemp`'s 0600).
 
-`devenv tasks run stdlib:update-generated` runs every entry in order and exits non-zero if any writer failed; it forwards its arguments, so `devenv tasks run stdlib:update-generated -- --dry-run` compares all of them. `enterShell` never writes these files: it dry-runs them and the status report names the stale ones.
+`devenv tasks run stdlib:update-generated` runs every entry in order and exits non-zero if any writer failed; `DEVENV_STDLIB_DRY_RUN=1 devenv tasks run stdlib:update-generated` compares all of them without writing. `enterShell` never writes these files: it dry-runs them and the status report names the stale ones.
 
 ## Loaders
 
@@ -569,9 +643,9 @@ A preset file under `presets/` returns a thin declaration: an attrset, or a func
 }
 ```
 
-Enabling and exporting the same tool is safe for the task body, but edges a workflow declares on a field the tool also declares can still be dropped or duplicated across sources (OPEN Q1 in the PRD); keep workflow edges on fields the tool does not declare, or wait for the dedupe.
+When a tool is enabled and one or more presets export it, or several presets export the same tool, the loader defines each task body once. Workflow `before` and `after` edges from all of these sources are combined, and each edge appears once.
 
-An `exportTasks` item is a tool ref, `{ tool = <ref|name>; only = [ "<leaf>" ]; }`, `{ name = "<tool>"; only = [ "<leaf>" ]; }` or a tool name. `only` keeps unqualified leaf names. Exporting a category (a ref with tools under it) is an error that names its leaves. A task body has one source: an exported body is a default definition, so the enabled tool's own lowered body wins and edges are not duplicated within one preset (#180; cross-source edge dedupe is still open, see OPEN Q1 in the PRD). Tool refs carry their export payload under the reserved `_ref` attribute, which nested tools cannot overwrite; `_ref` is not a public API and is rejected as a tool path segment (#184).
+An `exportTasks` item is a tool ref, `{ tool = <ref|name>; only = [ "<leaf>" ]; }`, `{ name = "<tool>"; only = [ "<leaf>" ]; }` or a tool name. `only` keeps unqualified leaf names. Exporting a category (a ref with tools under it) is an error that names its leaves. A task body has one source: when the tool is enabled, its own lowered body supplies the fields it declares. Otherwise the first applied preset that exports a field supplies it, and identical exports from other presets are omitted. Conflicting exports still fail evaluation. Exported bodies are default definitions, so consumer definitions can override them. Tool refs carry their export payload under the reserved `_ref` attribute, which nested tools cannot overwrite; `_ref` is not a public API and is rejected as a tool path segment (#184).
 
 Language support is **not** a megapreset named Python/Rust/…. Local language leaves are tool declarations under `tools/lang/<lang>/…` (same public API as other tools: `tools.<name>.enable`). Thin framework presets under `presets/<lang>/<category>/` keep attrpath identity (`python.lint.ruff`, `rust.lint.rustfmt`, …) and declare `tools = [ tools.python.lint.ruff ]` (plus an explicit `when` when needed); language gating comes from the category policy, not a copied `when` on every leaf. When applied, thin presets set `tools.<name>.enable = true`. Non-tool presets (debtmap, supported, bundler, ci presets, fixtures, …) stay as presets. `languages.*.enable` in the consumer `devenv.local.nix` decides which languages are on; disable one building block with `presets.python.lint.ruff.enable = false`. Opinionated multi-tool stacks belong in the consumer repo (see `presets/examples/`).
 

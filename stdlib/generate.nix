@@ -73,6 +73,11 @@ in
       fi
       if [ "$dry_run" -eq 1 ]; then
         echo "stale: ${relPath}"
+        current="$dest"
+        if [ ! -f "$current" ]; then
+          current=/dev/null
+        fi
+        diff -u --label ${lib.escapeShellArg "${relPath} (current)"} --label ${lib.escapeShellArg "${relPath} (generated)"} "$current" "$src" || true
         exit 1
       fi
       mkdir -p "$(dirname "$dest")"

@@ -25,9 +25,12 @@ tests/integration/matrix-shapes.nix
 tests/integration/workflows.nix
 tests/lib/harness.nix
 tests/shell/weave-git-snippet.nix
+tests/unit/assert-exec.nix
 tests/unit/categories-cardinality.nix
 tests/unit/categories-form-ab.nix
+tests/unit/cross-layer.nix
 tests/unit/devenv-shell.nix
+tests/unit/loader-inventory.nix
 tests/unit/problems.nix
 tests/unit/stdlib/api.nix
 tests/unit/stdlib/assert-config-lenses.nix
@@ -61,6 +64,7 @@ tests/unit/stdlib/skills-recommended.nix
 tests/unit/stdlib/skills-repo.nix
 tests/unit/stdlib/skills.nix
 tests/unit/stdlib/starter-bundle.nix
+tests/unit/stdlib/task-dedupe.nix
 tests/unit/stdlib/tasks.nix
 tests/unit/stdlib/tool-version-gates.nix
 tests/unit/stdlib/tool-version.nix
@@ -72,6 +76,7 @@ tests/unit/versions.nix
 tools/cache/build-cleaner/tests/unit/meta.nix
 tools/cache/mr-boxington/tests/unit/meta.nix
 tools/cache/sbh/tests/unit/meta.nix
+tools/durability/dura/tests/unit/version.nix
 tools/lang/rust/cargo-binstall/tests/unit/meta.nix
 tools/lang/rust/cargo-expand/tests/unit/meta.nix
 tools/lang/rust/cargo-insta/tests/unit/meta.nix

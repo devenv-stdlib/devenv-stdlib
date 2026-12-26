@@ -262,6 +262,11 @@ let
   # Every disagreement between a lock and the declarations, as messages.
   # Empty means the lock describes exactly the declared skills.
   checkLock =
+    args: map (detail: messages."MSG-SKILLS-LOCK".format { inherit detail; }) (lockProblems args);
+
+  messages = import ./assert/messages.nix { inherit lib; };
+
+  lockProblems =
     { lock, discovered }:
     let
       declared = byName discovered;
