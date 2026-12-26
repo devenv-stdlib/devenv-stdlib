@@ -111,7 +111,7 @@ let
       active =
         value:
         if builtins.isAttrs value && (value._type or "") == "if" then
-          lib.optionals value.condition (value.content)
+          lib.optionals value.condition value.content
         else if builtins.isAttrs value && (value._type or "") == "merge" then
           lib.concatMap active value.contents
         else

@@ -1,4 +1,4 @@
-{ lib, ... }:
+_:
 {
   name = "dedupe";
   category = "profilers.cpu";
