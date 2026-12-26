@@ -93,13 +93,13 @@ if [ -n "$pre_commit" ]; then
   config_file="$root/$pre_commit"
   if command -v git >/dev/null 2>&1; then
     indexed="$(git -C "$root" --literal-pathspecs ls-files -s -- "$pre_commit" 2>/dev/null || true)"
-    while read -r mode object stage name; do
+    while read -r mode object _; do
       [ -n "$mode" ] || continue
       if [ "$mode" = 120000 ]; then
         link="$(git -C "$root" cat-file -p "$object")"
         case "$link" in
-          /nix/store/*) ;;
-          *) preserve=1 ;;
+        /nix/store/*) ;;
+        *) preserve=1 ;;
         esac
       else
         preserve=1
@@ -108,8 +108,8 @@ if [ -n "$pre_commit" ]; then
   fi
   if [ -L "$config_file" ]; then
     case "$(readlink "$config_file")" in
-      /nix/store/*) ;;
-      *) preserve=1 ;;
+    /nix/store/*) ;;
+    *) preserve=1 ;;
     esac
   elif [ -e "$config_file" ] && [ "$pre_commit_copy" = 0 ]; then
     preserve=1
