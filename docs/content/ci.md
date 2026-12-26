@@ -12,7 +12,7 @@ bats tests/shell         # nix-path, docker-rootless, ensure-git-rerere
 
 ## Test suites
 
-`test-devenv-unit` runs `nix-unit:test` (all `tools/**` and `presets/**` unit suites, plus `tests/unit` when present) and then BATS. CI runs those as two steps: `nix-unit:test`, then `devenv:test-devenv-bats`. BATS TAP goes to `junit/bats.log`; the CI log shows a pass count, or the full log on failure.
+`test-devenv-unit` runs `nix-unit:test` (all `tools/**` and `presets/**` unit suites, plus `tests/unit` when present) and then BATS. CI runs those as two steps: `nix-unit:test`, then `devenv:test-devenv-bats`. BATS TAP goes to `junit/bats.log`; the CI log shows a pass count, or the full log on failure. If the first run produces no JUnit report, BATS reruns with the JUnit formatter and writes that run's diagnostics to `junit/bats-junit-fallback.log`. On a fallback failure, the runner prints a bounded view of this log, including diagnostic lines, and the test failures recorded in the JUnit report. Both full logs remain on disk.
 
 nix-unit runs several suites. The main suite covers stdlib and other cross-cutting topics under `tests/unit/`. The runner then discovers each `tools/**/tests/unit/default.nix` and `presets/**/tests/unit/default.nix` and runs it as a separate suite, producing `nix-unit.xml` plus `nix-unit-<slug>.xml`. The slug encodes `/` as `--`; if two suites produce the same slug, the task fails before running any suite and names both paths. See the [Test layout](#contributing-test-layout) section. The JUnit XML reporter is a private stdlib detail (`stdlib/private/nix-unit-junit.py`); the `nix-unit:test` task runs it for you. The harness contract is TH-01 to TH-20 in `openspec/specs/test-harness/spec.md`.
 
@@ -118,6 +118,8 @@ Host jobs restore `/nix` from the GitHub Actions cache (`cache-nix-action/restor
 This repository defines its Python and JavaScript matrix selection in `bundle/ci/dogfood.nix`, so a fresh checkout generates the committed `test.yml` without `devenv.local.nix`. The `check-language-matrix-workflow` job in `ci.yml` runs `ci:update-language-matrix` and `ci:update-actionlint` with `DEVENV_STDLIB_DRY_RUN=1`. It prints a diff and fails when either committed file differs from the generated output, before the language-matrix jobs run.
 
 `devenv shell` does not write `.github/workflows/pr-quality.yml` or `.github/workflows/pr-metrics.yml` either. When you enable `ci.github_actions.anti-slop` or `ci.github_actions.pr-metrics`, the stdlib status report dry-runs those files and names `devenv tasks run ci:update-anti-slop` / `ci:update-pr-metrics` (or `stdlib:update-generated`) when they are stale.
+
+The language matrix, advisory, and PR metrics workflows pin `actions/checkout` v6.1.0 by commit, which supports SHA-256 and SHA-1 repositories. Aletheore uses its own pinned checkout action, v7. After upgrading devenv-stdlib, run `devenv tasks run stdlib:update-generated` and commit the regenerated workflows.
 
 ## Matrix plan
 

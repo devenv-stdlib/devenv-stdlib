@@ -35,7 +35,7 @@ Start a new project from the [Copier](https://copier.readthedocs.io/en/stable) t
 copier copy gh:devenv-stdlib/devenv-stdlib-template my-project \
   -d stdlib_ref=<tag-or-sha>
 cd my-project
-git init && git add . && git commit -m "chore: scaffold from template"
+git init --object-format=sha256 && git add . && git commit -m "chore: scaffold from template"
 devenv shell
 ```
 

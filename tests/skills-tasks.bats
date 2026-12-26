@@ -10,7 +10,7 @@ setup_file() {
   SRC="$FIX/src"
   mkdir -p "$SRC/skills/alpha"
   printf '# alpha\n' > "$SRC/skills/alpha/SKILL.md"
-  git -C "$SRC" init -q
+  git -C "$SRC" init -q --object-format=sha1
   git -C "$SRC" add -A
   git -C "$SRC" -c user.email=t@example.com -c user.name=t commit -qm init
   cp -a "$SRC" "$FIX/src-nogit"

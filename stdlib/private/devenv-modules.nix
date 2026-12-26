@@ -687,13 +687,13 @@ let
         ++ lib.optionals (options ? tasks) [
           {
             tasks.${taskIds.update} = {
-              exec = update;
+              exec = update + "\n" + builtins.readFile ../vcs/init.sh;
               showOutput = true;
             };
             # Install also prunes managed skills that are no longer enabled,
             # so it exists whenever skills are declared.
             tasks.${taskIds.install} = {
-              exec = install;
+              exec = install + "\n" + builtins.readFile ../vcs/init.sh;
               showOutput = true;
             };
           }

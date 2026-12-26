@@ -375,6 +375,7 @@ in
               ;
           })
           ++ [
+            ./vcs/init.nix
             ../modules/linters
             ../modules/hooks/common.nix
             # Language-scoped consumer options the framework presets read

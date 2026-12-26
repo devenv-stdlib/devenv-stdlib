@@ -178,7 +178,7 @@ in
       "    name: Dependency advisories (osv-scanner)"
       "    runs-on: ubuntu-24.04"
       "    steps:"
-      "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4"
+      "      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0"
       "      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31"
       "      - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16"
       "        with:"

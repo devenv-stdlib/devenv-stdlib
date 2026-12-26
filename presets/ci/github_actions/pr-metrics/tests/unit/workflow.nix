@@ -102,7 +102,7 @@ let
   };
 
   prMetricsSha = "microsoft/PR-Metrics@ac92804a3a0c8b711ca02dd9956ac6a7f2a1d2ca";
-  checkoutSha = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262";
+  checkoutSha = "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803";
 
   # Dogfood-shaped: languages off, docs tooling on → base + html/ts/tsx.
   derivedDogfood = codeFileExtensions { docsTooling = true; };
