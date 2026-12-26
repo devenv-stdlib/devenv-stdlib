@@ -400,6 +400,12 @@ jobs:
           fi
 
       - uses: cachix/install-nix-action@v31
+        with:
+          # systemd-nspawn integration containers need root inside the Nix sandbox.
+          extra_nix_config: |
+            extra-experimental-features = auto-allocate-uids cgroups
+            auto-allocate-uids = true
+            extra-system-features = uid-range
 
       - name: Restore Nix store
         id: nix-cache
