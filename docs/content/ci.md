@@ -113,6 +113,24 @@ The build matrix is a provider-agnostic **MatrixPlan** (`stdlib.ci.matrix`): nam
 
 Without those arguments the plan stays x86_64-only with no fixture or process dimension, so the generated `test.yml` is unchanged.
 
+**Project configuration.** Set the same dimensions on `presets.ci.github_actions.language-matrix` in `devenv.nix`, then run `devenv tasks run stdlib:update-generated`:
+
+```nix
+presets.ci.github_actions.language-matrix = {
+  enable = true;
+  arches = [ "x86_64" "aarch64" ];
+  fixtures = [ "none" "postgres" ];
+  expansionProfile = null;
+  strategy = {
+    failFast = false;
+    maxParallel = 4;
+    maxCells = 64;
+  };
+};
+```
+
+The preset also accepts `runnerProfiles` and `fixtureProfiles` to replace the built-in catalogs. Runner profile ids must exist in `stdlib.ci.runners`; use `stdlib.ci.runners.profilesFor` to select them. A custom fixture has the form `cache.services.redis.enable = true`. The generated workflow and the status report use the same settings. Process provisioning for CI cells is planned for 2.1 and is not exposed by this preset.
+
 **Lint and tests.** `presets.ci.github_actions.language-matrix.hooks` controls where the generated workflow runs git hooks:
 
 | Value | Behavior |
