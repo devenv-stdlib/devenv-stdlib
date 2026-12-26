@@ -4,7 +4,7 @@ let
   stdlib = import ../../../stdlib { inherit lib; };
   catalog = import ../../../stdlib/private/skills-catalog.nix {
     inherit lib;
-    skills = stdlib.skills;
+    inherit (stdlib) skills;
   };
   host = import ../../lib/devenv-host.nix { inherit lib stdlib; };
   eval =
