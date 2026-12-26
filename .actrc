@@ -1,5 +1,7 @@
 -P ubuntu-24.04=devenv-act:24.04
 -P ubuntu-26.04=devenv-act:24.04
+-P ubuntu-24.04-arm=devenv-act:24.04
+-P ubuntu-26.04-arm=devenv-act:24.04
 --pull=false
 # Shared devenv-act-nix volume: keep default concurrency low; test-devenv also
 # runs each matrix job with act -j so cells do not fill /nix in parallel.

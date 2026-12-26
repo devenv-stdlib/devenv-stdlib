@@ -14,7 +14,7 @@ bats tests/shell         # nix-path, docker-rootless, ensure-git-rerere
 
 `test-devenv-unit` runs `nix-unit:test` (all `tools/**` and `presets/**` unit suites, plus `tests/unit` when present) and then BATS. CI runs those as two steps: `nix-unit:test`, then `devenv:test-devenv-bats`. BATS TAP goes to `junit/bats.log`; the CI log shows a pass count, or the full log on failure.
 
-nix-unit runs several suites. The main suite covers stdlib and other cross-cutting topics under `tests/unit/`. The runner then discovers each `tools/**/tests/unit/default.nix` and `presets/**/tests/unit/default.nix` and runs it as a separate suite, producing `nix-unit.xml` plus `nix-unit-<slug>.xml`. See the [Test layout](#contributing-test-layout) section. The JUnit XML reporter is a private stdlib detail (`stdlib/private/nix-unit-junit.py`); the `nix-unit:test` task runs it for you. The harness contract is TH-01 to TH-20 in `openspec/specs/test-harness/spec.md`.
+nix-unit runs several suites. The main suite covers stdlib and other cross-cutting topics under `tests/unit/`. The runner then discovers each `tools/**/tests/unit/default.nix` and `presets/**/tests/unit/default.nix` and runs it as a separate suite, producing `nix-unit.xml` plus `nix-unit-<slug>.xml`. The slug encodes `/` as `--`; if two suites produce the same slug, the task fails before running any suite and names both paths. See the [Test layout](#contributing-test-layout) section. The JUnit XML reporter is a private stdlib detail (`stdlib/private/nix-unit-junit.py`); the `nix-unit:test` task runs it for you. The harness contract is TH-01 to TH-20 in `openspec/specs/test-harness/spec.md`.
 
 `test-devenv-integration` runs the main nixosTest and actionlint, then builds every discovered `tools|presets/**/tests/integration/default.nix`. On GitHub-hosted runners (`GITHUB_ACTIONS`) it skips nested act, because the language matrix already runs through the reusable `test.yml`. Locally, integration still runs act with matrix cells pinned one at a time. Integration `nix-build` uses `-j "$(nproc)"`. The integration runner defaults `<nixpkgs>` to the nixpkgs used by the devenv shell, as locked in `devenv.lock`; an existing `nixpkgs=` entry in `NIX_PATH` takes precedence. Act step output is captured per job and printed only on failure.
 
@@ -24,7 +24,7 @@ Local `test-devenv` runs the unit suite and then the integration suite, skipping
 
 | Workflow | Trigger | Runs |
 | --- | --- | --- |
-| `ci.yml` | Push to `main`/`master` and every pull request | **Lint (prek)** first (fail-fast; treefmt + residual prek). On PRs, **Detect path changes** skips unit, integration, or language-matrix jobs when their paths are untouched; a push to `main`/`master` always runs the full suite. Unit cells run `nix-unit:test`, then `devenv:test-devenv-bats`. Path-skipped jobs report as skipped under the ruleset's real job names. |
+| `ci.yml` | Push to `main`/`master` and every pull request | **Lint (prek)** first (fail-fast; treefmt + residual prek). On PRs, **Detect path changes** skips unit, integration, or language-matrix jobs when their paths are untouched; a push to `main`/`master` always runs the full suite. Unit cells run `nix-unit:test`, then `devenv:test-devenv-bats`. **Fresh-consumer smoke** runs on every pull request and trunk push. Path-skipped jobs report as skipped under the ruleset's real job names. |
 | `test.yml` | Called from `ci.yml` | Per-language `devenv test` for each supported version, on Ubuntu 24.04 and 26.04. Job titles name the language and version. |
 | `setup-tests.yml` | Changes to setup or tag-hook paths, every tag push, and every pull request | **setup.sh BATS** when setup paths change (path filter on PRs, `paths:` on pushes; skipped when untouched). |
 | `pages.yml` | Push to `main`/`master`, pull requests, or manual | **Build docs site** when `docs/**` (or this workflow) changes on PRs; always on trunk push or `workflow_dispatch` so deploy has an artifact. |
@@ -88,7 +88,7 @@ GitHub-hosted ids name the facts (`ubuntu-2604-x86_64`); external-provider entri
 
 Host policy is the **current Ubuntu LTS and the previous one** (`stdlib/versions.nix` `ubuntuLts`: 26.04 and 24.04, read from the runner catalog). Language jobs and unit / integration / `setup-tests.yml` expand across those runners when their path filters match. Lint (`prek`), path-detect jobs, the docs build, `aletheore.yml`, `update-lock.yml`, and semantic-release stay on `ubuntu-24.04`.
 
-Local `act` maps both labels to `devenv-act:24.04` and uses **rootless Docker** (`DOCKER_HOST`). Act mounts a Docker volume at `/nix`; the "Own workspace under act" step chowns it to the runner user so `install-nix-action` can do a single-user install. Local `test-devenv-integration` runs each act job with `-j`, one matrix cell at a time: `--concurrent-jobs 1` alone still overlapped cells on the shared volume and hit ENOSPC. It passes `TMPDIR` / `RUNNER_TEMP` because `install-nix-action` expands `RUNNER_TEMP` under `set -u`.
+Local `act` maps `ubuntu-24.04`, `ubuntu-26.04`, `ubuntu-24.04-arm`, and `ubuntu-26.04-arm` to `devenv-act:24.04` and uses **rootless Docker** (`DOCKER_HOST`). The ARM labels run on the host architecture of the local Docker engine. Act mounts a Docker volume at `/nix`; the "Own workspace under act" step chowns it to the runner user so `install-nix-action` can do a single-user install. Local `test-devenv-integration` runs each act job with `-j`, one matrix cell at a time: `--concurrent-jobs 1` alone still overlapped cells on the shared volume and hit ENOSPC. It passes `TMPDIR` / `RUNNER_TEMP` because `install-nix-action` expands `RUNNER_TEMP` under `set -u`.
 
 GitHub-hosted runners skip nested act entirely (`GITHUB_ACTIONS`) and keep the rootful daemon for any other Docker use. `.github/actionlint.yaml` is generated by `ci.github_actions.language-matrix` (`devenv tasks run ci:update-actionlint`) and declares the matrix runner labels actionlint 1.7.12 does not know yet (`self-hosted-runner.labels`), so generated workflows lint clean.
 
@@ -96,11 +96,13 @@ GitHub-hosted runners skip nested act entirely (`GITHUB_ACTIONS`) and keep the r
 
 Host jobs restore `/nix` from the GitHub Actions cache (`cache-nix-action/restore`), then **always save** after the job (`cache-nix-action/save` with `if: always()`) so a failed run still seeds the next restore. The combined action's post step only runs on success, which left `test-devenv` with no cache keys. Act skips the Actions cache (`!env.ACT`); nested jobs reuse the Docker `/nix` volume for that host run only. `cachix use devenv` stays pull-only (no push token).
 
-`ci.yml` and the generated `test.yml` set `MISE_GITHUB_TOKEN: ${{ github.token }}` at the workflow level. Every `devenv shell` and `devenv test` runs `mise install`, and `github:` tools such as debtmap call the GitHub API, which allows 60 unauthenticated requests per hour per runner IP. The built-in token needs no repository secret. The Lint job still clears `GITHUB_TOKEN` and `GH_TOKEN` for hooks, and its token is read-only (`contents: read`).
+`ci.yml` and the generated `test.yml` set `MISE_GITHUB_TOKEN: ${{ github.token }}` at the workflow level. Every `devenv shell` and `devenv test` runs `mise install`, and `github:` tools such as debtmap call the GitHub API, which allows 60 unauthenticated requests per hour per runner IP. The built-in token needs no repository secret. Local nested `act` receives the token through protected temporary files passed with `--secret-file`, `--env-file`, and the container `--env-file` option. It preserves other entries from the project's `.env` and `.secrets` files and removes the temporary files after the act runs. The Lint job still clears `GITHUB_TOKEN` and `GH_TOKEN` for hooks, and its token is read-only (`contents: read`).
 
 ## Generated workflows
 
 `devenv shell` does not write `.github/workflows/test.yml` or `.github/actionlint.yaml`. The stdlib status report dry-runs both files and names `devenv tasks run ci:update-language-matrix` / `ci:update-actionlint` (or `stdlib:update-generated`) when they are stale. The writer is the composable preset `ci.github_actions.language-matrix` (`presets/ci/github_actions/language-matrix.nix`).
+
+This repository defines its Python and JavaScript matrix selection in `bundle/ci/dogfood.nix`, so a fresh checkout generates the committed `test.yml` without `devenv.local.nix`. The `check-language-matrix-workflow` job in `ci.yml` runs `ci:update-language-matrix` and `ci:update-actionlint` with `DEVENV_STDLIB_DRY_RUN=1`. It prints a diff and fails when either committed file differs from the generated output, before the language-matrix jobs run.
 
 `devenv shell` does not write `.github/workflows/pr-quality.yml` or `.github/workflows/pr-metrics.yml` either. When you enable `ci.github_actions.anti-slop` or `ci.github_actions.pr-metrics`, the stdlib status report dry-runs those files and names `devenv tasks run ci:update-anti-slop` / `ci:update-pr-metrics` (or `stdlib:update-generated`) when they are stale.
 
@@ -179,7 +181,14 @@ Then run `devenv tasks run ci:update-advisories` (or `stdlib:update-generated`) 
 
 ## Fresh-consumer smoke
 
-[#208](https://github.com/devenv-stdlib/devenv-stdlib/issues/208) tracks a CI job that builds a scratch consumer and runs `devenv shell` / `devenv test`. When that job lands, its fixture is `consumer-devenv.yaml.example` + `consumer-devenv.nix.example` (and optionally `examples/starter-presets/starter/`), not a `devenvModules` output from the pin. The pin publishes `lib` only; the load call belongs in `devenv.nix`.
+The **Fresh-consumer smoke** job in `ci.yml` runs on every pull request and every push to `main`/`master`. Semantic release waits for it to pass. It creates a separate git repository from `consumer-devenv.yaml.example`, `consumer-devenv.nix.example`, and `consumer-flake.nix.example`, points the pin at the checkout under test, copies `examples/starter-presets/starter/`, and enables Python. It runs `devenv shell` and `devenv test`, then adds the consumer acceptance examples in `tests/consumer-smoke/acceptance/` and runs both commands again. A second scratch consumer evaluates the Rust language example and the Form A category overlay.
+
+Reproduce it with Nix and the devenv CLI installed:
+
+```shell
+bash tests/consumer-smoke/run.sh
+CONSUMER_SMOKE_DIR=/tmp/fresh-consumer bash tests/consumer-smoke/run.sh  # keep the scratch files; directory must not exist
+```
 
 ## JUnit
 

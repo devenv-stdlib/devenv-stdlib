@@ -364,6 +364,7 @@ in
       "stdlib.categories.warnings.strict"
       "stdlib.categories.warnings.toolIndex"
       "stdlib.categories.warnings.toolIndex.*.category"
+      "stdlib.categories.warnings.toolIndex.*.categoryPolicy"
       "stdlib.categories.warnings.toolIndex.*.enable"
       "stdlib.categories.warnings.toolIndex.*.name"
       "stdlib.categories.warnings.unrelatedParticipation.enable"
