@@ -1,5 +1,3 @@
-# Tests that may name stdlib/ by path. Checked by import-guard.py on every run:
-# sorted, tests only, and no entry that has stopped naming stdlib/.
 presets/cache/build-cleaner/tests/unit/project.nix
 presets/cache/mr-boxington/tests/unit/project.nix
 presets/cache/sbh/tests/unit/project.nix
@@ -19,12 +17,14 @@ presets/rust/mold/tests/unit/project.nix
 presets/rust/tuist/tests/unit/project.nix
 presets/scanners/trivy/tests/unit/project.nix
 presets/vcs/entire/tests/unit/project.nix
+# sorted, tests only, and no entry that has stopped naming stdlib/.
 tests/integration/default.nix
 tests/integration/eval.nix
 tests/integration/matrix-shapes.nix
 tests/integration/workflows.nix
 tests/lib/harness.nix
 tests/shell/weave-git-snippet.nix
+# Tests that may name stdlib/ by path. Checked by import-guard.py on every run:
 tests/unit/categories-cardinality.nix
 tests/unit/categories-form-ab.nix
 tests/unit/devenv-shell.nix
@@ -56,13 +56,14 @@ tests/unit/stdlib/report.nix
 tests/unit/stdlib/shared-fixtures.nix
 tests/unit/stdlib/skills-declarations.nix
 tests/unit/stdlib/skills-mandate.nix
-tests/unit/stdlib/skills-repo.nix
 tests/unit/stdlib/skills.nix
+tests/unit/stdlib/skills-recommended.nix
+tests/unit/stdlib/skills-repo.nix
 tests/unit/stdlib/starter-bundle.nix
 tests/unit/stdlib/tasks.nix
+tests/unit/stdlib/tools.nix
 tests/unit/stdlib/tool-version-gates.nix
 tests/unit/stdlib/tool-version.nix
-tests/unit/stdlib/tools.nix
 tests/unit/surface.nix
 tests/unit/vcs-jj-weave.nix
 tests/unit/vcs-weave-git.nix
