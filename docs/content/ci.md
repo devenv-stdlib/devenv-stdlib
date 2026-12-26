@@ -153,6 +153,8 @@ presets.ci.github_actions.language-matrix = {
 
 The preset also accepts `runnerProfiles` and `fixtureProfiles` to replace the built-in catalogs. Runner profile ids must exist in `stdlib.ci.runners`; use `stdlib.ci.runners.profilesFor` to select them. A custom fixture has the form `cache.services.redis.enable = true`. The generated workflow and the status report use the same settings. Process provisioning for CI cells is planned for 2.1 and is not exposed by this preset.
 
+**Python runtimes.** `supported.python.implementations` selects `cpython`, `pypy`, or both; repeated entries produce one set of cells. Each generated Python cell passes its implementation and version to the CI preset, which sets `languages.python.package`. CPython cells install the exact version from the locked `nixpkgs-python` input. PyPy cells install the corresponding `pkgs.pypy<major><minor>` package, for example `pkgs.pypy311` for Python 3.11. If the selected interpreter is unavailable, the cell fails with an error naming the missing version. The locked nixpkgs provides PyPy for Python 3.10 and 3.11, so choose a Python range that includes the PyPy versions you want to test.
+
 **Lint and tests.** `presets.ci.github_actions.language-matrix.hooks` controls where the generated workflow runs git hooks:
 
 | Value | Behavior |

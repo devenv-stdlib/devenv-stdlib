@@ -383,7 +383,7 @@ let
                 lib.optionalAttrs pythonOn {
                   python =
                     mkJob "python" (pythonRows python)
-                      "devenv --option languages.python.enable:bool true --option languages.python.version:string \${{ matrix.python_version }} --option supported.python.min:string \${{ matrix.policy_min }} test";
+                      "devenv --option languages.python.enable:bool true --option presets.ci.github_actions.language-matrix.pythonRuntime:string \${{ matrix.implementation }} --option presets.ci.github_actions.language-matrix.pythonRuntimeVersion:string \${{ matrix.version }} --option supported.python.min:string \${{ matrix.policy_min }} test";
                 }
                 // lib.optionalAttrs rustOn {
                   rust =
@@ -468,12 +468,15 @@ let
     withPolicyMin py.min (
       lib.concatMap (
         impl:
-        map (version: {
-          implementation = impl;
-          inherit version;
-          python_version = if impl == "pypy" then "pypy${cycleLabel version}" else version;
-        }) (resolvedVersionsFor "python" py)
-      ) py.implementations
+        if !(lib.elem impl pythonImpls) then
+          throw "versions.languageMatrixPlan: unknown Python implementation '${toString impl}'; use cpython or pypy"
+        else
+          map (version: {
+            implementation = impl;
+            inherit version;
+            python_version = if impl == "pypy" then "pypy${cycleLabel version}" else version;
+          }) (resolvedVersionsFor "python" py)
+      ) (lib.unique py.implementations)
     );
 
   rustRows =

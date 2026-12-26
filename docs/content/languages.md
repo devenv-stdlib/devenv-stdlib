@@ -74,7 +74,7 @@ Property-based testing with Hegel is opt-in per language (`presets.<lang>.hegel`
 ## Other languages
 
 - JavaScript or TypeScript must pick at least one of `nodejs`, `bun`, or `deno`.
-- Python is 3+ only, with `cpython` and/or `pypy`.
+- Python is 3+ only, with `cpython` and/or `pypy`. Generated CI cells install the selected implementation; see [CI and tests](#ci).
 - A repeated entry in `supported.javascript.runtimes`, `supported.python.implementations`, `supported.rust.channels`, or `supported.rust.compilers` is included once, in first-seen order. Nix list options concatenate, so setting the same list in `devenv.nix` and `devenv.local.nix` does not double those matrix jobs. A new selectable list (for example C/C++ compilers) uses `uniqueListOf` from `presets/_shared/unique-list.nix` at the option declaration.
 - Pinning `languages.python.version` (including the generated per-version `test.yml` matrix) needs the `nixpkgs-python` input in `devenv.yaml`; this package already includes it.
 - `python.extensionToolchain` puts `cc`, `c++`, `make`, `pkg-config`, `rustc`, and `cargo` on PATH for pip/uv source builds. It does not enable `languages.c` or `languages.rust`.
