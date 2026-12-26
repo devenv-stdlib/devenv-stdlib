@@ -112,7 +112,6 @@ let
       lib
       stdlib
       leafLib
-      tasksLib
       log
       report
       ;
@@ -196,6 +195,11 @@ let
       # One devenv module per discovered tool declaration.
       ++ map scope.toolLib.moduleOf discoveredTools
       ++ map (decl: modules.applyPreset scope decl discoveredTools) decls
+      ++ [
+        (import ./private/devenv-tasks.nix { inherit lib stdlib tasksLib; } {
+          inherit decls discoveredTools;
+        })
+      ]
       ++ map modules.enablePresetTools decls
       ++ map modules.enableIncludedPresets (lib.filter (decl: (decl.includes or [ ]) != [ ]) decls)
       ++ lib.optional (discoveredSkills != [ ]) (modules.skillsTasksModule discoveredSkills)
