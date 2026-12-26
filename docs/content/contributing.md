@@ -140,6 +140,7 @@ build-act-image              # devenv-act:24.04 for local act
 | `tests/shell/nix-path.bats` | `nix-path.sh` flake fallback and missing search-path cleanup |
 | `tests/tag-hook.bats` | failing suite blocks `git tag` |
 | `tests/import-guard.bats` | `modules/hooks/import-guard.py`: who may name `stdlib/` by path, and leaves staying in their tree |
+| `tests/flake-budget.bats` | `.github/scripts/flake-budget.py`: CI rerun-pass rate and pull request gate |
 | `tests/integration/` | nixosTest in a `systemd-nspawn` container (generated `test.yml` + eval asserts; see [CI and tests](#ci)) |
 
 ### Test layout
