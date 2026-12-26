@@ -80,12 +80,13 @@ let
         {
           options.devenv.root = lib.mkOption {
             type = lib.types.str;
-            default = toString skillsRoot;
+            default = toString (fixtures + "/skill-mandate");
           };
         }
         {
           config = {
             languages.python.enable = true;
+            stdlib.skills.root = "agents/skills";
             env.CROSS_LAB = "1";
             stdlib.policy = metPolicy;
           };
