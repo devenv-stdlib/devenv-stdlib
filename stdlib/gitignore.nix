@@ -15,8 +15,9 @@
 # writer (stdlib/private/gitignore-block.sh) rewrites only that section, so
 # hand-written entries outside it are preserved byte for byte.
 #
-# enterShell writes it automatically while linters.lychee is enabled, unless
-# DEVENV_STDLIB_DRY_RUN=1. Otherwise enterShell dry-runs it. The
+# enterShell writes it automatically while linters.lychee is enabled or devenv
+# generates the pre-commit configuration, unless DEVENV_STDLIB_DRY_RUN=1.
+# Otherwise enterShell dry-runs it. The
 # `stdlib:update-gitignore` task also writes it (stdlib.generated, mode = block:
 # staleness is the writer's own --dry-run, not a cmp against static source).
 #
@@ -167,7 +168,8 @@ let
           description = ''
             Manage a .gitignore section between devenv-stdlib markers from the
             languages the project enables, services, tools and presets. Enabled
-            by default when linters.lychee is enabled; otherwise off by default.
+            by default when linters.lychee is enabled or devenv generates the
+            pre-commit configuration; otherwise off by default.
             Set to false to leave .gitignore unmanaged.
           '';
         };
@@ -242,18 +244,32 @@ let
       };
       blockText = renderBlock { lines = blockLines; };
       blockFile = builtins.toFile "devenv-stdlib-gitignore" blockText;
+      preCommitDeclarations = lib.filter (d: (d.name or "") == "git-hooks") cfg.declarations;
+      preCommitArgs = lib.concatMapStrings (
+        d:
+        lib.concatMapStrings (
+          entry:
+          let
+            copyMode = (config.files.${entry} or { }).copyMode or "symlink";
+          in
+          if copyMode == "copy" then
+            " --pre-commit-copy ${lib.escapeShellArg entry}"
+          else
+            " --pre-commit-config ${lib.escapeShellArg entry}"
+        ) d.entries
+      ) preCommitDeclarations;
       writer = ''
         set -euo pipefail
         exec bash ${./private/gitignore-block.sh} \
           --root "''${DEVENV_ROOT}" \
           --path ${lib.escapeShellArg cfg.path} \
-          --block ${blockFile} "$@"
+          --block ${blockFile}${preCommitArgs} "$@"
       '';
       taskId = "stdlib:update-gitignore";
       hasTasks = options ? tasks;
       hasScripts = options ? scripts;
       hasEnterShell = options ? enterShell;
-      autoSync = cfg.enable && (config.linters.lychee.enable or false);
+      autoSync = cfg.enable && ((config.linters.lychee.enable or false) || preCommitDeclarations != [ ]);
     in
     {
       # mkIf alone still registers `tasks` / `scripts` definitions when the
