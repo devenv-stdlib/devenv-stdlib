@@ -155,7 +155,7 @@ The **Fresh-consumer smoke** job in `ci.yml` runs on every pull request and ever
 
 Reproduce it with Nix and the devenv CLI installed:
 
-```bash
+```shell
 bash tests/consumer-smoke/run.sh
 CONSUMER_SMOKE_DIR=/tmp/fresh-consumer bash tests/consumer-smoke/run.sh  # keep the scratch files; directory must not exist
 ```
