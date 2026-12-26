@@ -5,6 +5,7 @@ presets/cache/mr-boxington/tests/unit/project.nix
 presets/cache/sbh/tests/unit/project.nix
 presets/ci/github_actions/aletheore/tests/unit/workflow.nix
 presets/ci/github_actions/anti-slop/tests/unit/workflow.nix
+presets/ci/github_actions/language-matrix/tests/unit/standalone.nix
 presets/ci/github_actions/language-matrix/tests/unit/workflow.nix
 presets/ci/github_actions/pr-metrics/tests/unit/extensions.nix
 presets/ci/github_actions/pr-metrics/tests/unit/workflow.nix
@@ -59,6 +60,8 @@ tests/unit/stdlib/report.nix
 tests/unit/stdlib/shared-fixtures.nix
 tests/unit/stdlib/skills-declarations.nix
 tests/unit/stdlib/skills-mandate.nix
+tests/unit/stdlib/skills-plugins.nix
+tests/unit/stdlib/skills-recommended.nix
 tests/unit/stdlib/skills-repo.nix
 tests/unit/stdlib/skills.nix
 tests/unit/stdlib/starter-bundle.nix

@@ -5,7 +5,13 @@
 let
   stdlib = import ../../../stdlib { inherit lib; };
   skillsLib = import ../../../stdlib/skills.nix { inherit lib; };
-  repoSkills = skillsLib.specs (stdlib.discover [ ../../../skills ]);
+  catalog = import ../../../stdlib/private/skills-catalog.nix {
+    inherit lib;
+    skills = skillsLib;
+  };
+  repoSkills = lib.filter (d: (d.framework or "recommended") == "recommended") (
+    catalog.merge (skillsLib.specs (stdlib.discover [ ../../../skills ]))
+  );
   repoLock = skillsLib.readLock ../../../skills.lock.json;
 in
 {

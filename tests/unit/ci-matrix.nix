@@ -4,6 +4,7 @@
   ci,
   versions,
   contains,
+  stdlib,
   ...
 }:
 let
@@ -330,6 +331,85 @@ in
       singleLabelScalar = true;
       notOneElemList = true;
       notHeadOnly = true;
+    };
+  };
+
+  testGhaMultiLabelRunnersHaveDistinctScalarNamesAndCaches = {
+    expr =
+      let
+        multi = {
+          os = "linux";
+          arch = "x86_64";
+          providers.github_actions.runs-on = [
+            "self-hosted"
+            "linux"
+          ];
+        };
+        runnerProfiles = {
+          gpu-a = multi;
+          gpu-b = multi;
+          inherit (matrix.defaultRunnerProfiles) ubuntu-2404-x86_64;
+        };
+        plan = matrix.plan {
+          inherit runnerProfiles;
+          jobs.custom = {
+            command = "echo test";
+            dimensions.runner = [
+              "gpu-a"
+              "gpu-b"
+              "ubuntu-2404-x86_64"
+            ];
+          };
+        };
+        yaml = gha.render plan;
+        empty = gha.emptyWorkflow (plan // { jobs = { }; });
+        rows = map (c: gha.rowAttrs plan c { }) plan.jobs.custom.cells;
+      in
+      {
+        names = map (r: r.runner_name) rows;
+        os = map (r: r.os) rows;
+        jobName = contains "name: custom (\${{ matrix.runner_name }})" yaml;
+        runsOn = contains "runs-on: \${{ matrix.os }}" yaml;
+        primary = contains "primary-key: nix-\${{ matrix.runner_name }}-\${{ github.job }}-" yaml;
+        restore = contains "restore-prefixes-first-match: nix-\${{ matrix.runner_name }}-\${{ github.job }}-" yaml;
+        renderedRows = lib.all (r: contains (gha.padJob (gha.matrixRow r)) yaml) rows;
+        emptyName = contains "name: No language matrix (\${{ matrix.runner_name }})" empty;
+        emptyRows = lib.all (r: contains "runner_name: ${builtins.toJSON r.runner_name}" empty) rows;
+        legacySingle = (gha.rowAttrs plan { os = "ubuntu-24.04"; } { }).runner_name;
+        legacyMulti =
+          (gha.rowAttrs plan {
+            os = [
+              "self-hosted"
+              "arm64"
+            ];
+          } { }).runner_name;
+      };
+    expected = {
+      names = [
+        "gpu-a"
+        "gpu-b"
+        "ubuntu-24.04"
+      ];
+      os = [
+        [
+          "self-hosted"
+          "linux"
+        ]
+        [
+          "self-hosted"
+          "linux"
+        ]
+        "ubuntu-24.04"
+      ];
+      jobName = true;
+      runsOn = true;
+      primary = true;
+      restore = true;
+      renderedRows = true;
+      emptyName = true;
+      emptyRows = true;
+      legacySingle = "ubuntu-24.04";
+      legacyMulti = "self-hosted-arm64";
     };
   };
 
@@ -953,4 +1033,106 @@ in
       lib.unique (map (c: matrix.allRunnerProfiles.${c.runner}.arch) plan.jobs.python.cells);
     expected = [ "aarch64" ];
   };
+  testMatrixReportUsesFilteredCells = {
+    expr =
+      let
+        base = {
+          pythonOn = true;
+          python = versions.emptyPython // {
+            min = "3.12";
+          };
+        };
+        arm = base // {
+          arches = [
+            "x86_64"
+            "aarch64"
+          ];
+          fixtures = [
+            "none"
+            "postgres"
+          ];
+          processes = [ "default" ];
+          expansionProfile = "pr";
+        };
+        armOnly = matrix.report (
+          versions.languageMatrixPlan (
+            base
+            // {
+              arches = [ "aarch64" ];
+            }
+          )
+        );
+        filtered = versions.languageMatrixReport arm;
+        inv = stdlib.report.matrixInventory filtered;
+        text = stdlib.report.formatReport { matrix = inv; };
+        custom = matrix.plan {
+          runnerProfiles = ci.runners.profilesFor [
+            "ubuntu-2404-x86_64"
+            "runs-on-ubuntu-2404-aarch64"
+          ];
+          jobs.custom = {
+            expansion = "explicit";
+            allow = [
+              { runner = "runs-on-ubuntu-2404-aarch64"; }
+              { os = "ubuntu-26.04-arm"; }
+            ];
+          };
+        };
+        customReport = matrix.report custom;
+        defaultInv = stdlib.report.matrixInventory (versions.languageMatrixReport base);
+      in
+      {
+        armRunners = armOnly.runners;
+        armArches = armOnly.arches;
+        filteredRunners = filtered.runners;
+        filteredArches = filtered.plan.arches;
+        inventoryArches = inv.arches;
+        inherit (inv) fixtures;
+        inherit (inv) processes;
+        cells = inv.languages.python.cells;
+        formatted = contains "  fixtures: none, postgres" text && contains "  processes: default" text;
+        customRunners = customReport.runners;
+        customArches = customReport.arches;
+        defaultHasFixtures = defaultInv ? fixtures || defaultInv ? processes;
+      };
+    expected = {
+      armRunners = [
+        "ubuntu-24.04-arm"
+        "ubuntu-26.04-arm"
+      ];
+      armArches = [ "aarch64" ];
+      filteredRunners = [
+        "ubuntu-26.04"
+        "ubuntu-26.04-arm"
+      ];
+      filteredArches = [
+        "aarch64"
+        "x86_64"
+      ];
+      inventoryArches = [
+        "aarch64"
+        "x86_64"
+      ];
+      fixtures = [
+        "none"
+        "postgres"
+      ];
+      processes = [ "default" ];
+      cells = [
+        "ubuntu-26.04/cpython/3.12/3.12/fixture=none/process=default"
+        "ubuntu-26.04-arm/cpython/3.12/3.12/fixture=none/process=default"
+        "ubuntu-26.04/cpython/3.12/3.12/fixture=postgres/process=default"
+        "ubuntu-26.04-arm/cpython/3.12/3.12/fixture=postgres/process=default"
+      ];
+      formatted = true;
+      customRunners = [
+        "runs-on"
+        "ubuntu-24.04-arm"
+        "ubuntu-26.04-arm"
+      ];
+      customArches = [ "aarch64" ];
+      defaultHasFixtures = false;
+    };
+  };
+
 }

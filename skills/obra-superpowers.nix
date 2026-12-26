@@ -95,13 +95,6 @@ in
   (
     defaults
     // {
-      name = "verification-before-completion";
-      path = "skills/verification-before-completion";
-    }
-  )
-  (
-    defaults
-    // {
       name = "writing-plans";
       path = "skills/writing-plans";
     }

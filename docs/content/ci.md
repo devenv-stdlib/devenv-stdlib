@@ -44,7 +44,7 @@ Local `test-devenv` runs the unit suite and then the integration suite, skipping
 | Workflow | Trigger | Runs |
 | --- | --- | --- |
 | `ci.yml` | Push to `main`/`master` and every pull request | **Lint (prek)** first (fail-fast; treefmt + residual prek). On PRs, **Detect path changes** skips unit, integration, or language-matrix jobs when their paths are untouched; a push to `main`/`master` always runs the full suite. Unit cells run `nix-unit:test`, then `devenv:test-devenv-bats`. **Fresh-consumer smoke** runs on every pull request and trunk push. Path-skipped jobs report as skipped under the ruleset's real job names. |
-| `test.yml` | Called from `ci.yml` | Per-language `devenv test` for each supported version, on Ubuntu 24.04 and 26.04. Job titles name the language and version. |
+| `test.yml` | Called from `ci.yml` | Per-language tests (`devenv test` without repeating git hooks) for each supported version, on Ubuntu 24.04 and 26.04. Job titles name the language and version. |
 | `setup-tests.yml` | Changes to setup or tag-hook paths, every tag push, and every pull request | **setup.sh BATS** when setup paths change (path filter on PRs, `paths:` on pushes; skipped when untouched). |
 | `pages.yml` | Push to `main`/`master`, pull requests, or manual | **Build docs site** when `docs/**` (or this workflow) changes on PRs; always on trunk push or `workflow_dispatch` so deploy has an artifact. |
 | `pr-quality.yml` | `pull_request` (`opened` / `synchronize` / `reopened` / `ready_for_review`) | [peakoss/anti-slop](https://github.com/marketplace/actions/anti-slop) when `presets.ci.github_actions.anti-slop.enable` is set. Runs in parallel with **Lint (prek)** as its own workflow, with no `needs:` gate. The **`PR quality (anti-slop)`** check fails when the gate fails; add that context to the branch ruleset after merge to block merge. Drafts are exempt by default. |
@@ -52,6 +52,7 @@ Local `test-devenv` runs the unit suite and then the integration suite, skipping
 | `aletheore.yml` | Pull request | [Aletheore](https://www.aletheore.com) ([Marketplace Action](https://github.com/marketplace/actions/aletheore)) evidence-grounded PR diff review, in parallel with **Lint (prek)** as its own workflow. The **`Security review (Aletheore)`** check fails when `fail-on-new-secrets` (default true) trips; add that context to the branch ruleset after merge to block merge. No draft exemption. |
 | `advisories.yml` | Daily schedule and `workflow_dispatch`, when enabled | [osv-scanner](https://google.github.io/osv-scanner/) over the project's lockfiles when `presets.ci.github_actions.advisories.enable` is set. A known advisory fails the run. It is not a pull request check. |
 | `flake-budget.yml` | Pull requests, daily schedule, or manual | Measures the CI rerun-pass rate and requires a flake fix when it exceeds 10%. |
+| `skills-audit.yml` | Push to `main`/`master`, pull requests, or manual | Verifies recorded security reviews of recommended skills and runs [skills-evals](https://github.com/ahnafyy/skills-evals). See [Agent skills](#skills). |
 | `update-lock.yml` | Weekly Monday and `workflow_dispatch` | `devenv update git-hooks` only; opens a PR when that input changes. |
 
 CI and `setup.sh` install the devenv CLI from the **locked** `devenv` input revision in `devenv.lock` (`github:cachix/devenv/<rev>`), not from floating `nixpkgs#devenv`. That keeps the CLI aligned with `require_version: true` in `devenv.yaml`. The v2.4.0 modules tag still ships `latest-version=2.3.1`, so `devenv.nix` sets `devenv.latestVersion = "2.4.0"` to match the release CLI.
@@ -115,6 +116,8 @@ id -> {
 }
 ```
 
+Generated workflows keep the runner label or label list in `matrix.os` for `runs-on`. Job names and Nix cache keys use the scalar `matrix.runner_name`: the label itself for a single-label runner, or the runner profile id for a multi-label runner.
+
 GitHub-hosted ids name the facts (`ubuntu-2604-x86_64`); external-provider entries are provider-prefixed (`depot-ubuntu-2404-x86_64`). External GitHub Actions runner providers (Depot, RunsOn, …) are catalog entries only: their provider-specific labels live in the entry's `runsOn`, never at a matrix call site. `stdlib.ci.runners.select { os, arch, release, distro, provider, cpu, memory }` selects participating ids (omitted keys match everything; `cpu`/`memory` are minimum floors), `get` returns one entry (unknown id throws), `problems` reports malformed entries, and `profile` / `profilesFor` give the MatrixPlan profile shape. `cpu`/`memory` feed the CPU/memory size assert (`stdlib.assert.ci`, see [CI asserts](#ci-asserts)).
 
 
@@ -142,13 +145,46 @@ The language matrix, advisory, and PR metrics workflows pin `actions/checkout` v
 
 ## Matrix plan
 
+The `presets.typescript.ci-matrix` preset adds TypeScript to the JavaScript CI matrix. When TypeScript is available only through a category policy override (`stdlib.categories.policies.typescript.available` or `mode = "on"`), the preset includes it if `supported.javascript.runtimes` is non-empty. Enabling `languages.typescript.enable` always includes TypeScript, and generation fails if no JavaScript runtime is configured.
+The `ci.github_actions.language-matrix` preset declares `supported.python`, `supported.rust`, `supported.go`, and `supported.javascript`, including when only the CI presets are loaded. If a language's `presets.<lang>.supported` preset (or `presets.typescript.ci-matrix`) is not loaded, that language enters the matrix when `languages.<lang>.enable` is true, unless `stdlib.lang.<lang>.ciMatrix` is set explicitly. With the full loader, the language presets continue to control matrix membership.
+
 The build matrix is a provider-agnostic **MatrixPlan** (`stdlib.ci.matrix`): named dimensions; cartesian or explicit allow lists; `exclude` filters; `include` cells appended after exclusion; and abstract **runner profiles** with a `providers.github_actions` bag (`runs-on`, …). Runner profile ids are runner catalog ids (`stdlib.ci.runners`, see [Runner catalog](#runner-catalog)). A declared job that expands to zero cells fails at plan construction instead of being silently omitted, and a dimension value cannot overwrite a reserved cell key (`runner`, `command`, `optional`, `providers`, `secrets`, `env`, `commandProfile`). Opt-in dimensions cover **fixtures** (for example `none` / `postgres`), **processes**, and **architecture** (`x86_64` / `aarch64` runner profile catalogs). Pass them through `versions.languageMatrixPlan` as `fixtures`, `processes`, and `arches`. Fixture and process values are resolved against their catalogs (`matrix.fixtureProvisioning`), an unknown value fails instead of running an inert cell, and fixture services become devenv options on the test command (each cell carries its own fixture's flags as `fixture_args`, interpolated as `devenv${{ matrix.fixture_args }}`). A `runnerProfiles` override is filtered by `arches` too.
 
 Without those arguments the plan stays x86_64-only with no fixture or process dimension, so the generated `test.yml` is unchanged.
 
+**Project configuration.** Set the same dimensions on `presets.ci.github_actions.language-matrix` in `devenv.nix`, then run `devenv tasks run stdlib:update-generated`:
+
+```nix
+presets.ci.github_actions.language-matrix = {
+  enable = true;
+  arches = [ "x86_64" "aarch64" ];
+  fixtures = [ "none" "postgres" ];
+  expansionProfile = null;
+  strategy = {
+    failFast = false;
+    maxParallel = 4;
+    maxCells = 64;
+  };
+};
+```
+
+The preset also accepts `runnerProfiles` and `fixtureProfiles` to replace the built-in catalogs. Runner profile ids must exist in `stdlib.ci.runners`; use `stdlib.ci.runners.profilesFor` to select them. A custom fixture has the form `cache.services.redis.enable = true`. The generated workflow and the status report use the same settings. Process provisioning for CI cells is planned for 2.1 and is not exposed by this preset.
+
+**Python runtimes.** `supported.python.implementations` selects `cpython`, `pypy`, or both; repeated entries produce one set of cells. Each generated Python cell passes its implementation and version to the CI preset, which sets `languages.python.package`. CPython cells install the exact version from the locked `nixpkgs-python` input. PyPy cells install the corresponding `pkgs.pypy<major><minor>` package, for example `pkgs.pypy311` for Python 3.11. If the selected interpreter is unavailable, the cell fails with an error naming the missing version. The locked nixpkgs provides PyPy for Python 3.10 and 3.11, so choose a Python range that includes the PyPy versions you want to test.
+
+**Lint and tests.** `presets.ci.github_actions.language-matrix.hooks` controls where the generated workflow runs git hooks:
+
+| Value | Behavior |
+| --- | --- |
+| `"separate"` (default) | One `language-matrix-lint` job enables the matrix languages and runs `ci:language-matrix-lint`; matrix cells wait for it and run only `enterTest`. |
+| `"external"` | The caller runs lint separately; matrix cells run only `enterTest`. This repository uses this value because `ci.yml` has **Lint (prek)**. |
+| `"matrix"` | Every matrix cell runs the git hooks before `enterTest`. |
+
+Local `devenv test` continues to run git hooks before `enterTest`.
+
 **Expansion profiles** (`pr` / `schedule` / `push`) select a cell subset from the same plan. `pr` keeps only current-LTS runners by default. A job's `expansionProfiles.pr` overlay with a non-empty `match` or `matchAny` replaces that default; `schedule` and `push` keep every cell. To apply a profile, set `expansionProfile` on `languageMatrixPlan`, or call `matrix.forProfile plan "pr"` after `plan`.
 
-The GHA backend (`stdlib.ci.backends.github_actions.render`) turns a plan into `test.yml`. GitLab CI, CircleCI, and Bitbucket Pipelines are out of scope for this phase (tracked separately). Cross-language matrices (Rust × Python) are not supported yet. The stdlib status report (eval warnings + `enterShell`) lists the resulting matrix alongside enabled git-hooks.
+The GHA backend (`stdlib.ci.backends.github_actions.render`) turns a plan into `test.yml`. GitLab CI, CircleCI, and Bitbucket Pipelines are out of scope for this phase (tracked separately). Cross-language matrices (Rust × Python) are not supported yet. The stdlib status report (eval warnings + `enterShell`) lists the resulting matrix alongside enabled git-hooks. Its runners and architectures come from the cells remaining after expansion-profile filtering, and each cell lists its `fixture` and `process` values when those dimensions are enabled. An empty plan lists the runners used by the no-language workflow.
 
 ## CI asserts
 

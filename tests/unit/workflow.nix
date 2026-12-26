@@ -55,7 +55,7 @@ in
       {
         call = contains "workflow_call:" yaml;
         python = contains "python:" yaml;
-        pythonName = contains "name: Python \${{ matrix.python_version }} (\${{ matrix.os }})" yaml;
+        pythonName = contains "name: Python \${{ matrix.python_version }} (\${{ matrix.runner_name }})" yaml;
         skip = contains "no-language-matrix:" yaml;
         runner24 = contains "ubuntu-24.04" yaml;
         runner26 = contains "ubuntu-26.04" yaml;
@@ -108,9 +108,9 @@ in
         rust = contains "rust:" yaml;
         go = contains "go:" yaml;
         javascript = contains "javascript:" yaml;
-        rustName = contains "name: Rust \${{ matrix.channel }} \${{ matrix.version }} (\${{ matrix.os }})" yaml;
-        goName = contains "name: Go \${{ matrix.version }} (\${{ matrix.os }})" yaml;
-        javascriptName = contains "name: JavaScript \${{ matrix.runtime }} \${{ matrix.version }} (\${{ matrix.os }})" yaml;
+        rustName = contains "name: Rust \${{ matrix.channel }} \${{ matrix.version }} (\${{ matrix.runner_name }})" yaml;
+        goName = contains "name: Go \${{ matrix.version }} (\${{ matrix.runner_name }})" yaml;
+        javascriptName = contains "name: JavaScript \${{ matrix.runtime }} \${{ matrix.version }} (\${{ matrix.runner_name }})" yaml;
         deno = contains "languages.deno.enable" yaml;
       };
     expected = {

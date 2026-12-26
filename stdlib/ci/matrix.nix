@@ -86,6 +86,7 @@ let
   # (a fixture named "command" would otherwise replace the job's command).
   reservedCellKeys = [
     "runner"
+    "runner_name"
     "optional"
     "providers"
     "secrets"
@@ -386,6 +387,8 @@ let
     else
       { };
 
+  catalogEntries = runners.entries or { };
+
   # Structured report for stdlib.report / markers (language-shaped when jobs match).
   report =
     matrixPlan:
@@ -393,24 +396,48 @@ let
       jobs = matrixPlan.jobs or { };
       jobNames = lib.attrNames jobs;
       allCells = lib.concatLists (map (n: jobs.${n}.cells or [ ]) jobNames);
-      # Prefer GHA runs-on labels as "runners" when profiles are the defaults,
-      # in the stable runner order (preferred ids first) so the report does not
-      # depend on id spelling.
-      runners = lib.unique (
-        lib.concatMap (
-          id:
-          let
-            bag = (matrixPlan.runnerProfiles.${id} or { }).providers.github_actions or { };
-            runs = bag.runs-on or [ ];
-          in
-          if builtins.isList runs then runs else [ runs ]
-        ) (runnerIds matrixPlan.runnerProfiles)
-      );
+      asList =
+        v:
+        if v == null then
+          [ ]
+        else if builtins.isList v then
+          v
+        else
+          [ v ];
+      profileLabels =
+        id:
+        let
+          bag = (matrixPlan.runnerProfiles.${id} or { }).providers.github_actions or { };
+        in
+        asList (bag.runs-on or [ ]);
+      # Report the cells that remain after filtering. An empty plan renders the
+      # no-language workflow on every configured runner profile.
+      usedIds = lib.filter (id: id != null) (map (cell: cell.runner or null) allCells);
+      reportedIds =
+        if allCells == [ ] then
+          runnerIds matrixPlan.runnerProfiles
+        else
+          lib.filter (id: lib.elem id usedIds) (runnerIds matrixPlan.runnerProfiles);
+      legacyCells = lib.filter (
+        cell:
+        let
+          id = cell.runner or null;
+        in
+        id == null || profileLabels id == [ ]
+      ) allCells;
+      legacyLabels = lib.concatMap (cell: asList (cell.os or null)) legacyCells;
+      runners = lib.unique (lib.concatMap profileLabels reportedIds ++ legacyLabels);
+      legacyArch =
+        cell:
+        let
+          labels = asList (cell.os or null);
+          known = lib.findFirst (e: e.runsOn == labels) null (lib.attrValues catalogEntries);
+        in
+        cell.arch or (if known != null then known.arch else "x86_64");
       arches = lib.sort (a: b: a < b) (
         lib.unique (
-          map (id: (matrixPlan.runnerProfiles.${id} or { }).arch or "x86_64") (
-            lib.attrNames matrixPlan.runnerProfiles
-          )
+          map (id: (matrixPlan.runnerProfiles.${id} or { }).arch or "x86_64") reportedIds
+          ++ map legacyArch legacyCells
         )
       );
       dimValues =

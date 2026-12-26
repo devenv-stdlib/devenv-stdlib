@@ -1,0 +1,41 @@
+{
+  "artifact": "devenv-setup",
+  "kind": "skill",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "This repository has no devenv at all; bootstrap a monorepo development environment from scratch.",
+        "top_k": 3
+      },
+      {
+        "prompt": "Wire devenv-stdlib into this repo by pinning the flake input and importing lib.devenv.load.",
+        "top_k": 3
+      },
+      {
+        "prompt": "Set up direnv and local overrides for a new devenv-stdlib project.",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "Add Python to my devenv with its formatter and linter.",
+        "owner": "devenv-languages"
+      },
+      {
+        "prompt": "Write a failing test for this bug before fixing it.",
+        "owner": "tdd"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up devenv-stdlib in a new repository.",
+      "expected_output": "The repository pins devenv-stdlib and imports its loader.",
+      "expectations": [
+        "The resulting devenv.yaml pins devenv-stdlib and devenv.nix imports lib.devenv.load."
+      ],
+      "trust_level": "provisional"
+    }
+  ]
+}

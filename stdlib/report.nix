@@ -130,11 +130,22 @@ let
       empty ? false,
       runners ? [ ],
       languages ? { },
-      # Additive MatrixPlan summary from versions.languageMatrixReport (ignored here).
+      plan ? { },
       ...
     }:
+    let
+      dimension =
+        name: row: if (row.${name} or null) == null then null else "${name}=${toString row.${name}}";
+      fixtures = plan.fixtures or [ ];
+      processes = plan.processes or [ ];
+    in
     {
       inherit empty runners;
+    }
+    // lib.optionalAttrs (plan ? arches) { inherit (plan) arches; }
+    // lib.optionalAttrs (fixtures != [ ]) { inherit fixtures; }
+    // lib.optionalAttrs (processes != [ ]) { inherit processes; }
+    // {
       languages = lib.mapAttrs (
         _:
         {
@@ -153,6 +164,8 @@ let
                 (row.channel or null)
                 (row.version or null)
                 (row.runtime or null)
+                (dimension "fixture" row)
+                (dimension "process" row)
               ]
             )
           ) rows;
@@ -236,7 +249,13 @@ let
       in
       [ "Build matrix (test.yml strategy):" ]
       ++ map (line: "  - ${line}") langLines
-      ++ [ "  runners: ${lib.concatStringsSep ", " (matrix.runners or [ ])}" ];
+      ++ [ "  runners: ${lib.concatStringsSep ", " (matrix.runners or [ ])}" ]
+      ++ lib.optional (
+        (matrix.fixtures or [ ]) != [ ]
+      ) "  fixtures: ${lib.concatStringsSep ", " matrix.fixtures}"
+      ++ lib.optional (
+        (matrix.processes or [ ]) != [ ]
+      ) "  processes: ${lib.concatStringsSep ", " matrix.processes}";
 
   # Shown after Enabled tools so enterShell / warnings point at per-leaf cheats.
   toolsNaviHint = "Use navi <tool name> to understand its usage.";

@@ -116,6 +116,9 @@ reviewable changes. Use one per project, not both scaffolds by default.
   converge, with clarify/checklist/analyze gates. Mirrored to `.cursor/skills/` and
   `.opencode/commands/`. See [Spec Kit](#speckit).
 
+This repository enables the recommended skills from `stdlib/skills/recommended.nix` with
+`stdlib.skills.recommended.enable = true`; see [Agent skills](#skills).
+
 ## Adding a skill
 
 Declare the skill in `skills/<source>.nix` (one file per source), list the source in

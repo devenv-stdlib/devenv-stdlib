@@ -42,14 +42,96 @@ in
 
 Each declaration adds a `skills.<name>.enable` option (the generic `skills` namespace: a consumer that already has its own `skills` option shares it, so leaf names must not collide). The install task materializes the enabled ones.
 
+## Recommended skills
+
+`stdlib.devenv.load` ships a small list of recommended skills, declared in `stdlib/skills/recommended.nix` and pinned in `stdlib/skills/lock.json`. They are off until the consumer enables them. This works both in projects created from the Copier template and in hand-configured trees that pin the flake ([Apply](#apply)).
+
+| Skill | Purpose |
+| --- | --- |
+| `devenv-setup` | Set up devenv-stdlib in a repository |
+| `devenv-languages` | Enable and configure language toolchains |
+| `devenv-troubleshooting` | Diagnose devenv evaluation errors |
+| `tdd` | Develop features and fixes test-first |
+| `code-review` | Review changes against coding standards and the specification |
+| `verification-before-completion` | Verify results before claiming completion |
+
+```nix
+imports = [
+  (inputs.devenv-stdlib.lib.devenv.load {
+    skills = [ ./skills ]; # optional: your own skill declarations
+  })
+];
+
+stdlib.skills.recommended.enable = true;
+skills.tdd.enable = false; # optional: leave out one recommended skill
+```
+
+```bash
+devenv tasks run skills:install
+```
+
+You can also enable a single recommended skill, for example `skills.code-review.enable = true`. A consumer declaration with the same leaf name replaces the recommended skill, including its default enablement.
+
+The first `skills:install` copies the shipped pins of enabled recommended skills into the project's `skills.lock.json`, creating that file if needed, and records them after a successful installation. Commit the lock. Existing project pins are preserved. If the project already pins the same source to a different revision, installation stops with an error: run `skills:update` to align that source at upstream `HEAD`, or declare your own version of the skill.
+
+The skills tasks are available when the project declares its own skills, enables a shipped skill, or has a shipped skill recorded in its lock.
+
+## Optional product management plugins
+
+devenv-stdlib also ships the product management plugins from [phuryn/pm-skills](https://github.com/phuryn/pm-skills) (MIT). All of these plugins are off by default, including when `stdlib.skills.recommended.enable` is true. Enable only the plugins a project needs:
+
+```nix
+stdlib.skills.plugins.pm-ai-shipping.enable = true;
+skills.pricing-strategy.enable = true; # or enable an individual skill
+```
+
+Then run `devenv tasks run skills:install`. The plugins use the same shipped lock as the recommended skills. They are optional and are not part of the recommended list, so the recommended-skills audit does not cover them; review them before enabling them.
+
+| Plugin (`stdlib.skills.plugins.<plugin>.enable`) | Skills |
+| --- | --- |
+| `pm-product-discovery` | `analyze-feature-requests`, `brainstorm-experiments-existing`, `brainstorm-experiments-new`, `brainstorm-ideas-existing`, `brainstorm-ideas-new`, `identify-assumptions-existing`, `identify-assumptions-new`, `interview-script`, `metrics-dashboard`, `opportunity-solution-tree`, `prioritize-assumptions`, `prioritize-features`, `summarize-interview` |
+| `pm-product-strategy` | `ansoff-matrix`, `business-model`, `lean-canvas`, `monetization-strategy`, `pestle-analysis`, `porters-five-forces`, `pricing-strategy`, `product-strategy`, `product-vision`, `startup-canvas`, `swot-analysis`, `value-proposition` |
+| `pm-execution` | `brainstorm-okrs`, `create-prd`, `dummy-dataset`, `job-stories`, `live-polls`, `live-qa`, `outcome-roadmap`, `pre-mortem`, `prioritization-frameworks`, `release-notes`, `retro`, `sprint-plan`, `stakeholder-map`, `strategy-red-team`, `summarize-meeting`, `test-scenarios`, `user-stories`, `wwas` |
+| `pm-market-research` | `competitor-analysis`, `customer-journey-map`, `market-segments`, `market-sizing`, `sentiment-analysis`, `survey-design`, `user-personas`, `user-segmentation` |
+| `pm-data-analytics` | `ab-test-analysis`, `cohort-analysis`, `sql-queries` |
+| `pm-go-to-market` | `beachhead-segment`, `competitive-battlecard`, `growth-loops`, `gtm-motions`, `gtm-strategy`, `ideal-customer-profile` |
+| `pm-marketing-growth` | `marketing-ideas`, `north-star-metric`, `positioning-ideas`, `product-name`, `value-prop-statements` |
+| `pm-toolkit` | `draft-nda`, `grammar-check`, `privacy-policy`, `review-resume` |
+| `pm-ai-shipping` | `pm-code-review`, `derive-tests`, `document-app`, `independent-review`, `intended-vs-implemented`, `release-gate`, `ship-check`, `shipping-artifacts`, `static-audit`, `test-harness` |
+
+Upstream moved the AI shipping skills to [phuryn/product-engineering](https://github.com/phuryn/product-engineering) (MIT), so `pm-ai-shipping` installs the complete current plugin from that repository. Its `code-review` skill installs as `pm-code-review`, preserving the upstream files and their hashes; the existing `code-review` skill remains the one from mattpocock/skills. The renamed skill's frontmatter still contains the upstream name `code-review`.
+
+This repository keeps its existing product management skills enabled through its own declarations in `skills/phuryn-pm-skills.nix`. Those declarations take precedence over the shipped ones, as with any consumer declaration.
+
+## Auditing recommended skills
+
+Every recommended skill must pass two checks before it is added or updated:
+
+- [skills-evals](https://github.com/ahnafyy/skills-evals) checks the skill structure and runs the routing cases in `stdlib/skills/evals/cases/`.
+- [skills-security-audit](https://github.com/agentnode-dev/skills-security-audit) is an agent skill for semantic security review. A maintainer or agent applies its rules to every file in the skill and records the result in `stdlib/skills/security-audit.json`. A passing review has no critical findings and a score of at most 2.0.
+
+The `Skills audit` workflow (`.github/workflows/skills-audit.yml`) runs skills-evals and verifies that each recorded security review matches the shipped source, revision, and content hash. Changing a recommended skill's content requires a new security review. Skills that consumers declare themselves are the consumer's responsibility.
+
+To run both checks locally:
+
+```bash
+stage="$(mktemp -d)"
+python3 stdlib/skills/audit.py --stage "$stage"
+git clone https://github.com/ahnafyy/skills-evals /tmp/skills-evals
+git -C /tmp/skills-evals checkout ef618aabbbd4c03cd7ccc44916f91f320eb389ea
+node /tmp/skills-evals/bin/skills-evals.js run --root "$stage"
+```
+
+When updating recommended skills in this repository, run `skills:update` and `skills:install`, copy the corresponding entries from `skills.lock.json` to `stdlib/skills/lock.json`, repeat the security review, and update `stdlib/skills/security-audit.json`.
+
 ## Install and update
 
-The loader that reads a skills directory also declares two tasks:
+The loader declares two tasks when skills are available:
 
 | Task | What it does |
 | --- | --- |
 | `skills:install` | Fetches every source at its pinned `rev`, verifies the source `narHash` and each skill folder hash against the lock, and copies the skills into the tree. |
-| `skills:update` | Resolves each source at upstream `HEAD`, fetches it, records `rev`, `narHash` and the folder hashes in the lock, and prunes entries no declaration names. |
+| `skills:update` | Resolves each source at upstream `HEAD`, fetches it, records `rev`, `narHash` and the folder hashes in the lock, and prunes entries no declaration names. Shipped skills are included when enabled or already recorded in the project lock. |
 
 ```bash
 devenv tasks run skills:update    # re-pin sources at upstream HEAD
@@ -119,6 +201,6 @@ Two install-time limits: the install task prunes the skills it still finds in th
 
 ## This repository
 
-`skills/` declares 177 of the 189 installed skills, one file per source repository, and `skills.lock.json` pins each source (`rev` + `narHash`). The other 12 are repository-local (dura, the nine `speckit-*` generated by `specify init`, and `spec-kit-code-review` / `mattpocock-retro`, renamed upstream skills); `skills:update` refreshes the pins online. `.agents/skills/README.md` has the per-source attribution and licenses, and `tests/skills.bats` checks the tree, the lock and that attribution agree. Some capabilities are declared from two sources on purpose (test-driven-development from obra/superpowers beside tdd from mattpocock/skills, systematic-debugging beside diagnosing-bugs); leaf names stay unique, so both install side by side.
+The development environment enables `stdlib.skills.recommended.enable`, which selects the six recommended skills. `skills/` declares another 171 of the 189 installed skills, one file per source repository, and `skills.lock.json` pins each source (`rev` + `narHash`). The other 12 are repository-local (dura, the nine `speckit-*` generated by `specify init`, and `spec-kit-code-review` / `mattpocock-retro`, renamed upstream skills); `skills:update` refreshes the pins online. `.agents/skills/README.md` has the per-source attribution and licenses, and `tests/skills.bats` checks the tree, the lock and that attribution agree. Some capabilities are declared from two sources on purpose (test-driven-development from obra/superpowers beside tdd from mattpocock/skills, systematic-debugging beside diagnosing-bugs); leaf names stay unique, so both install side by side.
 
 - Docs: [Cursor skills](https://cursor.com/docs/skills), [agentskills.io](https://agentskills.io), [skills.sh](https://skills.sh/)

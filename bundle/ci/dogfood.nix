@@ -5,6 +5,8 @@
   description = "GitHub Actions presets this repository turns on.";
   # Select CI matrix languages without enabling their toolchains locally.
   project = lib.mapAttrsRecursive (_: lib.mkDefault) {
+    # ci.yml runs Lint (prek) before calling the language matrix.
+    presets.ci.github_actions.language-matrix.hooks = "external";
     stdlib.lang.python.ciMatrix = true;
     stdlib.lang.javascript.ciMatrix = true;
     supported.python = {

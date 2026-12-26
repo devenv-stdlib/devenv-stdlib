@@ -45,15 +45,21 @@ let
           "\n  continue-on-error: \${{ matrix.optional }}"
         else
           "";
+      lint = plan.lintJob or null;
+      isLint = lint != null && (job.name or null) == lint.name;
+      needsYaml = if lint != null && !isLint then "\n  needs: ${lint.name}" else "";
       # Human-readable job titles (from #124); stay local to this renderer.
       displayName =
-        {
-          python = "Python \${{ matrix.python_version }} (\${{ matrix.os }})";
-          rust = "Rust \${{ matrix.channel }} \${{ matrix.version }} (\${{ matrix.os }})";
-          go = "Go \${{ matrix.version }} (\${{ matrix.os }})";
-          javascript = "JavaScript \${{ matrix.runtime }} \${{ matrix.version }} (\${{ matrix.os }})";
-        }
-        .${job.name} or "${job.name} (\${{ matrix.os }})";
+        if isLint then
+          "Lint (prek)"
+        else
+          {
+            python = "Python \${{ matrix.python_version }} (\${{ matrix.runner_name }})";
+            rust = "Rust \${{ matrix.channel }} \${{ matrix.version }} (\${{ matrix.runner_name }})";
+            go = "Go \${{ matrix.version }} (\${{ matrix.runner_name }})";
+            javascript = "JavaScript \${{ matrix.runtime }} \${{ matrix.version }} (\${{ matrix.runner_name }})";
+          }
+          .${job.name} or "${job.name} (\${{ matrix.runner_name }})";
       attachmentPlan = plan.attachments or attachmentsLib.emptyPlan;
       slotted = attachmentsLib.bySlot attachmentPlan {
         provider = "github_actions";
@@ -70,7 +76,7 @@ let
       body = ''
         ${job.name}:
           name: ${displayName}
-          runs-on: ''${{ matrix.os }}${continueYaml}
+          runs-on: ''${{ matrix.os }}${continueYaml}${needsYaml}
           strategy:
             fail-fast: ${if failFast then "true" else "false"}${maxParallelYaml}
             matrix:
@@ -96,8 +102,8 @@ let
               if: ''${{ !env.ACT }}
               uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7
               with:
-                primary-key: nix-''${{ matrix.os }}-''${{ github.job }}-''${{ hashFiles('devenv.lock', 'devenv.yaml') }}
-                restore-prefixes-first-match: nix-''${{ matrix.os }}-''${{ github.job }}-
+                primary-key: nix-''${{ matrix.runner_name }}-''${{ github.job }}-''${{ hashFiles('devenv.lock', 'devenv.yaml') }}
+                restore-prefixes-first-match: nix-''${{ matrix.runner_name }}-''${{ github.job }}-
             - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16
               with:
                 name: devenv
@@ -107,7 +113,7 @@ let
                 rev="$(jq -r '.nodes.devenv.locked.rev' devenv.lock)"
                 nix profile add "github:cachix/devenv/''${rev}"
             __ATTACH_PRE_COMMAND__
-            - name: Test
+            - name: ${if isLint then "Lint" else "Test"}
               ${runYaml testRun}
             __ATTACH_POST__
             - name: Save Nix store
@@ -166,17 +172,29 @@ let
       scalars = lib.filter builtins.isString raw;
       lists = lib.filter builtins.isList raw;
       hasMulti = lists != [ ];
-      fmtOs =
-        v: if builtins.isList v then "[${lib.concatStringsSep ", " (map builtins.toJSON v)}]" else v;
+      emptyRows = lib.filter (r: r != null) (
+        map (
+          id:
+          let
+            bag = (plan.runnerProfiles.${id} or { }).providers.github_actions or { };
+            runs = bag.runs-on or null;
+          in
+          if runs == null || runs == [ ] then
+            null
+          else
+            rowAttrs ({ strict = false; } // plan) { runner = id; } { }
+        ) (matrixLib.runnerIds plan.runnerProfiles)
+      );
       matrixYaml =
         if hasMulti then
           "include:\n${
-            lib.concatMapStringsSep "\n" (
-              v: "            - os: ${if builtins.isList v then fmtOs v else builtins.toJSON v}"
-            ) (scalars ++ lists)
+            lib.concatMapStringsSep "\n" matrixRow (
+              lib.filter (r: builtins.isString r.os) emptyRows ++ lib.filter (r: builtins.isList r.os) emptyRows
+            )
           }"
         else
           "os: [${lib.concatStringsSep ", " (map builtins.toJSON scalars)}]";
+      emptyName = if hasMulti then "\${{ matrix.runner_name }}" else "\${{ matrix.os }}";
     in
     ''
       name: Test
@@ -185,7 +203,7 @@ let
         workflow_call:
       jobs:
         no-language-matrix:
-          name: No language matrix (''${{ matrix.os }})
+          name: No language matrix (${emptyName})
           strategy:
             fail-fast: false
             matrix:
@@ -210,8 +228,31 @@ let
         lib.filter (n: jobs ? ${n}) langOrder
         ++ lib.filter (n: !(lib.elem n langOrder)) (lib.attrNames jobs)
       );
+
+      lint = plan.lintJob or null;
+      lintYaml =
+        if lint == null || ordered == [ ] then
+          ""
+        else if jobs ? ${lint.name} then
+          throw "ci.backends.github_actions: job name '${lint.name}' is reserved for the lint job"
+        else
+          let
+            first = lib.head jobs.${lib.head ordered}.cells;
+            cell = {
+              optional = false;
+            }
+            // lib.optionalAttrs (first ? runner) { inherit (first) runner; }
+            // lib.optionalAttrs (first ? os) { inherit (first) os; };
+          in
+          jobYaml plan {
+            inherit (lint) name command;
+            cells = [ cell ];
+            strategy = {
+              failFast = false;
+            };
+          };
     in
-    lib.concatMapStrings (n: jobYaml plan jobs.${n}) ordered;
+    lintYaml + lib.concatMapStrings (n: jobYaml plan jobs.${n}) ordered;
 
   # Render MatrixPlan → workflow YAML text.
   render =

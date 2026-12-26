@@ -1,7 +1,7 @@
 # Composable CI preset: owns language/OS test.yml matrix generation.
 # Attrpath: ci.github_actions.language-matrix.
 # Builds a MatrixPlan (stdlib.ci.matrix) and renders via the GHA backend.
-_: {
+{ lib, stdlib, ... }: {
   path = [
     "ci"
     "github_actions"
@@ -14,12 +14,63 @@ _: {
   # Always available; presets.ci.github_actions.language-matrix.enable can turn
   # the writer off.
   when = _: true;
-  # Each cell of the generated test.yml runs `devenv test`: the git hooks,
-  # then enterTest.
+  # Each cell of the generated test.yml runs enterTest. By default, git hooks
+  # run once in a separate lint job.
   provides = [
     "ci.pipeline"
     "ci.tests"
   ];
+  module =
+    {
+      config,
+      lib,
+      options,
+      ...
+    }:
+    let
+      cfg = config.presets.ci.github_actions.language-matrix;
+    in
+    {
+      # Declare the version policies even when only the CI presets are loaded.
+      imports = [
+        ./_language-matrix-python.nix
+      ]
+      ++ map (file: (import file { inherit lib stdlib; }).module) [
+        ../../python/supported.nix
+        ../../rust/supported.nix
+        ../../go/supported.nix
+        ../../javascript/supported.nix
+      ];
+      options.presets.ci.github_actions.language-matrix =
+        (import ./_language-matrix-dimensions.nix { inherit lib; })
+        // {
+          hooks = lib.mkOption {
+            type = lib.types.enum [
+              "separate"
+              "external"
+              "matrix"
+            ];
+            default = "separate";
+            description = ''
+              Where generated CI runs git hooks. "separate" generates one lint job
+              before the matrix cells, "external" relies on a lint job in the caller,
+              and "matrix" runs the hooks in every matrix cell.
+            '';
+          };
+          runTestHooks = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            internal = true;
+            description = "Run git hooks during devenv test. Generated matrix cells set this to false.";
+          };
+        };
+      config = lib.optionalAttrs (options ? tasks) {
+        tasks = lib.mkIf (!cfg.runTestHooks && ((config.git-hooks or { }).enable or false)) {
+          "devenv:git-hooks:run".exec = lib.mkForce ''echo "Git hooks run in the lint job."'';
+        };
+      };
+    };
+
   project =
     {
       config,
@@ -34,18 +85,43 @@ _: {
       inherit (stdlib) log ci generate;
 
       # CI matrix inputs (supported.* and per-language ciMatrix) come from
-      # presets/<lang>/supported.nix and related tool presets.
+      # presets/<lang>/supported.nix and related tool presets. When a language's
+      # preset is not loaded, use languages.<lang>.enable unless the project
+      # explicitly sets that language's ciMatrix flag.
       langOn = name: (config.languages.${name} or { }).enable or false;
       usePresets = config ? stdlib.lang;
       flag = name: (config.stdlib.lang.${name} or { }).ciMatrix or false;
-      pythonOn = if usePresets then flag "python" else langOn "python";
-      rustOn = if usePresets then flag "rust" else langOn "rust";
-      goOn = if usePresets then flag "go" else langOn "go";
-      javascriptOn =
-        if usePresets then
-          flag "javascript" || flag "typescript"
+      selected =
+        name:
+        let
+          preset =
+            if name == "typescript" then
+              [
+                "presets"
+                "typescript"
+                "ci-matrix"
+                "enable"
+              ]
+            else
+              [
+                "presets"
+                name
+                "supported"
+                "enable"
+              ];
+        in
+        if !usePresets then
+          langOn name
+        else if lib.hasAttrByPath preset options then
+          flag name
+        else if lib.hasAttr name (config.stdlib.lang or { }) then
+          flag name
         else
-          langOn "javascript" || langOn "typescript";
+          langOn name;
+      pythonOn = selected "python";
+      rustOn = selected "rust";
+      goOn = selected "go";
+      javascriptOn = selected "javascript" || selected "typescript";
 
       snapshot =
         log.debug' "ci.github_actions.language-matrix snapshot"
@@ -79,7 +155,28 @@ _: {
       # every cell runner is a runner catalog entry that satisfies the job's
       # OS / CPU / memory floors. checkPlan returns the plan, so rendering it
       # forces the asserts.
-      matrixPlan = versions.languageMatrixPlan snapshot;
+      matrixArgs = snapshot // {
+        inherit (config.presets.ci.github_actions.language-matrix)
+          hooks
+          arches
+          fixtures
+          runnerProfiles
+          fixtureProfiles
+          expansionProfile
+          ;
+        strategy =
+          let
+            st = config.presets.ci.github_actions.language-matrix.strategy;
+          in
+          {
+            inherit (st)
+              failFast
+              maxParallel
+              maxCells
+              ;
+          };
+      };
+      matrixPlan = versions.languageMatrixPlan matrixArgs;
       checkedPlan = stdlib."assert".ci.checkPlan { plan = matrixPlan; };
       workflowYaml = ci.backends.github_actions.render checkedPlan;
 
@@ -115,7 +212,7 @@ _: {
       {
         stdlib = {
           # Structured matrix for stdlib.report (devenv evaluator).
-          markers.ciMatrix = versions.languageMatrixReport snapshot;
+          markers.ciMatrix = versions.languageMatrixReport matrixArgs;
           # Full MatrixPlan (expanded cells) for tooling / future backends.
           markers.ciMatrixPlan = matrixPlan;
 
@@ -142,6 +239,14 @@ _: {
       (lib.optionalAttrs (options ? tasks) {
         tasks."ci:update-language-matrix".exec = syncExec;
         tasks."ci:update-actionlint".exec = syncActionlintExec;
+        tasks."ci:language-matrix-lint" = {
+          description = "Run git hooks once for the language-matrix CI workflow.";
+          after = [
+            "devenv:enterShell"
+          ]
+          ++ lib.optional ((config.git-hooks or { }).enable or false) "devenv:git-hooks:run";
+          exec = ''echo "Language-matrix lint completed."'';
+        };
       })
     ];
 }

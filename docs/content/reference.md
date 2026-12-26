@@ -22,6 +22,7 @@ Paths in **this package repository** (publisher / dogfood checkout). Consumer tr
 | `.cursor/rules/navi-cheatsheets.mdc` | Prefer extending `cheats/*.cheat`; navi syntax; no community-sheet copies |
 | `.agents/skills/` / `skills.lock.json` | Installed agent skills, namespaced by source owner (`<namespace>/<name>/`). Declarations live in `skills/`; `skills:install` / `skills:update` manage the tree. `README.md` there lists sources and licenses |
 | `skills/` | Skill declarations (one file per source repository) read by `stdlib.devenv.load { skills = … }` |
+| `stdlib/skills/` | Recommended skill declarations, shipped pins, and audit records included by `stdlib.devenv.load` |
 | `.cursor/skills/speckit-*` | Spec Kit SDD skills for Cursor (same content as the `speckit-*` entries under `.agents/skills/`) |
 | `.opencode/commands/speckit.*.md` | Spec Kit OpenCode commands (kept for a possible later migrate; Cursor remains primary) |
 | `.agents/skills/.openspec-target` | OpenSpec tools marker: `cursor` + `opencode` |

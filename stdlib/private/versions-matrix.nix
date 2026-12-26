@@ -240,6 +240,9 @@ let
       fixtureProfiles ? null,
       # Named expansion profile (pr / schedule / push); null = full matrix.
       expansionProfile ? null,
+      # matrix: each cell runs git hooks; separate: one generated lint job;
+      # external: the caller runs hooks. separate and external run only tests in cells.
+      hooks ? "matrix",
     }:
     let
       baseProfiles = matrix.profilesForArches (
@@ -329,6 +332,33 @@ let
           command
         else
           lib.replaceStrings [ "devenv " ] [ "devenv\${{ matrix.fixture_args }} " ] command;
+      testCommand =
+        command:
+        if hooks == "matrix" then
+          command
+        else
+          lib.replaceStrings
+            [ " test" ]
+            [
+              " --option presets.ci.github_actions.language-matrix.runTestHooks:bool false test"
+            ]
+            command;
+      lintLanguages =
+        lib.optional pythonOn "python"
+        ++ lib.optional rustOn "rust"
+        ++ lib.optional goOn "go"
+        ++ lib.optional (
+          javascriptOn
+          && lib.any (r: lib.elem r javascript.runtimes) [
+            "nodejs"
+            "bun"
+          ]
+        ) "javascript"
+        ++ lib.optional (javascriptOn && lib.elem "deno" javascript.runtimes) "deno";
+      lintCommand =
+        "devenv "
+        + lib.concatMapStrings (lang: "--option languages.${lang}.enable:bool true ") lintLanguages
+        + "tasks run ci:language-matrix-lint";
       mkJob = _name: rows: command: {
         dimensions = {
           runner = checkedRunners;
@@ -336,7 +366,7 @@ let
         // extraDims;
         seeds = rows;
         expansion = "cartesian";
-        command = withFixtureArgs command;
+        command = withFixtureArgs (testCommand command);
         strategy = {
           failFast = false;
         }
@@ -353,7 +383,7 @@ let
                 lib.optionalAttrs pythonOn {
                   python =
                     mkJob "python" (pythonRows python)
-                      "devenv --option languages.python.enable:bool true --option languages.python.version:string \${{ matrix.python_version }} --option supported.python.min:string \${{ matrix.policy_min }} test";
+                      "devenv --option languages.python.enable:bool true --option presets.ci.github_actions.language-matrix.pythonRuntime:string \${{ matrix.implementation }} --option presets.ci.github_actions.language-matrix.pythonRuntimeVersion:string \${{ matrix.version }} --option supported.python.min:string \${{ matrix.policy_min }} test";
                 }
                 // lib.optionalAttrs rustOn {
                   rust =
@@ -386,8 +416,27 @@ let
           )
         )
       );
+
+      selected = if expansionProfile == null then full else matrix.forProfile full expansionProfile;
     in
-    if expansionProfile == null then full else matrix.forProfile full expansionProfile;
+    if
+      !(lib.elem hooks [
+        "matrix"
+        "separate"
+        "external"
+      ])
+    then
+      throw "versions.languageMatrixPlan: unknown hooks mode '${toString hooks}'; use matrix, separate or external"
+    else if hooks == "separate" then
+      selected
+      // {
+        lintJob = {
+          name = "language-matrix-lint";
+          command = lintCommand;
+        };
+      }
+    else
+      selected;
 
   # Cell → legacy report row (`os` label instead of runner profile id).
   cellToReportRow =
@@ -418,12 +467,15 @@ let
     withPolicyMin py.min (
       lib.concatMap (
         impl:
-        map (version: {
-          implementation = impl;
-          inherit version;
-          python_version = if impl == "pypy" then "pypy${cycleLabel version}" else version;
-        }) (resolvedVersionsFor "python" py)
-      ) py.implementations
+        if !(lib.elem impl pythonImpls) then
+          throw "versions.languageMatrixPlan: unknown Python implementation '${toString impl}'; use cpython or pypy"
+        else
+          map (version: {
+            implementation = impl;
+            inherit version;
+            python_version = if impl == "pypy" then "pypy${cycleLabel version}" else version;
+          }) (resolvedVersionsFor "python" py)
+      ) (lib.unique py.implementations)
     );
 
   rustRows =

@@ -1,7 +1,9 @@
 # Installed agent skills
 
 Upstream agent skills installed from their git repositories. The tree is
-generated data: `skills/` at the repository root declares the pinned skills,
+generated data: `stdlib/skills/recommended.nix` declares the recommended skills
+enabled by `stdlib.skills.recommended.enable`, `skills/` at the repository root
+declares the remaining pinned skills,
 `skills.lock.json` pins each source (`rev` + `narHash`) and each installed
 folder hash, and the `skills:install` devenv task materializes
 `.agents/skills/<namespace>/<name>/`. `skills:update` re-pins every source at

@@ -39,13 +39,6 @@ in
   (
     defaults
     // {
-      name = "devenv-languages";
-      path = "skills/devenv-languages";
-    }
-  )
-  (
-    defaults
-    // {
       name = "devenv-maintainer";
       path = "skills/devenv-maintainer";
     }
@@ -69,20 +62,6 @@ in
     // {
       name = "devenv-policy-waivers";
       path = "skills/devenv-policy-waivers";
-    }
-  )
-  (
-    defaults
-    // {
-      name = "devenv-setup";
-      path = "skills/devenv-setup";
-    }
-  )
-  (
-    defaults
-    // {
-      name = "devenv-troubleshooting";
-      path = "skills/devenv-troubleshooting";
     }
   )
 ]
