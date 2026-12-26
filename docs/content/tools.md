@@ -553,7 +553,7 @@ Tool leaves may declare `minVersion`. When the tool is enabled the loader compar
 
 ### BATS and act
 
-[BATS](https://bats-core.readthedocs.io/) is the shell test runner (`bats -r --jobs 1 tests`; the suite is serial until it is verified under `--jobs` above 1). [act](https://nektosact.com/) replays GitHub Actions locally; `test-devenv` builds `devenv-act:24.04` and runs `act workflow_call` on generated workflows. `.actrc` maps both `ubuntu-24.04` and `ubuntu-26.04` to that image. Local act uses the rootless Engine (`DOCKER_HOST`). `act` and `actionlint` are on PATH while integration tests run; the default `packages` list omits them.
+[BATS](https://bats-core.readthedocs.io/) is the shell test runner (`bats -r --jobs 1 tests`; the suite is serial until it is verified under `--jobs` above 1). [act](https://nektosact.com/) replays GitHub Actions locally; `test-devenv` builds `devenv-act:24.04` and runs `act workflow_call` on generated workflows. `.actrc` maps `ubuntu-24.04`, `ubuntu-26.04`, `ubuntu-24.04-arm`, and `ubuntu-26.04-arm` to that image. Local act uses the rootless Engine (`DOCKER_HOST`). `act` and `actionlint` are on PATH while integration tests run; the default `packages` list omits them.
 
 ```bash
 bats -r --jobs 1 tests
