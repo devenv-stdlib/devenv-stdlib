@@ -10,7 +10,7 @@ The preferred way to start and update a devenv-stdlib project is the [Copier](ht
 copier copy gh:devenv-stdlib/devenv-stdlib-template my-project \
   -d stdlib_ref=<tag-or-sha>
 cd my-project
-git init
+git init --object-format=sha256
 git add .
 git commit -m "chore: scaffold from template"
 devenv shell   # first entry resolves the inputs and writes devenv.lock
@@ -18,9 +18,15 @@ devenv shell   # first entry resolves the inputs and writes devenv.lock
 
 Copier asks the project questions, writes the answers to `.copier-answers.yml`, and renders the consumer tree. The template defaults `stdlib_ref` to `main`; pass a release tag or a commit SHA as above, the same rule as the hand pin below, so the project starts on a locked revision instead of a moving ref. Commit the scaffold before the first `devenv shell`, then commit the `devenv.lock` it writes: `copier update` reads `.copier-answers.yml` and refuses a destination that is not a git repository with a clean tree.
 
+## Git object format
+
+New projects created with the Copier template or with a hand-written flake pin use SHA-256 for Git objects. If you initialize Git before entering the development shell, run `git init --object-format=sha256`. Otherwise, the first `devenv shell`, `skills:update`, or successful `skills:install` initializes the project with SHA-256. Check the result with `git rev-parse --show-object-format`.
+
+Existing repositories retain their object format, history, index, and configuration. This includes SHA-1 repositories, linked worktrees, and projects inside a parent repository. If your hosting service requires SHA-1, initialize or clone the repository with SHA-1 before entering the development shell.
+
 ## Pin the package by hand
 
-Without the template, write the pin yourself:
+Without the template, write the pin yourself. For a new project, you can initialize Git first with `git init --object-format=sha256`; otherwise, the first `devenv shell` does it (see [Git object format](#apply-git-object-format)).
 
 ```yaml
 # devenv.yaml (see consumer-devenv.yaml.example)
@@ -80,6 +86,8 @@ In a project created from the template, run `copier update` to pull in the curre
 copier update        # re-render from the template, keeping your answers and local diff
 copier check-update  # report whether a newer template version or commit exists
 ```
+
+For SHA-256 projects, run `copier update` inside this repository's `devenv shell`, or use Copier 9.19.2 or later on the host. Earlier Copier releases create SHA-1 temporary repositories during updates, which cannot read SHA-256 objects.
 
 Keep the git working tree clean before updating: Copier replays your changes on top of the new render and stops on conflicts. Review the result, resolve conflicts, and commit. The template repo documents its flags; see [devenv-stdlib-template](https://github.com/devenv-stdlib/devenv-stdlib-template).
 
