@@ -217,7 +217,7 @@ def check_file(file: str, text: str, allowed: set[str], allow_name: str) -> list
     if not exempt:
         for number, written in stdlib_references(file, text):
             problems.append(
-                f"{file}:{number}: names {FRAMEWORK_DIR}/ by path ({written}). "
+                f"{file}:{number}: stdlib.assert.import-guard: forbidden relative stdlib import: {written}. "
                 f"Take the stdlib argument or the pin's lib output instead. "
                 f"Only {FRAMEWORK_DIR}/, flake.nix and the tests listed in {allow_name} may do this."
             )

@@ -10,6 +10,7 @@
 }:
 let
   leafArgs = { inherit stdlib; };
+  messages = import ../assert/messages.nix { inherit lib; };
   # Collect .nix files with path segments relative to `root`, prefixed by the
   # root directory basename (presets/python/lint/ruff.nix → python.lint.ruff).
   collect =
@@ -142,7 +143,12 @@ let
       if builtins.isAttrs ref && (ref._type or null) == "preset-ref" then
         presetLib.normalizePath ref.path
       else
-        throw "stdlib.devenv.load: preset ${decl.name}: includes takes preset refs (for example presets.python.lint.ruff), not a ${builtins.typeOf ref}"
+        throw (
+          messages."MSG-LOAD-INCLUDES".format {
+            preset = decl.name;
+            detail = "includes takes preset refs (for example presets.python.lint.ruff), not a ${builtins.typeOf ref}";
+          }
+        )
     ) (decl.includes or [ ]);
 
   includeIdsOf = decl: map presetLib.pathString (includePathsOf decl);
@@ -201,18 +207,37 @@ let
       decls = map (entry: loadEntry entry tools presets) entries;
       ids = map (decl: decl.name) decls;
       dupes = lib.filter (id: lib.count (x: x == id) ids > 1) (lib.unique ids);
-      unknownIncludes = lib.concatMap (
-        decl:
-        map (id: "${decl.name} includes ${id}") (lib.filter (id: !(lib.elem id ids)) (includeIdsOf decl))
-      ) decls;
+      unknownIncludes = lib.filter (entry: entry.unknown != [ ]) (
+        map (decl: {
+          inherit decl;
+          unknown = lib.filter (id: !(lib.elem id ids)) (includeIdsOf decl);
+        }) decls
+      );
       cycle = includeCycle decls;
     in
     if dupes != [ ] then
-      throw "stdlib.devenv.load: duplicate preset attrpaths: ${toString dupes}"
+      throw (
+        messages."MSG-LOAD-DUP".format {
+          path = lib.concatStringsSep ", " dupes;
+        }
+      )
     else if unknownIncludes != [ ] then
-      throw "stdlib.devenv.load: includes name presets that are not loaded: ${lib.concatStringsSep "; " unknownIncludes}"
+      throw (
+        lib.concatMapStringsSep "\n" (
+          entry:
+          messages."MSG-LOAD-INCLUDES".format {
+            preset = entry.decl.name;
+            detail = "includes name presets that are not loaded: ${lib.concatStringsSep ", " entry.unknown}";
+          }
+        ) unknownIncludes
+      )
     else if cycle != null then
-      throw "stdlib.devenv.load: preset includes form a cycle: ${lib.concatStringsSep " → " cycle}"
+      throw (
+        messages."MSG-LOAD-INCLUDES".format {
+          preset = builtins.head cycle;
+          detail = "includes form a cycle: ${lib.concatStringsSep " → " cycle}";
+        }
+      )
     else
       decls;
 
