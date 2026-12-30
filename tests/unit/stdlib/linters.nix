@@ -8,6 +8,39 @@ let
   inherit (stdlib) linters;
 in
 {
+  # Every catalog entry names the nixpkgs attribute it runs (null for the
+  # hygiene hooks). modules/linters/packages.nix installs these in the shell.
+  testLintersCatalogPackages = {
+    expr = lib.mapAttrs (_: meta: meta.package) linters.catalog;
+    expected = {
+      actionlint = "actionlint";
+      check-added-large-files = null;
+      check-case-conflicts = null;
+      check-json = null;
+      check-merge-conflicts = null;
+      check-toml = null;
+      commitlint = "commitlint";
+      deadnix = "deadnix";
+      end-of-file-fixer = null;
+      gitleaks = "gitleaks";
+      harper = "harper";
+      lychee = "lychee";
+      nixf-diagnose = "nixf-diagnose";
+      nixfmt = "nixfmt";
+      proselint = "proselint";
+      shellcheck = "shellcheck";
+      shfmt = "shfmt";
+      statix = "statix";
+      taplo = "taplo";
+      taplo-lint = "taplo";
+      trim-trailing-whitespace = null;
+      trivy = "trivy";
+      typos = "typos";
+      vale = "vale";
+      yamlfmt = "yamlfmt";
+    };
+  };
+
   testLintersCatalogBackends = {
     expr = {
       nixfmt = linters.catalog.nixfmt.backend;

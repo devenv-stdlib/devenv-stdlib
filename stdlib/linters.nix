@@ -5,6 +5,12 @@
 #   - treefmt: wired through devenv's treefmt integration (treefmt-nix)
 #   - prek:    stays on git-hooks / prek (commit-msg, secrets, hygiene, …)
 #
+# `package` is the nixpkgs attribute providing the CLI (null for hooks that
+# need no package). modules/linters/packages.nix installs it in the devenv
+# shell when the entry is enabled, so `command -v <tool>` works beside the
+# treefmt wrapper or prek hook instead of relying on every consumer (dogfood
+# included) to add a duplicate package by hand.
+#
 # Language-gated formatters (rustfmt, ruff, prettier, gofmt, …) remain mkTool
 # leaves under tools/lang/*/linters and enable treefmt programs from their
 # project payload when applied. They are not duplicated in this catalog.
@@ -13,6 +19,8 @@ let
   mkTreefmt = program: defaultEnable: description: {
     backend = "treefmt";
     provides = [ ];
+    # Every treefmt catalog program comes from the same-named nixpkgs package.
+    package = program;
     inherit
       program
       defaultEnable
@@ -25,6 +33,8 @@ let
     {
       backend = "prek";
       program = null;
+      # Set by entries whose hook needs a package; the rest need only prek.
+      package = null;
       provides = [ ];
       inherit defaultEnable description;
     }
@@ -50,15 +60,17 @@ let
       // covers [ "shell.format" ];
     yamlfmt = mkTreefmt "yamlfmt" false "Format YAML with yamlfmt." // covers [ "data.yaml" ];
     typos = mkTreefmt "typos" false "Spell-check source with typos." // covers [ "text.typos" ];
-    vale = mkPrek false "Lint prose in Markdown with vale." {
-      # .md only: vale needs mdx2vast for .mdx and pkgs.vale ships neither.
-      files = "\\.md$";
-      provides = [ "text.prose" ];
-    };
     # .mdx is included because it is mostly prose; harper parses it as text.
     harper = mkPrek false "Grammar and style in Markdown with harper (docs projects)." {
       files = "\\.(md|mdx)$";
       provides = [ "text.prose" ];
+      package = "harper";
+    };
+    vale = mkPrek false "Lint prose in Markdown with vale." {
+      # .md only: vale needs mdx2vast for .mdx and pkgs.vale ships neither.
+      files = "\\.md$";
+      provides = [ "text.prose" ];
+      package = "vale";
     };
     actionlint =
       mkTreefmt "actionlint" false "Lint GitHub Actions workflows with actionlint."
@@ -69,20 +81,29 @@ let
     commitlint = mkPrek false "Lint commit messages as Conventional Commits." {
       stages = [ "commit-msg" ];
       provides = [ "commit.message" ];
+      package = "commitlint";
     };
-    gitleaks = mkPrek false "Detect hardcoded secrets in the staged diff." (covers [ "secrets.scan" ]);
-    trivy = mkPrek false "Scan the tree for secrets and misconfigurations." (covers [ "secrets.scan" ]);
+    gitleaks = mkPrek false "Detect hardcoded secrets in the staged diff." (
+      covers [ "secrets.scan" ] // { package = "gitleaks"; }
+    );
+    trivy = mkPrek false "Scan the tree for secrets and misconfigurations." (
+      covers [ "secrets.scan" ] // { package = "trivy"; }
+    );
     proselint = mkPrek false "Lint prose in Markdown / rst / txt." {
       files = "\\.(md|rst|txt)$";
       provides = [ "text.prose" ];
+      package = "proselint";
     };
     lychee = mkPrek false "Check Markdown / HTML links (off by default)." {
       files = "\\.(md|html)$";
       provides = [ "docs.link-check" ];
+      package = "lychee";
     };
     check-json = mkPrek false "Reject invalid JSON." (covers [ "data.json" ]);
     check-toml = mkPrek false "Reject invalid TOML (syntax)." (covers [ "data.toml" ]);
-    taplo-lint = mkPrek false "Lint TOML with taplo lint." (covers [ "data.toml" ]);
+    taplo-lint = mkPrek false "Lint TOML with taplo lint." (
+      covers [ "data.toml" ] // { package = "taplo"; }
+    );
     trim-trailing-whitespace = mkPrek false "Strip trailing whitespace." {
       excludes = [ "^devenv\\.lock$" ];
       provides = [ "hygiene.trailing-whitespace" ];

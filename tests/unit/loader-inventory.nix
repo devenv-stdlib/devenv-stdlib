@@ -41,13 +41,23 @@ let
   };
 
   linterPackages = {
+    actionlint = "actionlint";
     commitlint = "commitlint";
-    proselint = "proselint";
-    vale = "vale";
-    harper = "harper";
-    taplo-lint = "taplo";
+    deadnix = "deadnix";
     gitleaks = "gitleaks";
+    harper = "harper";
+    nixf-diagnose = "nixf-diagnose";
+    nixfmt = "nixfmt";
+    proselint = "proselint";
+    shellcheck = "shellcheck";
+    shfmt = "shfmt";
+    statix = "statix";
+    taplo = "taplo";
+    taplo-lint = "taplo";
     trivy = "trivy";
+    typos = "typos";
+    vale = "vale";
+    yamlfmt = "yamlfmt";
   };
   linterFailures =
     pkgs: name:

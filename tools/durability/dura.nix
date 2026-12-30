@@ -31,6 +31,9 @@
       dura = if pkgs ? dura then lib.getExe pkgs.dura else "dura";
     in
     {
+      # A custom project replaces install.kind = nix's default package, so add
+      # it here (unit fixtures may stub pkgs without dura).
+      packages = lib.optional (pkgs ? dura) pkgs.dura;
       # Hosts without devenv's processes module (unit-suite fixtures) skip it.
       enterShell = ''
         if ! ${dura} watch "$DEVENV_ROOT" >/dev/null 2>&1; then

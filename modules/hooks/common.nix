@@ -3,10 +3,11 @@
 # linters that treefmt-nix supports live under options.linters.* and lower
 # into devenv's treefmt integration (modules/linters + git-hooks.hooks.treefmt).
 #
-# Package-backed hooks also require `pkgs.<name>` (or writeShellScriptBin for
-# lychee's retry wrapper). Gate on both enable and package presence so the
-# published `devenv.load` path stays evaluable in unit fixtures that stub pkgs;
-# a real shell pulls those packages from modules/packages / nixpkgs.
+# Package-backed hooks are gated on both enable and package presence so the
+# published `devenv.load` path stays evaluable in unit fixtures that stub pkgs.
+# modules/linters/packages.nix installs each enabled linter's package into
+# the shell and reports missing ones through MSG-PKGS. Lychee's retry wrapper
+# additionally needs pkgs.writeShellScriptBin.
 {
   pkgs,
   lib,
@@ -23,64 +24,16 @@ in
 {
   git-hooks.excludes = vendored.regex;
 
-  assertions = lib.flatten [
-    (lib.optional (cfg.commitlint.enable && !hasPkg "commitlint") {
-      assertion = false;
-      message = stdlib."assert".messages."MSG-PKGS".format {
-        name = "commitlint";
-        pkg = "commitlint";
-      };
-    })
-    (lib.optional (cfg.proselint.enable && !hasPkg "proselint") {
-      assertion = false;
-      message = stdlib."assert".messages."MSG-PKGS".format {
-        name = "proselint";
-        pkg = "proselint";
-      };
-    })
-    (lib.optional (cfg.vale.enable && !hasPkg "vale") {
-      assertion = false;
-      message = stdlib."assert".messages."MSG-PKGS".format {
-        name = "vale";
-        pkg = "vale";
-      };
-    })
-    (lib.optional (cfg.harper.enable && !hasPkg "harper") {
-      assertion = false;
-      message = stdlib."assert".messages."MSG-PKGS".format {
-        name = "harper";
-        pkg = "harper";
-      };
-    })
-    (lib.optional (cfg."taplo-lint".enable && !hasPkg "taplo") {
-      assertion = false;
-      message = stdlib."assert".messages."MSG-PKGS".format {
-        name = "taplo-lint";
-        pkg = "taplo";
-      };
-    })
-    (lib.optional (cfg.gitleaks.enable && !hasPkg "gitleaks") {
-      assertion = false;
-      message = stdlib."assert".messages."MSG-PKGS".format {
-        name = "gitleaks";
-        pkg = "gitleaks";
-      };
-    })
-    (lib.optional (cfg.trivy.enable && !hasPkg "trivy") {
-      assertion = false;
-      message = stdlib."assert".messages."MSG-PKGS".format {
-        name = "trivy";
-        pkg = "trivy";
-      };
-    })
-    (lib.optional (cfg.lychee.enable && !(hasPkg "lychee" && pkgs ? writeShellScriptBin)) {
-      assertion = false;
-      message = stdlib."assert".messages."MSG-PKGS".format {
-        name = "lychee";
-        pkg = if hasPkg "lychee" then "writeShellScriptBin" else "lychee";
-      };
-    })
-  ];
+  # All package checks come from the catalog's `package` metadata
+  # (modules/linters/packages.nix). The only hook-specific dependency is
+  # lychee's wrapper builder: it is a function, not a package to install.
+  assertions = lib.optional (cfg.lychee.enable && hasPkg "lychee" && !(pkgs ? writeShellScriptBin)) {
+    assertion = false;
+    message = stdlib."assert".messages."MSG-PKGS".format {
+      name = "lychee";
+      pkg = "writeShellScriptBin";
+    };
+  };
 
   git-hooks.hooks = {
     commitlint = lib.mkIf (cfg.commitlint.enable && hasPkg "commitlint") {
