@@ -12,11 +12,8 @@
     pkgs.ripgrep
     pkgs.fd
     pkgs.direnv
-    pkgs.nixfmt
     pkgs.bats
     pkgs.parallel # bats --jobs
-    pkgs.shellcheck
-    pkgs.commitlint
     (import ./copier.nix { inherit pkgs; })
     pkgs.nodejs
     pkgs.navi

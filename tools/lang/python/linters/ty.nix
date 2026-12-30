@@ -7,6 +7,8 @@
   project =
     { pkgs, ... }:
     {
+      # install.kind = project has no implicit package; put ty on PATH too.
+      packages = [ pkgs.ty ];
       git-hooks.hooks.ty = {
         enable = true;
         name = "ty";

@@ -5,12 +5,36 @@ let
   stdlib = import ../../../stdlib { inherit lib; };
   host = import ../../lib/devenv-host.nix { inherit lib stdlib; };
   bundle = ../../../bundle;
-  # Stub pkgs: enabling catalog hooks through the baseline forces package paths.
+  # Stub pkgs: enabling catalog hooks and linters through the baseline forces
+  # package paths.
   pkgs = {
+    actionlint = "/actionlint";
     commitlint = "/commitlint";
+    deadnix = "/deadnix";
     gitleaks = "/gitleaks";
+    harper = "/harper";
+    nixf-diagnose = "/nixf-diagnose";
+    nixfmt = "/nixfmt";
     proselint = "/proselint";
+    shellcheck = "/shellcheck";
+    shfmt = "/shfmt";
+    statix = "/statix";
     taplo = "/taplo";
+    trivy = "/trivy";
+    typos = "/typos";
+    vale = "/vale";
+    yamlfmt = "/yamlfmt";
+    # Enabled by the bundle's CI tooling (presets.ci.github_actions.*).
+    osv-scanner = "/osv-scanner";
+    stdenv = {
+      cc.cc.lib = {
+        outPath = "/cc";
+      };
+      hostPlatform.isLinux = true;
+    };
+    mise = "/mise";
+    uv = "/uv";
+    curl = "/curl";
     debtmap = {
       pname = "debtmap";
       version = "1.0.0";
@@ -96,6 +120,48 @@ in
       nixfmt = true;
       gitleaks = true;
       lychee = false;
+    };
+  };
+
+  # The dogfood baseline enables the catalog linters, so their packages reach
+  # the shell through the catalog rather than modules/packages/default.nix.
+  testDogfoodBundleInstallsCatalogLinterPackages = {
+    expr =
+      let
+        cfg = eval withBaseline;
+      in
+      {
+        nixfmt = cfg.linters.nixfmt.enable;
+        inherit (cfg) packages;
+        unique = builtins.length cfg.packages == builtins.length (lib.unique cfg.packages);
+        missing = map (a: a.message) (
+          lib.filter (a: !a.assertion && lib.hasPrefix "stdlib.assert.pkgs:" a.message) cfg.assertions
+        );
+      };
+    expected = {
+      nixfmt = true;
+      unique = true;
+      packages = [
+        "/actionlint"
+        "/commitlint"
+        "/deadnix"
+        "/gitleaks"
+        "/harper"
+        "/nixf-diagnose"
+        "/nixfmt"
+        "/proselint"
+        "/shellcheck"
+        "/shfmt"
+        "/statix"
+        "/taplo"
+        "/trivy"
+        "/typos"
+        "/vale"
+        "/yamlfmt"
+        "/osv-scanner"
+        (pkgs.writeShellScriptBin "aletheore" "")
+      ];
+      missing = [ ];
     };
   };
 

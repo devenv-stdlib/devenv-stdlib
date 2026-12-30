@@ -104,7 +104,7 @@ Without direnv, add `eval "$(devenv hook bash)"` to your shell rc file, then `de
 
 ## Shell packages
 
-These are the programs you meet in `devenv shell`, installed by `modules/packages/default.nix` unless the entry says otherwise (opt-in presets, catalog tools).
+These are the programs you meet in `devenv shell`, installed by `modules/packages/default.nix` unless the entry says otherwise (opt-in presets, catalog tools; enabled `linters.*` entries install their own CLIs).
 
 ### git
 

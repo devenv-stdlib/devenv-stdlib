@@ -15,6 +15,8 @@
   project =
     { pkgs, ... }:
     {
+      # install.kind = project has no implicit package; put Biome on PATH too.
+      packages = [ pkgs.biome ];
       # A treefmt formatter entry of its own. treefmt runs it from the project
       # root, where Biome finds biome.json. treefmt-nix's programs.biome passes
       # a generated --config-path, which turns that lookup off, and its default

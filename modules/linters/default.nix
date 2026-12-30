@@ -1,7 +1,8 @@
 # First-class linters.* options — parallel to languages.*.
 # Treefmt-backed entries lower into devenv's treefmt integration:
 #   https://devenv.sh/integrations/treefmt/
-# Prek-backed entries are defined in modules/hooks/common.nix and gated here.
+# Prek-backed entries are defined in modules/hooks/common.nix.
+# Every enabled entry installs its own package(s) through ./packages.nix.
 {
   lib,
   config,
@@ -50,7 +51,10 @@ let
   );
 in
 {
-  imports = [ ./gitignore.nix ];
+  imports = [
+    ./gitignore.nix
+    ./packages.nix
+  ];
 
   options.linters = lib.mapAttrs (
     _name: meta:
